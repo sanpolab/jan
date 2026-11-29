@@ -62,6 +62,10 @@ body.setup{background:#0a0a0c;-webkit-text-size-adjust:100%}
 .pk .cd .cv.sm{font-size:62px;bottom:46px}.pk .cd .cv.neg{background:linear-gradient(#f0d6ff,#b06bff 50%,#5a2a9a);-webkit-background-clip:text;background-clip:text}
 .pk .band{position:absolute;left:0;right:0;top:390px;height:150px;transform:translateY(-50%);opacity:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(90deg,transparent,#7a3d00 12%,#ffb300 35%,#fff3a8 50%,#ffb300 65%,#7a3d00 88%,transparent);box-shadow:0 0 40px rgba(255,180,0,.6);pointer-events:none}
 .pk .band span{font-size:96px;letter-spacing:10px;color:#fff;-webkit-text-stroke:3px #6b2a00;text-shadow:0 5px 0 #6b2a00,0 0 24px rgba(255,255,255,.9);opacity:0}
+.pk.hasBand .band,.pk.hasBand0 .band{background:url(img/pk_band.webp) center/auto 100% no-repeat;box-shadow:none;height:250px}
+.pk.hasBand0 .band{background-image:url(img/pk_band0.webp)}
+.pk.hasBand .band span{display:none}
+.pk.hasBand0 .band span{-webkit-text-stroke:3px #5a2500;color:#fff6c8;text-shadow:0 4px 0 #5a2500,0 0 20px rgba(255,240,170,.9);transform-origin:center}
 .pk .row{position:absolute;left:0;right:0;bottom:16px;height:136px;transition:transform .35s cubic-bezier(.2,1.2,.4,1)}
 .pk .row.fin{transform:translateY(-8px) scale(1.04)}
 .pk .mc{position:absolute;bottom:0;width:96px;height:134px;border-radius:9px;box-sizing:border-box;border:3px solid #e9c46a;background:linear-gradient(#17120d,#070506);box-shadow:0 0 12px var(--c),0 4px 8px rgba(0,0,0,.6)}
@@ -693,7 +697,7 @@ function mountPack(box,o){ const S_=mkS(o), CW=640, CH=760; let dead=false; box.
   const R=gemRules(o), MAXC=Math.min(o.demo?8:200,Math.max(1,Math.min(200,parseInt(o.max,10)||30))), GLOW=['#3d7bff','#2bd673','#ff3558','#ffffff','#ffb8f2','#a14bff'];
   box.innerHTML='<div class="fl"></div><div class="pack"><i class="pt"></i><i class="pb"></i></div><div class="cd"><img class="cg" alt=""><b class="cv"></b></div><div class="who"></div><div class="ch"></div><div class="band"><span></span></div><div class="row"></div><div class="end"><div class="e1"></div><div class="e2"></div></div>';
   const q=s=>box.querySelector(s), pack=q('.pack'), pt=q('.pt'), pb=q('.pb'), cd=q('.cd'), cg=q('.cg'), cv=q('.cv'), fl=q('.fl'), who=q('.who'), ch=q('.ch'), band=q('.band'), row=q('.row'), end=q('.end');
-  { const tx=String(o.cont||'継続！').slice(0,10), sp=band.firstChild; sp.textContent=tx; const L=[...tx].length; sp.style.fontSize=(L<=4?96:Math.max(44,Math.floor(430/L)))+'px'; if(L>5) sp.style.letterSpacing='3px'; }
+  { const tx=String(o.cont||'継続！').slice(0,10), sp=band.firstChild; sp.textContent=tx; const L=[...tx].length; sp.style.fontSize=(L<=4?96:Math.max(44,Math.floor(430/L)))+'px'; if(L>5) sp.style.letterSpacing='3px'; const def=!o.cont||tx==='継続！', bi=new Image(); bi.onload=()=>{ box.classList.add(def?'hasBand':'hasBand0'); }; bi.src=def?'img/pk_band.webp':'img/pk_band0.webp'; }
   { const t=new Image(); t.onload=()=>box.classList.add('hasPack'); t.src='img/pk_pack.webp'; const c=new Image(); c.onload=()=>box.classList.add('hasCard'); c.src='img/pk_card.webp'; for(let i=0;i<6;i++) new Image().src='img/gem_g'+i+'.webp'; }
   let queue=[], busy=false, last=null; const sleep=ms=>new Promise(r=>setTimeout(r,ms)), fmt=n=>(n>0?'+':'−')+Math.abs(n).toLocaleString('ja-JP');
   const an=(el,kf,ms,ea)=>el.animate(kf,{duration:ms,easing:ea||'ease-out',fill:'forwards'});
