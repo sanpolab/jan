@@ -59,6 +59,11 @@ body.setup{background:#0a0a0c;-webkit-text-size-adjust:100%}
 .pk.hasCard .mc{background:#050404 url(img/pk_card.webp) center/100% 100% no-repeat;border:0;border-radius:3px}
 .pk .cd .cg{left:50%;top:36%;width:172px;transform:translate(-50%,-50%);filter:drop-shadow(0 0 18px var(--c))}
 .pk .cd .cv{position:absolute;left:0;right:0;bottom:36px;text-align:center;font-size:84px;line-height:1;color:transparent;background:linear-gradient(#fff7d6,#f3cf6a 45%,#b8862a);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 3px 0 #1a1206)}
+.pk .cd.back,.pk.hasCard .cd.back{background:#050404 url(img/pk_back.webp) center/100% 100% no-repeat;border:0;border-radius:4px;box-shadow:none;filter:drop-shadow(0 0 18px rgba(233,196,106,.6))}
+.pk .cd.back .cg,.pk .cd.miss .cg{display:none}
+.pk .cd.miss,.pk.hasCard .cd.miss{filter:grayscale(1) brightness(.75) drop-shadow(0 0 10px #000)}
+.pk .cd .cv.mz{bottom:auto;top:50%;transform:translateY(-50%);font-size:70px;letter-spacing:4px;background:linear-gradient(#e6e6e6,#8f8f8f 55%,#4a4a4a);-webkit-background-clip:text;background-clip:text}
+.pk .cd{backface-visibility:visible}
 .pk .cd .cv.sm{font-size:62px;bottom:46px}.pk .cd .cv.neg{background:linear-gradient(#f0d6ff,#b06bff 50%,#5a2a9a);-webkit-background-clip:text;background-clip:text}
 .pk .band{position:absolute;left:0;right:0;top:390px;height:150px;transform:translateY(-50%);opacity:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(90deg,transparent,#7a3d00 12%,#ffb300 35%,#fff3a8 50%,#ffb300 65%,#7a3d00 88%,transparent);box-shadow:0 0 40px rgba(255,180,0,.6);pointer-events:none}
 .pk .band span{font-size:96px;letter-spacing:10px;color:#fff;-webkit-text-stroke:3px #6b2a00;text-shadow:0 5px 0 #6b2a00,0 0 24px rgba(255,255,255,.9);opacity:0}
@@ -713,42 +718,33 @@ function mountPack(box,o){ const S_=mkS(o), CW=640, CH=760; let dead=false; box.
   async function packIn(T,long){ pt.style.transform=pb.style.transform=''; an(pt,[{transform:'none',opacity:1},{transform:'none',opacity:1}],1); an(pb,[{transform:'none',opacity:1},{transform:'none',opacity:1}],1); an(cd,[{opacity:0},{opacity:0}],1);
     an(pack,[{transform:'translate(-50%,-50%) translateY(520px) rotate(-10deg) scale(.8)',opacity:1,filter:'none'},{transform:'translate(-50%,-50%) translateY(-14px) rotate(2deg) scale(1.04)',opacity:1,filter:'none',offset:.75},{transform:'translate(-50%,-50%) scale(1)',opacity:1,filter:'none'}],260*T,'cubic-bezier(.2,.8,.3,1)'); await sleep(260*T); if(dead) return;
     const ms=(long?760:300)*T, kf=[]; for(let k=0;k<=12;k++){ const a=k/12, sg=k%2?1:-1; kf.push({transform:'translate(-50%,-50%) rotate('+(sg*(2+a*5)).toFixed(1)+'deg) translateX('+(sg*(2+a*7)).toFixed(1)+'px) scale('+(1+a*.09).toFixed(3)+')',filter:'brightness('+(1+a*.9).toFixed(2)+') drop-shadow(0 0 '+Math.round(a*34)+'px #bfe4ff)'}); } an(pack,kf,ms,'linear'); await sleep(ms); }
-  const mini=(tier,w,col,cls)=>{ const m=document.createElement('div'); m.className=(cls||'fc')+' t'+tier; m.style.setProperty('--c',col); m.innerHTML='<img src="img/gem_g'+tier+'.webp" alt=""><b>'+fmt(w)+'</b>'; return m; };
-  /* 1パックの流れ：①パックがふるえる ②白く光ってはじける ③カードが5枚、次々に出る ④5枚が横にならぶ ⑤金の光が左右に走って1枚で止まる ⑥その1枚が大きく出る */
-  async function draw(c,n,T){ const w=c.rule.w, tier=tierOf(w,n), col=GLOW[tier]; await packIn(T,true); if(dead) return; S_('tear',.75);
-    an(pt,[{transform:'none',opacity:1},{transform:'translate(120px,-190px) rotate(38deg)',opacity:0}],320*T,'cubic-bezier(.1,.7,.3,1)'); an(pack,[{filter:'brightness(3)'},{filter:'brightness(1)'}],300*T); an(pb,[{transform:'none',opacity:1},{transform:'translateY(46px) scale(.96)',opacity:1,offset:.35},{transform:'translateY(360px) scale(.9)',opacity:0}],1250*T,'cubic-bezier(.6,0,.9,.5)');
-    fl.style.left='320px'; fl.style.top='380px'; fl.style.background='radial-gradient(circle,#ffffff 0%,#cfeaff 22%,#6fb9ff88 42%,transparent 70%)'; an(fl,[{transform:'translate(-50%,-50%) scale(.3)',opacity:1},{transform:'translate(-50%,-50%) scale(2.6)',opacity:.9,offset:.35},{transform:'translate(-50%,-50%) scale(3.2)',opacity:0}],520*T,'ease-out'); sparks(320,380,'#dff1ff',18); await sleep(230*T); if(dead) return;
-    /* ③ 5枚が次々に出て、左へ流れていく */
-    for(let i=0;i<5;i++){ const m=mini(tier,w,col,'fc big'); m.style.left='320px'; m.style.top='370px'; box.appendChild(m); S_('card',.5);
-      m.animate([{transform:'translate(-50%,-50%) translateY(70px) scale(.6)',opacity:0},{transform:'translate(-50%,-50%) scale(1)',opacity:1,offset:.28},{transform:'translate(-50%,-50%) scale(1)',opacity:1,offset:.5},{transform:'translate(-50%,-50%) translateX(-190px) scale(.86)',opacity:0}],{duration:430*T,easing:'ease-out',fill:'forwards'}).onfinish=()=>m.remove(); await sleep(185*T); if(dead) return; }
-    await sleep(260*T); if(dead) return;
-    /* ④ 5枚が扇のように横にならぶ */
-    const fan=[]; for(let i=0;i<5;i++){ const m=mini(tier,w,col,'fc'); const dx=(i-2)*124, dy=Math.abs(i-2)*12, rot=(i-2)*5; m.style.left='320px'; m.style.top='390px'; m.__t='translate(-50%,-50%) translate('+dx+'px,'+dy+'px) rotate('+rot+'deg)'; box.appendChild(m); fan.push(m);
-      m.animate([{transform:'translate(-50%,-50%) translateY(260px) scale(.5)',opacity:0},{transform:m.__t,opacity:1}],{duration:260*T,delay:i*55*T,easing:'cubic-bezier(.2,.9,.3,1.2)',fill:'both'}); }
-    await sleep((260+4*55+120)*T); if(dead){ fan.forEach(m=>m.remove()); return; }
-    /* ⑤ 金の光が走って、1枚で止まる */
-    const pick=Math.floor(Math.random()*5), steps=8+pick+(Math.random()<.5?0:8); let pos=0, dir=1, cur=0;
-    for(let k=0;k<=steps;k++){ fan.forEach((m,i)=>m.classList.toggle('hot',i===cur)); S_('card',.28); if(k===steps) break; await sleep((70+Math.pow(k/steps,2.2)*210)*T); if(dead){ fan.forEach(m=>m.remove()); return; } pos+=dir; if(pos>=4){ pos=4; dir=-1; } else if(pos<=0){ pos=0; dir=1; } cur=pos; }
-    /* 止まる場所は「ならびの上を行き来した最後の位置」。そこが当たりの1枚 */
-    await sleep(260*T); if(dead){ fan.forEach(m=>m.remove()); return; }
-    fan.forEach((m,i)=>{ if(i===cur) m.animate([{transform:m.__t+' scale(1)',opacity:1},{transform:'translate(-50%,-50%) translateY(-10px) scale(1.5)',opacity:0}],{duration:200*T,easing:'ease-in',fill:'forwards'}).onfinish=()=>m.remove(); else m.animate([{transform:m.__t,opacity:1},{transform:m.__t+' translateY(40px) scale(.8)',opacity:0}],{duration:200*T,fill:'forwards'}).onfinish=()=>m.remove(); });
-    await sleep(140*T); if(dead) return; S_('jakon',.42);
-    /* ⑥ 選ばれた1枚が大きく出る */
-    fl.style.top='380px'; fl.style.background='radial-gradient(circle,'+col+' 0%,'+col+'88 28%,transparent 68%)'; an(fl,[{transform:'translate(-50%,-50%) scale(.3)',opacity:.95},{transform:'translate(-50%,-50%) scale('+(1.9+tier*.25)+')',opacity:0}],520,'ease-out'); sparks(320,380,col,14+tier*5);
-    cd.className='cd t'+tier; cd.style.setProperty('--c',col); cg.src='img/gem_g'+tier+'.webp'; cv.textContent=fmt(w); cv.className='cv'+(w<0?' neg':'')+(String(Math.abs(w)).length>3?' sm':'');
-    an(cd,[{transform:'translate(-50%,-50%) scale(.5)',opacity:0},{transform:'translate(-50%,-50%) scale(1.14)',opacity:1,offset:.6},{transform:'translate(-50%,-50%) scale(1)',opacity:1}],280*T,'cubic-bezier(.2,.9,.3,1)');
-    if(n>1){ ch.textContent=n+'連！'; ch.style.color=col==='#ffffff'?'#fff3c4':col; an(ch,[{transform:'translateX(-50%) scale(1.5)',opacity:1},{transform:'translateX(-50%) scale(1)',opacity:1}],220); }
-    await sleep(420*T); }
+  /* 1パックの流れ：①パックがふるえる ②白く光ってはじける ③カードが裏向きで出てくる ④ちらっとめくりかけて… ⑤ゆっくりめくる。
+     宝石のカードなら当たり（Winが入って「継続！」→次のパックへ）。「ハズレ」のカードが出たら、そこで終わり */
+  const TF='translate(-50%,-50%) perspective(900px) ';
+  async function draw(c,n,T,hit){ const w=c.rule.w, tier=tierOf(w,n), col=hit?GLOW[tier]:'#8d8a86'; await packIn(T,true); if(dead) return; S_('tear',.75);
+    an(pt,[{transform:'none',opacity:1},{transform:'translate(120px,-190px) rotate(38deg)',opacity:0}],320*T,'cubic-bezier(.1,.7,.3,1)'); an(pack,[{filter:'brightness(3)'},{filter:'brightness(1)'}],300*T); an(pb,[{transform:'none',opacity:1},{transform:'translateY(60px) scale(.96)',opacity:1,offset:.4},{transform:'translateY(380px) scale(.9)',opacity:0}],900*T,'cubic-bezier(.6,0,.9,.5)');
+    fl.style.left='320px'; fl.style.top='380px'; fl.style.background='radial-gradient(circle,#ffffff 0%,#cfeaff 22%,#6fb9ff88 42%,transparent 70%)'; an(fl,[{transform:'translate(-50%,-50%) scale(.3)',opacity:1},{transform:'translate(-50%,-50%) scale(2.6)',opacity:.9,offset:.35},{transform:'translate(-50%,-50%) scale(3.2)',opacity:0}],520*T,'ease-out'); sparks(320,380,'#dff1ff',18);
+    /* ③ 裏向きのカードが、パックの中からせり上がる */
+    cd.className='cd back'; cd.style.setProperty('--c','#e9c46a'); cv.textContent=''; an(cd,[{transform:TF+'translateY(120px) scale(.6) rotateY(0deg)',opacity:0},{transform:TF+'translateY(-16px) scale(1.05) rotateY(0deg)',opacity:1,offset:.7},{transform:TF+'scale(1) rotateY(0deg)',opacity:1}],380*T,'cubic-bezier(.2,.9,.3,1)'); S_('card',.5); await sleep((380+320)*T); if(dead) return;
+    /* ④ ちらっとめくりかけて、もどす */
+    an(cd,[{transform:TF+'rotateY(0deg)'},{transform:TF+'rotateY(-34deg) scale(1.03)',offset:.45},{transform:TF+'rotateY(-34deg) scale(1.03)',offset:.7},{transform:TF+'rotateY(0deg)'}],760*T,'ease-in-out'); await sleep((760+200)*T); if(dead) return;
+    /* ⑤ ゆっくりめくる（半分まで回ったところで表にかえる） */
+    an(cd,[{transform:TF+'rotateY(0deg) scale(1)'},{transform:TF+'rotateY(-90deg) scale(1.08)'}],520*T,'cubic-bezier(.5,0,.9,.6)'); await sleep(520*T); if(dead) return; S_('card',.6);
+    if(hit){ cd.className='cd t'+tier; cd.style.setProperty('--c',col); cg.src='img/gem_g'+tier+'.webp'; cv.textContent=fmt(w); cv.className='cv'+(w<0?' neg':'')+(String(Math.abs(w)).length>3?' sm':''); }
+    else { cd.className='cd miss'; cd.style.setProperty('--c','#55524e'); cv.textContent='ハズレ'; cv.className='cv mz'; }
+    an(cd,[{transform:TF+'rotateY(90deg) scale(1.08)'},{transform:TF+'rotateY(0deg) scale(1.12)',offset:.7},{transform:TF+'rotateY(0deg) scale(1)'}],360*T,'cubic-bezier(.1,.6,.3,1)'); await sleep(250*T); if(dead) return;
+    if(hit){ S_('jakon',.42); fl.style.background='radial-gradient(circle,'+col+' 0%,'+col+'88 28%,transparent 68%)'; an(fl,[{transform:'translate(-50%,-50%) scale(.3)',opacity:.95},{transform:'translate(-50%,-50%) scale('+(1.9+tier*.25)+')',opacity:0}],520,'ease-out'); sparks(320,380,col,14+tier*5);
+      if(n>1){ ch.textContent=n+'連！'; ch.style.color=col==='#ffffff'?'#fff3c4':col; an(ch,[{transform:'translateX(-50%) scale(1.5)',opacity:1},{transform:'translateX(-50%) scale(1)',opacity:1}],220); } await sleep(520*T); }
+    else { S_('don',.45); an(cd,[{transform:TF+'translateX(0)'},{transform:TF+'translateX(-9px) rotate(-2deg)'},{transform:TF+'translateX(8px) rotate(2deg)'},{transform:TF+'translateX(-5px)'},{transform:TF+'translateX(0)'}],300,'linear'); await sleep(900*T); if(dead) return; an(cd,[{transform:TF+'scale(1)',opacity:1,filter:'none'},{transform:TF+'translateY(60px) scale(.8)',opacity:0,filter:'grayscale(1) brightness(.5)'}],360*T,'ease-in'); await sleep(360*T); } }
   /* 続いた時：金の帯が横に走る */
   async function cont(T){ S_('don',.5); an(band,[{transform:'translateY(-50%) scaleX(.1)',opacity:0},{transform:'translateY(-50%) scaleX(1.05)',opacity:1,offset:.16},{transform:'translateY(-50%) scaleX(1)',opacity:1,offset:.8},{transform:'translateY(-50%) scaleX(1.08)',opacity:0}],950*T,'ease-out'); an(band.firstChild,[{transform:'scale(1.9)',opacity:0},{transform:'scale(1)',opacity:1,offset:.16},{transform:'scale(1)',opacity:1,offset:.8},{transform:'scale(1.12)',opacity:0}],950*T,'ease-out'); await sleep(900*T); }
-  /* はずれ：パックは出るが、開かずに暗くなってしぼむ */
-  async function dud(T){ await packIn(T,true); if(dead) return; await sleep(80*T); an(pack,[{transform:'translate(-50%,-50%) scale(1.09)',opacity:1,filter:'grayscale(0) brightness(1.9)'},{transform:'translate(-50%,-50%) scale(1.02,.94) translateY(8px)',opacity:1,filter:'grayscale(.8) brightness(.7)',offset:.3},{transform:'translate(-50%,-50%) scale(.5,.36) translateY(90px)',opacity:0,filter:'grayscale(1) brightness(.4)'}],520*T,'cubic-bezier(.5,0,.8,.4)'); await sleep(540*T); }
   /* 出たカードを小さくして、下の列にならべていく */
   const stash=(tier,w,col)=>{ const m=document.createElement('div'); m.className='mc t'+tier; m.style.setProperty('--c',col); m.innerHTML='<img src="img/gem_g'+tier+'.webp" alt=""><b>'+fmt(w)+'</b>'; row.appendChild(m); const k=row.children.length, gap=k<=5?104:Math.max(18,(600-96)/(k-1)); [...row.children].forEach((e,i)=>{ e.style.left=(k<=5?(320-(k*104-8)/2+i*104):(20+i*gap))+'px'; e.style.zIndex=i; }); an(m,[{transform:'translateY(-230px) scale(2.2)',opacity:0},{transform:'none',opacity:1}],240,'cubic-bezier(.2,.8,.3,1)'); };
   async function chain(c){ busy=true; const T=queue.length>10?.4:queue.length>3?.65:1; let n=0, total=0; row.innerHTML=''; row.classList.remove('fin'); who.textContent=c.name+' さん'; an(who,[{opacity:0},{opacity:1}],200); ch.style.opacity=0; an(ch,[{opacity:0},{opacity:0}],1); end.classList.remove('on');
-    for(;;){ n++; await draw(c,n,T); if(dead) return; total+=c.rule.w; if(Q.get('demo')!=='1') winAdd(c.rule.w); await sleep(380*T); if(dead) return;
-      const go=n<MAXC&&(c.force!=null?n<c.force:Math.random()*100<c.rule.r), tier=tierOf(c.rule.w,n); an(cd,[{transform:'translate(-50%,-50%) scale(1)',opacity:1},{transform:'translate(-50%,-50%) translateY(200px) scale(.3)',opacity:0}],170*T,'ease-in'); await sleep(120*T); stash(tier,c.rule.w,GLOW[tier]);
-      if(!go){ if(n<MAXC) await dud(T); if(dead) return; break; } await cont(T); if(dead) return; }
+    for(;;){ n++; await draw(c,n,T,true); if(dead) return; total+=c.rule.w; if(Q.get('demo')!=='1') winAdd(c.rule.w); await sleep(300*T); if(dead) return;
+      const go=n<MAXC&&(c.force!=null?n<c.force:Math.random()*100<c.rule.r), tier=tierOf(c.rule.w,n); an(cd,[{transform:TF+'scale(1)',opacity:1},{transform:TF+'translateY(200px) scale(.3)',opacity:0}],170*T,'ease-in'); await sleep(120*T); stash(tier,c.rule.w,GLOW[tier]);
+      if(n>=MAXC) break; await cont(T); if(dead) return;   /* 当たりのカードが出たら「継続！」→次のパック。次が「ハズレ」なら終わり */
+      if(!go){ await draw(c,n+1,T,false); if(dead) return; break; } }
     last={n,total,name:c.name}; if(n>=8){ S_('fanfare',.75); S_('cheer',.6); S_('clap',.5); } else if(n>=4) S_('cheer',.55); else if(total<0) S_('don',.5);
     row.classList.add('fin'); end.querySelector('.e1').textContent=c.name+' さん'+(n>1?'　'+n+'連':''); an(who,[{opacity:1},{opacity:0}],160); end.querySelector('.e2').textContent='合計 '+fmt(total)+' Win'; end.className='end on'+(total<0?' neg':'')+(n>=8?' big':''); an(ch,[{opacity:1},{opacity:0}],160);
     await sleep((n>1?2600:1800)*(queue.length?Math.max(.5,T):1)); if(dead) return; end.classList.remove('on'); an(row,[{opacity:1},{opacity:0}],220).onfinish=()=>{ row.innerHTML=''; an(row,[{opacity:1},{opacity:1}],1); row.classList.remove('fin'); }; for(const el of [who,ch]) an(el,[{opacity:getComputedStyle(el).opacity},{opacity:0}],220); await sleep(280); busy=false; run(); }
