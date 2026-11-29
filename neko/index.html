@@ -158,7 +158,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
   </div>
   <div id="cfg" hidden>
     <div class="top"><div id="embedNote" hidden style="background:#5a1020;border:3px solid #ff6a80;border-radius:.6em;padding:.6em .8em;margin:.2em 0 .6em;font-weight:900;line-height:1.5">このページ（Claudeの共有ページ）では、スマホだけの配信（ギフトの受け取り）は動きません。<br>Safariでこちらを開いてください：<br><a href="https://sanpolab.github.io/jan/neko/" target="_blank" rel="noopener" style="color:#ffe680;word-break:break-all">https://sanpolab.github.io/jan/neko/</a></div>
-<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 11/29 15:54</small></h2>
+<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 11/29 16:02</small></h2>
     <div id="missBox" hidden><h3 style="color:#ff9aa8">届いたけど、どの効果か分からなかったギフト</h3>
     <p>スマホ用のつなぎ先は、ギフトの名前を英語で送ってくることがあります。下で「どの効果のギフトか」を1回えらぶと、次からは自動で反応します（コイン数が同じ効果だけを出しています）。</p>
     <div id="missList"></div></div>
@@ -211,7 +211,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
     <h3>救済（味方の助っ人）</h3>
     <button class="h" data-a="help1">キューピッド</button><button class="h" data-a="help2">ペガサス</button><button class="h" data-a="help3">グリフォン</button><button class="h" data-a="help4">ヴァルキリー</button><button class="h" data-a="help5">フェニックス</button><button class="h" data-a="help6">アテナ</button><button class="h" data-a="help7">雷神</button><button class="h" data-a="help8">ポセイドン</button><button class="h" data-a="help9">大天使</button><button class="h" data-a="help10">ゼウス</button><button class="h" data-a="tp100">ゴールへ飛ばす</button><button class="h" data-a="winp5">Win ＋5</button>
     <h3>そのほか</h3>
-    <button class="j" data-a="gacha">ガチャ<br>助っ人がランダム</button><button class="j" data-a="comment">コメント<br>1進む</button><button class="j" data-a="like">いいね×1000<br>妖精</button><button class="j" data-a="follow">フォロー<br>ユニコーン</button>
+    <button class="j" data-a="gacha">ランダムガチャ<br>味方か敵</button><button class="h" data-a="gachah">お助けガチャ<br>味方がランダム</button><button class="j" data-a="gachaj">妨害ガチャ<br>敵がランダム</button><button class="j" data-a="comment">コメント<br>1進む</button><button class="j" data-a="like">いいね×1000<br>妖精</button><button class="j" data-a="follow">フォロー<br>ユニコーン</button>
     <h3>設定</h3>
     <div class="jpset"><label>見出しの文字 <input id="jpHead" maxlength="24" placeholder="例：10Winで罰ゲーム" style="width:16em"></label><label>目標のWin <input id="jpGoal" type="number" step="1" style="width:5em"></label><label><input type="checkbox" id="jpLeg"> ギフトの一覧を出す（縦長の画面）</label><small>引くのは、画面をタップするか、キーボードのスペースキーを連打してください。</small></div>
     <h3>音</h3>
@@ -224,9 +224,11 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
 <script>
 /* ギフトの初期割り当てを作り直した時は番号を上げる（古い保存を捨てて、新しい初期値にする） */
 try{ if(localStorage.getItem('neko_gv')!=='2'){ localStorage.removeItem('neko_gifts'); localStorage.removeItem('neko_gdef'); localStorage.setItem('neko_gv','2'); } }catch(e){}
+/* あとから足したガチャ2種は、いまの割り当てを消さずに足す */
+try{ const m=JSON.parse(localStorage.getItem('neko_gifts')||'null'), d={"gachah": {"id": null, "name": "ビッグな叫び", "coins": 149, "ci": 97, "pic": null}, "gachaj": {"id": null, "name": "ハートの風船", "coins": 149, "ci": 99, "pic": null}}; if(m){ let c=0; for(const k in d) if(!m[k]){ m[k]=d[k]; c=1; } if(c) localStorage.setItem('neko_gifts',JSON.stringify(m)); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1129-155412';
+const VER='1129-160250';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== ねこ綱引き：猫と猫が綱を引き合う。配信者が連打（画面タップ・スペースキー）すると三毛猫が引く。黒猫はずっと引き返してくる。
    進み具合が100になったら勝ちで Win＋1。視聴者のギフトで、味方（救済）や敵（妨害）の助っ人が出てきて押し合いに加わる ===== */
@@ -243,8 +245,9 @@ const TAU=Math.PI*2, RED='#ff4d5e', BLU='#4aa8ff', GOLD='#ffd76a';
 const AR=TATE?{x:0,y:660,w:1080,h:620}:{x:0,y:0,w:1920,h:1080};
 const GY=AR.y+AR.h*.9, CH=AR.h*(TATE?.4:.38);   /* GY＝足もとの高さ、CH＝猫の背の高さ */
 /* 調整する数字。tap＝1回の連打で進む量、enemy＝黒猫が押し返す速さ（1秒あたり）、pow/dur＝助っ人の強さと出ている秒数（弱い順に5段階） */
-/* ゴールは3000（中では0〜100で数えて、画面には30倍して出す）。連打1回で1進む。黒猫は1秒に3ずつ引き返す */
-const GOALN=3000, CFG={tap:1/30, enemy:.1, pow:[20,30,45,60,80,100,130,160,200,240].map(v=>v/30), dur:[5,6,7,8,10,12,14,16,18,20], size:[.62,1.1,1.2,1.4,1.3,1.45,1.6,1.65,1.75,1.85], maxU:4};
+/* ゴールは1000（中では0〜100で数えて、画面には10倍して出す）。連打1回で1進む。黒猫は1秒に3ずつ引き返す */
+/* 数字は画面の表示（0〜1000）での1秒あたり。必死の連打がだいたい1秒8回なので、いちばん弱い妨害でも「連打だけだと少し負ける」強さにしてある */
+const GOALN=1000, HOLD=10, CFG={tap:1/10, enemy:.3, pow:[6,7,8,9,10,12,14,16,18,20].map(v=>v/10), dur:[5,6,7,8,10,12,14,16,18,20], size:[.62,1.1,1.2,1.4,1.3,1.45,1.6,1.65,1.75,1.85], maxU:4};
 /* 助っ人（神話のキャラ）。味方は h0〜h4、敵は j0〜j4。fly＝宙にうく高さ（背の高さに対する割合） */
 const UNH=["キューピッド", "ペガサス", "グリフォン", "ヴァルキリー", "フェニックス", "アテナ", "雷神", "ポセイドン", "大天使", "ゼウス"], UNJ=["インプ", "ゴブリン", "ハーピー", "ケルベロス", "メデューサ", "サイクロプス", "ミノタウロス", "ヒドラ", "ハデス", "大魔王"],
   FLY={h0:1.05,j0:1.05,hf:1.2,hu:.25,h1:.05,h4:.45,h8:.2,j2:.45,j1:.1},
@@ -252,12 +255,14 @@ const UNH=["キューピッド", "ペガサス", "グリフォン", "ヴァル�
   /* 助っ人の攻撃が相手の猫に当たった時のエフェクト（属性ごと） */
   EFX={h9:'e_gold',h6:'e_blue',h4:'e_fire',j3:'e_fire',h7:'e_water',h8:'e_holy',h3:'e_holy',h5:'e_holy',hf:'e_holy',h0:'e_heart',hu:'e_heart',h1:'e_wind',h2:'e_wind',j2:'e_wind',j9:'e_dark',j0:'e_dark',j8:'e_ghost',j7:'e_poison',j4:'e_poison',j1:'e_poison',j5:'e_hit',j6:'e_hit'},
   /* いいねで出る妖精と、フォローで出るユニコーン（どちらも味方。小さくて短い） */
-  SP={hf:{nm:'妖精',pow:15/30,dur:3,size:.5},hu:{nm:'ユニコーン',pow:25/30,dur:5,size:.62}};
+  SP={hf:{nm:'妖精',pow:5/10,dur:3,size:.5},hu:{nm:'ユニコーン',pow:8/10,dur:5,size:.62}};
 const IMG={}; for(const k of ['bg','p1','p2','hf','hu','paw','dust','e_ghost','e_poison','e_dark','e_wind','e_heart','e_gold','e_fire','e_blue','e_holy','e_water','e_hit'].concat([...Array(10)].map((_,i)=>'h'+i),[...Array(10)].map((_,i)=>'j'+i))){ const im=new Image(); im.src='./img/'+k+'.webp'; IMG[k]=im; }
 const ok=k=>IMG[k] && IMG[k].complete && IMG[k].naturalWidth>0;
 /* 動くキャラ（コマをならべた絵 img/a_○○.webp）。読みこめるまでは止め絵で出す */
 const ANI={"h9":{"n":14,"c":7,"fw":538,"fh":441,"ax":299.7,"ay":435.6,"bh":420},"h8":{"n":14,"c":7,"fw":526,"fh":433,"ax":253.4,"ay":424.9,"bh":420},"h7":{"n":14,"c":6,"fw":603,"fh":450,"ax":274.3,"ay":450.6,"bh":420},"j9":{"n":14,"c":4,"fw":830,"fh":477,"ax":404.2,"ay":477.7,"bh":420},"j8":{"n":14,"c":9,"fw":415,"fh":424,"ax":201.2,"ay":424.7,"bh":420}}, AIM={}; for(const k in ANI){ const im=new Image(); im.src='./img/a_'+k+'.webp'; AIM[k]=im; }
-function drawU(key,im,w,h){ const A=ANI[key], am=AIM[key]; if(!(A && am && am.complete && am.naturalWidth>0)){ g.drawImage(im,-w/2,-h,w,h); return; } const s=h/A.bh, L=2*A.n-2, p=(T/.208)%L, i0=Math.floor(p), f=p-i0, fi=i=>{ i%=L; return i<A.n?i:L-i; }, dr=i=>g.drawImage(am,(i%A.c)*A.fw,Math.floor(i/A.c)*A.fh,A.fw,A.fh,-A.ax*s,-A.ay*s,A.fw*s,A.fh*s), ga=g.globalAlpha; dr(fi(i0)); g.globalAlpha=ga*f; dr(fi(i0+1)); g.globalAlpha=ga; }
+function drawU(key,im,w,h,ph){ const A=ANI[key], am=AIM[key];
+  if(key==='j7'){ const N=28, iw=im.naturalWidth, ih=im.naturalHeight, sh=ih/N, dh=h/N; for(let i=0;i<N;i++){ const yf=(i+.5)/N, top=Math.pow(1-yf,1.3), dx=(Math.sin(T*1.7+yf*5+ph)*.03+Math.sin(T*3.1+yf*9)*.012)*w*top, sx=1+Math.sin(T*1.3+yf*4)*.02*top; g.drawImage(im,0,i*sh,iw,sh+1,-w/2*sx+dx,-h+i*dh,w*sx,dh+1); } const ga=g.globalAlpha; g.globalCompositeOperation='lighter'; g.globalAlpha=ga*(.1+.1*Math.sin(T*8)+.06*Math.sin(T*13)); g.drawImage(im,-w/2,-h,w,h); g.globalCompositeOperation='source-over'; g.globalAlpha=ga; return; }
+  if(!(A && am && am.complete && am.naturalWidth>0)){ g.drawImage(im,-w/2,-h,w,h); return; } const s=h/A.bh, L=2*A.n-2, p=(T/.208)%L, i0=Math.floor(p), f=p-i0, fi=i=>{ i%=L; return i<A.n?i:L-i; }, dr=i=>g.drawImage(am,(i%A.c)*A.fw,Math.floor(i/A.c)*A.fh,A.fw,A.fh,-A.ax*s,-A.ay*s,A.fw*s,A.fh*s), ga=g.globalAlpha; dr(fi(i0)); g.globalAlpha=ga*f; dr(fi(i0+1)); g.globalAlpha=ga; }
 const CATIMG=new Image(); CATIMG.src='./img/giftcat.jpg';
 /* 設定（この端末に保存）。head＝見出しの文字、goal＝目標のWin、legend＝ギフトの一覧を出すか */
 const JP=(()=>{ try{ return Object.assign({head:'',goal:10,legend:1},JSON.parse(localStorage.getItem('neko_jp')||'{}')); }catch(e){ return {head:'',goal:10,legend:1}; } })();
@@ -271,7 +276,7 @@ function logAdd(s,c){ S.log.unshift({s,c:c||'#fff',t:22}); if(S.log.length>6) S.
 function banner(a,c,b){ S.ban={a,c:c||GOLD,b:b||'',t:2}; }
 const se=(k,v,gap)=>{ if(S.lastSe[k] && T-S.lastSe[k]<(gap||.12)) return; S.lastSe[k]=T; play(k,v); };
 /* 土俵は横に長い（画面4つぶん）。押し合いの場所に合わせて画面が横に流れる。worldX＝土俵の上での場所、clashX＝画面の上での場所 */
-const WORLD=AR.w*8, X0=AR.w*.38, X1=WORLD-AR.w*.38;
+const WORLD=AR.w*4, X0=AR.w*.38, X1=WORLD-AR.w*.38;
 /* 綱引き：三毛猫（左）が綱を左へ引く。進むほど左へ動いていき、左はしがゴール */
 const GAP=CH*.62, RYF={p1:.4617,p2:.4448}, H2=CH*(1-.4617)/(1-.4448), RY=GY-CH*(1-.4617), RT=CH*.052,   /* RYF＝絵の中で綱がある高さ、RY＝画面の上での綱の高さ、RT＝綱の太さ */
    worldX=()=>lerp(X1,X0,S.pos/100), camT=()=>clamp(worldX()-AR.w/2,0,WORLD-AR.w), clashX=()=>AR.x+worldX()-S.cam;
@@ -311,6 +316,8 @@ function tap(){ if(TITLE || PAUSE) return; push(CFG.tap); se('swing',.16,.09); }
 function unit(side,tier,by,sp){ const L=S.units.filter(u=>u.side===side); if(L.length>=CFG.maxU){ let w=L[0]; for(const u of L) if(u.t<w.t) w=u; S.units.splice(S.units.indexOf(w),1); }
   const o=sp?SP[sp]:null, key=sp||((side>0?'h':'j')+tier), dur=o?o.dur:CFG.dur[tier]; S.units.push({side,tier,key,size:o?o.size:CFG.size[tier],by:by||null,t:dur,dur,pow:o?o.pow:CFG.pow[tier],in:0}); const nm=o?o.nm:(side>0?UNH:UNJ)[tier]; if(o){ logAdd((by||'だれか')+' が '+nm+' を呼んだ',BLU); se('bell',.25,.3); return; }
   logAdd((by||'だれか')+' が '+nm+' を呼んだ',side>0?BLU:RED); if(tier>=5){ cutin(side,nm+' 参上！',(by||'だれか')+' さん',(side>0?'h':'j')+tier); S.shake=Math.max(S.shake,.2+tier*.04); if(side>0) se('jean',.45,.3); } se(side>0?'bell':'heavy',.35+tier*.04,.15); }
+/* ガチャで出る強さ：弱いのが出やすく、強いのはたまに */
+const gtier=()=>Math.min(9,Math.floor(Math.pow(Math.random(),1.8)*10));
 const Game={
   start(){ audioInit(); play('bell',.4); reset(); TITLE=false; ttlUI(); },
   title(){ setPause(false,true); reset(); TITLE=true; ttlUI(); },
@@ -322,9 +329,9 @@ const Game={
   winp5(n){ winAdd(5); se('jean',.5,.2); cutin(1,'Win ＋5',(n||'だれか')+' さん'); logAdd((n||'だれか')+' が Win ＋5',BLU); },
   winm5(n){ winAdd(-5); se('bad',.5,.2); cutin(-1,'Win −5',(n||'だれか')+' さん'); logAdd((n||'だれか')+' が Win −5',RED); },
   /* ガチャ：味方か敵か、強さもランダム */
-  gacha(n){ const tier=Math.min(9,Math.floor(Math.pow(Math.random(),1.8)*10)); unit(Math.random()<.5?1:-1,tier,n); },
+  gacha(n){ unit(Math.random()<.5?1:-1,gtier(),n); }, gachah(n){ unit(1,gtier(),n); }, gachaj(n){ unit(-1,gtier(),n); },
   /* 無料の反応。コメント＝少し引く（同じ人は10秒に1回）、いいね＝少し引く、いいね1000回＝妖精、フォロー＝ユニコーン、シェア＝妖精、サブスク＝ヴァルキリー */
-  comment(n){ const now=performance.now(), k=String(n||''); if(CMT[k] && now-CMT[k]<10000) return; CMT[k]=now; push(1/30,true); },
+  comment(n){ const now=performance.now(), k=String(n||''); if(CMT[k] && now-CMT[k]<10000) return; CMT[k]=now; push(1/10,true); },
   like(c,n){ likeAcc+=Math.max(1,c|0); let k=0; while(likeAcc>=1000 && k<2){ likeAcc-=1000; k++; unit(1,0,n,'hf'); } if(likeAcc>=1000) likeAcc%=1000; },
   follow(n){ unit(1,0,n,'hu'); }, share(n){ unit(1,0,n,'hf'); }, subscribe(n){ unit(1,3,n); } };
 for(let i=0;i<10;i++){ Game['jam'+(i+1)]=n=>unit(-1,i,n); Game['help'+(i+1)]=n=>unit(1,i,n); }
@@ -342,7 +349,11 @@ function update(dt){ T+=dt; if(S.shake>0) S.shake=Math.max(0,S.shake-dt); if(S.f
     if(u.in>=1){ u.at=(u.at==null?rand(.1,.5):u.at)-dt; if(u.at<=0){ u.at=rand(.75,1.15)-Math.min(.3,u.tier*.03); const e=EFX[u.key]; if(e && S.fxs.length<4){ S.fxs.push({e,side:u.side,ox:rand(-.3,.3),oy:rand(-.3,.25),t:.5,z:.13+u.size*.07,r:rand(-.5,.5)}); if(u.side>0) S.kick=Math.max(S.kick,.5); else S.ekick=Math.max(S.ekick,.5); S.shake=Math.max(S.shake,.05+u.tier*.012); } } } }
   for(const q of S.fxs) q.t-=dt; S.fxs=S.fxs.filter(q=>q.t>0); if(0){ } S.units=S.units.filter(u=>u.t>0); S.force=f;
   if(S.wait>0){ S.wait-=dt; if(S.wait<=0){ S.pos=0; banner('よーい、どん！',GOLD,'連打で引け'); } return; }
-  if(S.pos>=100){ best++; try{ localStorage.setItem('neko_total',String(best)); }catch(e){} winAdd(1); S.wait=3; S.flash=.5; S.shake=.7; burst(clashX(),GY-CH*.5,GOLD,90,900); play('fanfare',.75); play('cheer',.7); play('clap',.5); logAdd('引ききった！ Win ＋1',GOLD); cutin(0,'引ききった！','Win ＋1'); return; }
+  /* 引ききったら、すぐ勝ちではなく10秒のカウントダウン。950より下まで押しもどされたら取り消し */
+  if(S.hold==null && S.pos>=100){ S.hold=HOLD; S.flash=.3; se('jean',.5,.2); logAdd('引ききった！ '+HOLD+'秒キープで勝ち',GOLD); }
+  if(S.hold!=null && S.pos<95){ S.hold=null; se('bad',.45,.3); logAdd('押しもどされた！ カウントダウン取り消し',RED); }
+  if(S.hold!=null){ const c0=Math.ceil(S.hold); S.hold-=dt; if(S.hold>0 && Math.ceil(S.hold)<c0) se('bell',.3,.1); }
+  if(S.hold!=null && S.hold<=0){ S.hold=null; best++; try{ localStorage.setItem('neko_total',String(best)); }catch(e){} winAdd(1); S.wait=3; S.flash=.5; S.shake=.7; burst(clashX(),GY-CH*.5,GOLD,90,900); play('fanfare',.75); play('cheer',.7); play('clap',.5); logAdd('引ききった！ Win ＋1',GOLD); cutin(0,'引ききった！','Win ＋1'); return; }
   const p0=S.pos; S.pos=clamp(S.pos+f*dt,0,100); S.vel=lerp(S.vel||0,(S.pos-p0)/dt,Math.min(1,dt*6));
   /* 黒猫も、ぐいっ、ぐいっと間をおいて押してくる（強く押されている時ほど速い） */
   S.ekT-=dt; if(S.ekT<=0){ S.ekT=clamp(.75+f*.12,.28,.9); S.ekick=1; const x=clashX(); for(let i=0;i<2;i++) S.parts.push({x:x+GAP/2+CH*rand(.3,1),y:GY-4,vx:rand(-260,-90),vy:rand(-150,-50),t:rand(.35,.6),s:rand(16,30),c:'rgba(226,186,140,.75)',puff:1}); if(f<-CFG.enemy-.5) S.shake=Math.max(S.shake,.06); }
@@ -399,7 +410,7 @@ function draw(){ g.setTransform(1,0,0,1,0,0); if(CLEAR) g.clearRect(0,0,W,H); el
     /* 足もとの光の輪（味方は青、敵は赤）と、キャラの色のオーラ */
     g.save(); g.globalAlpha=al*(.5+.25*Math.sin(ph*2)); g.fillStyle=o.side>0?'rgba(74,168,255,.55)':'rgba(255,77,94,.55)'; g.beginPath(); g.ellipse(cxu,GY-CH*.1+2,o.w*.36,o.h*.04,0,0,TAU); g.fill(); g.globalAlpha=al*.35*(.6+.4*Math.sin(ph*3)); const gr=g.createRadialGradient(cxu,fy-o.h*.5,0,cxu,fy-o.h*.5,o.h*.62); gr.addColorStop(0,col); gr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=gr; g.beginPath(); g.arc(cxu,fy-o.h*.5,o.h*.62,0,TAU); g.fill(); g.restore();
     /* 本体：息をするようにのびちぢみ、ふわふわゆれて、引く時に前へぐっと出る */
-    if(ok(o.key)){ g.save(); g.translate(cxu+o.side*kk*12,fy); g.rotate(o.side*(Math.sin(ph*.8)*.012+kk*.04)); g.scale(1+Math.sin(ph*1.6)*.012,1+Math.sin(ph*1.6+1.5)*.02+kk*.03); g.globalAlpha=al; drawU(o.key,im,o.w,o.h); if(kk>.3 && !ANI[o.key]){ g.globalCompositeOperation='lighter'; g.globalAlpha=al*kk*.35; g.drawImage(im,-o.w/2,-o.h,o.w,o.h); } g.restore(); }
+    if(ok(o.key)){ g.save(); g.translate(cxu+o.side*kk*12,fy); g.rotate(o.side*(Math.sin(ph*.8)*.012+kk*.04)); g.scale(1+Math.sin(ph*1.6)*.012,1+Math.sin(ph*1.6+1.5)*.02+kk*.03); g.globalAlpha=al; drawU(o.key,im,o.w,o.h,ph); if(kk>.3 && !ANI[o.key] && o.key!=='j7'){ g.globalCompositeOperation='lighter'; g.globalAlpha=al*kk*.35; g.drawImage(im,-o.w/2,-o.h,o.w,o.h); } g.restore(); }
     /* 力の粒が、猫のほうへ流れていく */
     if(Math.random()<.5+u.tier*.2) S.parts.push({x:cxu+rand(-o.w*.25,o.w*.25),y:fy-o.h*rand(.3,.8),vx:o.side*rand(260,520),vy:rand(-60,60),t:rand(.25,.5),s:rand(5,10)+u.tier,c:col,puff:0,glow:1});
     const by=fy-o.h-22; if(u.by){ g.font='900 18px '+FONT; const tw=Math.min(150,g.measureText(u.by).width)+14; g.fillStyle='rgba(0,0,0,.7)'; rr(cxu-tw/2,by-13,tw,26,13); g.fill(); g.textAlign='center'; g.textBaseline='middle'; g.fillStyle=o.side>0?'#bfe0ff':'#ffc2c8'; g.fillText(u.by,cxu,by+1,150); }
@@ -417,6 +428,7 @@ function draw(){ g.setTransform(1,0,0,1,0,0); if(CLEAR) g.clearRect(0,0,W,H); el
   for(const q of S.pops){ const k=q.t/.55; g.save(); g.translate(q.x,q.y-(1-k)*40); g.rotate(q.r); g.globalAlpha=clamp(k*2.5,0,1); txt(q.s,0,0,(TATE?44:60)*(1+.4*Math.max(0,k-.7)/.3),'#fff','center','#b3261e'); g.restore(); } g.globalAlpha=1;
   /* 進み具合の数字とゲージ */
   txt(fmt(Math.floor(S.pos*GOALN/100)),cx,RY-CH*.42,TATE?66:84,'#bfe6ff','center','#0a2a4a');
+  if(S.hold!=null && !(S.wait>0)){ const n=Math.ceil(S.hold), k=n-S.hold, z=1+Math.max(0,.25-k)*1.6; txt(String(n),cx,RY-CH*.95,(TATE?150:190)*z,n<=3?'#ff5a6a':GOLD,'center','#3a1a00'); txt('このままキープで勝ち！',cx,RY-CH*.66,TATE?30:38,'#fff','center','#3a1a00'); }
   { const bw=AR.w*.7, bx=AR.x+(AR.w-bw)/2, by=AR.y+(TATE?24:150), bh=TATE?26:30; g.fillStyle='rgba(0,0,0,.65)'; rr(bx-4,by-4,bw+8,bh+8,(bh+8)/2); g.fill(); const k=S.pos/100; if(k>0){ const gr=g.createLinearGradient(bx,0,bx+bw,0); gr.addColorStop(0,'#ffd76a'); gr.addColorStop(1,'#4aa8ff'); g.fillStyle=gr; const fw=Math.max(bh,bw*k); rr(bx+bw-fw,by,fw,bh,bh/2); g.fill(); }
     { const mx=bx+bw*(1-k); g.fillStyle='#fff'; g.strokeStyle='#000'; g.lineWidth=3; g.beginPath(); g.arc(mx,by+bh/2,bh*.72,0,TAU); g.fill(); g.stroke(); txt('🐾',mx,by+bh/2+1,bh*.8,'#000','center'); txt('GOAL',bx-8,by+bh/2,TATE?18:22,GOLD,'right','#000'); }
     const f=S.force||0; txt(f>0?'◀◀ 引いてる':f<-CFG.enemy-.1?'引かれてる ▶▶':'連打！',bx+bw/2,by+bh+26,TATE?24:28,f>0?BLU:f<-CFG.enemy-.1?RED:'#fff','center','#000'); }
@@ -479,7 +491,9 @@ const FX_LIST=[
  ['help10','help','ゼウス','三毛猫がわに、ゼウスが来る',n=>Game.help10(n)],
  ['tp100','help','ゴールへ','いっきにゴールまで進める',n=>Game.tp100(n)],
  ['winp5','help','Win ＋5','Winを5ふやす',n=>Game.winp5(n)],
- ['gacha','help','ガチャ','味方か敵の助っ人がランダムで来る',n=>Game.gacha(n)]];
+ ['gacha','help','ランダムガチャ','味方か敵の助っ人がランダムで来る',n=>Game.gacha(n)],
+ ['gachah','help','お助けガチャ','味方の助っ人がランダムで来る',n=>Game.gachah(n)],
+ ['gachaj','jam','妨害ガチャ','敵の助っ人がランダムで来る',n=>Game.gachaj(n)]];
 /* スマホ用のつなぎ先（tik.tools）。オンの間はTikFinityのかわりに、ネット経由で同じ形の知らせを受け取る。キーはこの端末にだけ保存 */
 const HOME_URL='https://sanpolab.github.io/jan/neko/', EMBED=!/(^|\.)github\.io$|^localhost$|^127\./.test(location.hostname);   // EMBED：Claudeの共有ページなど、正式なアドレス以外で開いている
 let CLOUD={on:false,user:'',key:''}; try{ Object.assign(CLOUD,JSON.parse(localStorage.getItem('neko_cloud')||'{}')); }catch(e){}
@@ -490,7 +504,7 @@ const TF={raw:[],kinds:{},tries:0,lna:null,urls:['ws://localhost:21213/','ws://1
 try{ TF.map=JSON.parse(localStorage.getItem('neko_gifts')||'{}')||{}; }catch(e){ TF.map={}; }
 const tfNorm=t=>String(t||'').trim().toLowerCase().replace(/\s+/g,'').replace(/！/g,'!').replace(/？/g,'?').replace(/[〜～]/g,'~').replace(/[．。]/g,'.');
 /* はじめて開いた時だけ、ギフトの割り当てのたたき台を入れる（あとから自由に変えられる） */
-if(!localStorage.getItem('neko_gdef')){ try{ localStorage.setItem('neko_gdef','1'); }catch(e){} if(!Object.keys(TF.map).some(k=>TF.map[k] && TF.map[k].name)){ TF.map={"jam1": {"id": null, "name": "バラ", "coins": 1, "ci": 1, "pic": null}, "jam2": {"id": null, "name": "フィンガーハート", "coins": 5, "ci": 28, "pic": null}, "jam3": {"id": null, "name": "ローザ", "coins": 10, "ci": 37, "pic": null}, "jam4": {"id": null, "name": "香水", "coins": 20, "ci": 55, "pic": null}, "jam5": {"id": null, "name": "ドーナッツ", "coins": 30, "ci": 58, "pic": null}, "jam6": {"id": null, "name": "歌うキノコ", "coins": 99, "ci": 63, "pic": null}, "jam7": {"id": null, "name": "愛してる", "coins": 199, "ci": 107, "pic": null}, "jam8": {"id": null, "name": "つながる心", "coins": 299, "ci": 176, "pic": null}, "jam9": {"id": null, "name": "だいすき", "coins": 500, "ci": 310, "pic": null}, "jam10": {"id": null, "name": "銀河", "coins": 1000, "ci": 347, "pic": null}, "tp0": {"id": null, "name": "列車", "coins": 899, "ci": 340, "pic": null}, "winm5": {"id": null, "name": "マネーガン", "coins": 1016, "ci": 357, "pic": null}, "help1": {"id": null, "name": "TikTok", "coins": 1, "ci": 14, "pic": null}, "help2": {"id": null, "name": "エール", "coins": 5, "ci": 26, "pic": null}, "help3": {"id": null, "name": "アイスバー", "coins": 10, "ci": 40, "pic": null}, "help4": {"id": null, "name": "G.O.A.T.バスカー", "coins": 20, "ci": 53, "pic": null}, "help5": {"id": null, "name": "帽子と口ひげ", "coins": 99, "ci": 62, "pic": null}, "help6": {"id": null, "name": "ハンドハート", "coins": 100, "ci": 87, "pic": null}, "help7": {"id": null, "name": "ローズハンド", "coins": 199, "ci": 108, "pic": null}, "help8": {"id": null, "name": "コーギー", "coins": 299, "ci": 155, "pic": null}, "help9": {"id": null, "name": "すばらしい！", "coins": 500, "ci": 309, "pic": null}, "help10": {"id": null, "name": "シャンパン銀河", "coins": 1000, "ci": 345, "pic": null}, "tp100": {"id": null, "name": "白鳥", "coins": 699, "ci": 334, "pic": null}, "winp5": {"id": null, "name": "クジラのダイビング", "coins": 2150, "ci": 389, "pic": null}, "gacha": {"id": null, "name": "恋のメガネ", "coins": 149, "ci": 90, "pic": null}}; try{ localStorage.setItem('neko_gifts',JSON.stringify(TF.map)); }catch(e){} } }
+if(!localStorage.getItem('neko_gdef')){ try{ localStorage.setItem('neko_gdef','1'); }catch(e){} if(!Object.keys(TF.map).some(k=>TF.map[k] && TF.map[k].name)){ TF.map={"jam1": {"id": null, "name": "バラ", "coins": 1, "ci": 1, "pic": null}, "jam2": {"id": null, "name": "フィンガーハート", "coins": 5, "ci": 28, "pic": null}, "jam3": {"id": null, "name": "ローザ", "coins": 10, "ci": 37, "pic": null}, "jam4": {"id": null, "name": "香水", "coins": 20, "ci": 55, "pic": null}, "jam5": {"id": null, "name": "ドーナッツ", "coins": 30, "ci": 58, "pic": null}, "jam6": {"id": null, "name": "歌うキノコ", "coins": 99, "ci": 63, "pic": null}, "jam7": {"id": null, "name": "愛してる", "coins": 199, "ci": 107, "pic": null}, "jam8": {"id": null, "name": "つながる心", "coins": 299, "ci": 176, "pic": null}, "jam9": {"id": null, "name": "だいすき", "coins": 500, "ci": 310, "pic": null}, "jam10": {"id": null, "name": "銀河", "coins": 1000, "ci": 347, "pic": null}, "tp0": {"id": null, "name": "列車", "coins": 899, "ci": 340, "pic": null}, "winm5": {"id": null, "name": "マネーガン", "coins": 1016, "ci": 357, "pic": null}, "help1": {"id": null, "name": "TikTok", "coins": 1, "ci": 14, "pic": null}, "help2": {"id": null, "name": "エール", "coins": 5, "ci": 26, "pic": null}, "help3": {"id": null, "name": "アイスバー", "coins": 10, "ci": 40, "pic": null}, "help4": {"id": null, "name": "G.O.A.T.バスカー", "coins": 20, "ci": 53, "pic": null}, "help5": {"id": null, "name": "帽子と口ひげ", "coins": 99, "ci": 62, "pic": null}, "help6": {"id": null, "name": "ハンドハート", "coins": 100, "ci": 87, "pic": null}, "help7": {"id": null, "name": "ローズハンド", "coins": 199, "ci": 108, "pic": null}, "help8": {"id": null, "name": "コーギー", "coins": 299, "ci": 155, "pic": null}, "help9": {"id": null, "name": "すばらしい！", "coins": 500, "ci": 309, "pic": null}, "help10": {"id": null, "name": "シャンパン銀河", "coins": 1000, "ci": 345, "pic": null}, "tp100": {"id": null, "name": "白鳥", "coins": 699, "ci": 334, "pic": null}, "winp5": {"id": null, "name": "クジラのダイビング", "coins": 2150, "ci": 389, "pic": null}, "gacha": {"id": null, "name": "恋のメガネ", "coins": 149, "ci": 90, "pic": null}, "gachah": {"id": null, "name": "ビッグな叫び", "coins": 149, "ci": 97, "pic": null}, "gachaj": {"id": null, "name": "ハートの風船", "coins": 149, "ci": 99, "pic": null}}; try{ localStorage.setItem('neko_gifts',JSON.stringify(TF.map)); }catch(e){} } }
 function tfSave(){ try{ localStorage.setItem('neko_gifts',JSON.stringify(TF.map)); }catch(e){} }
 // 名前が合わずに「割り当てなし」になったギフトを覚えておき、設定画面で「どの効果か」を1回えらべば、届いた名前とIDをその効果に結びつける
 let MISS=[]; try{ MISS=JSON.parse(localStorage.getItem('neko_miss')||'[]')||[]; }catch(e){}
@@ -596,7 +610,7 @@ function pickDraw(){ const tb=document.getElementById('pickTabs'); tb.innerHTML=
     b.appendChild(gi); b.appendChild(sp); b.appendChild(em); b.addEventListener('click',()=>{ TF.map[pickFx[0]]={id:null,name:e[0],coins:e[1],ci:i,pic:null}; tfSave(); document.getElementById('pick').hidden=true; cfgBuild(); }); fr.appendChild(b); });
   g.appendChild(fr); if(!g.children.length){ const d=document.createElement('p'); d.textContent='見つかりませんでした'; g.appendChild(d); } }
 /* ギフト表に出す名前（自分で変えた分だけ入る）。TBL_NAME=元の名前 */
-const TBL_NAME={"jam1": "インプ", "jam2": "ゴブリン", "jam3": "ハーピー", "jam4": "ケルベロス", "jam5": "メデューサ", "jam6": "サイクロプス", "jam7": "ミノタウロス", "jam8": "ヒドラ", "jam9": "ハデス", "jam10": "大魔王", "tp0": "スタートへ", "winm5": "Win −5", "help1": "キューピッド", "help2": "ペガサス", "help3": "グリフォン", "help4": "ヴァルキリー", "help5": "フェニックス", "help6": "アテナ", "help7": "雷神", "help8": "ポセイドン", "help9": "大天使", "help10": "ゼウス", "tp100": "ゴールへ", "winp5": "Win ＋5", "gacha": "ガチャ"}; let LBL={}; try{ LBL=JSON.parse(localStorage.getItem('neko_lbl')||'{}')||{}; }catch(e){ LBL={}; } function lblSave(){ try{ localStorage.setItem('neko_lbl',JSON.stringify(LBL)); }catch(e){} }
+const TBL_NAME={"jam1": "インプ", "jam2": "ゴブリン", "jam3": "ハーピー", "jam4": "ケルベロス", "jam5": "メデューサ", "jam6": "サイクロプス", "jam7": "ミノタウロス", "jam8": "ヒドラ", "jam9": "ハデス", "jam10": "大魔王", "tp0": "スタートへ", "winm5": "Win −5", "help1": "キューピッド", "help2": "ペガサス", "help3": "グリフォン", "help4": "ヴァルキリー", "help5": "フェニックス", "help6": "アテナ", "help7": "雷神", "help8": "ポセイドン", "help9": "大天使", "help10": "ゼウス", "tp100": "ゴールへ", "winp5": "Win ＋5", "gacha": "ランダムガチャ", "gachah": "お助けガチャ", "gachaj": "妨害ガチャ"}; let LBL={}; try{ LBL=JSON.parse(localStorage.getItem('neko_lbl')||'{}')||{}; }catch(e){ LBL={}; } function lblSave(){ try{ localStorage.setItem('neko_lbl',JSON.stringify(LBL)); }catch(e){} }
 let tblCols=7; try{ tblCols=parseInt(localStorage.getItem('neko_tblcols'),10)||7; }catch(e){}
 function tblUrl(){ const parts=[]; for(const f of FX_LIST){ const b=TF.map[f[0]]; if(!b || !b.name || b.off) continue; parts.push(f[0]+'.'+(b.ci!=null?b.ci:'n'+encodeURIComponent(b.name))+(b.coins!=null?'.'+b.coins:'')); }
   const base=new URL('./gifts.html',location.href); return base.origin+base.pathname+'?cols='+tblCols+'#o='+(OPT.followOn?1:0)+(OPT.likeOn?1:0)+(OPT.coinOn?1:0)+(OPT.chatOn?1:0)+'&g='+parts.join(',')+(()=>{ const l=Object.keys(LBL).filter(k=>LBL[k]&&TBL_NAME[k]).map(k=>k+'.'+encodeURIComponent(encodeURIComponent(LBL[k]))); return l.length?'&l='+l.join(','):''; })(); }
