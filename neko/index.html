@@ -158,7 +158,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
   </div>
   <div id="cfg" hidden>
     <div class="top"><div id="embedNote" hidden style="background:#5a1020;border:3px solid #ff6a80;border-radius:.6em;padding:.6em .8em;margin:.2em 0 .6em;font-weight:900;line-height:1.5">このページ（Claudeの共有ページ）では、スマホだけの配信（ギフトの受け取り）は動きません。<br>Safariでこちらを開いてください：<br><a href="https://sanpolab.github.io/jan/neko/" target="_blank" rel="noopener" style="color:#ffe680;word-break:break-all">https://sanpolab.github.io/jan/neko/</a></div>
-<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 11/29 13:53</small></h2>
+<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 11/29 14:04</small></h2>
     <div id="missBox" hidden><h3 style="color:#ff9aa8">届いたけど、どの効果か分からなかったギフト</h3>
     <p>スマホ用のつなぎ先は、ギフトの名前を英語で送ってくることがあります。下で「どの効果のギフトか」を1回えらぶと、次からは自動で反応します（コイン数が同じ効果だけを出しています）。</p>
     <div id="missList"></div></div>
@@ -226,7 +226,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
 try{ if(localStorage.getItem('neko_gv')!=='1'){ localStorage.removeItem('neko_gifts'); localStorage.removeItem('neko_gdef'); localStorage.setItem('neko_gv','1'); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1129-135342';
+const VER='1129-140429';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== ねこ綱引き：猫と猫が綱を引き合う。配信者が連打（画面タップ・スペースキー）すると三毛猫が引く。黒猫はずっと引き返してくる。
    進み具合が100になったら勝ちで Win＋1。視聴者のギフトで、味方（救済）や敵（妨害）の助っ人が出てきて押し合いに加わる ===== */
@@ -242,7 +242,7 @@ const TAU=Math.PI*2, RED='#ff4d5e', BLU='#4aa8ff', GOLD='#ffd76a';
 const AR=TATE?{x:0,y:660,w:1080,h:620}:{x:0,y:0,w:1920,h:1080};
 const GY=AR.y+AR.h*.9, CH=AR.h*(TATE?.46:.5);   /* GY＝足もとの高さ、CH＝猫の背の高さ */
 /* 調整する数字。tap＝1回の連打で進む量、enemy＝黒猫が押し返す速さ（1秒あたり）、pow/dur＝助っ人の強さと出ている秒数（弱い順に5段階） */
-const CFG={tap:1.3, enemy:2.4, pow:[3,6,10,18,32], dur:[8,10,12,15,20], size:[.34,.44,.56,.7,.86], maxU:7};
+const CFG={tap:1.3, enemy:2.4, pow:[2.5,4.5,7,11,18], dur:[15,25,40,60,90], size:[.34,.44,.56,.7,.86], maxU:7};
 const UN=['ちび','子分','中ボス','大ボス','最強'];
 const IMG={}; for(const k of ['bg','p1','p2']){ const im=new Image(); im.src='./img/'+k+'.webp'; IMG[k]=im; }
 const ok=k=>IMG[k] && IMG[k].complete && IMG[k].naturalWidth>0;
@@ -428,18 +428,18 @@ const OPT={chatOn:true,likeOn:true,followOn:true,coinOn:true}; try{ Object.assig
 function optSave(){ try{ localStorage.setItem('neko_opts',JSON.stringify(OPT)); }catch(e){} }
 function runFx(fn){ if(TITLE){ tfLogAdd('タイトル画面なので何も起きません（スタートを押してください）'); return; } if(PAUSE){ PENDQ.push(fn); return; } fn(); }
 const FX_LIST=[
- ['jam1','jam','敵 ちび','黒猫がわに、ちびの助っ人が8秒来る',n=>Game.jam1(n)],
- ['jam2','jam','敵 子分','黒猫がわに、子分が10秒来る',n=>Game.jam2(n)],
- ['jam3','jam','敵 中ボス','黒猫がわに、中ボスが12秒来る',n=>Game.jam3(n)],
- ['jam4','jam','敵 大ボス','黒猫がわに、大ボスが15秒来る',n=>Game.jam4(n)],
- ['jam5','jam','敵 最強','黒猫がわに、最強の助っ人が20秒来る',n=>Game.jam5(n)],
+ ['jam1','jam','敵 ちび','黒猫がわに、ちびの助っ人が15秒来る',n=>Game.jam1(n)],
+ ['jam2','jam','敵 子分','黒猫がわに、子分が25秒来る',n=>Game.jam2(n)],
+ ['jam3','jam','敵 中ボス','黒猫がわに、中ボスが40秒来る',n=>Game.jam3(n)],
+ ['jam4','jam','敵 大ボス','黒猫がわに、大ボスが60秒来る',n=>Game.jam4(n)],
+ ['jam5','jam','敵 最強','黒猫がわに、最強の助っ人が90秒来る',n=>Game.jam5(n)],
  ['tp0','jam','スタートへ','進み具合を0にもどす',n=>Game.tp0(n)],
  ['winm5','jam','Win −5','Winを5へらす',n=>Game.winm5(n)],
- ['help1','help','味方 ちび','三毛猫がわに、ちびの助っ人が8秒来る',n=>Game.help1(n)],
- ['help2','help','味方 子分','三毛猫がわに、子分が10秒来る',n=>Game.help2(n)],
- ['help3','help','味方 中ボス','三毛猫がわに、中ボスが12秒来る',n=>Game.help3(n)],
- ['help4','help','味方 大ボス','三毛猫がわに、大ボスが15秒来る',n=>Game.help4(n)],
- ['help5','help','味方 最強','三毛猫がわに、最強の助っ人が20秒来る',n=>Game.help5(n)],
+ ['help1','help','味方 ちび','三毛猫がわに、ちびの助っ人が15秒来る',n=>Game.help1(n)],
+ ['help2','help','味方 子分','三毛猫がわに、子分が25秒来る',n=>Game.help2(n)],
+ ['help3','help','味方 中ボス','三毛猫がわに、中ボスが40秒来る',n=>Game.help3(n)],
+ ['help4','help','味方 大ボス','三毛猫がわに、大ボスが60秒来る',n=>Game.help4(n)],
+ ['help5','help','味方 最強','三毛猫がわに、最強の助っ人が90秒来る',n=>Game.help5(n)],
  ['tp100','help','ゴールへ','いっきにゴールまで進める',n=>Game.tp100(n)],
  ['winp5','help','Win ＋5','Winを5ふやす',n=>Game.winp5(n)],
  ['gacha','help','ガチャ','味方か敵の助っ人がランダムで来る',n=>Game.gacha(n)]];
