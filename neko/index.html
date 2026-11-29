@@ -158,7 +158,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
   </div>
   <div id="cfg" hidden>
     <div class="top"><div id="embedNote" hidden style="background:#5a1020;border:3px solid #ff6a80;border-radius:.6em;padding:.6em .8em;margin:.2em 0 .6em;font-weight:900;line-height:1.5">このページ（Claudeの共有ページ）では、スマホだけの配信（ギフトの受け取り）は動きません。<br>Safariでこちらを開いてください：<br><a href="https://sanpolab.github.io/jan/neko/" target="_blank" rel="noopener" style="color:#ffe680;word-break:break-all">https://sanpolab.github.io/jan/neko/</a></div>
-<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 11/29 15:31</small></h2>
+<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 11/29 15:49</small></h2>
     <div id="missBox" hidden><h3 style="color:#ff9aa8">届いたけど、どの効果か分からなかったギフト</h3>
     <p>スマホ用のつなぎ先は、ギフトの名前を英語で送ってくることがあります。下で「どの効果のギフトか」を1回えらぶと、次からは自動で反応します（コイン数が同じ効果だけを出しています）。</p>
     <div id="missList"></div></div>
@@ -226,7 +226,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
 try{ if(localStorage.getItem('neko_gv')!=='2'){ localStorage.removeItem('neko_gifts'); localStorage.removeItem('neko_gdef'); localStorage.setItem('neko_gv','2'); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1129-153117';
+const VER='1129-154919';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== ねこ綱引き：猫と猫が綱を引き合う。配信者が連打（画面タップ・スペースキー）すると三毛猫が引く。黒猫はずっと引き返してくる。
    進み具合が100になったら勝ちで Win＋1。視聴者のギフトで、味方（救済）や敵（妨害）の助っ人が出てきて押し合いに加わる ===== */
@@ -249,9 +249,11 @@ const GOALN=3000, CFG={tap:1/30, enemy:.1, pow:[20,30,45,60,80,100,130,160,200,2
 const UNH=["キューピッド", "ペガサス", "グリフォン", "ヴァルキリー", "フェニックス", "アテナ", "雷神", "ポセイドン", "大天使", "ゼウス"], UNJ=["インプ", "ゴブリン", "ハーピー", "ケルベロス", "メデューサ", "サイクロプス", "ミノタウロス", "ヒドラ", "ハデス", "大魔王"],
   FLY={h0:1.05,j0:1.05,hf:1.2,hu:.25,h1:.05,h4:.45,h8:.2,j2:.45,j1:.1},
   AURA={hf:'#ffe27a',hu:'#ff9ae0',h0:'#ff8ad0',h1:'#5cc8ff',h2:'#ffc23a',h3:'#8fc0ff',h4:'#ff7a1a',h5:'#ffd76a',h6:'#4a9bff',h7:'#3ad0e0',h8:'#fff0a8',h9:'#ffd23a',j0:'#b45cff',j1:'#8fe03a',j2:'#b06bff',j3:'#ff5a2a',j4:'#6fe04a',j5:'#ff9a3a',j6:'#ff3b52',j7:'#a04bff',j8:'#5cb8ff',j9:'#ff1f4a'},
+  /* 助っ人の攻撃が相手の猫に当たった時のエフェクト（属性ごと） */
+  EFX={h9:'e_gold',h6:'e_blue',h4:'e_fire',j3:'e_fire',h7:'e_water',h8:'e_holy',h3:'e_holy',h5:'e_holy',hf:'e_holy',h0:'e_heart',hu:'e_heart',h1:'e_wind',h2:'e_wind',j2:'e_wind',j9:'e_dark',j0:'e_dark',j8:'e_ghost',j7:'e_poison',j4:'e_poison',j1:'e_poison',j5:'e_fire',j6:'e_fire'},
   /* いいねで出る妖精と、フォローで出るユニコーン（どちらも味方。小さくて短い） */
   SP={hf:{nm:'妖精',pow:15/30,dur:3,size:.5},hu:{nm:'ユニコーン',pow:25/30,dur:5,size:.62}};
-const IMG={}; for(const k of ['bg','p1','p2','hf','hu','paw','dust'].concat([...Array(10)].map((_,i)=>'h'+i),[...Array(10)].map((_,i)=>'j'+i))){ const im=new Image(); im.src='./img/'+k+'.webp'; IMG[k]=im; }
+const IMG={}; for(const k of ['bg','p1','p2','hf','hu','paw','dust','e_ghost','e_poison','e_dark','e_wind','e_heart','e_gold','e_fire','e_blue','e_holy','e_water'].concat([...Array(10)].map((_,i)=>'h'+i),[...Array(10)].map((_,i)=>'j'+i))){ const im=new Image(); im.src='./img/'+k+'.webp'; IMG[k]=im; }
 const ok=k=>IMG[k] && IMG[k].complete && IMG[k].naturalWidth>0;
 const CATIMG=new Image(); CATIMG.src='./img/giftcat.jpg';
 /* 設定（この端末に保存）。head＝見出しの文字、goal＝目標のWin、legend＝ギフトの一覧を出すか */
@@ -261,7 +263,7 @@ let S, T=0, best=0, WIN=0, likeAcc=0; const CMT={};
 try{ best=+(localStorage.getItem('neko_total')||0)||0; WIN=parseInt(localStorage.getItem('neko_win')||'0',10)||0; }catch(e){}
 function winAdd(n){ WIN=clamp(WIN+n,-99999,99999); try{ localStorage.setItem('neko_win',String(WIN)); }catch(e){} S.winPop={n,t:1.6}; }
 
-function reset(){ S={pos:0,vel:0,units:[],parts:[],log:[],ban:null,flash:0,shake:0,wait:0,hit:0,lean:0,winPop:null,lastSe:{},taps:0,tapT:0,kick:0,ekick:0,ekT:0,cut:null,pops:[],zoom:1,cam:0}; banner('よーい、どん！',GOLD,'連打で引け'); }
+function reset(){ S={pos:0,vel:0,units:[],parts:[],log:[],ban:null,flash:0,shake:0,wait:0,hit:0,lean:0,winPop:null,lastSe:{},taps:0,tapT:0,kick:0,ekick:0,ekT:0,cut:null,pops:[],zoom:1,cam:0,fxs:[]}; banner('よーい、どん！',GOLD,'連打で引け'); }
 function logAdd(s,c){ S.log.unshift({s,c:c||'#fff',t:22}); if(S.log.length>6) S.log.length=6; }
 function banner(a,c,b){ S.ban={a,c:c||GOLD,b:b||'',t:2}; }
 const se=(k,v,gap)=>{ if(S.lastSe[k] && T-S.lastSe[k]<(gap||.12)) return; S.lastSe[k]=T; play(k,v); };
@@ -332,7 +334,10 @@ function update(dt){ T+=dt; if(S.shake>0) S.shake=Math.max(0,S.shake-dt); if(S.f
   for(const p of S.parts){ p.t-=dt; p.vy+=(p.glow?0:p.puff?60:500)*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; } S.parts=S.parts.filter(p=>p.t>0); if(S.parts.length>400) S.parts.splice(0,S.parts.length-400);
   { const c0=S.cam, ct=camT(); S.cam=Math.abs(ct-c0)>AR.w*1.2?lerp(c0,ct,Math.min(1,dt*5)):lerp(c0,ct,Math.min(1,dt*10)); const dc=S.cam-c0; if(dc){ for(const p of S.parts) p.x-=dc; for(const q of S.pops) q.x-=dc; } }
   S.tapT+=dt; if(S.tapT>=1){ S.tps=S.taps; S.taps=0; S.tapT=0; }
-  let f=-CFG.enemy; for(const u of S.units){ u.t-=dt; u.in=Math.min(1,u.in+dt*2.2); f+=u.side*u.pow*u.in; } S.units=S.units.filter(u=>u.t>0); S.force=f;
+  let f=-CFG.enemy; for(const u of S.units){ u.t-=dt; u.in=Math.min(1,u.in+dt*2.2); f+=u.side*u.pow*u.in;
+    /* 助っ人は、少し間をおいて相手の猫に攻撃を当てる（強いほど大きく、間かくも短い） */
+    if(u.in>=1){ u.at=(u.at==null?rand(.1,.5):u.at)-dt; if(u.at<=0){ u.at=rand(.75,1.15)-Math.min(.3,u.tier*.03); const e=EFX[u.key]; if(e && S.fxs.length<4){ S.fxs.push({e,side:u.side,ox:rand(-.3,.3),oy:rand(-.3,.25),t:.5,z:.13+u.size*.07,r:rand(-.5,.5)}); if(u.side>0) S.kick=Math.max(S.kick,.5); else S.ekick=Math.max(S.ekick,.5); S.shake=Math.max(S.shake,.05+u.tier*.012); } } } }
+  for(const q of S.fxs) q.t-=dt; S.fxs=S.fxs.filter(q=>q.t>0); if(0){ } S.units=S.units.filter(u=>u.t>0); S.force=f;
   if(S.wait>0){ S.wait-=dt; if(S.wait<=0){ S.pos=0; banner('よーい、どん！',GOLD,'連打で引け'); } return; }
   if(S.pos>=100){ best++; try{ localStorage.setItem('neko_total',String(best)); }catch(e){} winAdd(1); S.wait=3; S.flash=.5; S.shake=.7; burst(clashX(),GY-CH*.5,GOLD,90,900); play('fanfare',.75); play('cheer',.7); play('clap',.5); logAdd('引ききった！ Win ＋1',GOLD); cutin(0,'引ききった！','Win ＋1'); return; }
   const p0=S.pos; S.pos=clamp(S.pos+f*dt,0,100); S.vel=lerp(S.vel||0,(S.pos-p0)/dt,Math.min(1,dt*6));
@@ -403,6 +408,7 @@ function draw(){ g.setTransform(1,0,0,1,0,0); if(CLEAR) g.clearRect(0,0,W,H); el
   for(const [kk,hx,hy,rot] of [[k1,x2+CH*.8,RY-CH*.12,.35],[k2,x1-CH*.8,RY-CH*.12,-.35]]){ if(kk<.08) continue; const r=CH*(.2+.08*(1-kk)); g.save(); g.translate(hx,hy); g.rotate(rot); g.globalAlpha=.2*Math.min(1,kk*1.5);
     if(ok('paw')) g.drawImage(IMG.paw,-r,-r,r*2,r*2); else { g.fillStyle='#fff'; g.beginPath(); g.ellipse(0,r*.28,r*.52,r*.42,0,0,TAU); g.fill(); for(const [px,py,pr] of [[-.62,-.2,.2],[-.24,-.56,.22],[.24,-.56,.22],[.62,-.2,.2]]){ g.beginPath(); g.ellipse(px*r,py*r,pr*r,pr*r*1.15,px*.5,0,TAU); g.fill(); } }
     g.restore(); }
+  for(const q of S.fxs){ if(!ok(q.e)) continue; const k=1-q.t/.5, bx=(q.side>0?x2+CH*.75:x1-CH*.75)+q.ox*CH, by=RY-CH*.1+q.oy*CH, z=CH*q.z*(.45+.75*Math.min(1,k*3))*(1+k*.15); g.save(); g.translate(bx,by); g.rotate(q.r); g.globalAlpha=.85*(k<.15?k/.15:Math.min(1,(1-k)*2.2)); g.drawImage(IMG[q.e],-z,-z,z*2,z*2); g.restore(); }
   if(k1>.05 || k2>.05){ const r=CH*.1*Math.max(k1,k2), x=cx+sh; g.save(); g.translate(x,RY); g.rotate(T*9); g.fillStyle='rgba(255,255,255,.9)'; g.strokeStyle='#ffd23a'; g.lineWidth=4; g.beginPath(); for(let i=0;i<12;i++){ const a2=i*TAU/12, r2=i%2?r*.45:r; g.lineTo(Math.cos(a2)*r2,Math.sin(a2)*r2); } g.closePath(); g.fill(); g.stroke(); g.restore(); }
   for(const p of S.parts){ g.globalAlpha=clamp(p.t*3,0,1); if(p.puff && ok('dust')){ const z=p.s*(2.4-p.t*1.3); g.globalAlpha*=.9; g.save(); g.translate(p.x,p.y); if(p.vx>0) g.scale(-1,1); g.drawImage(IMG.dust,-z,-z,z*2,z*2); g.restore(); } else { g.fillStyle=p.c; g.beginPath(); if(p.puff) g.arc(p.x,p.y,p.s*(1.3-p.t),0,TAU); else g.arc(p.x,p.y,p.s/2,0,TAU); g.fill(); } } g.globalAlpha=1;
   for(const q of S.pops){ const k=q.t/.55; g.save(); g.translate(q.x,q.y-(1-k)*40); g.rotate(q.r); g.globalAlpha=clamp(k*2.5,0,1); txt(q.s,0,0,(TATE?44:60)*(1+.4*Math.max(0,k-.7)/.3),'#fff','center','#b3261e'); g.restore(); } g.globalAlpha=1;
