@@ -158,7 +158,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
   </div>
   <div id="cfg" hidden>
     <div class="top"><div id="embedNote" hidden style="background:#5a1020;border:3px solid #ff6a80;border-radius:.6em;padding:.6em .8em;margin:.2em 0 .6em;font-weight:900;line-height:1.5">このページ（Claudeの共有ページ）では、スマホだけの配信（ギフトの受け取り）は動きません。<br>Safariでこちらを開いてください：<br><a href="https://sanpolab.github.io/jan/neko/" target="_blank" rel="noopener" style="color:#ffe680;word-break:break-all">https://sanpolab.github.io/jan/neko/</a></div>
-<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 11/29 14:58</small></h2>
+<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 11/29 15:00</small></h2>
     <div id="missBox" hidden><h3 style="color:#ff9aa8">届いたけど、どの効果か分からなかったギフト</h3>
     <p>スマホ用のつなぎ先は、ギフトの名前を英語で送ってくることがあります。下で「どの効果のギフトか」を1回えらぶと、次からは自動で反応します（コイン数が同じ効果だけを出しています）。</p>
     <div id="missList"></div></div>
@@ -226,13 +226,14 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
 try{ if(localStorage.getItem('neko_gv')!=='1'){ localStorage.removeItem('neko_gifts'); localStorage.removeItem('neko_gdef'); localStorage.setItem('neko_gv','1'); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1129-145809';
+const VER='1129-150036';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== ねこ綱引き：猫と猫が綱を引き合う。配信者が連打（画面タップ・スペースキー）すると三毛猫が引く。黒猫はずっと引き返してくる。
    進み具合が100になったら勝ちで Win＋1。視聴者のギフトで、味方（救済）や敵（妨害）の助っ人が出てきて押し合いに加わる ===== */
 /* 画面の向き：?view=tate＝縦長、?view=yoko＝横長。何も付けない時は、開いた画面が縦長なら縦長。背景：?bg=clear＝すける、?bg=black＝黒。何も付けない時は ?view=tate を付けた時だけすける */
 const QV=(/[?&]view=(tate|yoko)/.exec(location.search)||[])[1]||'', QB=(/[?&]bg=(clear|black)/.exec(location.search)||[])[1]||'';
-const TATE=QV?QV==='tate':window.innerHeight>window.innerWidth*1.2, CLEAR=QB==='clear';   /* 背景は、?bg=clear を付けた時だけすける */
+const TATE=QV==='tate',   /* ふつうは、ほかのゲームと同じ横長の画面（スマホを縦に持つと、下にコメントらんとギフト表が付く） */
+   CLEAR=QB==='clear';   /* 背景は、?bg=clear を付けた時だけすける */
 const W=TATE?1080:1920, H=TATE?1920:1080; cv.width=W; cv.height=H; if(!CLEAR){ for(const e of [document.documentElement,document.body]) e.style.background='#1a0f08'; }
 if(CLEAR){ for(const e of [document.documentElement,document.body,stage,cv]) e.style.background='transparent'; }
 const FONT="MPR,'Hiragino Maru Gothic ProN','Noto Sans JP',sans-serif";
@@ -242,7 +243,7 @@ const TAU=Math.PI*2, RED='#ff4d5e', BLU='#4aa8ff', GOLD='#ffd76a';
 const AR=TATE?{x:0,y:660,w:1080,h:620}:{x:0,y:0,w:1920,h:1080};
 const GY=AR.y+AR.h*.9, CH=AR.h*(TATE?.4:.38);   /* GY＝足もとの高さ、CH＝猫の背の高さ */
 /* 調整する数字。tap＝1回の連打で進む量、enemy＝黒猫が押し返す速さ（1秒あたり）、pow/dur＝助っ人の強さと出ている秒数（弱い順に5段階） */
-const CFG={tap:1.3, enemy:2.4, pow:[3,6,7,11,18], dur:[6,10,40,60,90], size:[.62,1.15,1.45,1.65,1.85], maxU:4};
+const CFG={tap:1.3, enemy:2.4, pow:[3,6,10,18,32], dur:[5,7,12,15,20], size:[.62,1.15,1.45,1.65,1.85], maxU:4};
 /* 助っ人（神話のキャラ）。味方は h0〜h4、敵は j0〜j4。fly＝宙にうく高さ（背の高さに対する割合） */
 const UNH=['キューピッド','ペガサス','ヴァルキリー','雷神','ゼウス'], UNJ=['インプ','ケルベロス','メデューサ','ミノタウロス','ハデス'], FLY={h0:1.05,j0:1.05,h1:.05}, AURA={h0:'#ff8ad0',h1:'#5cc8ff',h2:'#8fc0ff',h3:'#4a9bff',h4:'#ffd23a',j0:'#b45cff',j1:'#ff5a2a',j2:'#6fe04a',j3:'#ff3b52',j4:'#5cb8ff'};
 const IMG={}; for(const k of ['bg','p1','p2','h0','h1','h2','h3','h4','j0','j1','j2','j3','j4']){ const im=new Image(); im.src='./img/'+k+'.webp'; IMG[k]=im; }
@@ -436,18 +437,18 @@ const OPT={chatOn:true,likeOn:true,followOn:true,coinOn:true}; try{ Object.assig
 function optSave(){ try{ localStorage.setItem('neko_opts',JSON.stringify(OPT)); }catch(e){} }
 function runFx(fn){ if(TITLE){ tfLogAdd('タイトル画面なので何も起きません（スタートを押してください）'); return; } if(PAUSE){ PENDQ.push(fn); return; } fn(); }
 const FX_LIST=[
- ['jam1','jam','インプ','黒猫がわに、インプが6秒来る',n=>Game.jam1(n)],
- ['jam2','jam','ケルベロス','黒猫がわに、ケルベロスが10秒来る',n=>Game.jam2(n)],
- ['jam3','jam','メデューサ','黒猫がわに、メデューサが40秒来る',n=>Game.jam3(n)],
- ['jam4','jam','ミノタウロス','黒猫がわに、ミノタウロスが60秒来る',n=>Game.jam4(n)],
- ['jam5','jam','ハデス','黒猫がわに、ハデスが90秒来る',n=>Game.jam5(n)],
+ ['jam1','jam','インプ','黒猫がわに、インプが5秒来る',n=>Game.jam1(n)],
+ ['jam2','jam','ケルベロス','黒猫がわに、ケルベロスが7秒来る',n=>Game.jam2(n)],
+ ['jam3','jam','メデューサ','黒猫がわに、メデューサが12秒来る',n=>Game.jam3(n)],
+ ['jam4','jam','ミノタウロス','黒猫がわに、ミノタウロスが15秒来る',n=>Game.jam4(n)],
+ ['jam5','jam','ハデス','黒猫がわに、ハデスが20秒来る',n=>Game.jam5(n)],
  ['tp0','jam','スタートへ','進み具合を0にもどす',n=>Game.tp0(n)],
  ['winm5','jam','Win −5','Winを5へらす',n=>Game.winm5(n)],
- ['help1','help','キューピッド','三毛猫がわに、キューピッドが6秒来る',n=>Game.help1(n)],
- ['help2','help','ペガサス','三毛猫がわに、ペガサスが10秒来る',n=>Game.help2(n)],
- ['help3','help','ヴァルキリー','三毛猫がわに、ヴァルキリーが40秒来る',n=>Game.help3(n)],
- ['help4','help','雷神','三毛猫がわに、雷神が60秒来る',n=>Game.help4(n)],
- ['help5','help','ゼウス','三毛猫がわに、ゼウスが90秒来る',n=>Game.help5(n)],
+ ['help1','help','キューピッド','三毛猫がわに、キューピッドが5秒来る',n=>Game.help1(n)],
+ ['help2','help','ペガサス','三毛猫がわに、ペガサスが7秒来る',n=>Game.help2(n)],
+ ['help3','help','ヴァルキリー','三毛猫がわに、ヴァルキリーが12秒来る',n=>Game.help3(n)],
+ ['help4','help','雷神','三毛猫がわに、雷神が15秒来る',n=>Game.help4(n)],
+ ['help5','help','ゼウス','三毛猫がわに、ゼウスが20秒来る',n=>Game.help5(n)],
  ['tp100','help','ゴールへ','いっきにゴールまで進める',n=>Game.tp100(n)],
  ['winp5','help','Win ＋5','Winを5ふやす',n=>Game.winp5(n)],
  ['gacha','help','ガチャ','味方か敵の助っ人がランダムで来る',n=>Game.gacha(n)]];
