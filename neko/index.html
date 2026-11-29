@@ -158,7 +158,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
   </div>
   <div id="cfg" hidden>
     <div class="top"><div id="embedNote" hidden style="background:#5a1020;border:3px solid #ff6a80;border-radius:.6em;padding:.6em .8em;margin:.2em 0 .6em;font-weight:900;line-height:1.5">このページ（Claudeの共有ページ）では、スマホだけの配信（ギフトの受け取り）は動きません。<br>Safariでこちらを開いてください：<br><a href="https://sanpolab.github.io/jan/neko/" target="_blank" rel="noopener" style="color:#ffe680;word-break:break-all">https://sanpolab.github.io/jan/neko/</a></div>
-<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 11/29 15:49</small></h2>
+<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 11/29 15:54</small></h2>
     <div id="missBox" hidden><h3 style="color:#ff9aa8">届いたけど、どの効果か分からなかったギフト</h3>
     <p>スマホ用のつなぎ先は、ギフトの名前を英語で送ってくることがあります。下で「どの効果のギフトか」を1回えらぶと、次からは自動で反応します（コイン数が同じ効果だけを出しています）。</p>
     <div id="missList"></div></div>
@@ -226,7 +226,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
 try{ if(localStorage.getItem('neko_gv')!=='2'){ localStorage.removeItem('neko_gifts'); localStorage.removeItem('neko_gdef'); localStorage.setItem('neko_gv','2'); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1129-154919';
+const VER='1129-155412';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== ねこ綱引き：猫と猫が綱を引き合う。配信者が連打（画面タップ・スペースキー）すると三毛猫が引く。黒猫はずっと引き返してくる。
    進み具合が100になったら勝ちで Win＋1。視聴者のギフトで、味方（救済）や敵（妨害）の助っ人が出てきて押し合いに加わる ===== */
@@ -250,11 +250,14 @@ const UNH=["キューピッド", "ペガサス", "グリフォン", "ヴァル�
   FLY={h0:1.05,j0:1.05,hf:1.2,hu:.25,h1:.05,h4:.45,h8:.2,j2:.45,j1:.1},
   AURA={hf:'#ffe27a',hu:'#ff9ae0',h0:'#ff8ad0',h1:'#5cc8ff',h2:'#ffc23a',h3:'#8fc0ff',h4:'#ff7a1a',h5:'#ffd76a',h6:'#4a9bff',h7:'#3ad0e0',h8:'#fff0a8',h9:'#ffd23a',j0:'#b45cff',j1:'#8fe03a',j2:'#b06bff',j3:'#ff5a2a',j4:'#6fe04a',j5:'#ff9a3a',j6:'#ff3b52',j7:'#a04bff',j8:'#5cb8ff',j9:'#ff1f4a'},
   /* 助っ人の攻撃が相手の猫に当たった時のエフェクト（属性ごと） */
-  EFX={h9:'e_gold',h6:'e_blue',h4:'e_fire',j3:'e_fire',h7:'e_water',h8:'e_holy',h3:'e_holy',h5:'e_holy',hf:'e_holy',h0:'e_heart',hu:'e_heart',h1:'e_wind',h2:'e_wind',j2:'e_wind',j9:'e_dark',j0:'e_dark',j8:'e_ghost',j7:'e_poison',j4:'e_poison',j1:'e_poison',j5:'e_fire',j6:'e_fire'},
+  EFX={h9:'e_gold',h6:'e_blue',h4:'e_fire',j3:'e_fire',h7:'e_water',h8:'e_holy',h3:'e_holy',h5:'e_holy',hf:'e_holy',h0:'e_heart',hu:'e_heart',h1:'e_wind',h2:'e_wind',j2:'e_wind',j9:'e_dark',j0:'e_dark',j8:'e_ghost',j7:'e_poison',j4:'e_poison',j1:'e_poison',j5:'e_hit',j6:'e_hit'},
   /* いいねで出る妖精と、フォローで出るユニコーン（どちらも味方。小さくて短い） */
   SP={hf:{nm:'妖精',pow:15/30,dur:3,size:.5},hu:{nm:'ユニコーン',pow:25/30,dur:5,size:.62}};
-const IMG={}; for(const k of ['bg','p1','p2','hf','hu','paw','dust','e_ghost','e_poison','e_dark','e_wind','e_heart','e_gold','e_fire','e_blue','e_holy','e_water'].concat([...Array(10)].map((_,i)=>'h'+i),[...Array(10)].map((_,i)=>'j'+i))){ const im=new Image(); im.src='./img/'+k+'.webp'; IMG[k]=im; }
+const IMG={}; for(const k of ['bg','p1','p2','hf','hu','paw','dust','e_ghost','e_poison','e_dark','e_wind','e_heart','e_gold','e_fire','e_blue','e_holy','e_water','e_hit'].concat([...Array(10)].map((_,i)=>'h'+i),[...Array(10)].map((_,i)=>'j'+i))){ const im=new Image(); im.src='./img/'+k+'.webp'; IMG[k]=im; }
 const ok=k=>IMG[k] && IMG[k].complete && IMG[k].naturalWidth>0;
+/* 動くキャラ（コマをならべた絵 img/a_○○.webp）。読みこめるまでは止め絵で出す */
+const ANI={"h9":{"n":14,"c":7,"fw":538,"fh":441,"ax":299.7,"ay":435.6,"bh":420},"h8":{"n":14,"c":7,"fw":526,"fh":433,"ax":253.4,"ay":424.9,"bh":420},"h7":{"n":14,"c":6,"fw":603,"fh":450,"ax":274.3,"ay":450.6,"bh":420},"j9":{"n":14,"c":4,"fw":830,"fh":477,"ax":404.2,"ay":477.7,"bh":420},"j8":{"n":14,"c":9,"fw":415,"fh":424,"ax":201.2,"ay":424.7,"bh":420}}, AIM={}; for(const k in ANI){ const im=new Image(); im.src='./img/a_'+k+'.webp'; AIM[k]=im; }
+function drawU(key,im,w,h){ const A=ANI[key], am=AIM[key]; if(!(A && am && am.complete && am.naturalWidth>0)){ g.drawImage(im,-w/2,-h,w,h); return; } const s=h/A.bh, L=2*A.n-2, p=(T/.208)%L, i0=Math.floor(p), f=p-i0, fi=i=>{ i%=L; return i<A.n?i:L-i; }, dr=i=>g.drawImage(am,(i%A.c)*A.fw,Math.floor(i/A.c)*A.fh,A.fw,A.fh,-A.ax*s,-A.ay*s,A.fw*s,A.fh*s), ga=g.globalAlpha; dr(fi(i0)); g.globalAlpha=ga*f; dr(fi(i0+1)); g.globalAlpha=ga; }
 const CATIMG=new Image(); CATIMG.src='./img/giftcat.jpg';
 /* 設定（この端末に保存）。head＝見出しの文字、goal＝目標のWin、legend＝ギフトの一覧を出すか */
 const JP=(()=>{ try{ return Object.assign({head:'',goal:10,legend:1},JSON.parse(localStorage.getItem('neko_jp')||'{}')); }catch(e){ return {head:'',goal:10,legend:1}; } })();
@@ -396,7 +399,7 @@ function draw(){ g.setTransform(1,0,0,1,0,0); if(CLEAR) g.clearRect(0,0,W,H); el
     /* 足もとの光の輪（味方は青、敵は赤）と、キャラの色のオーラ */
     g.save(); g.globalAlpha=al*(.5+.25*Math.sin(ph*2)); g.fillStyle=o.side>0?'rgba(74,168,255,.55)':'rgba(255,77,94,.55)'; g.beginPath(); g.ellipse(cxu,GY-CH*.1+2,o.w*.36,o.h*.04,0,0,TAU); g.fill(); g.globalAlpha=al*.35*(.6+.4*Math.sin(ph*3)); const gr=g.createRadialGradient(cxu,fy-o.h*.5,0,cxu,fy-o.h*.5,o.h*.62); gr.addColorStop(0,col); gr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=gr; g.beginPath(); g.arc(cxu,fy-o.h*.5,o.h*.62,0,TAU); g.fill(); g.restore();
     /* 本体：息をするようにのびちぢみ、ふわふわゆれて、引く時に前へぐっと出る */
-    if(ok(o.key)){ g.save(); g.translate(cxu+o.side*kk*12,fy); g.rotate(o.side*(Math.sin(ph*.8)*.012+kk*.04)); g.scale(1+Math.sin(ph*1.6)*.012,1+Math.sin(ph*1.6+1.5)*.02+kk*.03); g.globalAlpha=al; g.drawImage(im,-o.w/2,-o.h,o.w,o.h); if(kk>.3){ g.globalCompositeOperation='lighter'; g.globalAlpha=al*kk*.35; g.drawImage(im,-o.w/2,-o.h,o.w,o.h); } g.restore(); }
+    if(ok(o.key)){ g.save(); g.translate(cxu+o.side*kk*12,fy); g.rotate(o.side*(Math.sin(ph*.8)*.012+kk*.04)); g.scale(1+Math.sin(ph*1.6)*.012,1+Math.sin(ph*1.6+1.5)*.02+kk*.03); g.globalAlpha=al; drawU(o.key,im,o.w,o.h); if(kk>.3 && !ANI[o.key]){ g.globalCompositeOperation='lighter'; g.globalAlpha=al*kk*.35; g.drawImage(im,-o.w/2,-o.h,o.w,o.h); } g.restore(); }
     /* 力の粒が、猫のほうへ流れていく */
     if(Math.random()<.5+u.tier*.2) S.parts.push({x:cxu+rand(-o.w*.25,o.w*.25),y:fy-o.h*rand(.3,.8),vx:o.side*rand(260,520),vy:rand(-60,60),t:rand(.25,.5),s:rand(5,10)+u.tier,c:col,puff:0,glow:1});
     const by=fy-o.h-22; if(u.by){ g.font='900 18px '+FONT; const tw=Math.min(150,g.measureText(u.by).width)+14; g.fillStyle='rgba(0,0,0,.7)'; rr(cxu-tw/2,by-13,tw,26,13); g.fill(); g.textAlign='center'; g.textBaseline='middle'; g.fillStyle=o.side>0?'#bfe0ff':'#ffc2c8'; g.fillText(u.by,cxu,by+1,150); }
