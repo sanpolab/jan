@@ -235,7 +235,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
 try{ if(localStorage.getItem('jewel_gv')!=='7'){ localStorage.removeItem('jewel_gifts'); localStorage.removeItem('jewel_gdef'); localStorage.setItem('jewel_gv','7'); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1130-112408';
+const VER='1130-112453';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== 宝石クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -357,9 +357,9 @@ const Game={
   /* フタ：当たりの穴にフタをする（妨害） */
   cap(n){ S.capT=Math.min(120,Math.max(S.capT,0)+CFG.capSec); se('heavy',.6,.3); banner('FINALの当たりに フタ！','#c9c2b0',(n||'だれか')+' さん（'+CFG.capSec+'秒）'); logAdd((n||'だれか')+' が FINALの当たり穴にフタをした','#c9c2b0'); },
   /* 確変：当たりの穴が2つになる */
-  dbl(n){ S.dblT=Math.min(180,Math.max(S.dblT,0)+CFG.dblSec); S.kx={t:0,by:n||null,step:0}; S.ban=null; S.flash=Math.max(S.flash,.35); play('don',.7); logAdd((n||'だれか')+' が 確変モードに入れた',RUBY); },
+  dbl(n){ S.dblT=Math.min(180,Math.max(S.dblT,0)+CFG.dblSec); S.kx={t:0,by:n||null,step:0}; S.ban=null; S.flash=Math.max(S.flash,.35); logAdd((n||'だれか')+' が 確変モードに入れた',RUBY); },
   /* 玉数2倍タイム：この間に入る玉がぜんぶ2倍になる */
-  x2(n){ S.x2T=Math.min(300,Math.max(S.x2T,0)+CFG.x2Sec); S.kx={t:0,by:n||null,step:99,kind:'x2'}; S.ban=null; S.flash=Math.max(S.flash,.35); play('don',.7); logAdd((n||'だれか')+' が 玉数2倍タイムに入れた','#8fc7ff'); },
+  x2(n){ S.x2T=Math.min(300,Math.max(S.x2T,0)+CFG.x2Sec); S.kx={t:0,by:n||null,step:99,kind:'x2'}; S.ban=null; S.flash=Math.max(S.flash,.35); logAdd((n||'だれか')+' が 玉数2倍タイムに入れた','#8fc7ff'); },
   /* 全消し：皿の上の玉と、待っている玉をぜんぶ消す（妨害） */
   wipe(n){ for(const q of S.gems){ const d=DISH[q.d], [sx,sy]=toScreen(d,q.x,q.y); burst(sx,sy,'#8d8674',3,160); } S.gems=[]; S.fly=[]; S.q=[]; S.flash=Math.max(S.flash,.25); se('glass',.5,.3); banner('全消し…','#c9c2b0',(n||'だれか')+' さん'); logAdd((n||'だれか')+' が 玉をぜんぶ消した','#c9c2b0'); },
   /* 無料の反応。コメント＝玉1個（同じ人は30秒に1回）、いいね1000回ごと＝玉3個、フォロー＝玉1個、シェア＝玉3個、サブスク＝玉30個 */
@@ -380,7 +380,7 @@ function update(dt){ T+=dt; if(S.shake>0) S.shake=Math.max(0,S.shake-dt); if(S.f
   /* 確変に入った時の演出：①帯が走る ②「確変」がドンと出る ③上の段から順に、2つ目の当たり穴に火がつく */
   if(S.kx){ const k=S.kx, t0=k.t; k.t+=dt; if(t0<.28 && k.t>=.28){ S.flash=.7; S.shake=.8; play('rush',.85); play('jajean',.7); play('cheer',.6);   /* 確変・2倍に入った瞬間の気持ちいい音 */ burst(W/2,H/2,k.kind==='x2'?'#4aa3ff':RUBY,140,1300); }
     while(k.step<DISH.length && k.t>=1.15+k.step*.16){ const d=DISH[k.step], [hx,hy]=holePos(d,d.nh>>1), [sx,sy]=toScreen(d,hx,hy); burst(sx,sy,RUBY,26,420); S.rings.push({x:sx,y:sy,r:d.hr*3.2,t:.5}); se('bell',.3+k.step*.06,.05); k.step++; }
-    if(t0<1.95 && k.t>=1.95) play('clap',.5); if(k.t>3) S.kx=null; }
+ if(k.t>3) S.kx=null; }
   for(const r of S.rings) r.t-=dt; S.rings=S.rings.filter(r=>r.t>0);
   for(const l of S.log) l.t-=dt; S.log=S.log.filter(l=>l.t>0);
   for(const p of S.parts){ p.t-=dt; p.vx*=1-1.5*dt; p.vy*=1-1.5*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; } S.parts=S.parts.filter(p=>p.t>0); if(S.parts.length>700) S.parts.splice(0,S.parts.length-700);
