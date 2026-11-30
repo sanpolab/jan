@@ -165,7 +165,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
   </div>
   <div id="cfg" hidden>
     <div class="top"><div id="embedNote" hidden style="background:#5a1020;border:3px solid #ff6a80;border-radius:.6em;padding:.6em .8em;margin:.2em 0 .6em;font-weight:900;line-height:1.5">このページ（Claudeの共有ページ）では、スマホだけの配信（ギフトの受け取り）は動きません。<br>Safariでこちらを開いてください：<br><a href="https://sanpolab.github.io/jan/kurun/" target="_blank" rel="noopener" style="color:#ffe680;word-break:break-all">https://sanpolab.github.io/jan/kurun/</a></div>
-<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 11/30 11:34</small></h2>
+<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 11/30 18:44</small></h2>
     <div id="missBox" hidden><h3 style="color:#ff9aa8">届いたけど、どの効果か分からなかったギフト</h3>
     <p>スマホ用のつなぎ先は、ギフトの名前を英語で送ってくることがあります。下で「どの効果のギフトか」を1回えらぶと、次からは自動で反応します（コイン数が同じ効果だけを出しています）。</p>
     <div id="missList"></div></div>
@@ -235,7 +235,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
 try{ if(localStorage.getItem('kurun_gv')!=='8'){ localStorage.removeItem('kurun_gifts'); localStorage.removeItem('kurun_gdef'); localStorage.setItem('kurun_gv','8'); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1130-113437';
+const VER='1130-184401';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -447,9 +447,9 @@ function drawKx(){ const k=S.kx, X2=k.kind==='x2', t=k.t, out=clamp((t-2.45)/.45
     if(u>.5){ const v=clamp((u-.5)/.15,0,1); g.globalAlpha=a*v; txt((X2?CFG.x2Sec:CFG.dblSec)+'秒間',cx+ox-(1-v)*80,cy-178,54,'#fff','center',X2?'#0a2a66':'#7a0a22',FONTD); g.globalAlpha=a; } }
   g.restore(); }
 function draw(){ const sx=S.shake>0?rand(-1,1)*S.shake*16:0, sy=S.shake>0?rand(-1,1)*S.shake*11:0; g.setTransform(1,0,0,1,0,0);
-  if(CLEAR) g.clearRect(0,0,W,H); else if(TATE){ g.fillStyle='#0b0507'; g.fillRect(0,0,W,H); if(ok('bg')){ g.save(); g.translate(W,0); g.rotate(Math.PI/2); g.drawImage(IMG.bg,0,0,H,W); g.restore(); } }
+  if(CLEAR) g.clearRect(0,0,W,H); else if(TATE){ g.fillStyle=QB==='black'?'#000':'#0b0507'; g.fillRect(0,0,W,H); if(QB!=='black' && ok('bg')){ g.save(); g.translate(W,0); g.rotate(Math.PI/2); g.drawImage(IMG.bg,0,0,H,W); g.restore(); } }
   if(TATE){ g.fillStyle='rgba(8,5,6,.82)'; rr(628,606,368,790,22); g.fill(); g.strokeStyle=GOLDD; g.lineWidth=3; g.stroke(); g.strokeStyle='rgba(233,196,106,.35)'; g.lineWidth=1; rr(636,614,352,774,16); g.stroke(); gold('クルーン',832,640,28); (()=>{ if(!window.__eve){ window.__eve=new Image(); window.__eve.src='./img/eve.png'; } const im=window.__eve; if(!(im.complete&&im.naturalWidth)) return; const z=44, x=738, y=640; g.save(); g.fillStyle='#1c1208'; g.beginPath(); g.arc(x,y,z*.62,0,Math.PI*2); g.fill(); g.strokeStyle='#e9c46a'; g.lineWidth=3; g.stroke(); const w=z*.86, h=w*im.naturalHeight/im.naturalWidth; g.drawImage(im,x-w/2,y-h/2,w,h); g.restore(); })(); }
-  else if(!CLEAR){ if(ok('bg')) g.drawImage(IMG.bg,0,0,W,H); else { g.fillStyle='#0b0507'; g.fillRect(0,0,W,H); } }
+  else if(!CLEAR){ if(QB!=='black' && ok('bg')) g.drawImage(IMG.bg,0,0,W,H); else { g.fillStyle=QB==='black'?'#000':'#0b0507'; g.fillRect(0,0,W,H); } }
   g.save(); g.translate(sx,sy);
   /* まん中の金の柱 */
   { const x=DISH[0].x, w=TATE?22:30, y0=DISH[0].y, y1=DISH[TATE?LAST-1:LAST].y, gr=g.createLinearGradient(x-w/2,0,x+w/2,0); gr.addColorStop(0,'#4d350c'); gr.addColorStop(.3,'#c79a3c'); gr.addColorStop(.5,'#f6e2a0'); gr.addColorStop(.7,'#b98a2e'); gr.addColorStop(1,'#4d350c'); g.fillStyle=gr; g.fillRect(x-w/2,y0,w,y1-y0); }
