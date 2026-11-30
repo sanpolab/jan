@@ -158,7 +158,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
   </div>
   <div id="cfg" hidden>
     <div class="top"><div id="embedNote" hidden style="background:#5a1020;border:3px solid #ff6a80;border-radius:.6em;padding:.6em .8em;margin:.2em 0 .6em;font-weight:900;line-height:1.5">このページ（Claudeの共有ページ）では、スマホだけの配信（ギフトの受け取り）は動きません。<br>Safariでこちらを開いてください：<br><a href="https://sanpolab.github.io/jan/neko/" target="_blank" rel="noopener" style="color:#ffe680;word-break:break-all">https://sanpolab.github.io/jan/neko/</a></div>
-<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 11/30 11:07</small></h2>
+<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 11/30 11:15</small></h2>
     <div id="missBox" hidden><h3 style="color:#ff9aa8">届いたけど、どの効果か分からなかったギフト</h3>
     <p>スマホ用のつなぎ先は、ギフトの名前を英語で送ってくることがあります。下で「どの効果のギフトか」を1回えらぶと、次からは自動で反応します（コイン数が同じ効果だけを出しています）。</p>
     <div id="missList"></div></div>
@@ -228,7 +228,7 @@ try{ if(localStorage.getItem('neko_gv')!=='4'){ localStorage.removeItem('neko_gi
 try{ const m=JSON.parse(localStorage.getItem('neko_gifts')||'null'), d={"gachah": {"id": null, "name": "コーギー", "coins": 299, "ci": 155, "pic": null}, "gachaj": {"id": null, "name": "花冠", "coins": 199, "ci": 117, "pic": null}}; if(m){ let c=0; for(const k in d) if(!m[k]){ m[k]=d[k]; c=1; } if(c) localStorage.setItem('neko_gifts',JSON.stringify(m)); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1130-110748';
+const VER='1130-111510';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== ねこ綱引き：猫と猫が綱を引き合う。配信者が連打（画面タップ・スペースキー）すると三毛猫が引く。黒猫はずっと引き返してくる。
    進み具合が100になったら勝ちで Win＋1。視聴者のギフトで、味方（救済）や敵（妨害）の助っ人が出てきて押し合いに加わる ===== */
@@ -245,10 +245,9 @@ const TAU=Math.PI*2, RED='#ff4d5e', BLU='#4aa8ff', GOLD='#ffd76a';
 const AR=TATE?{x:0,y:660,w:1080,h:620}:{x:0,y:0,w:1920,h:1080};
 const GY=AR.y+AR.h*.9, CH=AR.h*(TATE?.4:.38);   /* GY＝足もとの高さ、CH＝猫の背の高さ */
 /* 調整する数字。tap＝1回の連打で進む量、enemy＝黒猫が押し返す速さ（1秒あたり）、pow/dur＝助っ人の強さと出ている秒数（弱い順に5段階） */
-/* ゴールは1000（中では0〜100で数えて、画面には10倍して出す）。連打1回で1進む。黒猫は1秒に3ずつ引き返す */
-/* 数字は画面の表示（0〜1000）での1秒あたり。必死の連打がだいたい1秒8回なので、いちばん弱い妨害でも「連打だけだと少し負ける」強さにしてある */
 /* 連打は3回で1進む。黒猫が引き返すのは1秒に1 */
-const GOALN=1000, HOLD=10, CFG={tap:1/30, enemy:.1, pow:[6,7,8,9,10,12,14,16,18,20].map(v=>v/10), dur:[5,6,7,8,10,12,14,16,18,20], size:[.62,1.1,1.2,1.4,1.3,1.45,1.6,1.65,1.75,1.85], maxU:4};
+/* ゴール500（中の0〜100を5倍して出す）。連打3回で1。黒猫が勝手に引き返すのは1秒に0.3 */
+const GOALN=500, HOLD=10, CFG={tap:1/15, enemy:.06, pow:[6,7,8,9,10,12,14,16,18,20].map(v=>v/5), dur:[5,6,7,8,10,12,14,16,18,20], size:[.62,1.1,1.2,1.4,1.3,1.45,1.6,1.65,1.75,1.85], maxU:4};
 /* 助っ人（神話のキャラ）。味方は h0〜h4、敵は j0〜j4。fly＝宙にうく高さ（背の高さに対する割合） */
 const UNH=["キューピッド", "ペガサス", "グリフォン", "ヴァルキリー", "フェニックス", "アテナ", "雷神", "ポセイドン", "大天使", "ゼウス"], UNJ=["インプ", "ゴブリン", "ハーピー", "ケルベロス", "メデューサ", "サイクロプス", "ミノタウロス", "ヒドラ", "ハデス", "大魔王"],
   FLY={h0:1.05,j0:1.05,hf:1.2,hu:.25,h1:.05,h4:.45,h8:.2,j2:.45,j1:.1},
@@ -256,7 +255,7 @@ const UNH=["キューピッド", "ペガサス", "グリフォン", "ヴァル�
   /* 助っ人の攻撃が相手の猫に当たった時のエフェクト（属性ごと） */
   EFX={h9:'e_gold',h6:'e_blue',h4:'e_fire',j3:'e_fire',h7:'e_water',h8:'e_holy',h3:'e_holy',h5:'e_holy',hf:'e_holy',h0:'e_heart',hu:'e_heart',h1:'e_wind',h2:'e_wind',j2:'e_wind',j9:'e_dark',j0:'e_dark',j8:'e_ghost',j7:'e_poison',j4:'e_poison',j1:'e_poison',j5:'e_hit',j6:'e_hit'},
   /* いいねで出る妖精と、フォローで出るユニコーン（どちらも味方。小さくて短い） */
-  SP={hf:{nm:'妖精',pow:5/10,dur:3,size:.5},hu:{nm:'ユニコーン',pow:8/10,dur:5,size:.62}};
+  SP={hf:{nm:'妖精',pow:5/5,dur:3,size:.5},hu:{nm:'ユニコーン',pow:8/5,dur:5,size:.62}};
 const IMG={}; for(const k of ['bg','p1','p2','hf','hu','paw','dust','e_ghost','e_poison','e_dark','e_wind','e_heart','e_gold','e_fire','e_blue','e_holy','e_water','e_hit','pk_pack','pk_back','pk_gold','pk_dark','cf_h','cf_j','cf_r'].concat([...Array(10)].map((_,i)=>'h'+i),[...Array(10)].map((_,i)=>'j'+i))){ const im=new Image(); im.src='./img/'+k+'.webp'; IMG[k]=im; }
 const ok=k=>IMG[k] && IMG[k].complete && IMG[k].naturalWidth>0;
 /* 動くキャラ（コマをならべた絵 img/a_○○.webp）。読みこめるまでは止め絵で出す */
@@ -277,7 +276,7 @@ function logAdd(s,c){ S.log.unshift({s,c:c||'#fff',t:22}); if(S.log.length>6) S.
 function banner(a,c,b){ S.ban={a,c:c||GOLD,b:b||'',t:2}; }
 const se=(k,v,gap)=>{ if(S.lastSe[k] && T-S.lastSe[k]<(gap||.12)) return; S.lastSe[k]=T; play(k,v); };
 /* 土俵は横に長い（画面4つぶん）。押し合いの場所に合わせて画面が横に流れる。worldX＝土俵の上での場所、clashX＝画面の上での場所 */
-const WORLD=AR.w*4, X0=AR.w*.38, X1=WORLD-AR.w*.38;
+const WORLD=AR.w*2.6, X0=AR.w*.38, X1=WORLD-AR.w*.38;
 /* 綱引き：三毛猫（左）が綱を左へ引く。進むほど左へ動いていき、左はしがゴール */
 const GAP=CH*.62, RYF={p1:.4617,p2:.4448}, H2=CH*(1-.4617)/(1-.4448), RY=GY-CH*(1-.4617), RT=CH*.052,   /* RYF＝絵の中で綱がある高さ、RY＝画面の上での綱の高さ、RT＝綱の太さ */
    worldX=()=>lerp(X1,X0,S.pos/100), camT=()=>clamp(worldX()-AR.w/2,0,WORLD-AR.w), clashX=()=>AR.x+worldX()-S.cam;
@@ -388,7 +387,7 @@ const Game={
   /* テスト用：レアを必ず出す */
   rareh(n){ pack('h',n); const o=S.pq[S.pq.length-1]; o.side=1; o.rare=Math.random()<.5?'tp100':'winp5'; o.cards=[{side:1,rare:o.rare}]; }, rarej(n){ pack('j',n); const o=S.pq[S.pq.length-1]; o.side=-1; o.rare='winm5'; o.cards=[{side:-1,rare:'winm5'}]; },
   /* 無料の反応。コメント＝少し引く（同じ人は10秒に1回）、いいね＝少し引く、いいね1000回＝妖精、フォロー＝ユニコーン、シェア＝妖精、サブスク＝ヴァルキリー */
-  comment(n){ const now=performance.now(), k=String(n||''); if(CMT[k] && now-CMT[k]<10000) return; CMT[k]=now; push(1/10,true); },
+  comment(n){ const now=performance.now(), k=String(n||''); if(CMT[k] && now-CMT[k]<10000) return; CMT[k]=now; push(1/5,true); },
   like(c,n){ likeAcc+=Math.max(1,c|0); let k=0; while(likeAcc>=1000 && k<2){ likeAcc-=1000; k++; unit(1,0,n,'hf'); } if(likeAcc>=1000) likeAcc%=1000; },
   follow(n){ pack('r',n); },   /* フォローでも、安いほう（ランダム）のガチャが回る */
   share(n){ unit(1,0,n,'hf'); }, subscribe(n){ unit(1,3,n); } };
