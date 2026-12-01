@@ -1,0 +1,139 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>リアクションLIVE（試作）</title>
+<style>
+*{box-sizing:border-box;margin:0} html,body{height:100%;background:#111;color:#eee;font-family:system-ui,"Hiragino Sans","Yu Gothic UI",sans-serif;overflow:hidden}
+#wrap{display:flex;height:100%}
+#stage{flex:1;display:flex;align-items:center;justify-content:center;background:#000;min-width:0}
+#cv{height:100%;max-width:100%;aspect-ratio:9/16;background:#000}
+#ui{width:340px;padding:12px;overflow:auto;background:#1b1b1f;border-left:1px solid #333;font-size:14px}
+body.clean #ui{display:none}
+h1{font-size:17px;margin-bottom:6px} h2{font-size:14px;margin:14px 0 6px;color:#ffd76a}
+p.s{font-size:12px;color:#aaa;line-height:1.5;margin:4px 0}
+button{font:inherit;padding:9px 10px;border-radius:8px;border:1px solid #555;background:#2c2c33;color:#fff;cursor:pointer}
+button.big{width:100%;background:#e0336b;border-color:#e0336b;font-weight:700;font-size:15px}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0} .row button{flex:1}
+label{display:block;font-size:12px;color:#ccc;margin-top:7px} input[type=range]{width:100%} select{width:100%;padding:6px;background:#2c2c33;color:#fff;border:1px solid #555;border-radius:6px}
+#msg{color:#ff8a96;font-size:13px;margin:6px 0;white-space:pre-wrap}
+</style></head><body>
+<div id="wrap"><div id="stage"><canvas id="cv" width="1080" height="1920"></canvas></div>
+<div id="ui">
+<h1>リアクションLIVE（試作）</h1>
+<p class="s">緑の布の前に立つと、背景が消えて部屋に合成されます。下のボタン（またはキー 1・2・3）で演出を試せます。</p>
+<button class="big" id="start">カメラを始める</button><div id="msg"></div>
+<label>カメラ<select id="cam"></select></label>
+<h2>演出を試す</h2>
+<div class="row"><button data-fx="hole">1 落とし穴</button><button data-fx="kick">2 キック</button><button data-fx="hammer">3 ハンマー</button></div>
+<h2>背景の消え方</h2>
+<div class="row"><button id="pick">画面の緑をクリックして色を取る</button></div>
+<label>消す強さ <input type="range" id="sim" min="5" max="80" value="34"></label>
+<label>ふちのなめらかさ <input type="range" id="smo" min="1" max="40" value="10"></label>
+<label>緑かぶりを取る <input type="range" id="spl" min="0" max="100" value="60"></label>
+<h2>自分の大きさと位置</h2>
+<label>大きさ <input type="range" id="sc" min="50" max="300" value="100"></label>
+<label>左右 <input type="range" id="px" min="-100" max="100" value="0"></label>
+<label>上下 <input type="range" id="py" min="-100" max="100" value="0"></label>
+<div class="row"><button id="mir">左右反転：オン</button><button id="bgb">背景の画像を選ぶ</button></div><input type="file" id="bgf" accept="image/*" hidden>
+<h2>配信に出す時</h2>
+<p class="s">キー「H」でこの設定パネルを消せます（もう一度Hでもどる）。消した状態のこのウィンドウを、LIVE Studioの「ウィンドウキャプチャ」で取りこみます。</p>
+</div></div>
+<script>
+'use strict';
+const W=1080,H=1920,cv=document.getElementById('cv'),g=cv.getContext('2d'),$=id=>document.getElementById(id);
+const LS=k=>{try{return JSON.parse(localStorage.getItem('react_cfg')||'{}')[k]}catch(e){}};
+const CFG=Object.assign({sim:34,smo:10,spl:60,sc:100,px:0,py:0,mir:true,key:[0.1,0.8,0.2]},(()=>{try{return JSON.parse(localStorage.getItem('react_cfg')||'{}')}catch(e){return {}}})());
+const save=()=>{try{localStorage.setItem('react_cfg',JSON.stringify(CFG))}catch(e){}};
+for(const k of ['sim','smo','spl','sc','px','py']){ $(k).value=CFG[k]; $(k).oninput=()=>{CFG[k]=+$(k).value;save();}; }
+const mirSet=()=>$('mir').textContent='左右反転：'+(CFG.mir?'オン':'オフ'); mirSet(); $('mir').onclick=()=>{CFG.mir=!CFG.mir;mirSet();save();};
+/* ---- カメラ ---- */
+const vid=document.createElement('video'); vid.muted=true; vid.playsInline=true; let camOn=false;
+async function startCam(id){ try{ if(vid.srcObject) vid.srcObject.getTracks().forEach(t=>t.stop());
+  const st=await navigator.mediaDevices.getUserMedia({audio:false,video:Object.assign({width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}},id?{deviceId:{exact:id}}:{})});
+  vid.srcObject=st; await vid.play(); camOn=true; $('msg').textContent=''; $('start').style.display='none';
+  const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput'), cur=st.getVideoTracks()[0].getSettings().deviceId;
+  $('cam').innerHTML=ds.map((d,i)=>'<option value="'+d.deviceId+'"'+(d.deviceId===cur?' selected':'')+'>'+(d.label||('カメラ'+(i+1)))+'</option>').join('');
+ }catch(e){ $('msg').textContent='カメラを使えませんでした。\nブラウザの「カメラを許可」を押してください。\n（'+e.name+'）'; } }
+$('start').onclick=()=>{ startCam(); audioInit(); }; $('cam').onchange=()=>startCam($('cam').value);
+/* ---- 緑を消す（WebGL） ---- */
+const gc=document.createElement('canvas'), gl=gc.getContext('webgl',{premultipliedAlpha:false,alpha:true});
+const VS='attribute vec2 p; varying vec2 u; void main(){ u=p*.5+.5; u.y=1.-u.y; gl_Position=vec4(p,0.,1.); }';
+const FS=`precision mediump float; varying vec2 u; uniform sampler2D t; uniform vec3 key; uniform float sim,smo,spl;
+vec2 cc(vec3 c){ return vec2(-0.169*c.r-0.331*c.g+0.5*c.b, 0.5*c.r-0.419*c.g-0.081*c.b); }
+void main(){ vec4 c=texture2D(t,u); float d=distance(cc(c.rgb),cc(key)); float a=smoothstep(sim,sim+smo,d);
+ float m=max(c.r,c.b); float over=max(0.,c.g-m); c.g-=over*spl*(1.-smoothstep(sim+smo,sim+smo+.25,d)*.6);
+ gl_FragColor=vec4(c.rgb,a); }`;
+function sh(tp,src){ const s=gl.createShader(tp); gl.shaderSource(s,src); gl.compileShader(s); return s; }
+const pr=gl.createProgram(); gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS)); gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS)); gl.linkProgram(pr); gl.useProgram(pr);
+const bf=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,bf); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+const lp=gl.getAttribLocation(pr,'p'); gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp,2,gl.FLOAT,false,0,0);
+const tex=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,tex); for(const [a,b] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D,a,b);
+const U=n=>gl.getUniformLocation(pr,n);
+function keyFrame(){ if(!camOn || !vid.videoWidth) return false; if(gc.width!==vid.videoWidth){ gc.width=vid.videoWidth; gc.height=vid.videoHeight; gl.viewport(0,0,gc.width,gc.height); }
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,vid); gl.uniform3fv(U('key'),CFG.key); gl.uniform1f(U('sim'),CFG.sim/400); gl.uniform1f(U('smo'),CFG.smo/400); gl.uniform1f(U('spl'),CFG.spl/100);
+  gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP,0,4); return true; }
+/* 画面の緑をクリックして色を取る */
+let picking=false; $('pick').onclick=()=>{ picking=true; $('pick').textContent='↑ 映像の緑の所をクリック'; };
+cv.addEventListener('click',e=>{ if(!picking||!camOn) return; const r=cv.getBoundingClientRect(), x=(e.clientX-r.left)/r.width*W, y=(e.clientY-r.top)/r.height*H, L=layout();
+  let vx=(x-L.x)/L.w, vy=(y-L.y)/L.h; if(CFG.mir) vx=1-vx; if(vx<0||vx>1||vy<0||vy>1) return;
+  const t=document.createElement('canvas'); t.width=8; t.height=8; const c=t.getContext('2d'); c.drawImage(vid,vx*vid.videoWidth-4,vy*vid.videoHeight-4,8,8,0,0,8,8); const d=c.getImageData(0,0,8,8).data; let s=[0,0,0]; for(let i=0;i<d.length;i+=4){ s[0]+=d[i]; s[1]+=d[i+1]; s[2]+=d[i+2]; }
+  CFG.key=s.map(v=>v/64/255); save(); picking=false; $('pick').textContent='画面の緑をクリックして色を取る'; });
+/* ---- 背景 ---- */
+let bgImg=null; $('bgb').onclick=()=>$('bgf').click(); $('bgf').onchange=e=>{ const f=e.target.files[0]; if(!f) return; const im=new Image(); im.onload=()=>bgImg=im; im.src=URL.createObjectURL(f); };
+const FLOOR=H*.80;
+function drawBg(){ if(bgImg){ const s=Math.max(W/bgImg.naturalWidth,H/bgImg.naturalHeight), w=bgImg.naturalWidth*s, h=bgImg.naturalHeight*s; g.drawImage(bgImg,(W-w)/2,(H-h)/2,w,h); return; }
+  const a=g.createLinearGradient(0,0,0,FLOOR); a.addColorStop(0,'#0a0806'); a.addColorStop(.7,'#1c140c'); a.addColorStop(1,'#3a2a16'); g.fillStyle=a; g.fillRect(0,0,W,FLOOR);
+  g.fillStyle='rgba(0,0,0,.25)'; for(let i=0;i<7;i++) g.fillRect(i*W/6-3,0,6,FLOOR);
+  const lg=g.createLinearGradient(0,FLOOR-170,0,FLOOR); lg.addColorStop(0,'rgba(255,190,110,0)'); lg.addColorStop(1,'rgba(255,190,110,.5)'); g.fillStyle=lg; g.fillRect(0,FLOOR-170,W,170);
+  const f=g.createLinearGradient(0,FLOOR,0,H); f.addColorStop(0,'#4a3520'); f.addColorStop(.25,'#241a10'); f.addColorStop(1,'#080604'); g.fillStyle=f; g.fillRect(0,FLOOR,W,H-FLOOR);
+  g.strokeStyle='rgba(0,0,0,.35)'; g.lineWidth=3; for(let i=-6;i<=6;i++){ g.beginPath(); g.moveTo(W/2+i*70,FLOOR); g.lineTo(W/2+i*330,H); g.stroke(); } }
+/* ---- 自分の映像の置き場所 ---- */
+function layout(){ const vw=vid.videoWidth||16, vh=vid.videoHeight||9, s=Math.max(W/vw,H/vh)*CFG.sc/100, w=vw*s, h=vh*s; return {x:(W-w)/2+CFG.px/100*W*.6, y:(H-h)/2+CFG.py/100*H*.4, w, h}; }
+/* ---- 音（効果音ラボ） ---- */
+let actx=null; const buf={}; function audioInit(){ if(actx) return; try{ actx=new (window.AudioContext||window.webkitAudioContext)(); for(const k of ['swing','heavy','don','bad']) fetch('./snd/'+k+'.mp3').then(r=>r.arrayBuffer()).then(a=>actx.decodeAudioData(a)).then(b=>buf[k]=b).catch(()=>{}); }catch(e){} }
+function play(k,v,at){ try{ if(!actx||!buf[k]) return; const s=actx.createBufferSource(), n=actx.createGain(); s.buffer=buf[k]; n.gain.value=v==null?1:v; s.connect(n); n.connect(actx.destination); s.start(actx.currentTime+(at||0)); }catch(e){} }
+/* ---- 演出 ---- */
+const FXD={hole:2.4,kick:1.3,hammer:1.7}; let fx=null; const q=[]; let shake=0, flash=0; const stars=[];
+function fire(n){ if(!FXD[n]) return; audioInit(); if(q.length<8) q.push(n); }
+document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>fire(b.dataset.fx));
+addEventListener('keydown',e=>{ if(e.key==='1') fire('hole'); else if(e.key==='2') fire('kick'); else if(e.key==='3') fire('hammer'); else if(e.key==='h'||e.key==='H') document.body.classList.toggle('clean'); });
+const ez=x=>{x=Math.min(1,Math.max(0,x)); return 1-Math.pow(1-x,3)}, ei=x=>{x=Math.min(1,Math.max(0,x)); return x*x*x}, cl=(x,a,b)=>Math.min(b,Math.max(a,x));
+function begin(n){ fx={n,t:0,hit:false}; if(n==='hole'){ play('don',.6); play('swing',.7,.35); play('swing',.7,1.25); play('heavy',.6,1.75); } if(n==='kick') play('swing',.8,.05); if(n==='hammer') play('swing',.8,.2); }
+/* 自分の映像にかける動き：{dx,dy,rot,sx,sy,hide} */
+function personT(){ const o={dx:0,dy:0,rot:0,sx:1,sy:1,hide:false}; if(!fx) return o; const t=fx.t;
+  if(fx.n==='hole'){ if(t<.35){ o.dy=Math.sin(t*60)*6; } else if(t<.85){ o.dy=ei((t-.35)/.5)*H*1.1; } else if(t<1.25){ o.hide=true; } else if(t<1.8){ o.dy=-H*1.1*(1-ez((t-1.25)/.55)); } else { const k=(t-1.8)/.6; o.sy=1-.12*Math.sin(Math.min(1,k)*Math.PI)*(1-k); } }
+  if(fx.n==='kick'){ const k=t-.28; if(k>0){ const d=Math.exp(-k*3.2); o.dx=W*.28*Math.sin(Math.min(1,k/.25)*Math.PI/2)*d; o.rot=.3*d*Math.sin(Math.min(1,k/.2)*Math.PI/2); o.dy=-70*Math.sin(Math.min(1,k/.5)*Math.PI)*(k<.5?1:0); } }
+  if(fx.n==='hammer'){ const k=t-.5; if(k>0){ const d=Math.exp(-k*4)*Math.cos(k*16); o.sy=1-.5*(k<.12?k/.12:Math.max(0,1-(k-.12)/.9))+ .08*d*(k>.5?1:0); o.sx=1+(1-o.sy)*.45; } }
+  return o; }
+function hatch(y,open,flip){ g.save(); g.translate(W/2,y); if(flip) g.scale(1,-1); const w=W*.62, d=150; g.fillStyle='#050505'; g.beginPath(); g.moveTo(-w/2,0); g.lineTo(w/2,0); g.lineTo(w/2-70,-d); g.lineTo(-w/2+70,-d); g.fill();
+  for(const s of [-1,1]){ g.save(); g.translate(s*w/2,0); g.scale(s,1); g.transform(1,0,0,1,0,0); const a=open*1.25; g.fillStyle='#3d4046'; g.strokeStyle='#8b9099'; g.lineWidth=5; g.beginPath(); g.moveTo(0,0); g.lineTo(-w/2*Math.cos(a),-w/2*Math.sin(a)*.9); g.lineTo(-w/2*Math.cos(a)+70,-w/2*Math.sin(a)*.9-d); g.lineTo(-70,-d); g.closePath(); g.fill(); g.stroke(); g.restore(); }
+  g.strokeStyle='#ffb84a'; g.lineWidth=7; g.strokeRect(-w/2,-6,w,6); g.restore(); }
+function boot(x,y,z){ g.save(); g.translate(x,y); g.scale(z,z); g.fillStyle='#1d1d22'; g.strokeStyle='#000'; g.lineWidth=8; g.lineJoin='round';
+  g.beginPath(); g.moveTo(-520,-90); g.lineTo(-60,-110); g.quadraticCurveTo(40,-250,120,-260); g.lineTo(170,-80); g.quadraticCurveTo(250,-40,250,60); g.lineTo(-40,90); g.quadraticCurveTo(-90,40,-140,60); g.lineTo(-520,70); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle='#6b4a2a'; g.beginPath(); g.moveTo(160,-70); g.quadraticCurveTo(300,-40,290,80); g.lineTo(-30,112); g.lineTo(-40,90); g.lineTo(250,60); g.closePath(); g.fill(); g.stroke(); g.fillStyle='#2f66d0'; g.fillRect(-900,-95,390,170); g.strokeRect(-900,-95,390,170); g.restore(); }
+function hammer(px,py,rot,L){ g.save(); g.translate(px,py); g.rotate(rot); g.lineWidth=8; g.strokeStyle='#000'; g.lineJoin='round';
+  g.fillStyle='#e8d24a'; g.beginPath(); g.roundRect(-30,0,60,L-90,28); g.fill(); g.stroke();
+  g.translate(0,L); const gr=g.createLinearGradient(-280,0,280,0); gr.addColorStop(0,'#c21f1f'); gr.addColorStop(.5,'#ff5a4a'); gr.addColorStop(1,'#c21f1f'); g.fillStyle=gr; g.beginPath(); g.roundRect(-280,-140,560,280,44); g.fill(); g.stroke();
+  g.strokeStyle='rgba(0,0,0,.35)'; g.lineWidth=6; for(let i=-4;i<=4;i++){ g.beginPath(); g.moveTo(i*56,-134); g.lineTo(i*56,134); g.stroke(); }
+  g.fillStyle='#e8d24a'; g.strokeStyle='#000'; g.lineWidth=8; for(const s of [-1,1]){ g.beginPath(); g.roundRect(s>0?280:-316,-110,36,220,12); g.fill(); g.stroke(); } g.restore(); }
+function star(x,y,r,rot,c){ g.save(); g.translate(x,y); g.rotate(rot); g.fillStyle=c; g.strokeStyle='#000'; g.lineWidth=5; g.beginPath(); for(let i=0;i<10;i++){ const a=i*Math.PI/5, q=i%2?r*.45:r; g.lineTo(Math.cos(a)*q,Math.sin(a)*q); } g.closePath(); g.fill(); g.stroke(); g.restore(); }
+function boom(x,y,n){ for(let i=0;i<n;i++){ const a=Math.random()*6.28, v=500+Math.random()*700; stars.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-300,t:.8,r:26+Math.random()*30,rot:Math.random()*6,c:i%2?'#ffd84a':'#fff'}); } }
+/* ---- 毎フレーム ---- */
+let last=performance.now(); window.__ready=true; window.__dbg={get fx(){return fx},q,CFG,fire,at(n,t){ window.__hold=true; fx={n,t,hit:true}; },go(){ window.__hold=false; fx=null; }};
+function frame(now){ const dt=Math.min(.05,(now-last)/1000); last=now;
+  if(!fx && q.length) begin(q.shift()); if(fx && !window.__hold){ fx.t+=dt; if(fx.t>=FXD[fx.n]) fx=null; }
+  shake=Math.max(0,shake-dt*3); flash=Math.max(0,flash-dt*3);
+  g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,W,H); g.save(); if(shake>0) g.translate((Math.random()-.5)*60*shake,(Math.random()-.5)*60*shake);
+  drawBg();
+  const t=fx?fx.t:0, n=fx?fx.n:'';
+  if(n==='hole'){ const op=t<.3?ez(t/.3):t<1.95?1:1-ez((t-1.95)/.35); hatch(H-40,op,false); hatch(40,op,true); }
+  /* 自分 */
+  const ok=keyFrame(), P=personT(), L=layout();
+  if(ok && !P.hide){ g.save(); const cx=L.x+L.w/2, by=Math.min(H,L.y+L.h); g.translate(cx+P.dx,by+P.dy); g.rotate(P.rot); g.scale((CFG.mir?-1:1)*P.sx,P.sy); g.drawImage(gc,-L.w/2,-(by-L.y),L.w,L.h); g.restore(); }
+  else if(!camOn){ g.fillStyle='rgba(255,255,255,.75)'; g.font='700 54px system-ui'; g.textAlign='center'; g.fillText('「カメラを始める」を押してください',W/2,H*.45); }
+  /* かぶせる絵 */
+  if(n==='kick'){ const k=t<.28?ez(t/.28):1-ez((t-.5)/.5), x=-420+k*(W*.5+300); boot(x,H*.56,1.05); if(!fx.hit && t>=.28){ fx.hit=true; play('heavy',.9); shake=.8; flash=.5; boom(W*.5,H*.55,10); } }
+  if(n==='hammer'){ const k=t<.5?ei(t/.5):1, back=t>.8?ez((t-.8)/.6):0, rot=1.5*(1-k)+1.5*back, hammer(W*.5,-300,rot,H*.2+300); if(!fx.hit && t>=.5){ fx.hit=true; play('heavy',1); play('bad',.5,.15); shake=1; flash=.6; boom(W*.5,H*.3,14); } }
+  for(const s of stars){ s.t-=dt; s.x+=s.vx*dt; s.y+=s.vy*dt; s.vy+=1600*dt; s.rot+=dt*8; if(s.t>0){ g.globalAlpha=Math.min(1,s.t*3); star(s.x,s.y,s.r,s.rot,s.c); g.globalAlpha=1; } } for(let i=stars.length-1;i>=0;i--) if(stars[i].t<=0) stars.splice(i,1);
+  if(flash>0){ g.fillStyle='rgba(255,255,255,'+(flash*.6)+')'; g.fillRect(0,0,W,H); }
+  g.restore(); requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+</script></body></html>
