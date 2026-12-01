@@ -131,7 +131,7 @@ function frame(now){ const dt=Math.min(.05,(now-last)/1000); last=now;
   else if(!camOn){ g.fillStyle='rgba(255,255,255,.75)'; g.font='700 54px system-ui'; g.textAlign='center'; g.fillText('「カメラを始める」を押してください',W/2,H*.45); }
   /* かぶせる絵 */
   if(n==='kick'){ const k=t<.28?ez(t/.28):1-ez((t-.5)/.5), x=-420+k*(W*.5+300); boot(x,H*.56,1.05); if(!fx.hit && t>=.28){ fx.hit=true; play('heavy',.9); shake=.8; flash=.5; boom(W*.5,H*.55,10); } }
-  if(n==='hammer'){ const k=t<.5?ei(t/.5):1, back=t>.8?ez((t-.8)/.6):0, rot=1.5*(1-k)+1.5*back, hammer(W*.5,-300,rot,H*.2+300); if(!fx.hit && t>=.5){ fx.hit=true; play('heavy',1); play('bad',.5,.15); shake=1; flash=.6; boom(W*.5,H*.3,14); } }
+  if(n==='hammer'){ const k=t<.5?ei(t/.5):1, back=t>.8?ez((t-.8)/.6):0, rot=1.5*(1-k)+1.5*back; hammer(W*.5,-300,rot,H*.2+300); if(!fx.hit && t>=.5){ fx.hit=true; play('heavy',1); play('bad',.5,.15); shake=1; flash=.6; boom(W*.5,H*.3,14); } }
   for(const s of stars){ s.t-=dt; s.x+=s.vx*dt; s.y+=s.vy*dt; s.vy+=1600*dt; s.rot+=dt*8; if(s.t>0){ g.globalAlpha=Math.min(1,s.t*3); star(s.x,s.y,s.r,s.rot,s.c); g.globalAlpha=1; } } for(let i=stars.length-1;i>=0;i--) if(stars[i].t<=0) stars.splice(i,1);
   if(flash>0){ g.fillStyle='rgba(255,255,255,'+(flash*.6)+')'; g.fillRect(0,0,W,H); }
   g.restore(); requestAnimationFrame(frame); }
