@@ -165,7 +165,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
   </div>
   <div id="cfg" hidden>
     <div class="top"><div id="embedNote" hidden style="background:#5a1020;border:3px solid #ff6a80;border-radius:.6em;padding:.6em .8em;margin:.2em 0 .6em;font-weight:900;line-height:1.5">このページ（Claudeの共有ページ）では、スマホだけの配信（ギフトの受け取り）は動きません。<br>Safariでこちらを開いてください：<br><a href="https://sanpolab.github.io/jan/kurun/" target="_blank" rel="noopener" style="color:#ffe680;word-break:break-all">https://sanpolab.github.io/jan/kurun/</a></div>
-<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 11/30 18:54</small></h2>
+<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/01 11:03</small></h2>
     <div id="missBox" hidden><h3 style="color:#ff9aa8">届いたけど、どの効果か分からなかったギフト</h3>
     <p>スマホ用のつなぎ先は、ギフトの名前を英語で送ってくることがあります。下で「どの効果のギフトか」を1回えらぶと、次からは自動で反応します（コイン数が同じ効果だけを出しています）。</p>
     <div id="missList"></div></div>
@@ -235,7 +235,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
 try{ if(localStorage.getItem('kurun_gv')!=='8'){ localStorage.removeItem('kurun_gifts'); localStorage.removeItem('kurun_gdef'); localStorage.setItem('kurun_gv','8'); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1130-185410';
+const VER='1201-110316';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -297,7 +297,12 @@ const capped=(d,k)=>S.capT>0 && d.i===LAST && isWin(d,k);   /* フタは FINAL �
 const countIn=i=>{ let n=0; for(const q of S.gems) if(q.d===i) n++; for(const f of S.fly) if(f.to===i) n++; return n; };
 /* 玉を皿のふちから入れる。fromX,fromY＝どこから飛んできたか（その方向のふちから、ふちに沿って転がり出す） */
 function enter(i,type,by,fromX,fromY){ const d=DISH[i], phi=Math.atan2((fromY-d.y)/KY,fromX-d.x)+rand(-.12,.12), a=phi-ang(i), r=d.Ri-d.gr-2, dir=i%2?-1:1, v=rand(600,800)*d.s, vin=rand(10,90)*d.s;
-  S.gems.push({tag:!!by && (i>=2 || Math.random()<.16),d:i,x:Math.cos(a)*r,y:Math.sin(a)*r,vx:-Math.sin(a)*v*dir-Math.cos(a)*vin,vy:Math.cos(a)*v*dir-Math.sin(a)*vin,t:type,by:by||null,rot:rand(0,TAU),st:'roll',ft:0,hole:-1,age:0}); S.reach[i]++; }
+  S.gems.push({tag:!!by && (i>=2 || Math.random()<.16),d:i,x:Math.cos(a)*r,y:Math.sin(a)*r,vx:-Math.sin(a)*v*dir-Math.cos(a)*vin,vy:Math.cos(a)*v*dir-Math.sin(a)*vin,t:type,by:by||null,rot:rand(0,TAU),st:'roll',ft:0,hole:-1,age:0}); S.reach[i]++;
+  /* FINALに届いた玉は、確変・玉数2倍の間でなければ、その場で当たりかハズレかを先に決める。当たりの玉の時だけアメイジング・グレイスが流れる（＝流れたら必ず入る）。当たる割合は今までと同じ */
+  if(i===LAST && !(S.dblT>0) && !(S.x2T>0) && !capped(DISH[i],0)){ const q=S.gems[S.gems.length-1]; q.fate=Math.random()<clamp(.313+(clamp((JP.ez|0)||100,5,100)-90)*.0022,.02,.6)?1:-1; if(q.fate>0) agStart(); } }
+const AG={src:null,gn:null};
+function agStart(){ if(AG.src) return; try{ if(!actx || !sndBuf.grace || !OPTS.se) return; const sc=actx.createBufferSource(), gn=actx.createGain(); sc.buffer=sndBuf.grace; gn.gain.value=.9; sc.connect(gn); gn.connect(seGain); sc.start(); AG.src=sc; AG.gn=gn; sc.onended=()=>{ if(AG.src===sc) AG.src=null; }; }catch(e){} }
+function agStop(fade){ const sc=AG.src, gn=AG.gn; if(!sc) return; AG.src=null; try{ gn.gain.setTargetAtTime(0,actx.currentTime,fade/3); sc.stop(actx.currentTime+fade); }catch(e){} }
 function flyTo(i,type,by,x0,y0,dur){ const d=DISH[i], a=Math.atan2((y0-d.y)/KY,x0-d.x), r=d.Ri-d.gr; S.fly.push({x0,y0,x1:d.x+Math.cos(a)*r,y1:d.y+Math.sin(a)*r*KY,t:0,dur:dur||.5,type,by:by||null,to:i}); }
 function stepGem(q,dt){ const d=DISH[q.d]; q.age+=dt; if(q.rimT>0) q.rimT-=dt;
   if(q.st==='fall'){ q.ft+=dt; const [hx,hy]=holePos(d,q.hole); q.x=lerp(q.x,hx,Math.min(1,dt*14)); q.y=lerp(q.y,hy,Math.min(1,dt*14)); if(q.ft>=.34) landed(q); return; }
@@ -311,8 +316,10 @@ function stepGem(q,dt){ const d=DISH[q.d]; q.age+=dt; if(q.rimT>0) q.rimT-=dt;
     ax+=dx/dd*CFG.A*d.s*f; ay+=dy/dd*CFG.A*d.s*f;
     if((dd<d.hr*.62 && sp0<CFG.vcap*d.s) || (q.age>16 && dd<d.hr)){
       /* 当たりの穴は、ふちではじかれることがある（winK＝そのまま入る割合。小さいほど当たりにくい） */
-      if(isWin(d,k) && q.age<=16 && Math.random()>clamp((JP.ez|0)||100,5,100)/100){ const a=Math.atan2(-dy,-dx)+rand(-.9,.9), v=rand(300,420)*d.s; q.vx=Math.cos(a)*v; q.vy=Math.sin(a)*v; q.rimT=.7; q.rimK=k; return; } q.st='fall'; q.ft=0; q.hole=k; q.win=isWin(d,k); return; } }
-  if(q.age>8){ let bk=-1, bd=1e9; for(let k=0;k<d.nh;k++){ if(capped(d,k)) continue; const [hx,hy]=holePos(d,k), dd=Math.hypot(hx-q.x,hy-q.y); if(dd<bd){ bd=dd; bk=k; } } if(bk>=0 && bd>1){ const [hx,hy]=holePos(d,bk), f=Math.min(1,(q.age-8)/3)*320*d.s; ax+=(hx-q.x)/bd*f; ay+=(hy-q.y)/bd*f; } }   /* 長く止まりそうな時は、いちばん近い穴へ少しずつ引っぱって必ず落とす */
+      if(q.fate>0 && capped(d,0)) q.fate=0;   /* 当たり穴にフタをされたら、決めていた当たりは取り消し */
+      if(q.fate && (q.fate>0)!==isWin(d,k)){ const a=Math.atan2(-dy,-dx)+rand(-.9,.9), v=rand(300,420)*d.s; q.vx=Math.cos(a)*v; q.vy=Math.sin(a)*v; q.rimT=.7; q.rimK=k; return; }   /* 先に決めた結果とちがう穴には、はじかれて入らない */
+      if(!q.fate && isWin(d,k) && q.age<=16 && Math.random()>clamp((JP.ez|0)||100,5,100)/100){ const a=Math.atan2(-dy,-dx)+rand(-.9,.9), v=rand(300,420)*d.s; q.vx=Math.cos(a)*v; q.vy=Math.sin(a)*v; q.rimT=.7; q.rimK=k; return; } q.st='fall'; q.ft=0; q.hole=k; q.win=isWin(d,k); return; } }
+  if(q.age>8){ let bk=-1, bd=1e9; for(let k=0;k<d.nh;k++){ if(capped(d,k)) continue; if(q.fate && (q.fate>0)!==isWin(d,k)) continue; const [hx,hy]=holePos(d,k), dd=Math.hypot(hx-q.x,hy-q.y); if(dd<bd){ bd=dd; bk=k; } } if(bk>=0 && bd>1){ const [hx,hy]=holePos(d,bk), f=Math.min(1,(q.age-8)/3)*320*d.s; ax+=(hx-q.x)/bd*f; ay+=(hy-q.y)/bd*f; } }   /* 長く止まりそうな時は、いちばん近い穴へ少しずつ引っぱって必ず落とす */
   q.vx+=ax*dt; q.vy+=ay*dt; const sp=Math.hypot(q.vx,q.vy); if(sp>0){ const k=Math.max(0,sp-(CFG.drag*sp+CFG.mu*d.s)*dt)/sp; q.vx*=k; q.vy*=k; }
   q.x+=q.vx*dt; q.y+=q.vy*dt; q.rot+=sp*dt/d.gr*.35;
   r=Math.hypot(q.x,q.y); const lim=d.Ri-d.gr; if(r>lim){ const ux=q.x/r, uy=q.y/r, vn=q.vx*ux+q.vy*uy; if(vn>0){ q.vx-=vn*ux*1.08; q.vy-=vn*uy*1.08; } q.x=ux*lim; q.y=uy*lim; } }
@@ -329,7 +336,7 @@ function jackpot(q){ dayAdd(q.by); S.jpN++; best++; try{ localStorage.setItem('k
   if(JP.win){ try{ let v=0; try{ v=JSON.parse(localStorage.getItem('ov_win')||'0')|0; }catch(e){} v=clamp(v+(JP.win|0),-999999,999999); localStorage.setItem('ov_win',String(v)); }catch(e){} } }
 
 /* ===== 音（効果音は効果音ラボ、BGMは甘茶の音楽工房） ===== */
-const SND=['glass','bell','don','bad','cheer','clap','swing','heavy','fanfare','jean','rush','jajean'], sndBuf={}; let actx=null, seGain=null, bgmGain=null, bgmSrc=null, bgmNow='';
+const SND=['glass','bell','don','bad','cheer','clap','swing','heavy','fanfare','jean','rush','jajean','grace'], sndBuf={}; let actx=null, seGain=null, bgmGain=null, bgmSrc=null, bgmNow='';
 /* 音の設定（この端末に保存）。bgm＝BGMを鳴らすか、se＝効果音を鳴らすか、track＝BGMの曲（bgm1＝ハッピータイム、bgm2＝うずまき。どちらも甘茶の音楽工房） */
 const OPTS=(()=>{ try{ return Object.assign({bgm:0,se:1,track:'bgm1'},JSON.parse(localStorage.getItem('kurun_snd')||'{}')); }catch(e){ return {bgm:0,se:1,track:'bgm1'}; } })(); if(OPTS.track!=='bgm1' && OPTS.track!=='bgm2') OPTS.track='bgm1';
 function audioInit(){ if(actx) return; try{ actx=new (window.AudioContext||window.webkitAudioContext)(); seGain=actx.createGain(); seGain.gain.value=.8; const hs=actx.createBiquadFilter(); hs.type='highshelf'; hs.frequency.value=5000; hs.gain.value=-6; seGain.connect(hs); hs.connect(actx.destination); bgmGain=actx.createGain(); bgmGain.gain.value=0; bgmGain.connect(actx.destination);
@@ -375,7 +382,7 @@ function gemSync(){ for(const k in GEMS){ const n=gemN(k), nm='玉×'+n; try{ co
 for(const k in GEMS) Game[k]=n=>addGems(gemN(k),GEMS[k][1],n);
 
 /* ===== 進める ===== */
-function update(dt){ T+=dt; if(S.shake>0) S.shake=Math.max(0,S.shake-dt); if(S.flash>0) S.flash=Math.max(0,S.flash-dt); if(S.ban){ S.ban.t-=dt; if(S.ban.t<=0) S.ban=null; } if(S.jp){ S.jp.t-=dt; if(S.jp.t<=0) S.jp=null; }
+function update(dt){ T+=dt; if(AG.src && !S.jp && !S.gems.some(q=>q.fate>0)) agStop(1.5); if(S.shake>0) S.shake=Math.max(0,S.shake-dt); if(S.flash>0) S.flash=Math.max(0,S.flash-dt); if(S.ban){ S.ban.t-=dt; if(S.ban.t<=0) S.ban=null; } if(S.jp){ S.jp.t-=dt; if(S.jp.t<=0) S.jp=null; }
   if(S.capT>0) S.capT=Math.max(0,S.capT-dt); if(S.dblT>0){ S.dblT=Math.max(0,S.dblT-dt); if(S.dblT<=0) logAdd('確変モード おわり','#b9b2a3'); } if(S.x2T>0){ S.x2T=Math.max(0,S.x2T-dt); if(S.x2T<=0) logAdd('玉数2倍タイム おわり','#b9b2a3'); }
   /* 確変に入った時の演出：①帯が走る ②「確変」がドンと出る ③上の段から順に、2つ目の当たり穴に火がつく */
   if(S.kx){ const k=S.kx, t0=k.t; k.t+=dt; if(t0<.28 && k.t>=.28){ S.flash=.7; S.shake=.8; play('rush',.85); play('jajean',.7); play('cheer',.6);   /* 確変・2倍に入った瞬間の気持ちいい音 */ burst(W/2,H/2,k.kind==='x2'?'#4aa3ff':RUBY,140,1300); }
