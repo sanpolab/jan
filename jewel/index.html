@@ -165,7 +165,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
   </div>
   <div id="cfg" hidden>
     <div class="top"><div id="embedNote" hidden style="background:#5a1020;border:3px solid #ff6a80;border-radius:.6em;padding:.6em .8em;margin:.2em 0 .6em;font-weight:900;line-height:1.5">このページ（Claudeの共有ページ）では、スマホだけの配信（ギフトの受け取り）は動きません。<br>Safariでこちらを開いてください：<br><a href="https://sanpolab.github.io/jan/jewel/" target="_blank" rel="noopener" style="color:#ffe680;word-break:break-all">https://sanpolab.github.io/jan/jewel/</a></div>
-<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 11/30 11:24</small></h2>
+<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/01 11:03</small></h2>
     <div id="missBox" hidden><h3 style="color:#ff9aa8">届いたけど、どの効果か分からなかったギフト</h3>
     <p>スマホ用のつなぎ先は、ギフトの名前を英語で送ってくることがあります。下で「どの効果のギフトか」を1回えらぶと、次からは自動で反応します（コイン数が同じ効果だけを出しています）。</p>
     <div id="missList"></div></div>
@@ -214,7 +214,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
   </div>
   <div id="tp" hidden>
     <h3>玉を入れる</h3>
-    <button class="j" data-a="gem1">玉×1</button><button class="j" data-a="gem5">玉×5</button><button class="j" data-a="gem10">玉×10</button><button class="j" data-a="gem30">玉×30</button><button class="j" data-a="gem100">玉×100</button><button class="j" data-a="gem500">玉×500</button>
+    <button class="j" data-a="gem1">玉×1</button><button class="j" data-a="gem5">玉×5</button><button class="j" data-a="gem10">玉×10</button><button class="j" data-a="gem40">玉×40</button><button class="j" data-a="gem200">玉×200</button><button class="j" data-a="gem30">玉×30</button><button class="j" data-a="gem100">玉×100</button><button class="j" data-a="gem500">玉×500</button>
     <h3>とちゅうの段から入れる</h3>
     <button class="j" data-a="from2">2段目から</button><button class="j" data-a="from3">3段目から</button><button class="j" data-a="from4">4段目から</button><button class="j" data-a="from5">FINALから</button>
     <h3>そのほか</h3>
@@ -235,7 +235,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
 try{ if(localStorage.getItem('jewel_gv')!=='7'){ localStorage.removeItem('jewel_gifts'); localStorage.removeItem('jewel_gdef'); localStorage.setItem('jewel_gv','7'); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1130-112453';
+const VER='1201-110308';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== 宝石クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -297,7 +297,12 @@ const capped=(d,k)=>S.capT>0 && d.i===LAST && isWin(d,k);   /* フタは FINAL �
 const countIn=i=>{ let n=0; for(const q of S.gems) if(q.d===i) n++; for(const f of S.fly) if(f.to===i) n++; return n; };
 /* 玉を皿のふちから入れる。fromX,fromY＝どこから飛んできたか（その方向のふちから、ふちに沿って転がり出す） */
 function enter(i,type,by,fromX,fromY){ const d=DISH[i], phi=Math.atan2((fromY-d.y)/KY,fromX-d.x)+rand(-.12,.12), a=phi-ang(i), r=d.Ri-d.gr-2, dir=i%2?-1:1, v=rand(600,800)*d.s, vin=rand(10,90)*d.s;
-  S.gems.push({tag:!!by && (i>=2 || Math.random()<.16),d:i,x:Math.cos(a)*r,y:Math.sin(a)*r,vx:-Math.sin(a)*v*dir-Math.cos(a)*vin,vy:Math.cos(a)*v*dir-Math.sin(a)*vin,t:type,by:by||null,rot:rand(0,TAU),st:'roll',ft:0,hole:-1,age:0}); S.reach[i]++; }
+  S.gems.push({tag:!!by && (i>=2 || Math.random()<.16),d:i,x:Math.cos(a)*r,y:Math.sin(a)*r,vx:-Math.sin(a)*v*dir-Math.cos(a)*vin,vy:Math.cos(a)*v*dir-Math.sin(a)*vin,t:type,by:by||null,rot:rand(0,TAU),st:'roll',ft:0,hole:-1,age:0}); S.reach[i]++;
+  /* FINALに届いた玉は、確変・玉数2倍の間でなければ、その場で当たりかハズレかを先に決める。当たりの玉の時だけアメイジング・グレイスが流れる（＝流れたら必ず入る）。当たる割合は今までと同じ */
+  if(i===LAST && !(S.dblT>0) && !(S.x2T>0) && !capped(DISH[i],0)){ const q=S.gems[S.gems.length-1]; q.fate=Math.random()<clamp(.313+(clamp((JP.ez|0)||90,5,100)-90)*.0022,.02,.6)?1:-1; if(q.fate>0) agStart(); } }
+const AG={src:null,gn:null};
+function agStart(){ if(AG.src) return; try{ if(!actx || !sndBuf.grace || !OPTS.se) return; const sc=actx.createBufferSource(), gn=actx.createGain(); sc.buffer=sndBuf.grace; gn.gain.value=.9; sc.connect(gn); gn.connect(seGain); sc.start(); AG.src=sc; AG.gn=gn; sc.onended=()=>{ if(AG.src===sc) AG.src=null; }; }catch(e){} }
+function agStop(fade){ const sc=AG.src, gn=AG.gn; if(!sc) return; AG.src=null; try{ gn.gain.setTargetAtTime(0,actx.currentTime,fade/3); sc.stop(actx.currentTime+fade); }catch(e){} }
 function flyTo(i,type,by,x0,y0,dur){ const d=DISH[i], a=Math.atan2((y0-d.y)/KY,x0-d.x), r=d.Ri-d.gr; S.fly.push({x0,y0,x1:d.x+Math.cos(a)*r,y1:d.y+Math.sin(a)*r*KY,t:0,dur:dur||.5,type,by:by||null,to:i}); }
 function stepGem(q,dt){ const d=DISH[q.d]; q.age+=dt; if(q.rimT>0) q.rimT-=dt;
   if(q.st==='fall'){ q.ft+=dt; const [hx,hy]=holePos(d,q.hole); q.x=lerp(q.x,hx,Math.min(1,dt*14)); q.y=lerp(q.y,hy,Math.min(1,dt*14)); if(q.ft>=.34) landed(q); return; }
@@ -311,8 +316,10 @@ function stepGem(q,dt){ const d=DISH[q.d]; q.age+=dt; if(q.rimT>0) q.rimT-=dt;
     ax+=dx/dd*CFG.A*d.s*f; ay+=dy/dd*CFG.A*d.s*f;
     if((dd<d.hr*.62 && sp0<CFG.vcap*d.s) || (q.age>16 && dd<d.hr)){
       /* 当たりの穴は、ふちではじかれることがある（winK＝そのまま入る割合。小さいほど当たりにくい） */
-      if(isWin(d,k) && q.age<=16 && Math.random()>clamp((JP.ez|0)||90,5,100)/100){ const a=Math.atan2(-dy,-dx)+rand(-.9,.9), v=rand(300,420)*d.s; q.vx=Math.cos(a)*v; q.vy=Math.sin(a)*v; q.rimT=.7; q.rimK=k; return; } q.st='fall'; q.ft=0; q.hole=k; q.win=isWin(d,k); return; } }
-  if(q.age>8){ let bk=-1, bd=1e9; for(let k=0;k<d.nh;k++){ if(capped(d,k)) continue; const [hx,hy]=holePos(d,k), dd=Math.hypot(hx-q.x,hy-q.y); if(dd<bd){ bd=dd; bk=k; } } if(bk>=0 && bd>1){ const [hx,hy]=holePos(d,bk), f=Math.min(1,(q.age-8)/3)*320*d.s; ax+=(hx-q.x)/bd*f; ay+=(hy-q.y)/bd*f; } }   /* 長く止まりそうな時は、いちばん近い穴へ少しずつ引っぱって必ず落とす */
+      if(q.fate>0 && capped(d,0)) q.fate=0;   /* 当たり穴にフタをされたら、決めていた当たりは取り消し */
+      if(q.fate && (q.fate>0)!==isWin(d,k)){ const a=Math.atan2(-dy,-dx)+rand(-.9,.9), v=rand(300,420)*d.s; q.vx=Math.cos(a)*v; q.vy=Math.sin(a)*v; q.rimT=.7; q.rimK=k; return; }   /* 先に決めた結果とちがう穴には、はじかれて入らない */
+      if(!q.fate && isWin(d,k) && q.age<=16 && Math.random()>clamp((JP.ez|0)||90,5,100)/100){ const a=Math.atan2(-dy,-dx)+rand(-.9,.9), v=rand(300,420)*d.s; q.vx=Math.cos(a)*v; q.vy=Math.sin(a)*v; q.rimT=.7; q.rimK=k; return; } q.st='fall'; q.ft=0; q.hole=k; q.win=isWin(d,k); return; } }
+  if(q.age>8){ let bk=-1, bd=1e9; for(let k=0;k<d.nh;k++){ if(capped(d,k)) continue; if(q.fate && (q.fate>0)!==isWin(d,k)) continue; const [hx,hy]=holePos(d,k), dd=Math.hypot(hx-q.x,hy-q.y); if(dd<bd){ bd=dd; bk=k; } } if(bk>=0 && bd>1){ const [hx,hy]=holePos(d,bk), f=Math.min(1,(q.age-8)/3)*320*d.s; ax+=(hx-q.x)/bd*f; ay+=(hy-q.y)/bd*f; } }   /* 長く止まりそうな時は、いちばん近い穴へ少しずつ引っぱって必ず落とす */
   q.vx+=ax*dt; q.vy+=ay*dt; const sp=Math.hypot(q.vx,q.vy); if(sp>0){ const k=Math.max(0,sp-(CFG.drag*sp+CFG.mu*d.s)*dt)/sp; q.vx*=k; q.vy*=k; }
   q.x+=q.vx*dt; q.y+=q.vy*dt; q.rot+=sp*dt/d.gr*.35;
   r=Math.hypot(q.x,q.y); const lim=d.Ri-d.gr; if(r>lim){ const ux=q.x/r, uy=q.y/r, vn=q.vx*ux+q.vy*uy; if(vn>0){ q.vx-=vn*ux*1.08; q.vy-=vn*uy*1.08; } q.x=ux*lim; q.y=uy*lim; } }
@@ -329,7 +336,7 @@ function jackpot(q){ dayAdd(q.by); S.jpN++; best++; try{ localStorage.setItem('j
   if(JP.win){ try{ let v=0; try{ v=JSON.parse(localStorage.getItem('ov_win')||'0')|0; }catch(e){} v=clamp(v+(JP.win|0),-999999,999999); localStorage.setItem('ov_win',String(v)); }catch(e){} } }
 
 /* ===== 音（効果音は効果音ラボ、BGMは甘茶の音楽工房） ===== */
-const SND=['glass','bell','don','bad','cheer','clap','swing','heavy','fanfare','jean','rush','jajean'], sndBuf={}; let actx=null, seGain=null, bgmGain=null, bgmSrc=null, bgmNow='';
+const SND=['glass','bell','don','bad','cheer','clap','swing','heavy','fanfare','jean','rush','jajean','grace'], sndBuf={}; let actx=null, seGain=null, bgmGain=null, bgmSrc=null, bgmNow='';
 /* 音の設定（この端末に保存）。bgm＝BGMを鳴らすか、se＝効果音を鳴らすか、track＝BGMの曲（bgm1＝ハッピータイム、bgm2＝うずまき。どちらも甘茶の音楽工房） */
 const OPTS=(()=>{ try{ return Object.assign({bgm:0,se:1,track:'bgm1'},JSON.parse(localStorage.getItem('jewel_snd')||'{}')); }catch(e){ return {bgm:0,se:1,track:'bgm1'}; } })(); if(OPTS.track!=='bgm1' && OPTS.track!=='bgm2') OPTS.track='bgm1';
 function audioInit(){ if(actx) return; try{ actx=new (window.AudioContext||window.webkitAudioContext)(); seGain=actx.createGain(); seGain.gain.value=.8; const hs=actx.createBiquadFilter(); hs.type='highshelf'; hs.frequency.value=5000; hs.gain.value=-6; seGain.connect(hs); hs.connect(actx.destination); bgmGain=actx.createGain(); bgmGain.gain.value=0; bgmGain.connect(actx.destination);
@@ -342,7 +349,7 @@ function play(k,v){ if(!actx || !sndBuf[k] || !OPTS.se) return; const now=actx.c
 window.addEventListener('pointerdown',()=>{ audioInit(); if(actx && actx.state==='suspended') actx.resume(); },{passive:true});
 
 /* ===== ギフトで起きること ===== */
-const GEMS={gem1:[1,0],gem1b:[1,0],gem5:[5,1],gem10:[10,2],gem30:[30,5],gem100:[100,3],gem500:[500,4]};
+const GEMS={gem1:[1,0],gem1b:[1,0],gem5:[5,1],gem10:[10,2],gem30:[30,5],gem40:[40,5],gem100:[100,3],gem200:[200,3],gem500:[500,4]};
 function qLeft(){ let n=0; for(const b of S.q) n+=b.n; return n; }
 function addGems(n,type,by,quiet){ const x2=S.x2T>0; if(x2) n*=2; const room=CFG.qMax-qLeft(); n=Math.min(n,room); if(n<=0){ logAdd((by||'だれか')+' の玉（いっぱいで入らなかった）','#9a927f'); return; } S.q.push({n,t:type,by:by||null});
   if(!quiet){ logAdd((by||'だれか')+' が 玉 ×'+n+(x2?'（2倍）':''),x2?'#8fc7ff':GOLD); if(n>=100){ banner('玉 ×'+n+'！',GOLD,(by||'だれか')+' さん'); se('cheer',.5,1); S.flash=Math.max(S.flash,.15); } else if(n>=10) se('swing',.3,.3); } }
@@ -375,7 +382,7 @@ function gemSync(){ for(const k in GEMS){ const n=gemN(k), nm='玉×'+n; try{ co
 for(const k in GEMS) Game[k]=n=>addGems(gemN(k),GEMS[k][1],n);
 
 /* ===== 進める ===== */
-function update(dt){ T+=dt; if(S.shake>0) S.shake=Math.max(0,S.shake-dt); if(S.flash>0) S.flash=Math.max(0,S.flash-dt); if(S.ban){ S.ban.t-=dt; if(S.ban.t<=0) S.ban=null; } if(S.jp){ S.jp.t-=dt; if(S.jp.t<=0) S.jp=null; }
+function update(dt){ T+=dt; if(AG.src && !S.jp && !S.gems.some(q=>q.fate>0)) agStop(1.5); if(S.shake>0) S.shake=Math.max(0,S.shake-dt); if(S.flash>0) S.flash=Math.max(0,S.flash-dt); if(S.ban){ S.ban.t-=dt; if(S.ban.t<=0) S.ban=null; } if(S.jp){ S.jp.t-=dt; if(S.jp.t<=0) S.jp=null; }
   if(S.capT>0) S.capT=Math.max(0,S.capT-dt); if(S.dblT>0){ S.dblT=Math.max(0,S.dblT-dt); if(S.dblT<=0) logAdd('確変モード おわり','#b9b2a3'); } if(S.x2T>0){ S.x2T=Math.max(0,S.x2T-dt); if(S.x2T<=0) logAdd('玉数2倍タイム おわり','#b9b2a3'); }
   /* 確変に入った時の演出：①帯が走る ②「確変」がドンと出る ③上の段から順に、2つ目の当たり穴に火がつく */
   if(S.kx){ const k=S.kx, t0=k.t; k.t+=dt; if(t0<.28 && k.t>=.28){ S.flash=.7; S.shake=.8; play('rush',.85); play('jajean',.7); play('cheer',.6);   /* 確変・2倍に入った瞬間の気持ちいい音 */ burst(W/2,H/2,k.kind==='x2'?'#4aa3ff':RUBY,140,1300); }
@@ -529,7 +536,9 @@ const FX_LIST=[
  ['gem5','jam','玉×5','玉が5個入る',n=>Game.gem5(n)],
  ['gem10','jam','玉×10','玉が10個入る',n=>Game.gem10(n)],
  ['gem30','jam','玉×30','玉が30個入る',n=>Game.gem30(n)],
+ ['gem40','jam','玉×40','玉が40個入る',n=>Game.gem40(n)],
  ['gem100','jam','玉×100','玉が100個入る',n=>Game.gem100(n)],
+ ['gem200','jam','玉×200','玉が200個入る',n=>Game.gem200(n)],
  ['gem500','jam','玉×500','玉が500個入る',n=>Game.gem500(n)],
  ['from2','jam','2段目から','玉1個を、2段目から始める',n=>Game.from2(n)],
  ['from3','jam','3段目から','玉1個を、3段目から始める',n=>Game.from3(n)],
@@ -614,7 +623,7 @@ function tfEvent(m){ const ev=String(m.event||m.type||'').toLowerCase(), d=m.dat
   else if(ev==='like'){ const c=parseInt(d.likeCount!=null?d.likeCount:(d.count!=null?d.count:d.likes),10)||1; if(OPT.likeOn && !TITLE && !PAUSE) Game.like(c,name); }
   else if(ev==='error'||ev==='disconnected'||ev==='streamend'){ tfLogAdd('つなぎ先から：'+ev+' '+JSON.stringify(d).slice(0,140)); }
   else if(ev==='follow'||ev==='share'||ev==='subscribe'){ if(ev==='follow') feedAdd(name,'がフォローした','fl'); if(ev==='follow' && OPT.followOn) runFx(()=>Game.follow(name)); if(ev==='share') runFx(()=>Game.share(name)); if(ev==='subscribe') runFx(()=>Game.subscribe(name));   /* シェア＝玉3個、サブスク＝玉30個 */ tfLogAdd((ev==='follow'?'フォロー：':ev==='share'?'シェア：':'サブスク：')+name); } }
-const GIFT_EN={'heartglasses':["恋のメガネ"],'loveglasses':["恋のメガネ"],'glassesoflove':["恋のメガネ"],'daisuki':["だいすき"],'loveyousomuch':["だいすき"],'heartpose':["ハートポーズ"],'heartgesture':["ハートポーズ"],'bow':["蝶結び"],'bowknot':["蝶結び"],'ribbon':["蝶結び"],'rosehand':["ローズハンド"],'handrose':["ローズハンド"],'snowflower':["雪の花"],'snowblossom':["雪の花"],'penguin':["うっとりペンギン"],'lovestruckpenguin':["うっとりペンギン"],'dragoncrown':["ドラゴンの冠"],'fireworks':["幕開けの花火"],'openingfireworks':["幕開けの花火"],'meow':["ニャオ"],'nyao':["ニャオ"],'sukisukibeam':["すきすきビーム"],'lovebeam':["すきすきビーム"],'heartballoon':["ハートの風船"],'heartballoons':["ハートの風船"],'goddesscrown':["女神の花冠"],'goddessgarland':["女神の花冠"],'goddesswreath':["女神の花冠"],'lovecall':["ラブコール"],'amazing':["すばらしい！"],'wonderful':["すばらしい！"],'happyweekend':["良い週末を"],'goodweekend':["良い週末を"],'haveagoodweekend':["良い週末を"],'meromero':["メロメロ〜"],'melodydrop':["音色のしずく"],'sounddrop':["音色のしずく"],'connectedhearts':["つながる心"],'heartsconnected':["つながる心"],'singingmushroom':["歌うキノコ"],'goatbusker':["G.O.A.T.バスカー"],'iceloll':["アイスバー"],'icelolly':["アイスバー"],'rose':['バラ','ローズ'],'tiktok':['TikTok','ティックトック'],'gg':['GG'],'icecreamcone':['ソフトクリーム','アイスクリーム'],'fingerheart':['フィンガーハート','指ハート'],'heartme':['ハートミー'],'rosa':['ローザ'],'perfume':['香水'],'doughnut':['ドーナッツ','ドーナツ'],'donut':['ドーナッツ','ドーナツ'],'handhearts':['ハンドハート'],'handheart':['ハンドハート'],'hatandmustache':['帽子と口ひげ','帽子とひげ'],'papercrane':['折り鶴','折り稚'],'swan':['白鳥','スワン'],'train':['列車'],'corgi':['コーギー'],'confetti':['紙吹雪','コンフェッティ'],'goldenconfetti':['金の紙吹雪'],'lion':['ライオン'],'galaxy':['ギャラクシー','銀河'],'moneygun':['マネーガン'],'sunglasses':['サングラス'],'hearts':['ハート'],'heart':['ハート'],'cap':['キャップ'],'littlecrown':['小さな王冠'],'bubblegum':['風船ガム'],'friendshipnecklace':['友情ネックレス'],'loveyou':['愛してる'],'garlandheadpiece':['花冠'],'coral':['サンゴ'],'football':['サッカー'],'soccer':['サッカー'],'winkwink':['ウインク'],'wink':['ウインク'],'cheeryouup':['エール'],'whalediving':['ダイビングするクジラ','クジラダイビング'],'universe':['TikTok Universe','ユニバース'],'tiktokuniverse':['TikTok Universe','ユニバース'],'interstellar':['インターステラー'],'rocket':['ロケット'],'pegasus':['ペガサス'],'firephoenix':['不死鳥','フェニックス','火の鳥'],'phoenix':['不死鳥','フェニックス'],'feather':['羽根'],'featherstiara':['羽のティアラ'],'feathermask':['羽根のマスク'],'loveshelter':['ラブシェルター'],'superpopular':['スーパー人気'],'ilovepoyou':['大好き'],'ilyso':['大好き'],'youreawesome':['素晴らしい'],'acorn':['どんぐり'],'popsicle':['アイスバー'],'baseball':['野球'],'catpaws':['猫の足'],'glowstick':['ペンライト'],'fan':['うちわ'],'omamori':['おまもり'],'amulet':['おまもり'],'slowmotion':['スローモーション'],'bravo':['ブラボー！'],'genius':['天才'],'firstvisit':['初見です'],'mirrorbloom':['ミラーブルーム'],'butterfly':['蝶結び'],'chili':['チリ'],'starglasses':['スターメガネ'],'ramune':['ラムネ']};
+const GIFT_EN={'cheerpompom':["チアポンポン"],'cheerpompoms':["チアポンポン"],'pompom':["チアポンポン"],'pompoms':["チアポンポン"],'cheeringpompoms':["チアポンポン"],'rookiecrown':["新人王クラウン"],'rookiekingcrown':["新人王クラウン"],'rookieoftheyearcrown':["新人王クラウン"],'newcomercrown':["新人王クラウン"],'overlordhammer':["覇王ハンマー"],'supremehammer':["覇王ハンマー"],'championhammer':["覇王ハンマー"],'conquerorhammer':["覇王ハンマー"],'rookiethrone':["ルーキー王座"],'heartglasses':["恋のメガネ"],'loveglasses':["恋のメガネ"],'glassesoflove':["恋のメガネ"],'daisuki':["だいすき"],'loveyousomuch':["だいすき"],'heartpose':["ハートポーズ"],'heartgesture':["ハートポーズ"],'bow':["蝶結び"],'bowknot':["蝶結び"],'ribbon':["蝶結び"],'rosehand':["ローズハンド"],'handrose':["ローズハンド"],'snowflower':["雪の花"],'snowblossom':["雪の花"],'penguin':["うっとりペンギン"],'lovestruckpenguin':["うっとりペンギン"],'dragoncrown':["ドラゴンの冠"],'fireworks':["幕開けの花火"],'openingfireworks':["幕開けの花火"],'meow':["ニャオ"],'nyao':["ニャオ"],'sukisukibeam':["すきすきビーム"],'lovebeam':["すきすきビーム"],'heartballoon':["ハートの風船"],'heartballoons':["ハートの風船"],'goddesscrown':["女神の花冠"],'goddessgarland':["女神の花冠"],'goddesswreath':["女神の花冠"],'lovecall':["ラブコール"],'amazing':["すばらしい！"],'wonderful':["すばらしい！"],'happyweekend':["良い週末を"],'goodweekend':["良い週末を"],'haveagoodweekend':["良い週末を"],'meromero':["メロメロ〜"],'melodydrop':["音色のしずく"],'sounddrop':["音色のしずく"],'connectedhearts':["つながる心"],'heartsconnected':["つながる心"],'singingmushroom':["歌うキノコ"],'goatbusker':["G.O.A.T.バスカー"],'iceloll':["アイスバー"],'icelolly':["アイスバー"],'rose':['バラ','ローズ'],'tiktok':['TikTok','ティックトック'],'gg':['GG'],'icecreamcone':['ソフトクリーム','アイスクリーム'],'fingerheart':['フィンガーハート','指ハート'],'heartme':['ハートミー'],'rosa':['ローザ'],'perfume':['香水'],'doughnut':['ドーナッツ','ドーナツ'],'donut':['ドーナッツ','ドーナツ'],'handhearts':['ハンドハート'],'handheart':['ハンドハート'],'hatandmustache':['帽子と口ひげ','帽子とひげ'],'papercrane':['折り鶴','折り稚'],'swan':['白鳥','スワン'],'train':['列車'],'corgi':['コーギー'],'confetti':['紙吹雪','コンフェッティ'],'goldenconfetti':['金の紙吹雪'],'lion':['ライオン'],'galaxy':['ギャラクシー','銀河'],'moneygun':['マネーガン'],'sunglasses':['サングラス'],'hearts':['ハート'],'heart':['ハート'],'cap':['キャップ'],'littlecrown':['小さな王冠'],'bubblegum':['風船ガム'],'friendshipnecklace':['友情ネックレス'],'loveyou':['愛してる'],'garlandheadpiece':['花冠'],'coral':['サンゴ'],'football':['サッカー'],'soccer':['サッカー'],'winkwink':['ウインク'],'wink':['ウインク'],'cheeryouup':['エール'],'whalediving':['ダイビングするクジラ','クジラダイビング'],'universe':['TikTok Universe','ユニバース'],'tiktokuniverse':['TikTok Universe','ユニバース'],'interstellar':['インターステラー'],'rocket':['ロケット'],'pegasus':['ペガサス'],'firephoenix':['不死鳥','フェニックス','火の鳥'],'phoenix':['不死鳥','フェニックス'],'feather':['羽根'],'featherstiara':['羽のティアラ'],'feathermask':['羽根のマスク'],'loveshelter':['ラブシェルター'],'superpopular':['スーパー人気'],'ilovepoyou':['大好き'],'ilyso':['大好き'],'youreawesome':['素晴らしい'],'acorn':['どんぐり'],'popsicle':['アイスバー'],'baseball':['野球'],'catpaws':['猫の足'],'glowstick':['ペンライト'],'fan':['うちわ'],'omamori':['おまもり'],'amulet':['おまもり'],'slowmotion':['スローモーション'],'bravo':['ブラボー！'],'genius':['天才'],'firstvisit':['初見です'],'mirrorbloom':['ミラーブルーム'],'butterfly':['蝶結び'],'chili':['チリ'],'starglasses':['スターメガネ'],'ramune':['ラムネ']};
 const enKey=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]/g,''), enHit=(b,gf)=>{ const c=GIFT_EN[enKey(gf.name)]; return !!(c && b.name && c.some(j=>tfNorm(j)===tfNorm(b.name))); };
 /* 名前が合わないギフト（スマホ用のつなぎ先は英語の名前で届く、など）を、絵で見分ける。
    同じコイン数で、まだIDが決まっていない割り当てが2つ以上ある時だけ使う。届いたギフトの絵と、ギフト一覧の絵（img/giftcat.jpg）の色の分布をくらべて、
@@ -656,7 +665,7 @@ function pickDraw(){ const tb=document.getElementById('pickTabs'); tb.innerHTML=
     b.appendChild(gi); b.appendChild(sp); b.appendChild(em); b.addEventListener('click',()=>{ TF.map[pickFx[0]]={id:null,name:e[0],coins:e[1],ci:i,pic:null}; tfSave(); document.getElementById('pick').hidden=true; cfgBuild(); }); fr.appendChild(b); });
   g.appendChild(fr); if(!g.children.length){ const d=document.createElement('p'); d.textContent='見つかりませんでした'; g.appendChild(d); } }
 /* ギフト表に出す名前（自分で変えた分だけ入る）。TBL_NAME=元の名前 */
-const TBL_NAME={"gem1": "玉×1", "gem1b": "玉×1", "gem5": "玉×5", "gem10": "玉×10", "gem30": "玉×30", "gem100": "玉×100", "gem500": "玉×500", "from2": "2段目から", "from3": "3段目から", "from4": "4段目から", "from5": "FINALから", "shake": "皿をゆらす", "cap": "FINALにフタ", "dbl": "確変モード", "x2": "玉数2倍タイム", "wipe": "全消し"}; let LBL={}; try{ LBL=JSON.parse(localStorage.getItem('jewel_lbl')||'{}')||{}; }catch(e){ LBL={}; } function lblSave(){ try{ localStorage.setItem('jewel_lbl',JSON.stringify(LBL)); }catch(e){} }
+const TBL_NAME={"gem1": "玉×1", "gem1b": "玉×1", "gem5": "玉×5", "gem10": "玉×10", "gem30": "玉×30", "gem40": "玉×40", "gem100": "玉×100", "gem200": "玉×200", "gem500": "玉×500", "from2": "2段目から", "from3": "3段目から", "from4": "4段目から", "from5": "FINALから", "shake": "皿をゆらす", "cap": "FINALにフタ", "dbl": "確変モード", "x2": "玉数2倍タイム", "wipe": "全消し"}; let LBL={}; try{ LBL=JSON.parse(localStorage.getItem('jewel_lbl')||'{}')||{}; }catch(e){ LBL={}; } function lblSave(){ try{ localStorage.setItem('jewel_lbl',JSON.stringify(LBL)); }catch(e){} }
 let tblCols=7; try{ tblCols=parseInt(localStorage.getItem('jewel_tblcols'),10)||7; }catch(e){}
 function tblUrl(){ const parts=[]; for(const f of FX_LIST){ const b=TF.map[f[0]]; if(!b || !b.name || b.off) continue; parts.push(f[0]+'.'+(b.ci!=null?b.ci:'n'+encodeURIComponent(b.name))+(b.coins!=null?'.'+b.coins:'')); }
   const base=new URL('./gifts.html',location.href); return base.origin+base.pathname+'?cols='+tblCols+'#o='+(OPT.followOn?1:0)+(OPT.likeOn?1:0)+(OPT.coinOn?1:0)+(OPT.chatOn?1:0)+'&g='+parts.join(',')+(()=>{ const LB=Object.assign(gemLbl(),LBL), l=Object.keys(LB).filter(k=>LB[k]&&TBL_NAME[k]).map(k=>k+'.'+encodeURIComponent(encodeURIComponent(LB[k]))); return l.length?'&l='+l.join(','):''; })(); }
@@ -711,7 +720,7 @@ ttlUI();
 gemSync();
 { const vb=document.getElementById('viewBtn'); const bb=document.getElementById('bgBtn'); vb.textContent=TATE?'横長の画面に切りかえ':'縦長の画面に切りかえ（FINALを大きく）'; bb.textContent=CLEAR?'背景を黒にする':'背景をすけさせる（配信で重ねる用）'; vb.addEventListener('click',ev=>{ ev.stopPropagation(); location.search='?view='+(TATE?'yoko':'tate')+'&bg='+(CLEAR?'clear':'black'); }); bb.addEventListener('click',ev=>{ ev.stopPropagation(); location.search='?view='+(TATE?'tate':'yoko')+'&bg='+(CLEAR?'black':'clear'); }); }
 /* リモコン：アドレスに room=合言葉 が付いている時、リモコンのページ（remote.html）で押したボタンをネット経由で受け取って動かす。中つぎは ntfy.sh。配信ソフトに貼った画面は押せないので、ギフトが反応しない時の手打ち用 */
-{ const ROOM=((/[?&]room=([A-Za-z0-9]+)/.exec(location.search)||[])[1]||'').slice(0,40), SEEN=new Set(), OKA=['gem1','gem5','gem10','gem30','gem100','gem500','from2','from3','from4','from5','cap','dbl','x2','shake','wipe'];
+{ const ROOM=((/[?&]room=([A-Za-z0-9]+)/.exec(location.search)||[])[1]||'').slice(0,40), SEEN=new Set(), OKA=['gem1','gem5','gem10','gem30','gem40','gem100','gem200','gem500','from2','from3','from4','from5','cap','dbl','x2','shake','wipe'];
   if(ROOM){ const go=()=>{ try{ const es=new EventSource('https://ntfy.sh/jwl'+ROOM+'/sse'); es.onmessage=e=>{ try{ const d=JSON.parse(e.data); if(d.event!=='message') return; const p=JSON.parse(d.message); if(!p||!p.t||SEEN.has(p.t)||Math.abs(Date.now()-p.t)>120000||OKA.indexOf(p.a)<0) return; SEEN.add(p.t); const nm=String(p.n||'').slice(0,20)||'配信者'; tfLogAdd('リモコン：'+p.a); runFx(()=>Game[p.a](nm)); }catch(_){} }; es.onerror=()=>{ try{ es.close(); }catch(_){} setTimeout(go,5000); }; window.__relay=es; }catch(_){} }; go(); } }
 window.JewelGame=Game; window.__dbg={ dayAdd, dayClear, gemSet, gemN, get S(){ return S; }, Game, DISH, CFG, JP, update, draw, reset, get best(){ return best; }, get TITLE(){ return TITLE; }, set TITLE(v){ TITLE=v; ttlUI(); }, get PAUSE(){ return PAUSE; }, setPause };
 Promise.all([document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()].concat(Object.values(IMG).map(im=>new Promise(r=>{ if(im.complete) r(); else { im.onload=r; im.onerror=r; } })))).then(()=>{ window.__ready=true; requestAnimationFrame(loop); });
