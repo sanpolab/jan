@@ -200,7 +200,7 @@ const cv = document.getElementById('cv'), ocv = document.createElement('canvas')
 ocv.width=1080; ocv.height=1920; const g = ocv.getContext('2d'); g.imageSmoothingEnabled=true; g.imageSmoothingQuality='high';   // 絵を縮めて描くときの画質を上げる
 /* 画面の高さを短くするモード：積む場所の上の空を SHORT ピクセルぶん削り、下の情報らんも小さくして、短い画面にまとめる（中身は 1080×1920 で描いてから切り貼りする） */
 let COMPACT=false; const CP_STRIP=52;   // COMPACT：スマホの縦画面。下の情報らん（350）を切って、かわりに左上へ小さく出す
-const SHORT_OPTS=[0,310,410,510,610], PANEL_S=140, AIM_TOP=190; let SHORT=0; try{ SHORT=parseInt(localStorage.getItem('tsumi_short'),10)||0; }catch(e){} if(!SHORT_OPTS.includes(SHORT)) SHORT=0;
+const SHORT_OPTS=[0,310,410,510,610,710,810,910], PANEL_S=140, AIM_TOP=190; let SHORT=0; try{ SHORT=parseInt(localStorage.getItem('tsumi_short'),10)||0; }catch(e){} if(!SHORT_OPTS.includes(SHORT)) SHORT=0;
 /* リンクの最後に ?vh=1100 のように付けると、開いた人の画面もその高さで始まる（1400・1300・1200・1100。1100がほぼ正方形）。その端末に保存される */
 { const m=/[?&]vh=(\d+)/.exec(location.search); if(m){ const v=1710-(+m[1]); if(SHORT_OPTS.includes(v) && v){ SHORT=v; try{ localStorage.setItem('tsumi_short',String(v)); }catch(e){} } } }
 const AY=()=>SHORT?(200+SHORT+1.56*AIM_TOP)/(1+AIM_TOP/1000):560, Z0=()=>(1560-AY())/1000, OS=()=>(1370-SHORT)/1370, VH=()=>SHORT?1920-SHORT-(350-PANEL_S):(COMPACT?1570+CP_STRIP:1920);
