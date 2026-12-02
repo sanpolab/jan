@@ -8,34 +8,34 @@
 @font-face{font-family:'MPR';src:url('./font/mpr.woff2') format('woff2');font-weight:100 900;font-display:swap}
 html,body{margin:0;background:#000;color:#fff;font-family:'MPR','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic','Meiryo',sans-serif}
 #grid{display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:.55vw;padding:.6vw;box-sizing:border-box;width:100%}
-.c{border:.32vw solid #e0262e;border-radius:1.3vw;background:linear-gradient(#17171d,#08080b);padding:.5vw .3vw .45vw;display:flex;flex-direction:column;align-items:center;min-width:0;box-shadow:0 0 1vw rgba(224,38,46,.35) inset}
-.c.help{border-color:#2fbf4f;box-shadow:0 0 1vw rgba(47,191,79,.35) inset}
-.c.free{border-color:#58b8ff;box-shadow:0 0 1vw rgba(88,184,255,.35) inset}
+.c{border:.3vw solid #6d1620;border-radius:1.4vw;background:linear-gradient(#f8bcc0,#e98f97);padding:0;display:block;position:relative;overflow:hidden;min-width:0}
+.c.help{border-color:#17346f;background:linear-gradient(#b4d8ff,#74aaf0)}
+.c.free{border-color:#17346f;background:linear-gradient(#b4d8ff,#74aaf0)}
 .g svg{width:86%;height:86%}
-.c.both{border-color:#ffcc33;box-shadow:0 0 1vw rgba(255,204,51,.35) inset}
-.pair{display:flex;align-items:center;justify-content:center;gap:.2vw;width:100%}
-.pair>div{flex:1 1 50%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;min-width:0;position:relative}
-.pair img{width:100%;height:100%;object-fit:contain}
+.c.both{border-color:#7a5a00;background:linear-gradient(#ffe9a6,#f2c04a)}
+.pair{display:flex;flex-direction:row-reverse;align-items:center;justify-content:center;gap:0;width:100%}
+  .pair>div{flex:1 1 50%;aspect-ratio:1/1.08;display:flex;align-items:center;justify-content:center;min-width:0;position:relative}
+.pair img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 .2vw .25vw rgba(0,0,0,.35))}
 .g .t{font-weight:900;font-size:calc(11.5vw / var(--cols));line-height:1.15;text-align:center;overflow-wrap:anywhere;color:#ffe680}
-.g .q{font-weight:900;font-size:calc(34vw / var(--cols));color:#555}
-.g .coin{position:absolute;right:0;bottom:0;font-weight:900;font-size:calc(10.5vw / var(--cols));background:rgba(0,0,0,.78);border-radius:.6vw;padding:0 .35vw;color:#ffd23f}
-.nm{font-weight:900;font-size:calc(13.5vw / var(--cols));line-height:1.15;text-align:center;margin-top:.25vw;text-shadow:0 .15vw 0 #000;white-space:nowrap;overflow:hidden;max-width:100%}
-.g .sp{width:92%;height:92%;border-radius:12%;background-image:url('./img/giftcat.jpg');background-repeat:no-repeat}
+.g .q{font-weight:900;font-size:calc(34vw / var(--cols));color:rgba(255,255,255,.75)}
+.g .coin{position:absolute;right:2%;top:2%;font-weight:900;font-size:calc(10.5vw / var(--cols));background:rgba(0,0,0,.78);border-radius:.6vw;padding:0 .35vw;color:#ffd23f}
+.nm{position:absolute;left:0;right:0;bottom:1%;font-weight:900;font-size:calc(17vw / var(--cols));line-height:1.2;text-align:center;margin:0;color:#fff;text-shadow:calc(1 * 1.1vw / var(--cols)) calc(0 * 1.1vw / var(--cols)) 0 #000,calc(-1 * 1.1vw / var(--cols)) calc(0 * 1.1vw / var(--cols)) 0 #000,calc(0 * 1.1vw / var(--cols)) calc(1 * 1.1vw / var(--cols)) 0 #000,calc(0 * 1.1vw / var(--cols)) calc(-1 * 1.1vw / var(--cols)) 0 #000,calc(0.75 * 1.1vw / var(--cols)) calc(0.75 * 1.1vw / var(--cols)) 0 #000,calc(-0.75 * 1.1vw / var(--cols)) calc(0.75 * 1.1vw / var(--cols)) 0 #000,calc(0.75 * 1.1vw / var(--cols)) calc(-0.75 * 1.1vw / var(--cols)) 0 #000,calc(-0.75 * 1.1vw / var(--cols)) calc(-0.75 * 1.1vw / var(--cols)) 0 #000,calc(0 * 1.1vw / var(--cols)) calc(1.6 * 1.1vw / var(--cols)) 0 #000;white-space:nowrap;overflow:hidden;max-width:100%;z-index:2}
+.g .sp{width:96%;height:96%;border-radius:0;background-image:url('./img/giftcat.webp');filter:drop-shadow(0 .2vw .25vw rgba(0,0,0,.35));background-repeat:no-repeat}
 .split{display:block!important;position:relative;height:100vh;overflow:hidden;padding:0!important}
 .sec{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:1.6vw;padding:0 .8vw .6vw;box-sizing:border-box;transition:transform .55s cubic-bezier(.3,.9,.3,1)}
-.sec.jam{background:rgba(224,38,46,.20);box-shadow:0 0 0 .4vw rgba(224,38,46,.75) inset}
-.sec.help{background:rgba(47,191,79,.18);box-shadow:0 0 0 .4vw rgba(47,191,79,.75) inset}
+.sec.jam{background:#14121c}
+.sec.help{background:#14121c}
 .sec .hd{font-weight:900;font-size:3.6vw;line-height:1.4;text-align:center;letter-spacing:.3vw;text-shadow:0 .2vw 0 #000}
 .sec .hd small{font-size:2.8vw;opacity:.85;margin-left:1.5vw;letter-spacing:0}
-.sec.jam .hd{color:#ff8a90}.sec.help .hd{color:#8dffa6}
+.sec .hd{color:#fff;margin:0 -.8vw .7vw;font-style:italic}.sec.jam .hd{background:linear-gradient(90deg,#2a0b10,#d8263a 50%,#2a0b10)}.sec.help .hd{background:linear-gradient(90deg,#0b1730,#2f7fe6 50%,#0b1730)}
 .sec .gr{display:grid;gap:.7vw;justify-content:center}
 .g.txt{flex-direction:column;gap:.15vw}.g.txt .coin{position:static}
 .scr{display:flex!important;flex-direction:column;height:100vh;padding:.5vh!important;gap:.7vh;overflow:hidden;box-sizing:border-box}
 .strip{flex:1 1 0;min-height:0;display:flex;align-items:stretch;border-radius:1.6vh;overflow:hidden}
-.strip.jam{background:rgba(224,38,46,.20);box-shadow:0 0 0 .45vh rgba(224,38,46,.75) inset}
-.strip.help{background:rgba(47,191,79,.18);box-shadow:0 0 0 .45vh rgba(47,191,79,.75) inset}
+.strip.jam{background:#14121c}
+.strip.help{background:#14121c}
 .strip .lb{flex:0 0 auto;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;text-orientation:upright;font-weight:900;letter-spacing:.05em;padding:0 .9vh;text-shadow:0 .25vh 0 #000;background:rgba(0,0,0,.45);white-space:nowrap}
-.strip.jam .lb{color:#ff8a90}.strip.help .lb{color:#8dffa6}
+.strip .lb{color:#fff}.strip.jam .lb{background:linear-gradient(#2a0b10,#d8263a 50%,#2a0b10)}.strip.help .lb{background:linear-gradient(#0b1730,#2f7fe6 50%,#0b1730)}
 .strip .vp{flex:1 1 0;min-width:0;overflow:hidden;position:relative;padding:.9vh 0}
 .strip .trk{height:100%;display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--r),1fr);gap:.8vh;width:max-content;will-change:transform;padding:0 .8vh;box-sizing:border-box}
 .scr .c{box-sizing:border-box;justify-content:center}
@@ -64,8 +64,8 @@ let SRC='local';
 const DEF_SET={"g":[["ant","バラ",1,1,1192502,"おやつください",0,null],["wind","ローザ",10,37,1137988,"音色のしずく",0,null],["ink","びっくりした魚",1,9,27675,"ちゃぱちゃぱ水柱",0,null],["quake","香水",20,55,5658,null,0,null],["wave","天才",50,59,919386,"愛の香り",0,null],["crow","G.O.A.T.バスカー",20,53,1525613,"初見です",0,null],["giant","うどん脳",10,43,12898,null,0,null],["slot","推しへの称賛",15,48,1462747,"安良城里之子",0,null],["biggacha","ドーナッツ",30,58,5879,"Doughnut",0,["ドーナツ","Donut","ハートミー","Heart Me","HeartMe","Heart Me!"]],["mangacha","ニャオ",5,30,8655,null,0,null],["usagi","ブラボー！",15,45,544015,"すきすきビーム",0,null],["eel","風船ガム",99,75,13087,null,0,null],["necro","歌うキノコ",99,63,6097,"小さな王冠",0,null],["witch","恋のメガネ",149,90,19168,null,0,null],["wrm","ハート",199,105,13538,"おまもり",0,null],["coin","ラブシェルター",1200,364,5487,"フィンガーハート",0,["らぶシェルター"]],["dragon","永遠のローザ",399,215,8914,null,0,null],["robot","銀河",1000,347,1514426,"シャンパン銀河",0,null],["cerberus","羽根",1000,349,12577,"Manifesting",0,null],["reaper","子猫のレオン",4888,413,6646,null,0,null],["fairy","ふっかちゃん",10,41,6820,"クジラのダイビング",0,null],["sun","ねばでてる君",10,39,null,null,0,null],["kame","推しへの称賛",15,48,626056,null,0,null],["tako","フラワーメロディ",99,68,118812,"神の指",0,null],["rewind","友情ネックレス",10,38,9947,null,0,null],["golem","帽子と口ひげ",99,62,6427,null,0,null],["angel","ビッグな叫び",149,97,15187,null,0,null],["wrp","愛してる",199,107,6671,null,0,null],["wingacha","白鳥",699,334,5897,null,0,null],["tree","クラッカーベア",399,237,15192,"エイリアンの仲間",0,null],["statue","マネーガン",1016,357,7168,null,0,null],["pegasus","金の紙吹雪",1000,346,9498,null,0,null],["phoenix","幻のユニコーン",5000,417,7237,null,0,null],["double","花火",1088,360,6090,null,0,null]],"l":{"necro":"透明化","statue":"天使像","dragon":"台縮小"}};   // ゲームに最初から入っているギフト表（割り当てがどこにも無い時に出す）
 function build(){ const m=load(); if(CATL) for(const k in m){ const b=m[k]; if(b && b.name && b.ci==null){ const i=CATL.findIndex(e=>nrm(e[0])===nrm(b.name)); if(i>=0){ b.ci=i; if(b.coins==null) b.coins=CATL[i][1]; } } } for(const k in m) if(m[k] && m[k].off) delete m[k]; let LB={}; if(SRC==='hash') LB=fromHash().lb; else if(SRC==='def') LB=DEF_SET.l; else { try{ LB=JSON.parse(localStorage.getItem('tsumi_lbl')||'{}')||{}; }catch(e){} } const key=JSON.stringify(m)+JSON.stringify(LB)+CATN+(localStorage.getItem('tsumi_opts')||'')+location.hash; if(key===last) return; last=key; const g=document.getElementById('grid'); g.innerHTML=''; const any=FX.some(f=>m[f[0]]&&m[f[0]].name);
   let op={likeOn:true,followOn:true,coinOn:true}; if(SRC==='hash'){ const ho=fromHash().op; if(ho) op=ho; } else { try{ Object.assign(op,JSON.parse(localStorage.getItem('tsumi_opts')||'{}')); }catch(e){} }
-  const COIN_ON=op.coinOn!==false;
-  const free=(svg,label)=>{ const c=document.createElement('div'); c.className='c free'; if(FREE_GRP) c.dataset.grp=FREE_GRP; const pair=document.createElement('div'); pair.className='pair'; const gd=document.createElement('div'); gd.className='g'; gd.innerHTML=svg; const fx=document.createElement('div'); const fi=document.createElement('img'); fi.src='./img/fx/slot.png'; fx.appendChild(fi); pair.appendChild(gd); pair.appendChild(fx); const nm=document.createElement('div'); nm.className='nm'; nm.textContent=label; c.appendChild(pair); c.appendChild(nm); g.appendChild(c); };
+  const COIN_ON=false;   // コイン数は出さない
+  const free=(svg,label)=>{ const c=document.createElement('div'); c.className='c free'; if(FREE_GRP) c.dataset.grp=FREE_GRP; const pair=document.createElement('div'); pair.className='pair'; const gd=document.createElement('div'); gd.className='g'; gd.innerHTML=svg; const fx=document.createElement('div'); const fi=document.createElement('img'); fi.src='./img/fx/slot.png'; fx.appendChild(fi); pair.appendChild(gd); pair.appendChild(fx); const nm=document.createElement('div'); nm.className='nm'; nm.textContent=label; { const L=[...label].length; if(L>5.3) nm.style.fontSize='calc('+(17*5.3/L).toFixed(2)+'vw / var(--cols))'; } c.appendChild(pair); c.appendChild(nm); g.appendChild(c); };
   if(op.followOn) free('<svg viewBox="0 0 100 100"><circle cx="40" cy="30" r="20" fill="#3ddc6a"/><path d="M6 92c0-24 15-38 34-38s34 14 34 38z" fill="#3ddc6a"/><path d="M78 40v34M61 57h34" stroke="#3ddc6a" stroke-width="11" stroke-linecap="round"/></svg>','ランダム動物');
   if(op.likeOn) free('<svg viewBox="0 0 100 100"><path d="M50 90C20 68 6 52 6 33 6 18 17 8 30 8c8 0 15 4 20 11 5-7 12-11 20-11 13 0 24 10 24 25 0 19-14 35-44 57z" fill="#ff3b5c"/><text x="50" y="57" text-anchor="middle" font-size="27" font-weight="900" fill="#fff" font-family="MPR,sans-serif">1000</text></svg>','ランダム動物');
   for(const f of FX){ const b=m[f[0]]; if(!showAll && any && !(b&&b.name)) continue; const c=document.createElement('div'); c.className='c '+f[1]; if(f[3]) c.dataset.grp=f[3];
@@ -76,11 +76,11 @@ function build(){ const m=load(); if(CATL) for(const k in m){ const b=m[k]; if(b
     else { const t=document.createElement('div'); t.className='q'; t.textContent='？'; gd.appendChild(t); }
     if(b&&b.coins!=null&&COIN_ON){ const cn=document.createElement('div'); cn.className='coin'; cn.textContent=b.coins; gd.appendChild(cn); }
     const fx=document.createElement('div'); const fi=document.createElement('img'); fi.src='./img/fx/'+f[0]+'.png'; fi.alt=f[2]; fx.appendChild(fi);
-    pair.appendChild(gd); pair.appendChild(fx); const nm=document.createElement('div'); nm.className='nm'; { const lab=LB[f[0]]||f[2]; nm.textContent=lab; if(LB[f[0]] && lab.length>8) nm.style.fontSize='calc('+(13.5*8/lab.length).toFixed(2)+'vw / var(--cols))'; } c.appendChild(pair); c.appendChild(nm); g.appendChild(c); } autoFit(); scrollFit(); }
+    pair.appendChild(gd); pair.appendChild(fx); const nm=document.createElement('div'); nm.className='nm'; { const lab=LB[f[0]]||f[2]; nm.textContent=lab; { const L=[...lab].reduce((s,ch)=>s+(/[ -~]/.test(ch)?.6:1),0); if(L>5.3) nm.style.fontSize='calc('+(17*5.3/L).toFixed(2)+'vw / var(--cols))'; } } c.appendChild(pair); c.appendChild(nm); g.appendChild(c); } autoFit(); scrollFit(); }
 // fit=1：窓の高さに全部おさまる中で、いちばん大きく見える列の数を自動でえらぶ（ゲームの下に出す時用）
 // fit=1（ゲームの下に出す時）：妨害とお助けを別のページにして、大きく見える数だけ並べ、5秒ごとに横へスライドして切りかえる
 let CELLS=null, PG=[], pgI=0, pgTm=0;
-const mkSec=(k,cells,c,lab)=>{ const s=document.createElement('div'); s.className='sec '+k; const h=document.createElement('div'); h.className='hd'; h.innerHTML=(k==='jam'?'▼ 妨害（じゃま）':'▼ お助け')+(lab?'<small>'+lab+'</small>':''); const r=document.createElement('div'); r.className='gr'; r.style.gridTemplateColumns='repeat('+c+',calc((100vw - 1.6vw - '+(c-1)+' * .7vw) / '+c+'))'; for(const x of cells) r.appendChild(x); s.appendChild(h); s.appendChild(r); return s; };
+const mkSec=(k,cells,c,lab)=>{ const s=document.createElement('div'); s.className='sec '+k; const h=document.createElement('div'); h.className='hd'; h.innerHTML=(k==='jam'?'◀ 妨害<small>つみ上げのじゃま</small>':'<small style="margin:0 1.5vw 0 0">つみ上げを助ける</small>救済 ▶')+(lab?'<small>'+lab+'</small>':''); const r=document.createElement('div'); r.className='gr'; r.style.gridTemplateColumns='repeat('+c+',calc((100vw - 1.6vw - '+(c-1)+' * .7vw) / '+c+'))'; for(const x of cells) r.appendChild(x); s.appendChild(h); s.appendChild(r); return s; };
 function showPg(){ PG.forEach((s,i)=>{ let d=i-pgI; if(PG.length>2 && d<-1) d+=PG.length; if(PG.length>2 && d>PG.length-2) d-=PG.length; s.style.transform='translateX('+(d*103)+'%)'; s.style.visibility=Math.abs(d)<=1?'':'hidden'; }); }
 function autoFit(){ if(q.get('fit')!=='1') return; const gr=document.getElementById('grid'); const fresh=[...gr.children].filter(c=>c.classList.contains('c'));
   if(fresh.length||!CELLS){ CELLS={jam:[],help:[]}; for(const c of fresh) CELLS[(c.classList.contains('help')||c.classList.contains('free')||c.classList.contains('both'))?'help':'jam'].push(c); }
