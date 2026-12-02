@@ -224,7 +224,7 @@ const CFG = { tableSec:300, /* 世界樹・ドラゴンで台の広さが変わ�
   goalM: 5.0,        // 目標の高さ（メートル。100px = 1m）
   tableW: 780,       // 台の幅
   smallW: 460,       // ドラゴンの呪いで小さくなった台の幅
-  ghostCount: 10, holdSec: 10, aimSec: 5, speedSec: 20, speedMax: 300, fastMult: 2, slowMult: .5, witchM: 3, angelM: 2, goalSec: 60, statueRounds: 1, goalMin: 3, goalMax: 100, zoomMin: .6,     // ネクロマンサー：あと何匹置くまで台の上が見えないか
+  ghostCount: 10, holdSec: 15, aimSec: 5, speedSec: 20, speedMax: 300, fastMult: 2, slowMult: .5, witchM: 3, angelM: 2, goalSec: 60, statueRounds: 1, goalMin: 3, goalMax: 100, zoomMin: .6,     // ネクロマンサー：あと何匹置くまで台の上が見えないか
   curseCount: 5,     // 呪い・加護が消えるまでの回数（5回勝つ or 5回負ける）
   wideW: 1240,       // お助けで広がった台の幅（画面より広いので、その間はカメラを少し引く）       // 台の幅
   likeGoal: 1000,     // いいね何回で「のり」が出るか
@@ -1066,7 +1066,7 @@ function updateCrow(dt){ const c=S.crow; if(!c) return; if(!c.tg0){ const b=crow
   if(c.t>=CROW.tin+CROW.grab+CROW.out){ S.crow=S.crowQ.shift()||null; if(S.crow) play('crow'); } }
 function drawCrow(){ const c=S.crow; if(!c || !crowSh.ok || !c.tg0) return; const p=crowPos(c); if(c.carry) drawBody(c.carry); drawSheet(crowSh,c.t,p.x,p.y-22,CROW.w/Math.sqrt(camZ),c.dir<0); }
 /* やり直しの砂時計（お助け 小）：いま落とした1匹を、落とす前まで巻き戻す。落として負けた直後なら、負けも取り消す */
-const LOSE={sec:10,end:2.6}; const hgImg=new Image(); hgImg.src='./img/hourglass.png'; const RW={spin:.55,show:1.1}; let rwCur=null;
+const LOSE={sec:15,end:2.6}; const hgImg=new Image(); hgImg.src='./img/hourglass.png'; const RW={spin:.55,show:1.1}; let rwCur=null;
 function takeSnap(c){ return; S.snap={list:S.bodies.filter(b=>b!==S.stBody).map(b=>({b,x:b.position.x,y:b.position.y,a:b.angle})),cur:Object.assign({},c),rot:S.rot,px:S.px,count:S.count,body:null}; }
 function canRewind(){ return S.mode==='playing' && S.phase==='losing'; }
 function startRewind(name){ if(rwCur) return; if(!canRewind()){ logAdd(name+' の砂時計：負けのカウントダウン中だけ使える','#9be9ff'); return; } rwCur={t:0,name,done:false}; if(S.phase==='losing') S.loseT=Math.max(S.loseT,RW.spin+.4); play('good'); }
@@ -1369,11 +1369,11 @@ function drawHUD(){
   if(gripT>0) tag('タコ吸着中','#9dffb8'); if(gUp>0) tag('魔女：ゴール ＋'+gUp+'m','#d9b3ff'); if(gDn>0) tag('天使：ゴール −'+gDn+'m','#fff3b0'); if(miniT>0) tag('ちび化　'+Math.ceil(miniT)+'秒','#c9ffb0'); if(bigT>0) tag('巨大化　'+Math.ceil(bigT)+'秒','#ff9aa8'); if(baseSpd!==1) tag('ゲーム速度 ×'+baseSpd,'#ffe680'); if(spLv>0) tag('ウサギ：早送り ×'+CFG.fastMult+'　'+Math.ceil(spT)+'秒','#ffb38a'); if(spLv<0) tag('カメ：スロー ×'+CFG.slowMult+'　'+Math.ceil(spT)+'秒','#9bd0ff'); if(statue>0) tag('天使像：このラウンドを守る','#fff3b0'); if(S.windPre>0) tag('風の精霊が息を吸ってる…','#9be9ff'); if(S.wind>0) tag('突風 '+Math.ceil(S.wind)+'秒','#9be9ff'); if(S.quake>0) tag('ゆれ '+Math.ceil(S.quake)+'秒','#ffb020'); if(walls) tag((wallSkin==='vine'?'ツルの壁 ':'ゴーレムの壁 ')+Math.ceil(wallT)+'秒',wallSkin==='vine'?'#9dffb8':'#e0c98a'); if(S.glue>0) tag('のり '+Math.ceil(S.glue)+'秒','#ffd400'); if(bless) tag('世界樹：台が広い（ずっと）','#ffe680'); if(S.seq) tag('ドラゴン襲来中','#ff5c5c'); if(S.ghost>0) tag('見えない　あと'+S.ghost+'匹置くと戻る','#c79bff'); if(curse) tag('ドラゴン：台が小さい（ずっと）','#c79bff');
   if(CPT){ txt('順番待ち '+S.names.length+'人',22,274,22,'#fff','left','#0b1226',900);                      // 左上：順番待ち／一時停止ボタンの右にお知らせ（新しい3つ）
     for(let i=0;i<S.log.length;i++){ const L=S.log[i]; txt(L.text,138,312+i*32,23,L.color,'left','#0b1226',900); }
-    g.fillStyle='#101a30'; g.fillRect(0,1570,W,CP_STRIP); txt('ゴールを超えて5秒キープで WIN+1　1匹でも落としたら WIN−1',540,1570+CP_STRIP/2+1,27,'#ffd23f','center'); }
+    g.fillStyle='#101a30'; g.fillRect(0,1570,W,CP_STRIP); txt('ゴールを超えて15秒キープで WIN+1　1匹でも落としたら WIN−1',540,1570+CP_STRIP/2+1,27,'#ffd23f','center'); }
   else {
   if(sx===40){ if(SHORT && S.log.length){ const L=S.log[S.log.length-1]; txt(L.text,40,1673,28,L.color,'left',null,700); } else txt('順番待ち '+S.names.length+'人',40,1673,28,'#b9c6e6','left',null,700); }
   for(let i=0;i<S.log.length;i++){ const L=S.log[i]; txt(L.text,40,1730+i*44,30,L.color,'left',null,700); }
-  g.fillStyle='#101a30'; g.fillRect(0,1862,W,58); txt('ゴールを超えて5秒キープで WIN+1　1匹でも落としたら WIN−1',540,1892,28,'#ffd23f','center');
+  g.fillStyle='#101a30'; g.fillRect(0,1862,W,58); txt('ゴールを超えて15秒キープで WIN+1　1匹でも落としたら WIN−1',540,1892,28,'#ffd23f','center');
   }
 }
 function overlay(){
@@ -1388,7 +1388,7 @@ function overlay(){
     if(!hasT){ g.save(); if(SHORT) g.setTransform(1,0,0,1,0,0); const ts=TOP_Y, sY=y=>AY()+(y-AIM_Y)*camZ, deco=[['zou',300,1],['kuma',560,1],['buta',760,1]]; for(const [k,x,sc] of deco){ const a=ANIMALS[k]; if(!a||!a.img.naturalWidth) continue; const kk=camZ*sc; g.save(); g.translate(540+(x-540)*camZ-a.w*kk/2,sY(ts)-a.h*kk+Math.abs(Math.sin(T*2.2+x))*-10); g.scale(kk,kk); drawAnimal(k); g.restore(); }  g.restore(); }
     g.save(); g.translate(540,405+UY); g.rotate(-.045); g.shadowColor='rgba(0,0,0,.45)'; g.shadowOffsetY=12; g.shadowBlur=0; { const str='つみつみ', fs=112, sp=118, x0=-sp*1.5; for(let i=0;i<4;i++){ const by=Math.sin(T*3-i*.6)*7; txtD(str[i],x0+sp*i,by,fs,'#0c1640','center','#0c1640',34); } g.shadowColor='transparent'; g.shadowOffsetY=0; for(let i=0;i<4;i++){ const by=Math.sin(T*3-i*.6)*7; txtD(str[i],x0+sp*i,by,fs,'#fff','center','#fff',14); const gr=g.createLinearGradient(0,by-60,0,by+60); gr.addColorStop(0,'#fff27a'); gr.addColorStop(.5,'#ffc61a'); gr.addColorStop(1,'#ff8a00'); txtD(str[i],x0+sp*i,by,fs,gr,'center'); } } g.restore();
     g.save(); g.translate(540,560+UY); g.shadowColor='rgba(0,0,0,.45)'; g.shadowOffsetY=14; txtD('アニマル',0,0,176,'#0c1640','center','#0c1640',44); g.shadowColor='transparent'; g.shadowOffsetY=0; txtD('アニマル',0,0,176,'#2f7bff','center','#2f7bff',22); { const gr=g.createLinearGradient(0,-90,0,90); gr.addColorStop(0,'#ffffff'); gr.addColorStop(.55,'#eaf4ff'); gr.addColorStop(1,'#9fd0ff'); txtD('アニマル',0,0,176,gr,'center'); } g.restore();
-    { g.save(); g.translate(0,UY-8); const chip=(x,w,label,val,col)=>{ g.fillStyle='rgba(8,16,48,.78)'; rr(x,672,w,72,36); g.fill(); g.strokeStyle=col; g.lineWidth=4; rr(x,672,w,72,36); g.stroke(); txt(label,x+30,709,27,'#fff','left',null,900); txtD(val,x+w-26,708,33,col,'right'); }; chip(50,484,'ゴールで5秒キープ','WIN+1','#7cff4f'); chip(546,484,'1匹でも落としたら','WIN−1','#ff6b6b'); g.restore(); }
+    { g.save(); g.translate(0,UY-8); const chip=(x,w,label,val,col)=>{ g.fillStyle='rgba(8,16,48,.78)'; rr(x,672,w,72,36); g.fill(); g.strokeStyle=col; g.lineWidth=4; rr(x,672,w,72,36); g.stroke(); txt(label,x+30,709,27,'#fff','left',null,900); txtD(val,x+w-26,708,33,col,'right'); }; chip(50,484,'ゴールで15秒キープ','WIN+1','#7cff4f'); chip(546,484,'1匹でも落としたら','WIN−1','#ff6b6b'); g.restore(); }
     g.save(); g.translate(0,DY);
     { const gr=g.createLinearGradient(0,800,0,1120); gr.addColorStop(0,'rgba(18,34,88,.9)'); gr.addColorStop(1,'rgba(8,16,48,.9)'); g.fillStyle=gr; rr(70,800,940,296,36); g.fill(); g.strokeStyle='rgba(255,255,255,.28)'; g.lineWidth=4; rr(70,800,940,296,36); g.stroke();
       g.fillStyle='rgba(8,16,48,.88)'; rr(70,1108,940,90,30); g.fill(); g.strokeStyle='rgba(255,255,255,.28)'; g.lineWidth=4; rr(70,1108,940,90,30); g.stroke(); txt('ゲームの速さ',100,1154,32,'#ffd23f','left',null,900); for(const b of SPD_BTN){ const on=b.v===baseSpd; g.fillStyle=on?'#ffd23f':'rgba(255,255,255,.12)'; rr(b.x,b.y,b.w,b.h,20); g.fill(); if(on){ g.strokeStyle='#fff'; g.lineWidth=4; rr(b.x,b.y,b.w,b.h,20); g.stroke(); } txtD('×'+b.v,b.x+b.w/2,b.y+b.h/2+2,b.v===1.25?34:38,on?'#3a1d00':'#cfd8f5','center'); }
