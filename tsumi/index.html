@@ -349,7 +349,7 @@ const heightM = () => Math.max(0, (TOP_Y - S.topY)/100);
 /* ====== 演出 ======
    小ギフト=上の小さい告知 / 中ギフト=ななめの帯（ゲームは止めない） / 大ギフト=全画面カットイン（一瞬止める） */
 function mkVid(name){ const v=document.createElement('video'); v.preload='auto'; v.playsInline=true; v.setAttribute('playsinline','');
-  for(const [ext,type] of [['mp4','video/mp4'],['webm','video/webm']]){ const so=document.createElement('source'); so.src='./vid/'+name+'.'+ext; so.type=type; v.appendChild(so); } v.load(); ALLVID.push(v); return v; }
+  for(const [ext,type] of [['mp4','video/mp4'],['webm','video/webm']]){ const so=document.createElement('source'); so.src='./vid/'+name+'.'+ext+'?v=3'; so.type=type; v.appendChild(so); } v.load(); ALLVID.push(v); return v; }
 const riftVid=mkVid('rift'), dragonVid=mkVid('dragon');   // 裂け目から出てくる → 咆哮
 const caveVid=mkVid('cave');                              // スライムが洞窟で宝箱を見つける（WINガチャの前）
 const devilVid=mkVid('devil');                            // 玉座の悪魔がコインをはじく（コイントスの前）
