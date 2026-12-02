@@ -87,7 +87,7 @@ function build(){ const m=load(); if(CATL) for(const k in m){ const b=m[k]; if(b
     else if(b&&b.name){ gd.classList.add('txt'); const t=document.createElement('div'); t.className='t'; t.textContent=b.name; gd.appendChild(t); }
     else { const t=document.createElement('div'); t.className='q'; t.textContent='？'; gd.appendChild(t); }
     if(b&&b.coins!=null&&COIN_ON){ const cn=document.createElement('div'); cn.className='coin'; cn.textContent=b.coins; gd.appendChild(cn); }
-    const fx=document.createElement('div'); const fi=document.createElement('img'); fi.src='./img/fx/'+f[0]+'.png'; fi.alt=f[2]; fx.appendChild(fi);
+    const fx=document.createElement('div'); const fi=document.createElement('img'); fi.src='./img/fx/'+f[0]+'.png?v=2'; fi.alt=f[2]; fx.appendChild(fi);
     pair.appendChild(gd); pair.appendChild(fx); const nm=document.createElement('div'); nm.className='nm'; { const lab=LB[f[0]]||f[2]; nm.textContent=lab; { const L=[...lab].reduce((s,ch)=>s+(/[ -~]/.test(ch)?.6:1),0); if(L>5.3) nm.style.setProperty('--k',(5.3/L).toFixed(3)); } } c.appendChild(pair); c.appendChild(nm); g.appendChild(c); } autoFit(); scrollFit(); }
 // fit=1：窓の高さに全部おさまる中で、いちばん大きく見える列の数を自動でえらぶ（ゲームの下に出す時用）
 // fit=1（ゲームの下に出す時）：妨害とお助けを別のページにして、大きく見える数だけ並べ、5秒ごとに横へスライドして切りかえる
