@@ -1415,7 +1415,7 @@ function overlay(){
 }
 function draw(){
   /* 全画面の映像の間は、下のゲーム画面を描かない＋映像のコマが進んだ時だけ描き直す（かくかく対策） */
-  { const c=S.cut; if(c && c.vid && c.t>.3){ const v=c.list[c.idx], ct=v.currentTime; if(c._dct===ct && c._di===c.idx && !(c.flash>0)) return; c._dct=ct; c._di=c.idx; g.setTransform(1,0,0,1,0,0); g.imageSmoothingQuality='low'; drawCut(); g.imageSmoothingQuality='high'; present(); return; } }
+  { const c=S.cut; if(c && c.vid && c.t>.3){ const v=c.list[c.idx], ct=v.currentTime; if(vlOn && c._di===c.idx && c.t<c.dur-.4) return;   /* 映像を上に重ねて見せている間は、下の絵は描かない（端末を映像の再生に専念させる） */ if(c._dct===ct && c._di===c.idx && !(c.flash>0)) return; c._dct=ct; c._di=c.idx; g.setTransform(1,0,0,1,0,0); g.imageSmoothingQuality='low'; drawCut(); g.imageSmoothingQuality='high'; present(); return; } }
   g.setTransform(1,0,0,1,0,0); g.save(); if(S.shake>0) g.translate(rand(-1,1)*S.shake*40, rand(-1,1)*S.shake*24);
   if(S.quake>0){ const k=clamp(S.quake/.5,0,1)*clamp(((S.quakeMax||CFG.quakeSec)-S.quake)/.3,0,1)*(S.qkBig?1.9:1); g.translate((Math.sin(S.t*23)*11+Math.sin(S.t*37)*5)*k,(Math.sin(S.t*31)*5)*k); }   // 地震：ゆさゆさ横にゆれる
   drawBG(); drawSkyFx(); drawSeqSky(); drawSpeedFx();
