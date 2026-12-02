@@ -277,7 +277,7 @@ function sndInit(){ if(actx) return; const AC=window.AudioContext||window.webkit
   for(const k of SND_NAMES){ fetch('./snd/'+k+'.mp3').then(r=>r.arrayBuffer()).then(b=>new Promise((ok,ng)=>actx.decodeAudioData(b,ok,ng))).then(buf=>{ SND[k]=buf; }).catch(()=>{}); } }
 function play(k,v){ const buf=SND[k]; if(!buf || !actx) return; try{ if(actx.state==='suspended') actx.resume(); const src=actx.createBufferSource(), gn=actx.createGain(); src.buffer=buf; gn.gain.value=(v===undefined?1:v)*(SND_VOL[k]||.6); src.connect(gn); gn.connect(actx.destination); src.start(); }catch(e){} }
 let audioUnlocked=false;
-function audioOn(){ sndInit(); if(actx && actx.state==='suspended') actx.resume(); if(audioUnlocked) return; audioUnlocked=true; for(const v of [riftVid,dragonVid,treeVid,necroVid,golemVid,statueVid,roboVid,reaperVid,phoenixVid,pegVid,cerVid,takoVid,eelVid]){ try{ v.muted=false; const p=v.play(); if(p&&p.then) p.then(()=>{ v.pause(); v.currentTime=0; }).catch(()=>{}); }catch(e){} } }
+function audioOn(){ sndInit(); if(actx && actx.state==='suspended') actx.resume(); if(audioUnlocked) return; audioUnlocked=true; for(const v of ALLVID){ try{ v.muted=false; const p=v.play(); if(p&&p.then) p.then(()=>{ v.pause(); v.currentTime=0; }).catch(()=>{}); }catch(e){} } }
 const sfx = { drop(){},   // 落とすときの音は無し
   land(){play('land');}, rot(){play('rot');}, bad(){play('bad');}, good(){play('good');}, win(){play('win');}, lose(){play('lose');} };
 
@@ -404,7 +404,14 @@ function updateFx(dt){
     else if(Math.random()<dt*60) S.parts.push({k:'ember',x:rand(b.bounds.min.x,b.bounds.max.x),y:rand(b.bounds.min.y,b.position.y),vx:rand(-60,60),vy:rand(-260,-80),g:-60,t:rand(.4,.9),c:pick(['#ff5a1f','#ffb020','#ffe680']),r:rand(6,14)}); }
   const c=S.cut; if(c){ c.t+=dt; for(const r of c.rocks){ r.x+=r.vx*dt; r.y+=r.vy*dt; r.rot+=r.vr*dt; if(r.y<-80){ r.y=rand(1950,2200); r.x=rand(0,W); } }
     c.boltT-=dt; c.boltA=Math.max(0,c.boltA-dt*5); if(c.boltT<=0){ c.bolt=makeBolt(); c.boltT=rand(.1,.3); c.boltA=1; }
-    if(c.vid){ c.flash=Math.max(0,c.flash-dt); if(c.idx<c.list.length-1 && c.t>=c.ends[c.idx]){ vStop(c.list[c.idx]); c.idx++; vPlay(c.list[c.idx]); c.flash=.35; } }
+    if(c.vid){ c.flash=Math.max(0,c.flash-dt);
+      { /* 映像の見張り：止まったら動かし直し、だめなら飛ばす（固まり防止） */ const v=c.list[c.idx], base=c.idx?c.ends[c.idx-1]:0, ct=v.currentTime||0;
+        if(v.ended || v.error){ c.t=Math.max(c.t,c.ends[c.idx]); }
+        else if(ct>(c.lct||0)+.0005){ c.lct=ct; c.stall=0; c.t=Math.min(c.ends[c.idx], base+ct); }
+        else { c.stall=(c.stall||0)+dt; c.t=Math.min(c.t, base+(c.lct||0)+.05); c.rt=(c.rt||0)-dt;
+          if(c.rt<=0){ c.rt=.35; try{ if(v.paused){ v.muted=true; const q=v.play(); if(q&&q.catch) q.catch(()=>{}); } }catch(e){} }
+          if(c.stall>1.6){ c.t=c.ends[c.idx]; } } }
+      if(c.idx<c.list.length-1 && c.t>=c.ends[c.idx]){ vStop(c.list[c.idx]); c.idx++; c.lct=0; c.stall=0; c.rt=0; vPlay(c.list[c.idx]); c.flash=.35; } }
     if(c.t>=c.dur){ S.cut=null; if(c.vid) c.list.forEach(vStop); if(c.cb) c.cb(); if(S.cutQ.length){ const q=S.cutQ.shift(); startCut(q[0],q[1],q[2],q[3]); } } }
 }
 function drawParts(){ for(const p of S.parts){ const a=clamp(p.t/.4,0,1);
