@@ -25,7 +25,7 @@ body.setup{background:#0a0a0c;-webkit-text-size-adjust:100%}
 .ctl button{font:700 20px MPR,sans-serif;padding:6px 12px;border-radius:12px;border:2px solid #fff;background:#2b2e45;color:#fff;cursor:pointer}
 .st{position:absolute;left:8px;top:8px;font:700 16px MPR,sans-serif;background:#c62828;color:#fff;border-radius:10px;padding:4px 10px;display:none;z-index:9}
 /* WIN */
-.win{width:360px;height:120px}
+.win{width:260px;height:200px}
 .gem{position:relative;font-family:'Cinzel','Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP','Noto Serif CJK JP',serif;font-weight:700}
 .gem img{position:absolute;display:block;pointer-events:none}
 .gem .stg{left:30px;bottom:8px;width:580px}
@@ -103,9 +103,13 @@ body.setup{background:#0a0a0c;-webkit-text-size-adjust:100%}
 .pk .fc.big{width:230px;height:326px}.pk .fc.big b{font-size:60px}
 .pk .fc.hot{box-shadow:0 0 0 4px #ffe27a,0 0 34px 10px #ffcf3a,0 0 70px 16px rgba(255,200,60,.55);filter:brightness(1.35);z-index:5}
 .pk .who{top:56px}.pk .ch{top:92px}
-.win .panel{position:absolute;inset:6px;display:flex;align-items:center;justify-content:center;gap:18px;background:rgba(10,12,24,.72);border:3px solid rgba(255,255,255,.85);border-radius:22px;font-family:MPR,sans-serif;font-weight:900;text-shadow:0 2px 0 #000,0 0 8px rgba(0,0,0,.7)}
-.win .lab{font-size:40px;color:#ffd84a;letter-spacing:3px}
-.win .num{font-size:84px;line-height:1;min-width:70px;text-align:center;color:#fff;display:inline-block}
+.win .panel{position:absolute;inset:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:rgba(10,12,24,.74);border:3px solid rgba(255,255,255,.85);border-radius:24px;font-family:MPR,sans-serif;font-weight:900;text-shadow:0 2px 0 #000,0 0 8px rgba(0,0,0,.7)}
+.win.done .panel{border-color:#ffd84a;box-shadow:0 0 18px rgba(255,216,74,.75)}
+.win .lab{font-size:38px;color:#ffd84a;letter-spacing:6px;line-height:1.1}
+.win .row{font-size:92px;line-height:1;display:flex;align-items:baseline;justify-content:center;white-space:nowrap}
+.win .num{font-size:1em;line-height:1;text-align:center;color:#fff;display:inline-block}
+.win .gl{font-size:.62em;color:#cfd6ea;margin-left:4px}
+.win .num.hit{color:#ffd84a}
 .win .num.pos{color:#7dff9a}.win .num.neg{color:#ff7d8b}
 .bump{animation:bump .45s}
 @keyframes bump{0%{transform:scale(1)}35%{transform:scale(1.35)}100%{transform:scale(1)}}
@@ -625,17 +629,18 @@ const COLS=['#ff6b8b','#ffb347','#5cc8ff','#8f7bff','#5fd68a','#ff8a5c','#e86bd6
 const hue=s=>{ let h=0; for(const c of String(s)) h=(h*31+c.charCodeAt(0))>>>0; return COLS[h%COLS.length]; };
 
 /* ===== WINカウンター ===== */
-function mountWin(box,o){ box.classList.add('win'); box.innerHTML='<div class="panel"><span class="lab"></span><span class="num"></span></div><div class="ctl"><button data-d="-1">−1</button><button data-d="1">＋1</button><button data-z="1">0</button></div>';
-  box.querySelector('.lab').textContent=o.label||'WIN'; const num=box.querySelector('.num'); const rd=()=>{ const n=parseInt(LS.get('ov_win',0),10); return isFinite(n)?n:0; }; let v=rd(), shown=null;
-  const draw=()=>{ if(v===shown) return; const first=shown===null; shown=v; num.textContent=v; const l=String(v).length; num.style.fontSize=l>4?Math.round(84*4.2/l)+'px':''; num.className='num '+(v>0?'pos':v<0?'neg':''); if(!first){ void num.offsetWidth; num.classList.add('bump'); } };
+function mountWin(box,o){ box.classList.add('win'); box.innerHTML='<div class="panel"><span class="lab"></span><span class="row"><span class="num"></span><span class="gl"></span></span></div><div class="ctl"><button data-d="-1">−1</button><button data-d="1">＋1</button><button data-z="1">0</button></div>';
+  box.querySelector('.lab').textContent=o.label||'WIN'; const num=box.querySelector('.num'); const rd=()=>{ const n=parseInt(LS.get('ov_win',0),10); return isFinite(n)?n:0; }; let v=rd(), shown=null; const gl=box.querySelector('.gl'), rg=()=>{ const n=parseInt(o.goal!=null&&o.goal!==''?o.goal:LS.get('ov_win_goal',0),10); return isFinite(n)&&n>0?Math.min(999999,n):0; }; let goal=rg(), shG=null; if(o.goal!=null&&o.goal!=='') LS.set('ov_win_goal',goal);
+  /* 目標があれば「いまの数 / 目標」の形（例：0/5）。上に WIN、下に数 */
+  const draw=()=>{ if(v===shown&&goal===shG) return; const first=shown===null, ch=v!==shown; shown=v; shG=goal; num.textContent=v; gl.textContent=goal?'/'+goal:''; const l=String(v).length+(goal?String(goal).length+1:0); num.parentNode.style.fontSize=l>4?Math.round(92*4.2/l)+'px':''; num.className='num '+(goal&&v>=goal?'hit':v>0?'pos':v<0?'neg':''); box.classList.toggle('done',!!goal&&v>=goal); if(!first&&ch){ void num.offsetWidth; num.classList.add('bump'); } };
   const set=nv=>{ nv=Math.round(+nv); if(!isFinite(nv)) return; v=Math.max(-999999,Math.min(999999,nv)); LS.set('ov_win',v); draw(); };
   box.querySelector('.ctl').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; if(b.dataset.z) set(0); else set(v+(+b.dataset.d)); });
   /* 数が変わったことを3つの道で受ける：同じ画面の中（winset）・べつの画面（storage）・取りこぼし用に0.4秒ごとの見直し */
-  BUS.on('winset',nv=>{ v=nv|0; draw(); }); window.addEventListener('storage',e=>{ if(e.key==='ov_win'){ v=rd(); draw(); } }); const tm=setInterval(()=>{ if(!box.isConnected){ clearInterval(tm); return; } const n=rd(); if(n!==v){ v=n; draw(); } },400);
+  BUS.on('winset',nv=>{ v=nv|0; draw(); }); window.addEventListener('storage',e=>{ if(e.key==='ov_win'){ v=rd(); draw(); } }); const tm=setInterval(()=>{ if(!box.isConnected){ clearInterval(tm); return; } const n=rd(), g2=(o.goal!=null&&o.goal!=='')?goal:rg(); if(n!==v||g2!==goal){ v=n; goal=g2; draw(); } },400);
   /* リモコン・設定ページのボタン（ほかの端末からも届く）。同じ画面に見本が2つあっても、1回の合図で1回だけ数える */
-  BUS.on('cmd',c=>{ if(c.cmd!=='win') return; const k=c.t||0; if(k && LS.get('ov_win_t',0)===k){ v=rd(); draw(); return; } if(k) LS.set('ov_win_t',k); v=rd(); if(c.set!=null) set(c.set); else if(c.d) set(v+(c.d|0)); });
+  BUS.on('cmd',c=>{ if(c.cmd!=='win') return; const k=c.t||0; if(k && LS.get('ov_win_t',0)===k){ v=rd(); draw(); return; } if(k) LS.set('ov_win_t',k); v=rd(); if(c.goal!=null){ goal=Math.max(0,Math.min(999999,c.goal|0)); o.goal=null; LS.set('ov_win_goal',goal); draw(); } if(c.set!=null) set(c.set); else if(c.d) set(v+(c.d|0)); });
   BUS.on('chat',c=>{ if(!c.admin) return; const m=/^\s*win\s*([+\-=＋－−＝])\s*(\d+)\s*$/i.exec(c.text); if(!m) return; const k=m[1], n=+m[2]; v=rd(); set(/[=＝]/.test(k)?n:/[+＋]/.test(k)?v+n:v-n); });
-  draw(); return {w:360,h:120}; }
+  draw(); return {w:260,h:200}; }
 
 /* ===== ランキング（いいね・ギフト） ===== */
 function mountRank(box,o){ const kind=o.kind, top=Math.max(1,Math.min(10,o.top||5)), key='ov_rank_'+kind, RH=78, H1=116, LH=H1+(top-1)*RH+12;
@@ -1154,7 +1159,7 @@ if(W){ if(!LIC_PUB||Q.get('demo')==='1') runW();   /* 配置用（見本が出�
   else licCheck(Q.get('lic')||LS.get('ov_lic','')).then(r=>{ if(!r.ok){ document.documentElement.classList.add('one'); document.getElementById('app').innerHTML=''; licFail(r); window.__ready=true; return; } LIC=r; runW(); setInterval(()=>{ if(!LOCK&&licToday()>LIC.e) licFail({why:'exp',e:LIC.e}); },600000); });
 } else { /* ---- せつめいページ ---- */
   document.documentElement.classList.add('setup'); document.body.classList.add('setup'); const base=(EMBED?HOME_URL:location.origin+location.pathname.replace(/index\.html$/,''));
-  const C=[['win','WINカウンター','?w=win','360 × 120','勝った数を小さく出します。下のボタンで増やしたり減らしたりできます（スタジオに貼ったカウンターにも届きます）。自分のコメントで「win+1」「win-1」「win=0」と打っても変わります。'],
+  const C=[['win','WINカウンター','?w=win','260 × 200','勝った数を小さく出します。目標を入れると「0/5」のように「いまの数/目標」で出ます。下のボタンで増やしたり減らしたりできます（スタジオに貼ったカウンターにも届きます）。自分のコメントで「win+1」「win-1」「win=0」と打っても変わります。'],
     ['like','いいねランキング','?w=like','560 × 552','いいねをたくさん押してくれた人の上位5人を出します。上のクリスタルのハートが、いいねのランキングのしるしです。「&top=3」を足すと3人だけになります。'],
     ['gift','ギフトランキング','?w=gift','560 × 552','ギフトのコイン合計が多い人の上位5人を出します。上の宝箱が、ギフトのランキングのしるしです。'],
     ['time','時間','?w=time','640 × 220','「いまの時間」「配信時間」「耐久タイマー（ギフトで時間がのびる）」の3つから選べます。'],
@@ -1191,7 +1196,8 @@ if(W){ if(!LIC_PUB||Q.get('demo')==='1') runW();   /* 配置用（見本が出�
   document.addEventListener('click',e=>{ if(e.target.closest('button')) window.__sndUntil=Date.now()+15000; },true);
   const pvW=()=>Math.min(document.querySelector('.pv').clientWidth-16,460);
   place(document.getElementById('pv_win'),'win',{},pvW);
-  { const bw=document.getElementById('bt_win'); bw.innerHTML='<button data-w="-10">−10</button><button data-w="-1">−1</button><button data-w="1">＋1</button><button data-w="10">＋10</button><button data-w="z">0にもどす</button>'; bw.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; const w=b.dataset.w; sendCmd(w==='z'?{cmd:'win',set:0}:{cmd:'win',d:+w}); }); }
+  { const bw=document.getElementById('bt_win'); bw.innerHTML='<button data-w="-10">−10</button><button data-w="-1">−1</button><button data-w="1">＋1</button><button data-w="10">＋10</button><button data-w="z">0にもどす</button><label class="sz" style="width:100%">目標（0で目標なし）　<input id="wnGoal" type="number" min="0" max="999999" value="'+(LS.get('ov_win_goal',5)|0)+'" style="width:6em"></label>';
+    const wg=document.getElementById('wnGoal'), wgU=()=>{ const g=Math.max(0,Math.min(999999,parseInt(wg.value,10)||0)); LS.set('ov_win_goal',g); window.__wnG=g; sendCmd({cmd:'win',goal:g}); if(window.__wnUrl) window.__wnUrl(); }; wg.addEventListener('change',wgU); window.__wnG=LS.get('ov_win_goal',5)|0; LS.set('ov_win_goal',window.__wnG); const wnFix=()=>{ const el=document.getElementById('u_win'); let t=el.textContent.replace(/&goal=\d+/,''); el.textContent=t.replace('?w=win','?w=win'+(window.__wnG?'&goal='+window.__wnG:'')); }; window.__wnUrl=wnFix; wnFix(); bw.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; const w=b.dataset.w; sendCmd(w==='z'?{cmd:'win',set:0}:{cmd:'win',d:+w}); }); }
   place(document.getElementById('pv_like'),'like',{demo:true},()=>Math.min(pvW(),380));
   place(document.getElementById('pv_gift'),'gift',{demo:true},()=>Math.min(pvW(),380));
   const jsel=document.getElementById('jsel'), jsize=document.getElementById('jsize'), jjs=document.getElementById('jjs'), jover=document.getElementById('jover'); let jbox=null; const setJ=()=>{ const hst=document.getElementById('pv_jar'); if(jbox&&jbox.__kill) jbox.__kill(); hst.innerHTML=''; const v=jsel.value, K=(window.JARS||{})[v||'glass'], z=jsize.value, js=jjs.value, f=js/100, ov=jover.value; document.getElementById('jszT').textContent='×'+(z/100).toFixed(1); document.getElementById('jjsT').textContent='×'+f.toFixed(1);
@@ -1263,7 +1269,7 @@ if(W){ if(!LIC_PUB||Q.get('demo')==='1') runW();   /* 配置用（見本が出�
   const tmode=document.getElementById('tmode'), TQ={clock:'?w=time',up:'?w=time&mode=up',down:'?w=time&mode=down&min=60&per=1'};
   const setT=()=>{ const hst=document.getElementById('pv_time'); hst.innerHTML=''; place(hst,'time',{mode:tmode.value,nogift:true},pvW).classList.add('show'); document.getElementById('u_time').textContent=base+TQ[tmode.value]+(document.getElementById('thsel').value?'&theme='+document.getElementById('thsel').value:''); if(document.getElementById('thsel').value) hst.querySelector('.wg').classList.add(TH_CLS[document.getElementById('thsel').value]);
     document.getElementById('bt_time').innerHTML=tmode.value==='down'?'<span class="sz">min=はじめの分数、per=1コインでのびる秒数（アドレスの数字を書きかえて使います）</span>':''; }; tmode.onchange=setT; setT();
-  const thsel=document.getElementById('thsel'), TH=()=>thsel.value?'&theme='+thsel.value:''; thsel.onchange=()=>{ window.__TH=thsel.value; if(TH_FONT[thsel.value]) chFont(TH_FONT[thsel.value]); for(const id of ['thanks','combo','follow']) document.getElementById('u_'+id).textContent=base+'?w='+id+TH(); document.getElementById('u_tower').textContent=base+'?w=tower&goal=1000'+TH(); document.getElementById('u_heart').textContent=base+'?w=heart&goal=10000'+TH(); for(const id of ['gcx0','zkL','cdGift','vtQ','cnT']){ const e=document.getElementById(id==='gcx0'?'gx0':id); if(e&&e.oninput) e.oninput(); } document.querySelectorAll('#pv_win .wg,#pv_like .wg,#pv_gift .wg,#pv_time .wg,#pv_goals .wg,#pv_thanks .wg,#pv_combo .wg,#pv_zukan .wg,#pv_follow .wg,#pv_welcome .wg,#pv_tower .wg,#pv_heart .wg,#pv_vote .wg,#pv_count .wg').forEach(b=>{ for(const k in TH_CLS) b.classList.toggle(TH_CLS[k],thsel.value===k); }); document.getElementById('u_win').textContent=base+'?w=win'+TH(); document.getElementById('u_like').textContent=base+'?w=like'+TH(); document.getElementById('u_gift').textContent=base+'?w=gift'+TH(); setT(); };
+  const thsel=document.getElementById('thsel'), TH=()=>thsel.value?'&theme='+thsel.value:''; thsel.onchange=()=>{ window.__TH=thsel.value; if(TH_FONT[thsel.value]) chFont(TH_FONT[thsel.value]); for(const id of ['thanks','combo','follow']) document.getElementById('u_'+id).textContent=base+'?w='+id+TH(); document.getElementById('u_tower').textContent=base+'?w=tower&goal=1000'+TH(); document.getElementById('u_heart').textContent=base+'?w=heart&goal=10000'+TH(); for(const id of ['gcx0','zkL','cdGift','vtQ','cnT']){ const e=document.getElementById(id==='gcx0'?'gx0':id); if(e&&e.oninput) e.oninput(); } document.querySelectorAll('#pv_win .wg,#pv_like .wg,#pv_gift .wg,#pv_time .wg,#pv_goals .wg,#pv_thanks .wg,#pv_combo .wg,#pv_zukan .wg,#pv_follow .wg,#pv_welcome .wg,#pv_tower .wg,#pv_heart .wg,#pv_vote .wg,#pv_count .wg').forEach(b=>{ for(const k in TH_CLS) b.classList.toggle(TH_CLS[k],thsel.value===k); }); document.getElementById('u_win').textContent=base+'?w=win'+(window.__wnG?'&goal='+window.__wnG:'')+TH(); document.getElementById('u_like').textContent=base+'?w=like'+TH(); document.getElementById('u_gift').textContent=base+'?w=gift'+TH(); setT(); };
   const fire=m=>{ const t=Date.now(); tfEvent(m); LS.set('ov_test',{t,m}); relayOut('test',m,t); };
   document.getElementById('bt_like').innerHTML='<button id="tLike">いいねをためす</button>'; document.getElementById('bt_gift').innerHTML='<button id="tGift">ギフトをためす</button>'; document.getElementById('bt_jar').innerHTML='<button id="tJar1">小さいギフト×5</button><button id="tJar2">大きいギフト</button>';
   document.getElementById('tLike').onclick=()=>fire(demoLike()); document.getElementById('tGift').onclick=()=>fire(demoGift()); document.getElementById('tJar1').onclick=()=>fire(demoGift(0,5)); document.getElementById('tJar2').onclick=()=>fire(demoGift(3+Math.floor(Math.random()*3)));
