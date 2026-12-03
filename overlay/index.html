@@ -25,7 +25,7 @@ body.setup{background:#0a0a0c;-webkit-text-size-adjust:100%}
 .ctl button{font:700 20px MPR,sans-serif;padding:6px 12px;border-radius:12px;border:2px solid #fff;background:#2b2e45;color:#fff;cursor:pointer}
 .st{position:absolute;left:8px;top:8px;font:700 16px MPR,sans-serif;background:#c62828;color:#fff;border-radius:10px;padding:4px 10px;display:none;z-index:9}
 /* WIN */
-.win{width:600px;height:220px}
+.win{width:360px;height:120px}
 .gem{position:relative;font-family:'Cinzel','Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP','Noto Serif CJK JP',serif;font-weight:700}
 .gem img{position:absolute;display:block;pointer-events:none}
 .gem .stg{left:30px;bottom:8px;width:580px}
@@ -103,9 +103,9 @@ body.setup{background:#0a0a0c;-webkit-text-size-adjust:100%}
 .pk .fc.big{width:230px;height:326px}.pk .fc.big b{font-size:60px}
 .pk .fc.hot{box-shadow:0 0 0 4px #ffe27a,0 0 34px 10px #ffcf3a,0 0 70px 16px rgba(255,200,60,.55);filter:brightness(1.35);z-index:5}
 .pk .who{top:56px}.pk .ch{top:92px}
-.win .panel{position:absolute;inset:8px 8px 14px;display:flex;align-items:center;justify-content:center;gap:34px}
-.win .lab{font-size:64px;color:#ffd84a;letter-spacing:4px}
-.win .num{font-size:128px;line-height:1;min-width:150px;text-align:center}
+.win .panel{position:absolute;inset:6px;display:flex;align-items:center;justify-content:center;gap:18px;background:rgba(10,12,24,.72);border:3px solid rgba(255,255,255,.85);border-radius:22px;font-family:MPR,sans-serif;font-weight:900;text-shadow:0 2px 0 #000,0 0 8px rgba(0,0,0,.7)}
+.win .lab{font-size:40px;color:#ffd84a;letter-spacing:3px}
+.win .num{font-size:84px;line-height:1;min-width:70px;text-align:center;color:#fff;display:inline-block}
 .win .num.pos{color:#7dff9a}.win .num.neg{color:#ff7d8b}
 .bump{animation:bump .45s}
 @keyframes bump{0%{transform:scale(1)}35%{transform:scale(1.35)}100%{transform:scale(1)}}
@@ -625,14 +625,17 @@ const COLS=['#ff6b8b','#ffb347','#5cc8ff','#8f7bff','#5fd68a','#ff8a5c','#e86bd6
 const hue=s=>{ let h=0; for(const c of String(s)) h=(h*31+c.charCodeAt(0))>>>0; return COLS[h%COLS.length]; };
 
 /* ===== WINカウンター ===== */
-function mountWin(box,o){ box.innerHTML='<div class="panel"><div class="lab pop ol"></div><div class="num pop ol"></div></div><div class="ctl"><button data-d="-1">−1</button><button data-d="1">＋1</button><button data-z="1">0にもどす</button></div>';
-  box.classList.add('win'); box.querySelector('.lab').textContent=o.label||'WIN'; const num=box.querySelector('.num'); let v=LS.get('ov_win',0)|0;
-  const draw=b=>{ num.textContent=v; { const l=String(v).length; num.style.fontSize=l>4?Math.round(128*4.3/l)+'px':''; } num.className='num pop ol '+(v>0?'pos':v<0?'neg':''); if(b){ void num.offsetWidth; num.classList.add('bump'); } };
-  const set=nv=>{ v=Math.max(-999999,Math.min(999999,nv|0)); LS.set('ov_win',v); draw(true); };
+function mountWin(box,o){ box.classList.add('win'); box.innerHTML='<div class="panel"><span class="lab"></span><span class="num"></span></div><div class="ctl"><button data-d="-1">−1</button><button data-d="1">＋1</button><button data-z="1">0</button></div>';
+  box.querySelector('.lab').textContent=o.label||'WIN'; const num=box.querySelector('.num'); const rd=()=>{ const n=parseInt(LS.get('ov_win',0),10); return isFinite(n)?n:0; }; let v=rd(), shown=null;
+  const draw=()=>{ if(v===shown) return; const first=shown===null; shown=v; num.textContent=v; const l=String(v).length; num.style.fontSize=l>4?Math.round(84*4.2/l)+'px':''; num.className='num '+(v>0?'pos':v<0?'neg':''); if(!first){ void num.offsetWidth; num.classList.add('bump'); } };
+  const set=nv=>{ nv=Math.round(+nv); if(!isFinite(nv)) return; v=Math.max(-999999,Math.min(999999,nv)); LS.set('ov_win',v); draw(); };
   box.querySelector('.ctl').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; if(b.dataset.z) set(0); else set(v+(+b.dataset.d)); });
-  window.addEventListener('storage',e=>{ if(e.key==='ov_win'){ v=LS.get('ov_win',0)|0; draw(true); } }); BUS.on('winset',nv=>{ v=nv|0; draw(true); });
-  BUS.on('chat',c=>{ if(!c.admin) return; const m=/^\s*win\s*([+\-=＋－−＝])\s*(\d+)\s*$/i.exec(c.text); if(!m) return; const k=m[1], n=+m[2]; set(/[=＝]/.test(k)?n:/[+＋]/.test(k)?v+n:v-n); });
-  draw(); return {w:600,h:220}; }
+  /* 数が変わったことを3つの道で受ける：同じ画面の中（winset）・べつの画面（storage）・取りこぼし用に0.4秒ごとの見直し */
+  BUS.on('winset',nv=>{ v=nv|0; draw(); }); window.addEventListener('storage',e=>{ if(e.key==='ov_win'){ v=rd(); draw(); } }); const tm=setInterval(()=>{ if(!box.isConnected){ clearInterval(tm); return; } const n=rd(); if(n!==v){ v=n; draw(); } },400);
+  /* リモコン・設定ページのボタン（ほかの端末からも届く）。同じ画面に見本が2つあっても、1回の合図で1回だけ数える */
+  BUS.on('cmd',c=>{ if(c.cmd!=='win') return; const k=c.t||0; if(k && LS.get('ov_win_t',0)===k){ v=rd(); draw(); return; } if(k) LS.set('ov_win_t',k); v=rd(); if(c.set!=null) set(c.set); else if(c.d) set(v+(c.d|0)); });
+  BUS.on('chat',c=>{ if(!c.admin) return; const m=/^\s*win\s*([+\-=＋－−＝])\s*(\d+)\s*$/i.exec(c.text); if(!m) return; const k=m[1], n=+m[2]; v=rd(); set(/[=＝]/.test(k)?n:/[+＋]/.test(k)?v+n:v-n); });
+  draw(); return {w:360,h:120}; }
 
 /* ===== ランキング（いいね・ギフト） ===== */
 function mountRank(box,o){ const kind=o.kind, top=Math.max(1,Math.min(10,o.top||5)), key='ov_rank_'+kind, RH=78, H1=116, LH=H1+(top-1)*RH+12;
@@ -719,7 +722,7 @@ const mkS=o=>(n,v)=>{ if(o.sound==='0'||(o.demo&&(!o.snd||!(window.__sndUntil>Da
 const GA_DEF={S:['なんでも1つお願いを聞く','10分間リクエストに全部こたえる'],A:['名前を呼んで全力で感謝','モノマネを1つ'],B:['決めポーズ','早口言葉に挑戦'],C:['ありがとう！','投げキッス']};
 const GA_RK=[['S',0,5,'#ffd86b'],['A',2,15,'#ff6b7d'],['B',3,30,'#6ba8ff'],['C',1,50,'#d5dbe6']];   /* ランク、カプセルの色番号、出やすさ(%)、文字の色 */
 /* ---- 宝石ガチャ：決めたギフトで原石が割れ、Winカウンターが増減する。当たるたびに「継続率」でもう1個続く ---- */
-const WIN_MAX=999999, winAdd=n=>{ let v=(LS.get('ov_win',0)|0)+n; v=Math.max(-WIN_MAX,Math.min(WIN_MAX,v|0)); LS.set('ov_win',v); BUS.emit('winset',v); return v; };
+const WIN_MAX=999999, winAdd=n=>{ if(document.body.classList.contains('setup')) return LS.get('ov_win',0)|0;   /* 設定ページの見本では、本物のWinの数は動かさない */ let v=(LS.get('ov_win',0)|0)+n; v=Math.max(-WIN_MAX,Math.min(WIN_MAX,v|0)); LS.set('ov_win',v); BUS.emit('winset',v); return v; };
 const GEM_DEF=[{n:'バラ,Rose',w:1,r:80,k:0},{n:'ライオン,Lion',w:400,r:88,k:2}];
 const gemRules=o=>{ const R=[]; for(let i=1;i<=8;i++){ const s=o['g'+i]; if(!s) continue; const a=String(s).split(':'); if(a.length<3) continue; const w=parseInt(a[1],10), r=parseFloat(a[2]); if(!a[0].trim()||!isFinite(w)||w===0||!isFinite(r)) continue; R.push({n:a[0].trim(),w:Math.max(-99999,Math.min(99999,w)),r:Math.max(0,Math.min(99,r)),k:Math.max(0,Math.min(2,parseInt(a[3],10)||0))}); } if(R.length) return R; const sv=LS.get('ov_gem',null); return (sv&&sv.rules&&sv.rules.length)?sv.rules:GEM_DEF; };
 /* 宝石ガチャの「パック」版：パックが開いてカードが1枚出る→続けば「継続！」の帯→最後に出たカードが横にならぶ。
@@ -810,7 +813,7 @@ function mountGem(box,o){ if(o.look==='pack') return mountPack(box,o); const S_=
   BUS.on('cmd',c=>{ if(c.cmd==='gem'&&!dead){ const rule=c.rule&&c.rule.w?c.rule:R[Math.abs(c.i|0)%R.length]; if(queue.length<(o.demo?(busy?0:1):40)) queue.push({name:c.name||'テスト',rule,force:c.force}); run(); } });
   window.__gem=()=>({busy,q:queue.length,last,rules:R}); return {w:CW,h:CH}; }
 /* ガチャの中身に「Win+3」「Win-2」「Win×2」と書いてあれば、Winカウンターの数を動かす（べつの画面のWinカウンターにも伝わる） */
-const winFx=t=>{ const m=/win\s*([+\-＋－−×xX*＊])\s*(\d+)/i.exec(String(t||'')); if(!m) return false; const n=+m[2]; let v=LS.get('ov_win',0)|0; v=/[×xX*＊]/.test(m[1])?v*n:/[+＋]/.test(m[1])?v+n:v-n; v=Math.max(-999999,Math.min(999999,v|0)); LS.set('ov_win',v); BUS.emit('winset',v); return true; };
+const winFx=t=>{ const m=/win\s*([+\-＋－−×xX*＊])\s*(\d+)/i.exec(String(t||'')); if(!m) return false; if(document.body.classList.contains('setup')) return true; const n=+m[2]; let v=LS.get('ov_win',0)|0; v=/[×xX*＊]/.test(m[1])?v*n:/[+＋]/.test(m[1])?v+n:v-n; v=Math.max(-999999,Math.min(999999,v|0)); LS.set('ov_win',v); BUS.emit('winset',v); return true; };
 function mountGacha(box,o){ const S_=mkS(o), CW=600, CH=900; let dead=false; box.__kill=()=>{ dead=true; }; box.classList.add('gacha'); if(o.skin==='yume'||o.skin==='neon'||o.skin==='wa'){ box.classList.add('sk-'+o.skin); chFont({yume:'hachi',neon:'orbitron',wa:'yuji'}[o.skin]); } box.style.width=CW+'px'; box.style.height=CH+'px';
   box.innerHTML='<canvas width="'+CW*2+'" height="'+CH*2+'" style="width:'+CW+'px;height:'+CH+'px"></canvas><div class="gres"><div class="rk"></div><div class="pz"></div><div class="who"></div></div>';
   const g=box.querySelector('canvas').getContext('2d'); g.scale(2,2); const res=box.querySelector('.gres');
@@ -1119,7 +1122,7 @@ function mountCount(box,o){ const S_=mkS(o), CW=760, CH=210; let dead=false; box
 
 /* ===== 置き方 ===== */
 function place(host,name,o,maxW,maxH){ const box=document.createElement('div'); { const th=o.theme||window.__TH||''; box.className='wg'+(TH_CLS[th]?' '+TH_CLS[th]:''); if(TH_FONT[th]) chFont(TH_FONT[th]); } host.appendChild(box);
-  const sz=name==='win'?mountWin(box,o):name==='like'?mountRank(box,Object.assign({kind:'like'},o)):name==='gift'?mountRank(box,Object.assign({kind:'gift'},o)):name==='time'?mountTime(box,o):name==='gacha'?mountGacha(box,o):name==='gem'?{w:10,h:10}:name==='vote'?mountVote(box,o):name==='count'?mountCount(box,o):name==='chat'?mountChat(box,o):name==='follow'?mountFollow(box,o):name==='welcome'?mountWelcome(box,o):name==='card'?mountCard(box,o):name==='combo'?mountCombo(box,o):name==='zukan'?mountZukan(box,o):name==='roulette'?mountRoulette(box,o):name==='vip'?mountVip(box,o):name==='king'?mountKing(box,o):name==='heart'?mountHeart(box,o):name==='fire'?mountFire(box,o):name==='rain'?mountRain(box,o):name==='thanks'?mountThanks(box,o):name==='goals'?mountGoals(box,o):name==='tower'?mountTower(box,o):mountJar(box,o);
+  const sz=name==='win'?mountWin(box,o):name==='like'?mountRank(box,Object.assign({kind:'like'},o)):name==='gift'?mountRank(box,Object.assign({kind:'gift'},o)):name==='time'?mountTime(box,o):name==='gacha'?mountGacha(box,o):name==='gem'?mountPack(box,o):name==='vote'?mountVote(box,o):name==='count'?mountCount(box,o):name==='chat'?mountChat(box,o):name==='follow'?mountFollow(box,o):name==='welcome'?mountWelcome(box,o):name==='card'?mountCard(box,o):name==='combo'?mountCombo(box,o):name==='zukan'?mountZukan(box,o):name==='roulette'?mountRoulette(box,o):name==='vip'?mountVip(box,o):name==='king'?mountKing(box,o):name==='heart'?mountHeart(box,o):name==='fire'?mountFire(box,o):name==='rain'?mountRain(box,o):name==='thanks'?mountThanks(box,o):name==='goals'?mountGoals(box,o):name==='tower'?mountTower(box,o):mountJar(box,o);
   const fit=()=>{ const W0=maxW(), H0=maxH?maxH():1e9, s=Math.min(W0/sz.w,H0/sz.h); box.style.transform='scale('+s+')'; host.style.width=(sz.w*s)+'px'; host.style.height=(sz.h*s)+'px'; }; fit(); window.addEventListener('resize',fit); return box; }
 const DEMO_N=['たぬ吉','ぽんた','みけ','ゆきんこ','レオ','さくら','もちこ','ハル','そら','くろまめ'], DEMO_G=[['バラ',1,0],['ローザ',10,1],['歌うキノコ',99,2],['コーギー',299,3],['マネーガン',500,4],['銀河',1000,5]];
 const demoGift=(i,n)=>{ const gi=i!=null?i:Math.floor(Math.pow(Math.random(),2.2)*DEMO_G.length), G=DEMO_G[gi], nm=DEMO_N[Math.floor(Math.random()*DEMO_N.length)]; return {event:'gift',data:{giftName:G[0],diamondCount:G[1],repeatCount:n||1,repeatEnd:true,nickname:nm,uniqueId:'demo_'+nm,giftId:9000+gi,giftPictureUrl:'../gmerge/img/g'+G[2]+'.webp'}}; };
@@ -1151,11 +1154,12 @@ if(W){ if(!LIC_PUB||Q.get('demo')==='1') runW();   /* 配置用（見本が出�
   else licCheck(Q.get('lic')||LS.get('ov_lic','')).then(r=>{ if(!r.ok){ document.documentElement.classList.add('one'); document.getElementById('app').innerHTML=''; licFail(r); window.__ready=true; return; } LIC=r; runW(); setInterval(()=>{ if(!LOCK&&licToday()>LIC.e) licFail({why:'exp',e:LIC.e}); },600000); });
 } else { /* ---- せつめいページ ---- */
   document.documentElement.classList.add('setup'); document.body.classList.add('setup'); const base=(EMBED?HOME_URL:location.origin+location.pathname.replace(/index\.html$/,''));
-  const C=[['win','WINカウンター','?w=win','600 × 220','勝った数を出します。部品にマウスをのせると出るボタン（OBSなら右クリック→「対話」）か、下のボタンで増やしたり減らしたりできます。自分のコメントで「win+1」「win-1」「win=0」と打っても変わります。'],
+  const C=[['win','WINカウンター','?w=win','360 × 120','勝った数を小さく出します。下のボタンで増やしたり減らしたりできます（スタジオに貼ったカウンターにも届きます）。自分のコメントで「win+1」「win-1」「win=0」と打っても変わります。'],
     ['like','いいねランキング','?w=like','560 × 552','いいねをたくさん押してくれた人の上位5人を出します。上のクリスタルのハートが、いいねのランキングのしるしです。「&top=3」を足すと3人だけになります。'],
     ['gift','ギフトランキング','?w=gift','560 × 552','ギフトのコイン合計が多い人の上位5人を出します。上の宝箱が、ギフトのランキングのしるしです。'],
     ['time','時間','?w=time','640 × 220','「いまの時間」「配信時間」「耐久タイマー（ギフトで時間がのびる）」の3つから選べます。'],
     ['gacha','ガチャガチャ','?w=gacha','600 × 900','決めたギフトが来ると、ハンドルが回ってカプセルが出てきます。S・A・B・Cのランクと、その中身が出ます。中身は下で自由に書きかえられます（1行に1つ）。中身に「Win+3」「Win-2」「Win×2」と書くと、当たった時にWinカウンターの数が動きます。'],
+    ['gem','カードパックガチャ（Winカウンター連動）','?w=gem','640 × 760','決めたギフトが来ると、カードパックが開いてカードが1枚出て、Winカウンターの数が増えたり減ったりします。当たるたびに「継続率」でもう1枚続きます。ギフトごとに、Winの数・継続率を下で決められます。見本は「ためす」を押した時だけ動きます（勝手に音は鳴りません）。'],
     ['roulette','ルーレット','?w=roulette&min=100','620 × 760','ギフトが来ると金のルーレットが回って、止まったマスのお題と、回した人の名前が出ます。マスの中身は下で書きかえられます（1行に1つ、2〜12個）。'],
     ['tower','シャンパンタワー','?w=tower&goal=1000','760 × 685','ギフトのコインがたまるほど、上のグラスから順にシャンパンが満ちていきます。目標に届くと金の紙ふぶきが舞って、2周目に入ります。「goal=」の数字が目標のコイン数です。'],
     ['chat','コメント表示','?w=chat','640 × 572','届いたコメントを画面に出します。OBS配信ではコメント欄が画面に映らないので、これで視聴者にも見えます。見た目は「黒金の吹き出し」「ゆめかわの吹き出し」「わくなし」「ニコニコ風（横から流れる）」から選べて、フォント・文字の色・大きさも変えられます。「&max=3」で出す数、「&sec=30」で消えるまでの秒数（0なら消えない）。'],
@@ -1186,7 +1190,8 @@ if(W){ if(!LIC_PUB||Q.get('demo')==='1') runW();   /* 配置用（見本が出�
   document.getElementById('app').innerHTML=h;
   document.addEventListener('click',e=>{ if(e.target.closest('button')) window.__sndUntil=Date.now()+15000; },true);
   const pvW=()=>Math.min(document.querySelector('.pv').clientWidth-16,460);
-  place(document.getElementById('pv_win'),'win',{},pvW).classList.add('show');
+  place(document.getElementById('pv_win'),'win',{},pvW);
+  { const bw=document.getElementById('bt_win'); bw.innerHTML='<button data-w="-10">−10</button><button data-w="-1">−1</button><button data-w="1">＋1</button><button data-w="10">＋10</button><button data-w="z">0にもどす</button>'; bw.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; const w=b.dataset.w; sendCmd(w==='z'?{cmd:'win',set:0}:{cmd:'win',d:+w}); }); }
   place(document.getElementById('pv_like'),'like',{demo:true},()=>Math.min(pvW(),380));
   place(document.getElementById('pv_gift'),'gift',{demo:true},()=>Math.min(pvW(),380));
   const jsel=document.getElementById('jsel'), jsize=document.getElementById('jsize'), jjs=document.getElementById('jjs'), jover=document.getElementById('jover'); let jbox=null; const setJ=()=>{ const hst=document.getElementById('pv_jar'); if(jbox&&jbox.__kill) jbox.__kill(); hst.innerHTML=''; const v=jsel.value, K=(window.JARS||{})[v||'glass'], z=jsize.value, js=jjs.value, f=js/100, ov=jover.value; document.getElementById('jszT').textContent='×'+(z/100).toFixed(1); document.getElementById('jjsT').textContent='×'+f.toFixed(1);
@@ -1196,10 +1201,10 @@ if(W){ if(!LIC_PUB||Q.get('demo')==='1') runW();   /* 配置用（見本が出�
   if(document.getElementById('bt_gem')){ const bg=document.getElementById('bt_gem'), sv=LS.get('ov_gem',null)||{}; let rules=(sv.rules&&sv.rules.length?sv.rules:GEM_DEF).map(r=>Object.assign({},r)), mx=sv.max||30, lk=sv.look==='pack'?'pack':'', ct=String(sv.cont||''), gb=null;
     const read=()=>{ const out=[]; bg.querySelectorAll('.gmr').forEach(row=>{ const f=c=>row.querySelector(c).value, n=f('.gn').trim().replace(/:/g,''), w=parseInt(f('.gw'),10), r=parseFloat(f('.gr')); if(n&&isFinite(w)&&w!==0&&isFinite(r)) out.push({n,w:Math.max(-99999,Math.min(99999,w)),r:Math.max(0,Math.min(99,r)),k:+f('.gk')}); }); return out; };
     const avg=r=>{ const p=r.r/100, m=Math.max(1,Math.min(200,parseInt(document.getElementById('gmMax').value,10)||30)), e=p>=1?m:(1-Math.pow(p,m))/(1-p); return '平均 '+(Math.round(e*10)/10)+'連・'+(r.w>0?'+':'−')+Math.abs(Math.round(e*r.w)).toLocaleString('ja-JP')+' Win'; };
-    const upd=()=>{ const rs=read(); mx=Math.max(1,Math.min(200,parseInt(document.getElementById('gmMax').value,10)||30)); { const e=document.getElementById('gmLook'); if(e) lk=e.value==='pack'?'pack':''; const c=document.getElementById('gmCont'); if(c) ct=c.value.trim().slice(0,10); } LS.set('ov_gem',{rules:rs,max:mx,look:lk,cont:ct}); let q='?w=gem'+(lk?'&look=pack':'')+(lk&&ct?'&cont='+encodeURIComponent(ct):''); rs.slice(0,8).forEach((r,i)=>{ q+='&g'+(i+1)+'='+encodeURIComponent(r.n+':'+r.w+':'+r.r+':'+r.k); }); if(mx!==30) q+='&max='+mx; document.getElementById('u_gem').textContent=base+q; bg.querySelectorAll('.gmr').forEach((row,i)=>{ const f=c=>row.querySelector(c).value, w=parseInt(f('.gw'),10), r=parseFloat(f('.gr')); row.querySelector('.ga').textContent=(isFinite(w)&&w!==0&&isFinite(r))?avg({w,r:Math.max(0,Math.min(99,r))}):'Winの数と継続率を入れてください'; }); return rs; };
+    const upd=()=>{ const rs=read(); mx=Math.max(1,Math.min(200,parseInt(document.getElementById('gmMax').value,10)||30)); { lk='pack'; const c=document.getElementById('gmCont'); if(c) ct=c.value.trim().slice(0,10); } LS.set('ov_gem',{rules:rs,max:mx,look:lk,cont:ct}); let q='?w=gem'+(lk?'&look=pack':'')+(lk&&ct?'&cont='+encodeURIComponent(ct):''); rs.slice(0,8).forEach((r,i)=>{ q+='&g'+(i+1)+'='+encodeURIComponent(r.n+':'+r.w+':'+r.r+':'+r.k); }); if(mx!==30) q+='&max='+mx; document.getElementById('u_gem').textContent=base+q; bg.querySelectorAll('.gmr').forEach((row,i)=>{ const f=c=>row.querySelector(c).value, w=parseInt(f('.gw'),10), r=parseFloat(f('.gr')); row.querySelector('.ga').textContent=(isFinite(w)&&w!==0&&isFinite(r))?avg({w,r:Math.max(0,Math.min(99,r))}):'Winの数と継続率を入れてください'; }); return rs; };
     const mount=()=>{ const hst=document.getElementById('pv_gem'); if(gb&&gb.__kill) gb.__kill(); hst.innerHTML=''; const o={demo:true,snd:true,max:mx,look:lk,cont:ct}; read().slice(0,8).forEach((r,i)=>{ o['g'+(i+1)]=r.n+':'+r.w+':'+r.r+':'+r.k; }); gb=place(hst,'gem',o,()=>Math.min(pvW(),340)); };
     const rowH=r=>'<div class="gmr card" style="width:100%;margin:6px 0;padding:10px"><label class="sz" style="width:100%">ギフトの名前（「,」で区切ると、どれでも反応）<input class="gn" value="'+esc(r.n)+'"></label><div class="btns" style="margin:0"><label class="sz" style="flex:1;min-width:90px">Winの数（減らすなら −）<input class="gw" type="number" value="'+r.w+'"></label><label class="sz" style="flex:1;min-width:90px">継続率（%）<input class="gr" type="number" min="0" max="99" value="'+r.r+'"></label><label class="sz" style="flex:1;min-width:110px">原石<select class="gk"><option value="0"'+(r.k==0?' selected':'')+'>小（灰色）</option><option value="1"'+(r.k==1?' selected':'')+'>中（金の筋）</option><option value="2"'+(r.k==2?' selected':'')+'>特大（虹）</option></select></label></div><div class="btns" style="margin:4px 0 0"><span class="sz ga" style="flex:1"></span><button class="gt">ためす</button><button class="gx">消す</button></div></div>';
-    const build=()=>{ bg.innerHTML='<div id="gmRows" style="width:100%">'+rules.map(rowH).join('')+'</div><button id="gmAdd">ギフトを足す</button><label class="sz">見た目　<select id="gmLook"><option value=""'+(lk?'':' selected')+'>原石が割れる</option><option value="pack"'+(lk?' selected':'')+'>パックが開く</option></select></label><label class="sz">続いた時の文字（パックの時）　<input id="gmCont" maxlength="10" placeholder="継続！" value="'+esc(ct)+'" style="width:9em"></label><label class="sz">最大で何連まで　<input id="gmMax" type="number" min="1" max="200" value="'+mx+'" style="width:5em"></label><p class="sz" style="width:100%">※ 継続率80%で平均5連、88%で平均8連ほど続きます。数字を変えたら、アドレスをコピーし直してOBSに貼り直してください。同じ画面にWinカウンターの部品も出しておくと、数がそこに反映されます。</p>'; upd(); mount(); };
+    const build=()=>{ bg.innerHTML='<div id="gmRows" style="width:100%">'+rules.map(rowH).join('')+'</div><button id="gmAdd">ギフトを足す</button><label class="sz">続いた時の文字（パックの時）　<input id="gmCont" maxlength="10" placeholder="継続！" value="'+esc(ct)+'" style="width:9em"></label><label class="sz">最大で何連まで　<input id="gmMax" type="number" min="1" max="200" value="'+mx+'" style="width:5em"></label><p class="sz" style="width:100%">※ 継続率80%で平均5連、88%で平均8連ほど続きます。数字を変えたら、アドレスをコピーし直してOBSに貼り直してください。同じ画面にWinカウンターの部品も出しておくと、数がそこに反映されます。</p>'; upd(); mount(); };
     bg.addEventListener('input',()=>{ upd(); }); bg.addEventListener('change',()=>{ rules=upd(); mount(); });
     bg.addEventListener('click',e=>{ const row=e.target.closest('.gmr'), rows=[...bg.querySelectorAll('.gmr')];
       if(e.target.id==='gmAdd'){ rules=read(); if(rules.length<8){ rules.push({n:'',w:1,r:50,k:1}); build(); } }
