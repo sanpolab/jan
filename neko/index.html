@@ -158,7 +158,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
   </div>
   <div id="cfg" hidden>
     <div class="top"><div id="embedNote" hidden style="background:#5a1020;border:3px solid #ff6a80;border-radius:.6em;padding:.6em .8em;margin:.2em 0 .6em;font-weight:900;line-height:1.5">このページ（Claudeの共有ページ）では、スマホだけの配信（ギフトの受け取り）は動きません。<br>Safariでこちらを開いてください：<br><a href="https://sanpolab.github.io/jan/neko/" target="_blank" rel="noopener" style="color:#ffe680;word-break:break-all">https://sanpolab.github.io/jan/neko/</a></div>
-<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/02 21:29</small></h2>
+<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/04 22:57</small></h2>
     <div id="missBox" hidden><h3 style="color:#ff9aa8">届いたけど、どの効果か分からなかったギフト</h3>
     <p>スマホ用のつなぎ先は、ギフトの名前を英語で送ってくることがあります。下で「どの効果のギフトか」を1回えらぶと、次からは自動で反応します（コイン数が同じ効果だけを出しています）。</p>
     <div id="missList"></div></div>
@@ -228,7 +228,7 @@ try{ if(localStorage.getItem('neko_gv')!=='4'){ localStorage.removeItem('neko_gi
 try{ const m=JSON.parse(localStorage.getItem('neko_gifts')||'null'), d={"gachah": {"id": null, "name": "コーギー", "coins": 299, "ci": 155, "pic": null}, "gachaj": {"id": null, "name": "花冠", "coins": 199, "ci": 117, "pic": null}}; if(m){ let c=0; for(const k in d) if(!m[k]){ m[k]=d[k]; c=1; } if(c) localStorage.setItem('neko_gifts',JSON.stringify(m)); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1202-212927';
+const VER='1204-225749';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== ねこ綱引き：猫と猫が綱を引き合う。配信者が連打（画面タップ・スペースキー）すると三毛猫が引く。黒猫はずっと引き返してくる。
    進み具合が100になったら勝ちで Win＋1。視聴者のギフトで、味方（救済）や敵（妨害）の助っ人が出てきて押し合いに加わる ===== */
@@ -247,7 +247,7 @@ const GY=AR.y+AR.h*.9, CH=AR.h*(TATE?.4:.38);   /* GY＝足もとの高さ、CH�
 /* 調整する数字。tap＝1回の連打で進む量、enemy＝黒猫が押し返す速さ（1秒あたり）、pow/dur＝助っ人の強さと出ている秒数（弱い順に5段階） */
 /* 連打は3回で1進む。黒猫が引き返すのは1秒に1 */
 /* ゴール500（中の0〜100を5倍して出す）。連打3回で1。黒猫が勝手に引き返すのは1秒に0.3 */
-const GOALN=500, HOLD=10, CFG={tap:1/15, enemy:.06, pow:[6,7,8,9,10,12,14,16,18,20].map(v=>v/5), dur:[5,6,7,8,10,12,14,16,18,20], size:[.62,1.1,1.2,1.4,1.3,1.45,1.6,1.65,1.75,1.85], maxU:4};
+const GOALN=500, HOLD=15, MINP=-60 /* 黒猫に引ききられる所（−300m） */, CFG={tap:1/15, enemy:.06, pow:[6,7,8,9,10,12,14,16,18,20].map(v=>v/5), dur:[5,6,7,8,10,12,14,16,18,20], size:[.62,1.1,1.2,1.4,1.3,1.45,1.6,1.65,1.75,1.85], maxU:8};
 /* 助っ人（神話のキャラ）。味方は h0〜h4、敵は j0〜j4。fly＝宙にうく高さ（背の高さに対する割合） */
 const UNH=["キューピッド", "ペガサス", "グリフォン", "ヴァルキリー", "フェニックス", "アテナ", "雷神", "ポセイドン", "大天使", "ゼウス"], UNJ=["インプ", "ゴブリン", "ハーピー", "ケルベロス", "メデューサ", "サイクロプス", "ミノタウロス", "ヒドラ", "ハデス", "大魔王"],
   FLY={h0:1.05,j0:1.05,hf:1.2,hu:.25,h1:.05,h4:.45,h8:.2,j2:.45,j1:.1},
@@ -271,12 +271,12 @@ let S, T=0, best=0, WIN=0, likeAcc=0; const CMT={};
 try{ best=+(localStorage.getItem('neko_total')||0)||0; WIN=parseInt(localStorage.getItem('neko_win')||'0',10)||0; }catch(e){}
 function winAdd(n){ WIN=clamp(WIN+n,-99999,99999); try{ localStorage.setItem('neko_win',String(WIN)); }catch(e){} S.winPop={n,t:1.6}; }
 
-function reset(){ S={pos:0,vel:0,units:[],parts:[],log:[],ban:null,flash:0,shake:0,wait:0,hit:0,lean:0,winPop:null,lastSe:{},taps:0,tapT:0,kick:0,ekick:0,ekT:0,cut:null,pops:[],zoom:1,cam:0,fxs:[],pq:[],pk:null}; banner('よーい、どん！',GOLD,'連打で引け'); }
+function reset(){ S={pos:0,vel:0,units:[],parts:[],log:[],ban:null,flash:0,shake:0,wait:0,hit:0,lean:0,winPop:null,lastSe:{},taps:0,tapT:0,kick:0,ekick:0,ekT:0,cut:null,pops:[],zoom:1,cam:0,fxs:[],pq:[],pk:null,bigQ:[],cutQ:[],lhold:null}; banner('よーい、どん！',GOLD,'連打で引け'); }
 function logAdd(s,c){ S.log.unshift({s,c:c||'#fff',t:22}); if(S.log.length>6) S.log.length=6; }
 function banner(a,c,b){ S.ban={a,c:c||GOLD,b:b||'',t:2}; }
 const se=(k,v,gap)=>{ if(S.lastSe[k] && T-S.lastSe[k]<(gap||.12)) return; S.lastSe[k]=T; play(k,v); };
 /* 土俵は横に長い（画面4つぶん）。押し合いの場所に合わせて画面が横に流れる。worldX＝土俵の上での場所、clashX＝画面の上での場所 */
-const WORLD=AR.w*2.6, X0=AR.w*.38, X1=WORLD-AR.w*.38;
+const X0=AR.w*.38, X1=AR.w*2.6-AR.w*.38, XL=X1+(X1-X0)*(-MINP/100) /* 黒猫のゴール（負けの線） */, WORLD=XL+AR.w*.38;
 /* 綱引き：三毛猫（左）が綱を左へ引く。進むほど左へ動いていき、左はしがゴール */
 const GAP=CH*.62, RYF={p1:.4617,p2:.4448}, H2=CH*(1-.4617)/(1-.4448), RY=GY-CH*(1-.4617), RT=CH*.052,   /* RYF＝絵の中で綱がある高さ、RY＝画面の上での綱の高さ、RT＝綱の太さ */
    worldX=()=>lerp(X1,X0,S.pos/100), camT=()=>clamp(worldX()-AR.w/2,0,WORLD-AR.w), clashX=()=>AR.x+worldX()-S.cam;
@@ -295,7 +295,9 @@ function drawBig(){ const b=S.big, t=b.t, d=b.dur, a=t<.18?t/.18:t>d-.3?Math.max
   }
   const by=AR.y+AR.h*(TATE?.7:.875), z=1+Math.max(0,.3-t)*1.5; g.fillStyle='rgba(0,0,0,.72)'; g.fillRect(AR.x,by-AR.h*.075,AR.w,AR.y+AR.h-(by-AR.h*.075)); g.fillStyle=col[1]; g.fillRect(AR.x,by-AR.h*.075,AR.w,5);
   txt(b.nm+' 参上！',cx,by-AR.h*.012,(TATE?70:96)*z,'#fff','center',col[0]); txt(b.by+' さん',cx,by+AR.h*.05,TATE?30:38,GOLD,'center','#000'); g.restore(); }
-function cutin(side,a,b,key){ S.cut={t:0,dur:1.5,side,a,b:b||'',key:key||null}; S.ban=null; }
+/* カットイン：同時にいくつも来た時は、消さずに順番に出す（たまっている時は短めに） */
+function cutin(side,a,b,key){ const c={t:0,dur:1.5,side,a,b:b||'',key:key||null}; if(S.cut && S.cut.t<S.cut.dur-.15){ if(S.cutQ.length<8) S.cutQ.push(c); return; } S.cut=c; S.ban=null; }
+function startBig(b){ S.big=b; b.t=0; b.dur=S.bigQ.length>=2?1.8:3; { const v=BV[b.key]; if(v){ try{ v.currentTime=0; const pr=v.play(); if(pr&&pr.catch) pr.catch(()=>{}); }catch(e){} } } S.cut=null; S.flash=.3; S.shake=Math.max(S.shake,.5); play('v_'+b.key,.6); }
 function drawCut(){ const c=S.cut, t=c.t, d=c.dur, k=t<.22?t/.22:t>d-.25?Math.max(0,(d-t)/.25):1, e=1-Math.pow(1-Math.min(1,t/.22),3), cy=AR.y+AR.h*.5, bh=AR.h*(TATE?.6:.46), dir=c.side<0?-1:1;
   const col=c.side>0?['#0b2f6b','#2f8bff','#bfe2ff']:c.side<0?['#5a0a16','#ff3b52','#ffc2c8']:['#6b4300','#ffb81f','#fff0b8'];
   g.save(); g.beginPath(); g.rect(AR.x,AR.y,AR.w,AR.h); g.clip(); g.globalAlpha=k*.6; g.fillStyle='#000'; g.fillRect(AR.x,AR.y,AR.w,AR.h); g.globalAlpha=k;
@@ -324,13 +326,13 @@ function play(k,v){ if(!actx || !sndBuf[k] || !OPTS.se) return; const now=actx.c
 window.addEventListener('pointerdown',()=>{ audioInit(); if(actx && actx.state==='suspended') actx.resume(); },{passive:true});
 
 /* ===== 押す・助っ人・ギフト ===== */
-function push(n,quiet){ if(S.wait>0) return; S.pos=clamp(S.pos+n,0,100); S.hit=.14; S.kick=1; if(!quiet){ S.taps++; S.shake=Math.max(S.shake,.07); const x=clashX(), y=GY-CH*.56; for(let i=0;i<5;i++){ const a=rand(-.9,.9)+(Math.random()<.5?0:Math.PI); S.parts.push({x,y:y+rand(-30,30),vx:Math.cos(a)*rand(300,700),vy:Math.sin(a)*rand(200,500)-120,t:rand(.18,.34),s:rand(6,13),c:pick(['#fff','#ffe98a','#ffd76a'])}); }
+function push(n,quiet){ if(S.wait>0) return; S.pos=clamp(S.pos+n,MINP,100); S.hit=.14; S.kick=1; if(!quiet){ S.taps++; S.shake=Math.max(S.shake,.07); const x=clashX(), y=GY-CH*.56; for(let i=0;i<5;i++){ const a=rand(-.9,.9)+(Math.random()<.5?0:Math.PI); S.parts.push({x,y:y+rand(-30,30),vx:Math.cos(a)*rand(300,700),vy:Math.sin(a)*rand(200,500)-120,t:rand(.18,.34),s:rand(6,13),c:pick(['#fff','#ffe98a','#ffd76a'])}); }
     for(let i=0;i<2;i++) S.parts.push({x:x-GAP/2-CH*rand(.3,1),y:GY-4,vx:rand(90,260),vy:rand(-150,-50),t:rand(.35,.6),s:rand(16,30),c:'rgba(226,186,140,.75)',puff:1}); } }
 function tap(){ if(TITLE || PAUSE) return; push(CFG.tap); se('swing',.16,.09); }
 function unit(side,tier,by,sp,nocut){ const L=S.units.filter(u=>u.side===side); if(L.length>=CFG.maxU){ let w=L[0]; for(const u of L) if(u.t<w.t) w=u; S.units.splice(S.units.indexOf(w),1); }
   const o=sp?SP[sp]:null, key=sp||((side>0?'h':'j')+tier), dur=o?o.dur:CFG.dur[tier]; S.units.push({side,tier,key,size:o?o.size:CFG.size[tier],by:by||null,t:dur,dur,pow:o?o.pow:CFG.pow[tier],in:0}); const nm=o?o.nm:(side>0?UNH:UNJ)[tier]; if(o){ logAdd((by||'だれか')+' が '+nm+' を呼んだ',BLU); se('bell',.25,.3); return; }
   logAdd((by||'だれか')+' が '+nm+' を呼んだ',side>0?BLU:RED); /* 99コイン以上のキャラ（上から3体）は、2.5秒の全画面演出。その下の2体は今までどおりのカットイン。出た時はキャラごとの音 */
-  if(!nocut){ if(tier>=7){ S.big={t:0,dur:3,side,key,nm,by:by||'だれか'}; { const v=BV[key]; if(v){ try{ v.currentTime=0; const pr=v.play(); if(pr&&pr.catch) pr.catch(()=>{}); }catch(e){} } } S.cut=null; S.flash=.3; S.shake=Math.max(S.shake,.5); } else if(tier>=5){ cutin(side,nm+' 参上！',(by||'だれか')+' さん',key); S.shake=Math.max(S.shake,.2+tier*.04); } play('v_'+key,.6); } }
+  if(!nocut){ if(tier>=7){ const b={t:0,dur:3,side,key,nm,by:by||'だれか'}; if(S.big){ if(S.bigQ.length<8) S.bigQ.push(b); } else startBig(b); } else { if(tier>=5){ cutin(side,nm+' 参上！',(by||'だれか')+' さん',key); S.shake=Math.max(S.shake,.2+tier*.04); } play('v_'+key,.6); } } }
 /* ガチャで出る強さ：弱いのが出やすく、強いのはたまに */
 const gtier=()=>Math.min(9,Math.floor(Math.pow(Math.random(),1.8)*10));
 /* ガチャ：パックを開けて、出たカードのキャラが来る。レア（RARE＝5%）は、敵がわ＝Win−5、味方がわ＝ゴールへ か Win＋5 */
@@ -398,7 +400,7 @@ window.addEventListener('keydown',e=>{ if((e.code==='Space'||e.code==='Enter'||e
 /* ===== 進める ===== */
 function update(dt){ T+=dt; if(S.shake>0) S.shake=Math.max(0,S.shake-dt); if(S.flash>0) S.flash=Math.max(0,S.flash-dt); if(S.hit>0) S.hit-=dt; if(S.ban){ S.ban.t-=dt; if(S.ban.t<=0) S.ban=null; } if(S.winPop){ S.winPop.t-=dt; if(S.winPop.t<=0) S.winPop=null; }
   packUp(dt);
-  for(const l of S.log) l.t-=dt; S.log=S.log.filter(l=>l.t>0); if(S.cut){ S.cut.t+=dt; if(S.cut.t>=S.cut.dur) S.cut=null; } if(S.big){ S.big.t+=dt; if(S.big.t>=S.big.dur) S.big=null; } S.kick=Math.max(0,S.kick-dt*7); S.ekick=Math.max(0,S.ekick-dt*5); for(const q of S.pops) q.t-=dt; S.pops=S.pops.filter(q=>q.t>0);
+  for(const l of S.log) l.t-=dt; S.log=S.log.filter(l=>l.t>0); if(S.cut){ S.cut.t+=dt; if(S.cut.t>=S.cut.dur) S.cut=null; } if(!S.cut && !S.big && S.cutQ.length){ S.cut=S.cutQ.shift(); if(S.cutQ.length>=2) S.cut.dur=1; S.ban=null; } if(S.big){ S.big.t+=dt; if(S.big.t>=S.big.dur) S.big=null; } if(!S.big && S.bigQ.length) startBig(S.bigQ.shift()); S.kick=Math.max(0,S.kick-dt*7); S.ekick=Math.max(0,S.ekick-dt*5); for(const q of S.pops) q.t-=dt; S.pops=S.pops.filter(q=>q.t>0);
   for(const p of S.parts){ p.t-=dt; p.vy+=(p.glow?0:p.puff?60:500)*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; } S.parts=S.parts.filter(p=>p.t>0); if(S.parts.length>400) S.parts.splice(0,S.parts.length-400);
   { const c0=S.cam, ct=camT(); S.cam=Math.abs(ct-c0)>AR.w*1.2?lerp(c0,ct,Math.min(1,dt*5)):lerp(c0,ct,Math.min(1,dt*10)); const dc=S.cam-c0; if(dc){ for(const p of S.parts) p.x-=dc; for(const q of S.pops) q.x-=dc; } }
   S.tapT+=dt; if(S.tapT>=1){ S.tps=S.taps; S.taps=0; S.tapT=0; }
@@ -406,13 +408,18 @@ function update(dt){ T+=dt; if(S.shake>0) S.shake=Math.max(0,S.shake-dt); if(S.f
     /* 助っ人は、少し間をおいて相手の猫に攻撃を当てる（強いほど大きく、間かくも短い） */
     if(u.in>=1){ u.at=(u.at==null?rand(.1,.5):u.at)-dt; if(u.at<=0){ u.at=rand(.75,1.15)-Math.min(.3,u.tier*.03); const e=EFX[u.key]; if(e && S.fxs.length<4){ S.fxs.push({e,side:u.side,ox:rand(-.3,.3),oy:rand(-.3,.25),t:.5,z:.13+u.size*.07,r:rand(-.5,.5)}); if(u.side>0) S.kick=Math.max(S.kick,.5); else S.ekick=Math.max(S.ekick,.5); S.shake=Math.max(S.shake,.05+u.tier*.012); } } } }
   for(const q of S.fxs) q.t-=dt; S.fxs=S.fxs.filter(q=>q.t>0); if(0){ } S.units=S.units.filter(u=>u.t>0); S.force=f;
-  if(S.wait>0){ S.wait-=dt; if(S.wait<=0){ S.pos=0; banner('よーい、どん！',GOLD,'連打で引け'); } return; }
-  /* 引ききったら、すぐ勝ちではなく10秒のカウントダウン。950より下まで押しもどされたら取り消し */
+  if(S.wait>0){ S.hold=null; S.lhold=null; S.wait-=dt; if(S.wait<=0){ S.pos=0; banner('よーい、どん！',GOLD,'連打で引け'); } return; }
+  /* 黒猫に−300mまで引ききられたら、15秒のカウントダウン。−275mより手前までもどせたら取り消し。0になったら Win −1 */
+  if(S.lhold==null && S.pos<=MINP){ S.lhold=HOLD; S.flash=.3; se('bad',.5,.2); logAdd('黒猫に引ききられた！ '+HOLD+'秒このままだと Win −1',RED); }
+  if(S.lhold!=null && S.pos>MINP+5){ S.lhold=null; se('jean',.4,.3); logAdd('もどした！ カウントダウン取り消し',BLU); }
+  if(S.lhold!=null){ const c0=Math.ceil(S.lhold); S.lhold-=dt; if(S.lhold>0 && Math.ceil(S.lhold)<c0) se('bell',.3,.1); }
+  if(S.lhold!=null && S.lhold<=0){ S.lhold=null; winAdd(-1); S.wait=3; S.flash=.5; S.shake=.7; burst(clashX(),GY-CH*.5,RED,70,800); play('bad',.7); play('don',.6); logAdd('黒猫に引ききられた… Win −1',RED); cutin(-1,'引ききられた…','Win −1'); return; }
+  /* 引ききったら、すぐ勝ちではなく15秒のカウントダウン。475mより下まで押しもどされたら取り消し */
   if(S.hold==null && S.pos>=100){ S.hold=HOLD; S.flash=.3; se('jean',.5,.2); logAdd('引ききった！ '+HOLD+'秒キープで勝ち',GOLD); }
   if(S.hold!=null && S.pos<95){ S.hold=null; se('bad',.45,.3); logAdd('押しもどされた！ カウントダウン取り消し',RED); }
   if(S.hold!=null){ const c0=Math.ceil(S.hold); S.hold-=dt; if(S.hold>0 && Math.ceil(S.hold)<c0) se('bell',.3,.1); }
   if(S.hold!=null && S.hold<=0){ S.hold=null; best++; try{ localStorage.setItem('neko_total',String(best)); }catch(e){} winAdd(1); S.wait=3; S.flash=.5; S.shake=.7; burst(clashX(),GY-CH*.5,GOLD,90,900); play('fanfare',.75); play('cheer',.7); play('clap',.5); logAdd('引ききった！ Win ＋1',GOLD); cutin(0,'引ききった！','Win ＋1'); return; }
-  const p0=S.pos; S.pos=clamp(S.pos+f*dt,0,100); S.vel=lerp(S.vel||0,(S.pos-p0)/dt,Math.min(1,dt*6));
+  const p0=S.pos; S.pos=clamp(S.pos+f*dt,MINP,100); S.vel=lerp(S.vel||0,(S.pos-p0)/dt,Math.min(1,dt*6));
   /* 黒猫も、ぐいっ、ぐいっと間をおいて押してくる（強く押されている時ほど速い） */
   S.ekT-=dt; if(S.ekT<=0){ S.ekT=clamp(.75+f*.12,.28,.9); S.ekick=1; const x=clashX(); for(let i=0;i<2;i++) S.parts.push({x:x+GAP/2+CH*rand(.3,1),y:GY-4,vx:rand(-260,-90),vy:rand(-150,-50),t:rand(.35,.6),s:rand(16,30),c:'rgba(226,186,140,.75)',puff:1}); if(f<-CFG.enemy-.5) S.shake=Math.max(S.shake,.06); }
   /* 足もとの土けむり（押されている側が、ずるずる下がる） */
@@ -447,11 +454,14 @@ function draw(){ g.setTransform(1,0,0,1,0,0); if(CLEAR) g.clearRect(0,0,W,H); el
   /* スタートの線・とちゅうの目もり・ゴールの線と旗 */
   { const sxp=wx=>AR.x+wx-S.cam; for(let k=0;k<=10;k++){ const x=sxp(lerp(X1,X0,k/10)); if(x<AR.x-80 || x>AR.x+AR.w+80) continue; const end=k===0||k===10; g.strokeStyle=k===10?'rgba(255,215,106,.95)':end?'rgba(255,255,255,.8)':'rgba(255,255,255,.35)'; g.lineWidth=end?10:5; g.setLineDash(end?[]:[14,14]); g.beginPath(); g.moveTo(x,GY-(end?20:6)); g.lineTo(x,GY+AR.h*.035); g.stroke(); g.setLineDash([]); if(false) txt(String(k*GOALN/10),x,GY+AR.h*.018,TATE?18:22,'rgba(255,255,255,.75)','center','rgba(0,0,0,.5)'); }
     { const x=sxp(X0), h=CH*1.25; if(x>AR.x-200 && x<AR.x+AR.w+200){ g.fillStyle='#6b4a1e'; g.fillRect(x-5,GY-h,10,h); g.fillStyle=GOLD; g.strokeStyle='#4a2208'; g.lineWidth=4; g.beginPath(); const wv=Math.sin(T*6)*8; g.moveTo(x-5,GY-h); g.lineTo(x-150,GY-h+34+wv); g.lineTo(x-5,GY-h+72); g.closePath(); g.fill(); g.stroke(); txt('GOAL',x-56,GY-h+36+wv*.4,TATE?26:32,'#4a2208','center'); } }
-    { const x=sxp(X1); if(x<AR.x+AR.w+200) txt('START',x,GY-AR.h*.05,TATE?22:28,'#fff','center','#000'); } }
+    { const x=sxp(X1); if(x<AR.x+AR.w+200 && x>AR.x-200) txt('START',x,GY-AR.h*.05,TATE?22:28,'#fff','center','#000'); }
+    /* 黒猫のゴール（負けの線）：赤い線と旗 */
+    { const x=sxp(XL), h=CH*1.25; if(x>AR.x-200 && x<AR.x+AR.w+200){ g.strokeStyle='rgba(255,77,94,.95)'; g.lineWidth=10; g.beginPath(); g.moveTo(x,GY-20); g.lineTo(x,GY+AR.h*.035); g.stroke(); g.fillStyle='#3a1418'; g.fillRect(x-5,GY-h,10,h); g.fillStyle=RED; g.strokeStyle='#3a0510'; g.lineWidth=4; g.beginPath(); const wv=Math.sin(T*6+2)*8; g.moveTo(x+5,GY-h); g.lineTo(x+150,GY-h+34+wv); g.lineTo(x+5,GY-h+72); g.closePath(); g.fill(); g.stroke(); txt('LOSE',x+56,GY-h+36+wv*.4,TATE?26:32,'#fff','center'); } } }
   const cx=clashX(), mv=clamp((S.vel||0)/4,-1,1), wob=Math.sin(T*22)*.014, k1=S.kick, k2=S.ekick, strain=Math.sin(T*30)*2.2;
   /* スピード線（動いている向きへ流れる） */
   if(Math.abs(mv)>.12){ const dir=mv>0?-1:1; g.save(); g.globalAlpha=Math.min(.55,Math.abs(mv)*.8); for(let i=0;i<12;i++){ const y=AR.y+AR.h*(.18+((i*53)%60)/100), L=120+((i*71)%220), x=AR.x+(((T*1700*(1+i%3*.3)*dir+i*263)%(AR.w+L*2))+AR.w+L*2)%(AR.w+L*2)-L; g.fillStyle=i%2?'#fff':(dir<0?'#bfe2ff':'#ffc2c8'); g.fillRect(x,y,L,3+(i%3)*2); } g.restore(); }
   /* 勝ちが近い・負けそうな時は、土俵のはしが光る */
+  if(S.pos<MINP*.7){ const gr=g.createLinearGradient(AR.x+AR.w,0,AR.x+AR.w*.6,0); gr.addColorStop(0,'rgba(255,60,80,'+(.35+.2*Math.sin(T*10)).toFixed(2)+')'); gr.addColorStop(1,'rgba(255,60,80,0)'); g.fillStyle=gr; g.fillRect(AR.x,AR.y,AR.w,AR.h); }
   if(S.pos>80){ const gr=g.createLinearGradient(AR.x,0,AR.x+AR.w*.4,0); gr.addColorStop(0,'rgba(255,215,106,'+(.35+.2*Math.sin(T*10)).toFixed(2)+')'); gr.addColorStop(1,'rgba(255,215,106,0)'); g.fillStyle=gr; g.fillRect(AR.x,AR.y,AR.w,AR.h); }
   /* 綱引き：絵の猫が持っている綱の先（絵のはし）どうしを、同じ見た目の綱でつなぐ。助っ人は後ろにならんで同じ綱を引く */
   const sh=-k1*16+k2*16, x1=cx-GAP/2+sh+strain, x2=cx+GAP/2+sh+strain*.5, wOf=(key,h)=>ok(key)?h*IMG[key].naturalWidth/IMG[key].naturalHeight:h*1.3;
@@ -485,20 +495,22 @@ function draw(){ g.setTransform(1,0,0,1,0,0); if(CLEAR) g.clearRect(0,0,W,H); el
   for(const p of S.parts){ g.globalAlpha=clamp(p.t*3,0,1); if(p.puff && ok('dust')){ const z=p.s*(2.4-p.t*1.3); g.globalAlpha*=.9; g.save(); g.translate(p.x,p.y); if(p.vx>0) g.scale(-1,1); g.drawImage(IMG.dust,-z,-z,z*2,z*2); g.restore(); } else { g.fillStyle=p.c; g.beginPath(); if(p.puff) g.arc(p.x,p.y,p.s*(1.3-p.t),0,TAU); else g.arc(p.x,p.y,p.s/2,0,TAU); g.fill(); } } g.globalAlpha=1;
   for(const q of S.pops){ const k=q.t/.55; g.save(); g.translate(q.x,q.y-(1-k)*40); g.rotate(q.r); g.globalAlpha=clamp(k*2.5,0,1); txt(q.s,0,0,(TATE?44:60)*(1+.4*Math.max(0,k-.7)/.3),'#fff','center','#b3261e'); g.restore(); } g.globalAlpha=1;
   /* 進み具合の数字とゲージ */
-  txt(fmt(Math.floor(S.pos*GOALN/100)),cx,RY-CH*.42,TATE?66:84,'#bfe6ff','center','#0a2a4a');
+  txt((S.pos<0?'−':'')+fmt(Math.floor(Math.abs(S.pos)*GOALN/100+1e-6)),cx,RY-CH*.42,TATE?66:84,S.pos<0?'#ffb3bb':'#bfe6ff','center',S.pos<0?'#4a0612':'#0a2a4a');
+  if(S.lhold!=null && !(S.wait>0)){ const n=Math.ceil(S.lhold), k=n-S.lhold, z=1+Math.max(0,.25-k)*1.6; txt(String(n),cx,RY-CH*.95,(TATE?150:190)*z,'#ff5a6a','center','#2a0008'); txt('このままだと Win −1！',cx,RY-CH*.66,TATE?30:38,'#fff','center','#4a0612'); }
   if(S.hold!=null && !(S.wait>0)){ const n=Math.ceil(S.hold), k=n-S.hold, z=1+Math.max(0,.25-k)*1.6; txt(String(n),cx,RY-CH*.95,(TATE?150:190)*z,n<=3?'#ff5a6a':GOLD,'center','#3a1a00'); txt('このままキープで勝ち！',cx,RY-CH*.66,TATE?30:38,'#fff','center','#3a1a00'); }
   /* 下のゲージ：いま何％まで勝ちに近づいているか。左＝黒猫（0％）、右＝勝ち（100％）。三毛猫の顔が進んでいく */
-  { const bw=AR.w*.66, bx=AR.x+(AR.w-bw)/2, bh=AR.h*.028, by=AR.y+AR.h*.935, k=S.pos/100, pc=Math.floor(k*100), hot=S.hold!=null;
-    g.fillStyle='rgba(0,0,0,.72)'; rr(bx-6,by-6,bw+12,bh+12,(bh+12)/2); g.fill(); g.strokeStyle=hot&&Math.floor(T*6)%2?GOLD:'rgba(255,255,255,.55)'; g.lineWidth=3; g.stroke();
-    if(k>0){ const gr=g.createLinearGradient(bx,0,bx+bw,0); gr.addColorStop(0,'#2a66c0'); gr.addColorStop(.7,'#4aa8ff'); gr.addColorStop(1,'#ffd76a'); g.fillStyle=gr; rr(bx,by,Math.max(bh,bw*k),bh,bh/2); g.fill(); g.save(); g.globalAlpha=.3; g.fillStyle='#fff'; rr(bx+4,by+3,Math.max(bh,bw*k)-8,bh*.32,bh*.16); g.fill(); g.restore(); }
-    for(const q of [.25,.5,.75]){ g.fillStyle='rgba(255,255,255,.45)'; g.fillRect(bx+bw*q-1.5,by+3,3,bh-6); }
+  { const bw=AR.w*.66, bx=AR.x+(AR.w-bw)/2, bh=AR.h*.028, by=AR.y+AR.h*.935, K0=-MINP/(100-MINP), k=(S.pos-MINP)/(100-MINP), pc=Math.floor(S.pos), hot=S.hold!=null, cold=S.lhold!=null;
+    g.fillStyle='rgba(0,0,0,.72)'; rr(bx-6,by-6,bw+12,bh+12,(bh+12)/2); g.fill(); g.strokeStyle=hot&&Math.floor(T*6)%2?GOLD:cold&&Math.floor(T*6)%2?RED:'rgba(255,255,255,.55)'; g.lineWidth=3; g.stroke();
+    if(S.pos>0){ const gr=g.createLinearGradient(bx+bw*K0,0,bx+bw,0); gr.addColorStop(0,'#2a66c0'); gr.addColorStop(.7,'#4aa8ff'); gr.addColorStop(1,'#ffd76a'); g.fillStyle=gr; g.fillRect(bx+bw*K0,by,bw*(k-K0),bh); g.save(); g.globalAlpha=.3; g.fillStyle='#fff'; g.fillRect(bx+bw*K0,by+3,bw*(k-K0),bh*.32); g.restore(); }
+    else if(S.pos<0){ const gr=g.createLinearGradient(bx+bw*K0,0,bx,0); gr.addColorStop(0,'#7a1420'); gr.addColorStop(1,'#ff4d5e'); g.fillStyle=gr; g.fillRect(bx+bw*k,by,bw*(K0-k),bh); }
+    { g.fillStyle='#fff'; g.fillRect(bx+bw*K0-2.5,by-5,5,bh+10); txt('スタート',bx+bw*K0,by-bh*.75,bh*.62,'#fff','center','#000'); }
     /* 左はし：黒猫の顔 */
     if(ok('p2')){ const im=IMG.p2, z=bh*2.2, w=z*(im.naturalWidth*.32)/(im.naturalHeight*.42); g.drawImage(im,im.naturalWidth*.36,0,im.naturalWidth*.32,im.naturalHeight*.42,bx-w-10,by+bh/2-z*.55,w,z); }
     /* 右はし：勝ちの札 */
     { const gw=bh*3.1, gh=bh*1.9, gx=bx+bw+12, gy=by+bh/2-gh/2; g.fillStyle=hot?GOLD:'#3a2a10'; rr(gx,gy,gw,gh,gh*.3); g.fill(); g.strokeStyle=GOLD; g.lineWidth=3; g.stroke(); txt('勝ち',gx+gw/2,gy+gh/2+1,gh*.56,hot?'#3a1a00':GOLD,'center'); }
     /* 進んでいる所：三毛猫の顔と％ */
     { const mx=bx+bw*k, z=bh*2.5*(1+S.kick*.08), bob=Math.sin(T*6)*2; if(ok('p1')){ const im=IMG.p1, w=z*(im.naturalWidth*.46)/(im.naturalHeight*.48); g.save(); g.translate(mx,by+bh/2+bob); g.scale(-1,1); g.drawImage(im,im.naturalWidth*.03,0,im.naturalWidth*.46,im.naturalHeight*.48,-w/2,-z*.6,w,z); g.restore(); } else { g.fillStyle='#fff'; g.beginPath(); g.arc(mx,by+bh/2,bh,0,TAU); g.fill(); }
-      txt(pc+'%',mx,by-bh*1.5+bob,bh*1.2,pc>=75?GOLD:'#fff','center','#000'); }
+      if(S.pos>=0) txt(pc+'%',mx,by-bh*1.5+bob,bh*1.2,pc>=75?GOLD:'#fff','center','#000'); }
     const sy=AR.y+(TATE?40:170);
     const f=S.force||0; txt(f>0?'◀◀ 引いてる':f<-CFG.enemy-.1?'引かれてる ▶▶':'連打！',bx+bw/2,sy,TATE?24:28,f>0?BLU:f<-CFG.enemy-.1?RED:'#fff','center','#000'); }
   if(S.ban){ const k=clamp(S.ban.t*3,0,1), y=AR.y+AR.h*(TATE?.2:.24); g.globalAlpha=k; txt(S.ban.a,AR.x+AR.w/2,y,TATE?72:104,S.ban.c,'center','#000'); if(S.ban.b) txt(S.ban.b,AR.x+AR.w/2,y+(TATE?64:90),TATE?32:44,'#fff','center','#000'); g.globalAlpha=1; }
