@@ -158,7 +158,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
   </div>
   <div id="cfg" hidden>
     <div class="top"><div id="embedNote" hidden style="background:#5a1020;border:3px solid #ff6a80;border-radius:.6em;padding:.6em .8em;margin:.2em 0 .6em;font-weight:900;line-height:1.5">このページ（Claudeの共有ページ）では、スマホだけの配信（ギフトの受け取り）は動きません。<br>Safariでこちらを開いてください：<br><a href="https://sanpolab.github.io/jan/neko/" target="_blank" rel="noopener" style="color:#ffe680;word-break:break-all">https://sanpolab.github.io/jan/neko/</a></div>
-<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/05 17:04</small></h2>
+<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/05 17:10</small></h2>
     <div id="missBox" hidden><h3 style="color:#ff9aa8">届いたけど、どの効果か分からなかったギフト</h3>
     <p>スマホ用のつなぎ先は、ギフトの名前を英語で送ってくることがあります。下で「どの効果のギフトか」を1回えらぶと、次からは自動で反応します（コイン数が同じ効果だけを出しています）。</p>
     <div id="missList"></div></div>
@@ -228,7 +228,7 @@ try{ if(localStorage.getItem('neko_gv')!=='4'){ localStorage.removeItem('neko_gi
 try{ const m=JSON.parse(localStorage.getItem('neko_gifts')||'null'), d={"gachah": {"id": null, "name": "コーギー", "coins": 299, "ci": 155, "pic": null}, "gachaj": {"id": null, "name": "花冠", "coins": 199, "ci": 117, "pic": null}}; if(m){ let c=0; for(const k in d) if(!m[k]){ m[k]=d[k]; c=1; } if(c) localStorage.setItem('neko_gifts',JSON.stringify(m)); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1205-170441';
+const VER='1205-171049';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== ねこ綱引き：猫と猫が綱を引き合う。配信者が連打（画面タップ・スペースキー）すると三毛猫が引く。黒猫はずっと引き返してくる。
    進み具合が100になったら勝ちで Win＋1。視聴者のギフトで、味方（救済）や敵（妨害）の助っ人が出てきて押し合いに加わる ===== */
@@ -333,7 +333,7 @@ function unit(side,tier,by,sp,nocut){ const L=S.units.filter(u=>u.side===side), 
   /* 片側は maxU 体まで。それより多く来た時：同じ助っ人がもう居れば、増やさずにその助っ人の残り時間をのばす（投げた分がムダにならない）。居なければ、のこりの働き（強さ×残り時間）がいちばん少ない助っ人と入れかえる */
   if(L.length>=CFG.maxU){ const same=L.filter(u=>u.key===key); if(same.length){ let w=same[0]; for(const u of same) if(u.t<w.t) w=u; w.t=Math.min(900,w.t+dur); w.dur=Math.max(w.dur,w.t); if(by) w.by=by; ext=true; } else { let w=L[0]; for(const u of L) if(u.t*u.pow<w.t*w.pow) w=u; S.units.splice(S.units.indexOf(w),1); } }
   /* 安いギフトの連打：助っ人は画面に数体しか見えないので、1個ごとに「名前 ＋○秒」を助っ人の上にポンと出して、届いたことが必ず見えるようにする（出しすぎないよう、片側0.1秒に1個まで） */
-  { const sk=side>0?'popH':'popJ'; if(!(S.lastSe[sk] && T-S.lastSe[sk]<.1) && S.pops.length<22){ S.lastSe[sk]=T; S.pops.push({x:AR.x+AR.w*(.5-side*rand(.1,.42)),y:AR.y+AR.h*rand(.26,.44),s:(by?String(by).slice(0,8)+' ':'')+'＋'+dur+'秒',t:.9,r:rand(-.12,.12),z:.48,c:'#fff',k:side>0?'#1d5fbf':'#b3261e'}); } }
+  { const sk=side>0?'popH':'popJ'; if(tier>=5 || (!(S.lastSe[sk] && T-S.lastSe[sk]<.1) && S.pops.length<22)){ S.lastSe[sk]=T; S.pops.push({x:AR.x+AR.w*(.5-side*rand(.1,.42)),y:AR.y+AR.h*rand(.26,.44),s:(by?String(by).slice(0,8)+' ':'')+(tier>=5?nm+' ':'')+'＋'+dur+'秒',t:tier>=5?1.3:.9,r:rand(-.12,.12),z:tier>=5?.62:.48,   /* 20コイン以上の助っ人は、間引かずに必ず出す（名前つきで少し大きく・長く） */c:'#fff',k:side>0?'#1d5fbf':'#b3261e'}); } }
   if(!ext) S.units.push({side,tier,key,size:o?o.size:CFG.size[tier],by:by||null,t:dur,dur,pow:o?o.pow:CFG.pow[tier],in:0}); if(o){ logAdd((by||'だれか')+' が '+nm+(ext?' の時間を +'+dur+'秒':' を呼んだ'),BLU); se('bell',.25,.3); return; }
   logAdd((by||'だれか')+' が '+nm+(ext?' の時間を +'+dur+'秒':' を呼んだ'),side>0?BLU:RED); /* 99コイン以上のキャラ（上から3体）は、2.5秒の全画面演出。その下の2体は今までどおりのカットイン。出た時はキャラごとの音 */
   if(!nocut){ if(tier>=7){ const b={t:0,dur:3,side,key,nm,by:by||'だれか'}; if(S.big){ if(S.bigQ.length<8) S.bigQ.push(b); } else startBig(b); } else { if(tier>=5){ cutin(side,nm+' 参上！',(by||'だれか')+' さん',key); S.shake=Math.max(S.shake,.2+tier*.04); } se('v_'+key,.6,.2); } } }   /* 同じ助っ人がまとめて来た時は、声を0.2秒に1回までにする（音が重なって割れないように） */
@@ -652,7 +652,7 @@ function tfConnect(){ clearTimeout(TF.timer); try{ if(TF.ws){ TF.ws.onclose=null
   ws.onerror=()=>{}; ws.onmessage=e=>{ let m=null; TF.rawN=(TF.rawN||0)+1; try{ const t=String(e.data); if(!/"event"\s*:\s*"(like|roomUser|member|chat)"/.test(t) || !TF.raw.length){ TF.raw.unshift(t.slice(0,700)); if(TF.raw.length>6) TF.raw.length=6; } const el=document.getElementById('tfRaw'); if(el) el.textContent='受信 '+TF.rawN+' 件\n'+TF.raw.join('\n---\n'); }catch(_){} try{ m=JSON.parse(e.data); }catch(_){ return; } { const kk=String(m.event||m.type||'?').toLowerCase(); TF.kinds[kk]=(TF.kinds[kk]||0)+1; if(kk==='streamend') TF.offline=true; else if(kk!=='roominfo') TF.offline=false; tfDiag(); } try{ tfEvent(m); }catch(err){ tfLogAdd('読み取りエラー：'+err.message); } }; }
 function tfEvent(m){ const ev=String(m.event||m.type||'').toLowerCase(), d=m.data||m||{}, u=d.user||{}, name=d.nickname||u.nickname||d.uniqueId||u.uniqueId||'だれか';
   if(ev==='gift'){ const gd=d.giftDetails||d.extendedGiftInfo||d.gift||{}, id=d.giftId!=null?d.giftId:(gd.id!=null?gd.id:gd.giftId), gname=d.giftName||gd.giftName||gd.name||('ID'+id), coins=d.diamondCount!=null?d.diamondCount:(gd.diamondCount!=null?gd.diamondCount:gd.diamond_count), pic=d.giftPictureUrl||gd.giftPictureUrl||gd.pictureUrl||(gd.icon&&gd.icon.url_list&&gd.icon.url_list[0])||(gd.image&&gd.image.url_list&&gd.image.url_list[0])||null, gtype=d.giftType!=null?d.giftType:gd.giftType, rc=Math.max(1,parseInt(d.repeatCount,10)||1), end=!!d.repeatEnd;
-    let n=rc; if(gtype===1){ const k=(d.uniqueId||u.uniqueId||name)+'|'+id, now=Date.now(), st=TF.streak[k], dup=!!(st && st.end && end && rc===st.c && now-st.t<800), last=(st && !st.end && now-st.t<7000)?st.c:0; n=dup?0:(rc>last?rc-last:(rc<last?rc:0)); TF.streak[k]={c:rc,t:now,end}; }   /* 連続ギフト：前の続きなら増えた分だけ数える。前の連続が終わっている・7秒以上あいた・数が前より小さい時は、新しい連続として最初から数える（終わりの合図が届かなかった時に、次のギフトが無視されるのを防ぐ） */
+    let n=rc; if(gtype===1){ const k=(d.uniqueId||u.uniqueId||name)+'|'+id, now=Date.now(), st=TF.streak[k], dup=!!(st && st.end && end && rc===st.c && now-st.t<800), last=(st && !st.end && now-st.t<7000)?st.c:0; n=dup?0:(rc>last?rc-last:(rc<last?rc:((!end && st && now-st.t>1500)?rc:0)));   /* 同じ数がもう一度来た時：すぐ（1.5秒以内）なら同じ知らせの重なりなので数えない。1.5秒より後で、終わりの合図でもなければ、新しく投げ直した分として数える */ TF.streak[k]={c:rc,t:now,end}; }   /* 連続ギフト：前の続きなら増えた分だけ数える。前の連続が終わっている・7秒以上あいた・数が前より小さい時は、新しい連続として最初から数える（終わりの合図が届かなかった時に、次のギフトが無視されるのを防ぐ） */
     if(n<=0) return; feedAdd(name,'が '+gname+(n>1?' ×'+n:'')+' を贈った','gf'); tfGift({id,name:gname,coins,pic},name,Math.min(n,5000)); }
   else if(ev==='roomuser'){ const vc=d.viewerCount!=null?d.viewerCount:(d.viewer_count!=null?d.viewer_count:(d.totalUser!=null?d.totalUser:d.total)); if(vc!=null) feedViewers(vc); }
   else if(ev==='chat'){ { const tx=d.comment!=null?d.comment:(d.text!=null?d.text:d.content); if(tx) feedAdd(name,tx); } if(OPT.chatOn && !TITLE && !PAUSE) Game.comment(name); tfLogAdd('コメント：'+name+(OPT.chatOn?'':'（オフ）')); }
