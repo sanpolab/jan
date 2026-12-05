@@ -158,7 +158,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
   </div>
   <div id="cfg" hidden>
     <div class="top"><div id="embedNote" hidden style="background:#5a1020;border:3px solid #ff6a80;border-radius:.6em;padding:.6em .8em;margin:.2em 0 .6em;font-weight:900;line-height:1.5">このページ（Claudeの共有ページ）では、スマホだけの配信（ギフトの受け取り）は動きません。<br>Safariでこちらを開いてください：<br><a href="https://sanpolab.github.io/jan/neko/" target="_blank" rel="noopener" style="color:#ffe680;word-break:break-all">https://sanpolab.github.io/jan/neko/</a></div>
-<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/06 02:15</small></h2>
+<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/06 02:22</small></h2>
     <div id="missBox" hidden><h3 style="color:#ff9aa8">届いたけど、どの効果か分からなかったギフト</h3>
     <p>スマホ用のつなぎ先は、ギフトの名前を英語で送ってくることがあります。下で「どの効果のギフトか」を1回えらぶと、次からは自動で反応します（コイン数が同じ効果だけを出しています）。</p>
     <div id="missList"></div></div>
@@ -233,7 +233,7 @@ try{ if(!localStorage.getItem('neko_secdef')){ localStorage.setItem('neko_secdef
 try{ if(!localStorage.getItem('neko_holdef')){ localStorage.setItem('neko_holdef','1'); const m=JSON.parse(localStorage.getItem('neko_gifts')||'null'), d={"hol1": {"id": null, "name": "パーティーは続く", "coins": 15000, "ci": 446, "pic": null}, "hol2": {"id": null, "name": "ライオン", "coins": 29999, "ci": 464, "pic": null}, "hol3": {"id": null, "name": "TikTokUniverse", "coins": 44999, "ci": 474, "pic": null}}; if(m){ for(const k in d) if(!m[k]) m[k]=d[k]; localStorage.setItem('neko_gifts',JSON.stringify(m)); } } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1206-021549';
+const VER='1206-022255';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== ねこ綱引き：猫と猫が綱を引き合う。配信者が連打（画面タップ・スペースキー）すると三毛猫が引く。黒猫はずっと引き返してくる。
    進み具合が100になったら勝ちで Win＋1。視聴者のギフトで、味方（救済）や敵（妨害）の助っ人が出てきて押し合いに加わる ===== */
@@ -395,7 +395,7 @@ const RARE=.05, RNM={winm5:'Win −5',winp5:'Win ＋5',tp100:'ゴールへ！'};
 /* お助け・妨害ガチャ＝大天使／ハデス以上が2体。ランダムガチャ＝やや弱いの（下から6種）が、味方も敵もまざって2体（1%で上から3体のどれか） */
 /* シークレット限定パック：2枚（Winマイナス1枚＋ハデス以上1枚）。開け終わるたびに88%で「継続」して、もう1パック開く。
    2段目は10%で1段目のキャラも、3段目は8%ずつで1・2段目のキャラも出る */
-const SECW=[[8,14],[14,24],[24,36]], SECK=.88, SECMIN=5;   /* 限定パックは最低5連。6連目からは88%で続く */
+const SECW=[[16,28],[28,48],[48,72]], SECK=.88, SECMIN=5;   /* 限定パックは最低5連。6連目からは88%で続く */
 function secPack(st,by,chain,holy){ const sd=holy?1:-1, pf=holy?'hs':'js', o={by:by||'だれか',t:0,sec:st,chain:chain||1,holy:holy?1:0}, w=SECW[st-1], ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1)); o.cards=[{side:sd,win:sd*ri(w[0],w[1])},{side:sd,tier:Math.random()<.6?8:9}];
   if(st===2 && Math.random()<.1) o.cards.push({side:sd,sp:pf+'1'}); if(st===3){ if(Math.random()<.08) o.cards.push({side:sd,sp:pf+'1'}); if(Math.random()<.08) o.cards.push({side:sd,sp:pf+'2'}); } o.cards.forEach(c=>{ c.sec=1; c.holy=o.holy; }); return o; }
 const secDo=(c,by)=>{ if(c.win){ winAdd(c.win); logAdd((by||'だれか')+' の限定パック：Win '+(c.win>0?'＋'+c.win:String(c.win).replace('-','−')),c.win>0?BLU:RED); } else if(c.sp){ unit(c.side,9,by,c.sp,true); se('v_'+c.sp,.6,.3); } else unit(c.side,c.tier,by,null,true); };
@@ -453,8 +453,8 @@ const Game={
   /* スタートへ：進み具合を0にもどす（妨害）／ゴールへ：いっきに100にする（救済） */
   tp0(n){ S.pos=0; S.flash=.3; S.shake=.5; se('don',.6,.2); cutin(-1,'スタートへ！',(n||'だれか')+' さん'); logAdd((n||'だれか')+' が スタートにもどした',RED); },
   tp100(n){ if(S.wait>0){ S.after.push(()=>Game.tp100(n)); return; }   /* 勝ち負けが決まった直後の3秒の間に来た分は、捨てずに、次が始まった時に効かせる */ S.pos=100; S.flash=.3; cutin(1,'ゴールへ！',(n||'だれか')+' さん'); logAdd((n||'だれか')+' が ゴールまで飛ばした',BLU); },
-  winp5(n,q){ winAdd(5); if(!q) se('jean',.5,.2); cutin(1,'Win ＋5',(n||'だれか')+' さん'); logAdd((n||'だれか')+' が Win ＋5',BLU); },
-  winm5(n,q){ winAdd(-5); if(!q) se('bad',.5,.2); cutin(-1,'Win −5',(n||'だれか')+' さん'); logAdd((n||'だれか')+' が Win −5',RED); },
+  winp5(n,q){ const v=q?5:10;   /* ギフト（羽根）は＋10。ガチャのレアカードは＋5のまま */ winAdd(v); if(!q) se('jean',.5,.2); cutin(1,'Win ＋'+v,(n||'だれか')+' さん'); logAdd((n||'だれか')+' が Win ＋'+v,BLU); },
+  winm5(n,q){ const v=q?5:10;   /* ギフト（銀河）は−10。ガチャのレアカードは−5のまま */ winAdd(-v); if(!q) se('bad',.5,.2); cutin(-1,'Win −'+v,(n||'だれか')+' さん'); logAdd((n||'だれか')+' が Win −'+v,RED); },
   /* ガチャ：味方か敵か、強さもランダム */
   /* シークレット限定（妨害）：専用の敵が出て、限定パックが開く */
   sec1(n){ Game._sec(1,n); }, sec2(n){ Game._sec(2,n); }, sec3(n){ Game._sec(3,n); }, hol1(n){ Game._sec(1,n,1); }, hol2(n){ Game._sec(2,n,1); }, hol3(n){ Game._sec(3,n,1); },
@@ -653,7 +653,7 @@ const FX_LIST=[
  ['jam9','jam','ハデス','黒猫がわに、ハデスが来る',n=>Game.jam9(n)],
  ['jam10','jam','大魔王','黒猫がわに、大魔王が来る',n=>Game.jam10(n)],
  ['tp0','jam','スタートへ','進み具合を0にもどす',n=>Game.tp0(n)],
- ['winm5','jam','Win −5','Winを5へらす',n=>Game.winm5(n)],
+ ['winm5','jam','Win −10','Winを10へらす',n=>Game.winm5(n)],
  ['help1','help','キューピッド','三毛猫がわに、キューピッドが来る',n=>Game.help1(n)],
  ['help2','help','ペガサス','三毛猫がわに、ペガサスが来る',n=>Game.help2(n)],
  ['help3','help','グリフォン','三毛猫がわに、グリフォンが来る',n=>Game.help3(n)],
@@ -665,17 +665,17 @@ const FX_LIST=[
  ['help9','help','大天使','三毛猫がわに、大天使が来る',n=>Game.help9(n)],
  ['help10','help','ゼウス','三毛猫がわに、ゼウスが来る',n=>Game.help10(n)],
  ['tp100','help','ゴールへ','いっきにゴールまで進める',n=>Game.tp100(n)],
- ['winp5','help','Win ＋5','Winを5ふやす',n=>Game.winp5(n)],
+ ['winp5','help','Win ＋10','Winを10ふやす',n=>Game.winp5(n)],
  ['gacha','help','ランダムガチャ','パックを開けて、弱めの味方や敵がまざって2体来る',n=>Game.gacha(n)],
  ['gacha1','help','ランダムガチャ（2つめ）','ランダムガチャと同じ。安いギフト用',n=>Game.gacha1(n)],
  ['gachah','help','お助けガチャ','パックを開けて、大天使以上の味方が2体来る（レアはゴールへ か Win＋5）',n=>Game.gachah(n)],
  ['gachaj','jam','妨害ガチャ','パックを開けて、ハデス以上の敵が2体来る（レアはWin−5）',n=>Game.gachaj(n)],
- ['sec1','jam','シークレット1段目','深海の槍兵が1分＋限定パック（Win−8〜14とハデス以上。最低5連、あとは88%で継続）',n=>Game.sec1(n)],
- ['sec2','jam','シークレット2段目','海魔クラーケンが2分＋限定パック（Win−14〜24とハデス以上。最低5連、あとは88%で継続）',n=>Game.sec2(n)],
- ['sec3','jam','シークレット3段目','深淵の海王が3分＋限定パック（Win−24〜36とハデス以上。最低5連、あとは88%で継続）',n=>Game.sec3(n)],
- ['hol1','help','天空1段目','神輿の猫大明神が1分＋限定パック（Win＋8〜14と大天使以上。最低5連、あとは88%で継続）',n=>Game.hol1(n)],
- ['hol2','help','天空2段目','黄金の聖獣王が2分＋限定パック（Win＋14〜24と大天使以上。最低5連、あとは88%で継続）',n=>Game.hol2(n)],
- ['hol3','help','天空3段目','星天の神竜が3分＋限定パック（Win＋24〜36と大天使以上。最低5連、あとは88%で継続）',n=>Game.hol3(n)]];
+ ['sec1','jam','シークレット1段目','深海の槍兵が1分＋限定パック（Win−16〜28とハデス以上。最低5連、あとは88%で継続）',n=>Game.sec1(n)],
+ ['sec2','jam','シークレット2段目','海魔クラーケンが2分＋限定パック（Win−28〜48とハデス以上。最低5連、あとは88%で継続）',n=>Game.sec2(n)],
+ ['sec3','jam','シークレット3段目','深淵の海王が3分＋限定パック（Win−48〜72とハデス以上。最低5連、あとは88%で継続）',n=>Game.sec3(n)],
+ ['hol1','help','天空1段目','神輿の猫大明神が1分＋限定パック（Win＋16〜28と大天使以上。最低5連、あとは88%で継続）',n=>Game.hol1(n)],
+ ['hol2','help','天空2段目','黄金の聖獣王が2分＋限定パック（Win＋28〜48と大天使以上。最低5連、あとは88%で継続）',n=>Game.hol2(n)],
+ ['hol3','help','天空3段目','星天の神竜が3分＋限定パック（Win＋48〜72と大天使以上。最低5連、あとは88%で継続）',n=>Game.hol3(n)]];
 /* スマホ用のつなぎ先（tik.tools）。オンの間はTikFinityのかわりに、ネット経由で同じ形の知らせを受け取る。キーはこの端末にだけ保存 */
 const HOME_URL='https://sanpolab.github.io/jan/neko/', EMBED=!/(^|\.)github\.io$|^localhost$|^127\./.test(location.hostname);   // EMBED：Claudeの共有ページなど、正式なアドレス以外で開いている
 let CLOUD={on:false,user:'',key:''}; try{ Object.assign(CLOUD,JSON.parse(localStorage.getItem('neko_cloud')||'{}')); }catch(e){}
@@ -792,7 +792,7 @@ function pickDraw(){ const tb=document.getElementById('pickTabs'); tb.innerHTML=
     b.appendChild(gi); b.appendChild(sp); b.appendChild(em); b.addEventListener('click',()=>{ TF.map[pickFx[0]]={id:null,name:e[0],coins:e[1],ci:i,pic:null}; tfSave(); document.getElementById('pick').hidden=true; cfgBuild(); }); fr.appendChild(b); });
   g.appendChild(fr); if(!g.children.length){ const d=document.createElement('p'); d.textContent='見つかりませんでした'; g.appendChild(d); } }
 /* ギフト表に出す名前（自分で変えた分だけ入る）。TBL_NAME=元の名前 */
-const TBL_NAME={"jam1": "インプ", "jam2": "ゴブリン", "jam3": "ハーピー", "jam4": "ケルベロス", "jam5": "メデューサ", "jam6": "サイクロプス", "jam7": "ミノタウロス", "jam8": "ヒドラ", "jam9": "ハデス", "jam10": "大魔王", "tp0": "スタートへ", "winm5": "Win −5", "help1": "キューピッド", "help2": "ペガサス", "help3": "グリフォン", "help4": "ヴァルキリー", "help5": "フェニックス", "help6": "アテナ", "help7": "雷神", "help8": "ポセイドン", "help9": "大天使", "help10": "ゼウス", "tp100": "ゴールへ", "winp5": "Win ＋5", "gacha": "ランダムガチャ", "gacha1": "ランダムガチャ", "gachah": "お助けガチャ", "gachaj": "妨害ガチャ", "sec1": "シークレット1段目", "sec2": "シークレット2段目", "sec3": "シークレット3段目", "hol1": "天空1段目", "hol2": "天空2段目", "hol3": "天空3段目"}; let LBL={}; try{ LBL=JSON.parse(localStorage.getItem('neko_lbl')||'{}')||{}; }catch(e){ LBL={}; } function lblSave(){ try{ localStorage.setItem('neko_lbl',JSON.stringify(LBL)); }catch(e){} }
+const TBL_NAME={"jam1": "インプ", "jam2": "ゴブリン", "jam3": "ハーピー", "jam4": "ケルベロス", "jam5": "メデューサ", "jam6": "サイクロプス", "jam7": "ミノタウロス", "jam8": "ヒドラ", "jam9": "ハデス", "jam10": "大魔王", "tp0": "スタートへ", "winm5": "Win −10", "help1": "キューピッド", "help2": "ペガサス", "help3": "グリフォン", "help4": "ヴァルキリー", "help5": "フェニックス", "help6": "アテナ", "help7": "雷神", "help8": "ポセイドン", "help9": "大天使", "help10": "ゼウス", "tp100": "ゴールへ", "winp5": "Win ＋10", "gacha": "ランダムガチャ", "gacha1": "ランダムガチャ", "gachah": "お助けガチャ", "gachaj": "妨害ガチャ", "sec1": "シークレット1段目", "sec2": "シークレット2段目", "sec3": "シークレット3段目", "hol1": "天空1段目", "hol2": "天空2段目", "hol3": "天空3段目"}; let LBL={}; try{ LBL=JSON.parse(localStorage.getItem('neko_lbl')||'{}')||{}; }catch(e){ LBL={}; } function lblSave(){ try{ localStorage.setItem('neko_lbl',JSON.stringify(LBL)); }catch(e){} }
 let tblCols=7; try{ tblCols=parseInt(localStorage.getItem('neko_tblcols'),10)||7; }catch(e){}
 function tblUrl(){ const parts=[]; for(const f of FX_LIST){ const b=TF.map[f[0]]; if(!b || !b.name || b.off) continue; parts.push(f[0]+'.'+(b.ci!=null?b.ci:'n'+encodeURIComponent(b.name))+(b.coins!=null?'.'+b.coins:'')); }
   const base=new URL('./gifts.html',location.href); return base.origin+base.pathname+'?cols='+tblCols+'#o='+(OPT.followOn?1:0)+(OPT.likeOn?1:0)+(OPT.coinOn?1:0)+(OPT.chatOn?1:0)+'&g='+parts.join(',')+(()=>{ const l=Object.keys(LBL).filter(k=>LBL[k]&&TBL_NAME[k]).map(k=>k+'.'+encodeURIComponent(encodeURIComponent(LBL[k]))); return l.length?'&l='+l.join(','):''; })(); }
