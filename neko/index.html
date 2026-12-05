@@ -158,7 +158,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
   </div>
   <div id="cfg" hidden>
     <div class="top"><div id="embedNote" hidden style="background:#5a1020;border:3px solid #ff6a80;border-radius:.6em;padding:.6em .8em;margin:.2em 0 .6em;font-weight:900;line-height:1.5">このページ（Claudeの共有ページ）では、スマホだけの配信（ギフトの受け取り）は動きません。<br>Safariでこちらを開いてください：<br><a href="https://sanpolab.github.io/jan/neko/" target="_blank" rel="noopener" style="color:#ffe680;word-break:break-all">https://sanpolab.github.io/jan/neko/</a></div>
-<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/04 22:57</small></h2>
+<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/05 13:35</small></h2>
     <div id="missBox" hidden><h3 style="color:#ff9aa8">届いたけど、どの効果か分からなかったギフト</h3>
     <p>スマホ用のつなぎ先は、ギフトの名前を英語で送ってくることがあります。下で「どの効果のギフトか」を1回えらぶと、次からは自動で反応します（コイン数が同じ効果だけを出しています）。</p>
     <div id="missList"></div></div>
@@ -228,7 +228,7 @@ try{ if(localStorage.getItem('neko_gv')!=='4'){ localStorage.removeItem('neko_gi
 try{ const m=JSON.parse(localStorage.getItem('neko_gifts')||'null'), d={"gachah": {"id": null, "name": "コーギー", "coins": 299, "ci": 155, "pic": null}, "gachaj": {"id": null, "name": "花冠", "coins": 199, "ci": 117, "pic": null}}; if(m){ let c=0; for(const k in d) if(!m[k]){ m[k]=d[k]; c=1; } if(c) localStorage.setItem('neko_gifts',JSON.stringify(m)); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1204-225749';
+const VER='1205-133505';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== ねこ綱引き：猫と猫が綱を引き合う。配信者が連打（画面タップ・スペースキー）すると三毛猫が引く。黒猫はずっと引き返してくる。
    進み具合が100になったら勝ちで Win＋1。視聴者のギフトで、味方（救済）や敵（妨害）の助っ人が出てきて押し合いに加わる ===== */
@@ -329,9 +329,11 @@ window.addEventListener('pointerdown',()=>{ audioInit(); if(actx && actx.state==
 function push(n,quiet){ if(S.wait>0) return; S.pos=clamp(S.pos+n,MINP,100); S.hit=.14; S.kick=1; if(!quiet){ S.taps++; S.shake=Math.max(S.shake,.07); const x=clashX(), y=GY-CH*.56; for(let i=0;i<5;i++){ const a=rand(-.9,.9)+(Math.random()<.5?0:Math.PI); S.parts.push({x,y:y+rand(-30,30),vx:Math.cos(a)*rand(300,700),vy:Math.sin(a)*rand(200,500)-120,t:rand(.18,.34),s:rand(6,13),c:pick(['#fff','#ffe98a','#ffd76a'])}); }
     for(let i=0;i<2;i++) S.parts.push({x:x-GAP/2-CH*rand(.3,1),y:GY-4,vx:rand(90,260),vy:rand(-150,-50),t:rand(.35,.6),s:rand(16,30),c:'rgba(226,186,140,.75)',puff:1}); } }
 function tap(){ if(TITLE || PAUSE) return; push(CFG.tap); se('swing',.16,.09); }
-function unit(side,tier,by,sp,nocut){ const L=S.units.filter(u=>u.side===side); if(L.length>=CFG.maxU){ let w=L[0]; for(const u of L) if(u.t<w.t) w=u; S.units.splice(S.units.indexOf(w),1); }
-  const o=sp?SP[sp]:null, key=sp||((side>0?'h':'j')+tier), dur=o?o.dur:CFG.dur[tier]; S.units.push({side,tier,key,size:o?o.size:CFG.size[tier],by:by||null,t:dur,dur,pow:o?o.pow:CFG.pow[tier],in:0}); const nm=o?o.nm:(side>0?UNH:UNJ)[tier]; if(o){ logAdd((by||'だれか')+' が '+nm+' を呼んだ',BLU); se('bell',.25,.3); return; }
-  logAdd((by||'だれか')+' が '+nm+' を呼んだ',side>0?BLU:RED); /* 99コイン以上のキャラ（上から3体）は、2.5秒の全画面演出。その下の2体は今までどおりのカットイン。出た時はキャラごとの音 */
+function unit(side,tier,by,sp,nocut){ const L=S.units.filter(u=>u.side===side), o=sp?SP[sp]:null, key=sp||((side>0?'h':'j')+tier), dur=o?o.dur:CFG.dur[tier], nm=o?o.nm:(side>0?UNH:UNJ)[tier]; let ext=false;
+  /* 片側は maxU 体まで。それより多く来た時：同じ助っ人がもう居れば、増やさずにその助っ人の残り時間をのばす（投げた分がムダにならない）。居なければ、のこりの働き（強さ×残り時間）がいちばん少ない助っ人と入れかえる */
+  if(L.length>=CFG.maxU){ const same=L.filter(u=>u.key===key); if(same.length){ let w=same[0]; for(const u of same) if(u.t<w.t) w=u; w.t=Math.min(900,w.t+dur); w.dur=Math.max(w.dur,w.t); ext=true; } else { let w=L[0]; for(const u of L) if(u.t*u.pow<w.t*w.pow) w=u; S.units.splice(S.units.indexOf(w),1); } }
+  if(!ext) S.units.push({side,tier,key,size:o?o.size:CFG.size[tier],by:by||null,t:dur,dur,pow:o?o.pow:CFG.pow[tier],in:0}); if(o){ logAdd((by||'だれか')+' が '+nm+(ext?' の時間を +'+dur+'秒':' を呼んだ'),BLU); se('bell',.25,.3); return; }
+  logAdd((by||'だれか')+' が '+nm+(ext?' の時間を +'+dur+'秒':' を呼んだ'),side>0?BLU:RED); /* 99コイン以上のキャラ（上から3体）は、2.5秒の全画面演出。その下の2体は今までどおりのカットイン。出た時はキャラごとの音 */
   if(!nocut){ if(tier>=7){ const b={t:0,dur:3,side,key,nm,by:by||'だれか'}; if(S.big){ if(S.bigQ.length<8) S.bigQ.push(b); } else startBig(b); } else { if(tier>=5){ cutin(side,nm+' 参上！',(by||'だれか')+' さん',key); S.shake=Math.max(S.shake,.2+tier*.04); } play('v_'+key,.6); } } }
 /* ガチャで出る強さ：弱いのが出やすく、強いのはたまに */
 const gtier=()=>Math.min(9,Math.floor(Math.pow(Math.random(),1.8)*10));
