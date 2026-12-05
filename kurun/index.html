@@ -165,7 +165,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
   </div>
   <div id="cfg" hidden>
     <div class="top"><div id="embedNote" hidden style="background:#5a1020;border:3px solid #ff6a80;border-radius:.6em;padding:.6em .8em;margin:.2em 0 .6em;font-weight:900;line-height:1.5">このページ（Claudeの共有ページ）では、スマホだけの配信（ギフトの受け取り）は動きません。<br>Safariでこちらを開いてください：<br><a href="https://sanpolab.github.io/jan/kurun/" target="_blank" rel="noopener" style="color:#ffe680;word-break:break-all">https://sanpolab.github.io/jan/kurun/</a></div>
-<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/05 14:10</small></h2>
+<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/05 14:14</small></h2>
     <div id="missBox" hidden><h3 style="color:#ff9aa8">届いたけど、どの効果か分からなかったギフト</h3>
     <p>スマホ用のつなぎ先は、ギフトの名前を英語で送ってくることがあります。下で「どの効果のギフトか」を1回えらぶと、次からは自動で反応します（コイン数が同じ効果だけを出しています）。</p>
     <div id="missList"></div></div>
@@ -232,17 +232,17 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
 <div id="below"><div id="binfo"><div id="viewers"><small>視聴</small><span id="viewN">–</span></div><div id="memo"></div></div><div id="frow"><div id="feed"><div class="ln hint">ここにコメント・ギフト・フォローが流れます</div></div><div id="photo"></div></div><iframe id="gtbl" title="ギフト表"></iframe></div>
 <script>
 /* ギフトの初期割り当てを作り直した時は番号を上げる（古い保存を捨てて、新しい初期値にする） */
-try{ if(localStorage.getItem('kurun_gv')!=='12'){ localStorage.removeItem('kurun_gifts'); localStorage.removeItem('kurun_gdef'); localStorage.setItem('kurun_gv','12'); } }catch(e){}
+try{ if(localStorage.getItem('kurun_gv')!=='11'){ localStorage.removeItem('kurun_gifts'); localStorage.removeItem('kurun_gdef'); localStorage.setItem('kurun_gv','11'); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1205-141022';
+const VER='1205-141441';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
 /* ?view=tate を付けると縦長（スマホ配信用）の画面になる：1〜4段目は右に小さく、FINALだけ下に大きく。背景はすけて、カメラの上に重ねられる */
 /* 画面の向き：?view=tate＝縦長、?view=yoko＝横長。何も付けない時は、開いた画面が縦長なら縦長にする。
    背景：?bg=clear＝すける（配信ソフトでカメラに重ねる用）、?bg=black＝黒。何も付けない時は、?view=tate を付けた時だけすける */
-const QV=(/[?&]view=(tate|yoko)/.exec(location.search)||[])[1]||'', QB=(/[?&]bg=(clear|black)/.exec(location.search)||[])[1]||'black';
+const QV=(/[?&]view=(tate|yoko)/.exec(location.search)||[])[1]||'', QB=(/[?&]bg=(clear|black)/.exec(location.search)||[])[1]||'';
 const TATE=QV?QV==='tate':window.innerHeight>window.innerWidth*1.2, CLEAR=QB?QB==='clear':QV==='tate';
 const W=TATE?1080:1920, H=TATE?1920:1080; cv.width=W; cv.height=H; try{ const c0=cv.getContext('2d'); c0.imageSmoothingEnabled=true; c0.imageSmoothingQuality='high'; }catch(e){} if(!CLEAR){ for(const e of [document.documentElement,document.body]) e.style.background='#070405'; }
 if(CLEAR){ for(const e of [document.documentElement,document.body,stage,cv]) e.style.background='transparent'; }
@@ -412,7 +412,7 @@ function update(dt){ T+=dt; if(AG.src && !S.jp && !S.gems.some(q=>q.fate>0 || (q
 function txt(s,x,y,size,color,align,stroke,font){ g.font='900 '+size+'px '+(font||FONT); g.textAlign=align||'left'; g.textBaseline='middle'; if(stroke){ g.lineJoin='round'; g.lineWidth=Math.max(5,size*.2); g.strokeStyle=stroke; g.strokeText(s,x,y); } g.fillStyle=color||'#fff'; g.fillText(s,x,y); }
 function gold(s,x,y,size,align){ g.font='900 '+size+'px '+FONTD; g.textAlign=align||'center'; g.textBaseline='middle'; g.lineJoin='round'; g.lineWidth=Math.max(5,size*.16); g.strokeStyle='#120b02'; g.strokeText(s,x,y); const gr=g.createLinearGradient(0,y-size*.55,0,y+size*.55); gr.addColorStop(0,'#fff3c4'); gr.addColorStop(.45,'#e9c46a'); gr.addColorStop(.55,'#b98a2e'); gr.addColorStop(1,'#f3d98b'); g.fillStyle=gr; g.fillText(s,x,y); }
 function rr(x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); }
-function panel(x,y,w,h){ g.fillStyle='rgba(8,5,6,.72)'; rr(x,y,w,h,14); g.fill(); g.strokeStyle=GOLDD; g.lineWidth=2.5; g.stroke(); g.strokeStyle='rgba(233,196,106,.35)'; g.lineWidth=1; rr(x+7,y+7,w-14,h-14,9); g.stroke(); }
+function panel(x,y,w,h){ g.fillStyle='rgba(38,24,8,.9)'; rr(x,y,w,h,14); g.fill(); g.strokeStyle=GOLDD; g.lineWidth=2.5; g.stroke(); g.strokeStyle='rgba(233,196,106,.35)'; g.lineWidth=1; rr(x+7,y+7,w-14,h-14,9); g.stroke(); }
 function gem(type,x,y,r,rot,a){ const G=type===9 && ok('gemg'); type=3;   /* 皿を回る玉は、ぜんぶ同じ絵。type 9 だけは「金の玉」（少し大きく、光る） */
   g.save(); g.translate(x,y); if(a!=null) g.globalAlpha=a; if(G){ r*=1.22; const gl=g.createRadialGradient(0,0,r*.5,0,0,r*2.4); gl.addColorStop(0,'rgba(255,215,90,'+(.55+.25*Math.sin(T*7)).toFixed(2)+')'); gl.addColorStop(1,'rgba(255,215,90,0)'); g.fillStyle=gl; g.beginPath(); g.arc(0,0,r*2.4,0,TAU); g.fill(); } g.fillStyle='rgba(0,0,0,.5)'; g.beginPath(); g.ellipse(r*.1,r*.62,r*.9,r*.42,0,0,TAU); g.fill(); g.rotate(rot||0); const k=G?'gemg':'gem'+type, z=r*1.18; if(ok(k)) g.drawImage(IMG[k],-z,-z,z*2,z*2); else { g.fillStyle='#4aa3ff'; g.beginPath(); g.arc(0,0,r,0,TAU); g.fill(); } g.restore(); }
 function drawDish(d){ const a=ang(d.i), th=d.R*.085;
@@ -449,21 +449,21 @@ function drawKx(){ const k=S.kx, X2=k.kind==='x2', t=k.t, out=clamp((t-2.45)/.45
   g.save(); g.translate(cx,cy); g.rotate(T*.5); for(let i=0;i<20;i++){ g.rotate(TAU/20); g.fillStyle=i%2?(X2?'rgba(60,150,255,.18)':'rgba(255,40,80,.16)'):'rgba(233,196,106,.13)'; g.beginPath(); g.moveTo(0,0); g.lineTo(-90,-1400); g.lineTo(90,-1400); g.closePath(); g.fill(); } g.restore();
   /* ななめの帯が左から走ってくる */
   const sw=clamp(t/.24,0,1), e=1-Math.pow(1-sw,3), bx=-W*(1-e)+out*W*1.2, bh=330;
-  g.save(); g.translate(bx,0); g.transform(1,0,-.18,1,0,0); const gr=g.createLinearGradient(0,cy-bh/2,0,cy+bh/2); gr.addColorStop(0,X2?'#04163d':'#3d0412'); gr.addColorStop(.5,X2?'#1450b8':'#b3122f'); gr.addColorStop(1,X2?'#04163d':'#3d0412'); g.fillStyle=gr; g.fillRect(-200,cy-bh/2,W+600,bh);
+  g.save(); g.translate(bx,0); g.transform(1,0,-.18,1,0,0); const gr=g.createLinearGradient(0,cy-bh/2,0,cy+bh/2); gr.addColorStop(0,'#e9dcc0'); gr.addColorStop(.5,'#fffaf0'); gr.addColorStop(1,'#e9dcc0'); g.fillStyle=gr; g.fillRect(-200,cy-bh/2,W+600,bh);
   
   for(const y of [cy-bh/2,cy+bh/2-10]){ const g2=g.createLinearGradient(0,y,0,y+10); g2.addColorStop(0,'#fff3c4'); g2.addColorStop(.5,'#e9c46a'); g2.addColorStop(1,'#8a6420'); g.fillStyle=g2; g.fillRect(-200,y,W+600,10); }
-  for(let i=0;i<9;i++){ const x=((T*900+i*260)%(W+500))-200; g.fillStyle='rgba(255,230,180,.18)'; g.fillRect(x,cy-bh/2+14,90,bh-28); }
+  for(let i=0;i<9;i++){ const x=((T*900+i*260)%(W+500))-200; g.fillStyle='rgba(233,196,106,.22)'; g.fillRect(x,cy-bh/2+14,90,bh-28); }
   g.restore();
   /* 爆発の絵（黒い所は光らないので、そのまま重ねる） */
   { const bk=X2?'kx_burst2':'kx_burst'; if(t>=.28 && ok(bk)){ const u=t-.28, s2=1.12+.7*Math.pow(Math.max(0,1-u/.22),2)+u*.04, bw=(TATE?1700:W)*s2, bh2=bw*9/16; g.save(); g.globalCompositeOperation='lighter'; g.globalAlpha=a*clamp(u/.06,0,1); g.drawImage(IMG[bk],cx-bw/2+out*W*1.2,cy-bh2/2,bw,bh2); g.restore(); } }
   if(t>=.28){ const u=t-.28, sc=1+2.4*Math.pow(Math.max(0,1-u/.16),2), jx=u<.3?rand(-1,1)*14*(1-u/.3):0, ox=out*W*1.2;
     /* うしろの大きなルビー */
-    g.save(); g.translate(cx+ox,cy); const z=250*Math.min(1,u/.2)*(1+.04*Math.sin(T*7)); { const hg=g.createRadialGradient(0,0,0,0,0,z*1.9); hg.addColorStop(0,X2?'rgba(70,160,255,.6)':'rgba(255,60,100,.6)'); hg.addColorStop(1,X2?'rgba(70,160,255,0)':'rgba(255,60,100,0)'); g.fillStyle=hg; g.beginPath(); g.arc(0,0,z*1.9,0,TAU); g.fill(); }
-    { const hk=X2?'kx_x2':'kx_ruby'; if(ok(hk)) g.drawImage(IMG[hk],-z*1.5,-z*1.5,z*3,z*3); else if(X2){ for(const sgn of [-1,1]){ g.save(); g.translate(sgn*z*.62,0); g.rotate(T*.6*sgn); if(ok('gem0')) g.drawImage(IMG.gem0,-z*.8,-z*.8,z*1.6,z*1.6); g.restore(); } } else { g.rotate(T*.6); if(ok('gem2')) g.drawImage(IMG.gem2,-z,-z,z*2,z*2); } } g.restore();
-    g.save(); g.translate(cx+jx+ox,cy-18); g.scale(sc,sc); gold(X2?'玉数2倍':'確変',0,0,X2?210:250); g.restore();
-    if(u>.38){ const v=clamp((u-.38)/.15,0,1); g.globalAlpha=a*v; txt(X2?'玉が ぜんぶ 2倍 出る':'当たりの穴  2倍タイム',cx+ox+(1-v)*80,cy+150,62,'#fff','center',X2?'#04163d':'#3d0412',FONTD); g.globalAlpha=a; }
+    g.save(); g.translate(cx+ox,cy); const z=250*Math.min(1,u/.2)*(1+.04*Math.sin(T*7)); { const hg=g.createRadialGradient(0,0,0,0,0,z*1.9); hg.addColorStop(0,'rgba(255,240,200,.7)'); hg.addColorStop(1,'rgba(255,240,200,0)'); g.fillStyle=hg; g.beginPath(); g.arc(0,0,z*1.9,0,TAU); g.fill(); }
+    { const hk=X2?'kx_x2':'kx_ruby'; if(ok(hk)) { const q=X2?2.5:1.75; g.drawImage(IMG[hk],-z*q,-z*q-(X2?z*.12:0),z*q*2,z*q*2); } else if(X2){ for(const sgn of [-1,1]){ g.save(); g.translate(sgn*z*.62,0); g.rotate(T*.6*sgn); if(ok('gem0')) g.drawImage(IMG.gem0,-z*.8,-z*.8,z*1.6,z*1.6); g.restore(); } } else { g.rotate(T*.6); if(ok('gem2')) g.drawImage(IMG.gem2,-z,-z,z*2,z*2); } } g.restore();
+    g.save(); g.translate(cx+jx+ox,cy-18); g.scale(sc,sc); { const s=X2?'玉数2倍':'確変', size=X2?210:250; g.font='900 '+size+'px '+FONTD; g.textAlign='center'; g.textBaseline='middle'; g.lineJoin='round'; g.lineWidth=size*.2; g.strokeStyle='#e9c46a'; g.strokeText(s,0,0); g.lineWidth=size*.13; g.strokeStyle=X2?'#0a2a66':'#7a0a22'; g.strokeText(s,0,0); const tg=g.createLinearGradient(0,-size*.55,0,size*.55); tg.addColorStop(0,'#ffffff'); tg.addColorStop(.5,X2?'#dff0ff':'#ffe3ea'); tg.addColorStop(1,X2?'#8fc4ff':'#ff8fa8'); g.fillStyle=tg; g.fillText(s,0,0); } g.restore();
+    if(u>.38){ const v=clamp((u-.38)/.15,0,1); g.globalAlpha=a*v; txt(X2?'玉が ぜんぶ 2倍 出る':'当たりの穴  2倍タイム',cx+ox+(1-v)*80,cy+150,62,X2?'#0a2a66':'#7a0a22','center','#fff',FONTD); g.globalAlpha=a; }
     if(u>.6 && k.by){ const v=clamp((u-.6)/.15,0,1); g.globalAlpha=a*v; txt(k.by+' さん',cx+ox,cy+236,44,GOLD,'center','#000',FONTD); g.globalAlpha=a; }
-    if(u>.5){ const v=clamp((u-.5)/.15,0,1); g.globalAlpha=a*v; txt((X2?CFG.x2Sec:CFG.dblSec)+'秒間',cx+ox-(1-v)*80,cy-178,54,X2?'#d6ebff':'#ffd9df','center',X2?'#04163d':'#3d0412',FONTD); g.globalAlpha=a; } }
+    if(u>.5){ const v=clamp((u-.5)/.15,0,1); g.globalAlpha=a*v; txt((X2?CFG.x2Sec:CFG.dblSec)+'秒間',cx+ox-(1-v)*80,cy-178,54,'#fff','center',X2?'#0a2a66':'#7a0a22',FONTD); g.globalAlpha=a; } }
   g.restore(); }
 function draw(){ const sx=S.shake>0?rand(-1,1)*S.shake*16:0, sy=S.shake>0?rand(-1,1)*S.shake*11:0; g.setTransform(1,0,0,1,0,0);
   if(CLEAR) g.clearRect(0,0,W,H); else if(TATE){ g.fillStyle=QB==='black'?'#000':'#0b0507'; g.fillRect(0,0,W,H); if(QB!=='black' && ok('bg')){ g.save(); g.translate(W,0); g.rotate(Math.PI/2); g.drawImage(IMG.bg,0,0,H,W); g.restore(); } }
@@ -572,7 +572,7 @@ const TF={raw:[],kinds:{},tries:0,lna:null,urls:['ws://localhost:21213/','ws://1
 try{ TF.map=JSON.parse(localStorage.getItem('kurun_gifts')||'{}')||{}; }catch(e){ TF.map={}; }
 const tfNorm=t=>String(t||'').trim().toLowerCase().replace(/\s+/g,'').replace(/！/g,'!').replace(/？/g,'?').replace(/[〜～]/g,'~').replace(/[．。]/g,'.');
 /* はじめて開いた時だけ、ギフトの割り当てのたたき台を入れる（あとから自由に変えられる） */
-if(!localStorage.getItem('kurun_gdef')){ try{ localStorage.setItem('kurun_gdef','1'); }catch(e){} if(!Object.keys(TF.map).some(k=>TF.map[k] && TF.map[k].name)){ TF.map={"gem1": {"id": null, "name": "ネバール君", "coins": 1, "ci": null, "pic": null}, "gem10": {"id": null, "name": "ハンドハート", "coins": 100, "ci": 87, "pic": null}, "from2": {"id": null, "name": "ドーナッツ", "coins": 30, "ci": 58, "pic": null}, "from3": {"id": null, "name": "応援するカニ", "coins": 199, "ci": 121, "pic": null}, "cap": {"id": null, "name": "マネーガン", "coins": 1016, "ci": 357, "pic": null}, "x2": {"id": null, "name": "金の紙吹雪", "coins": 1000, "ci": 346, "pic": null}, "gem100": {"id": null, "name": "銀河", "coins": 1000, "ci": 347, "pic": null}, "gem500": {"id": null, "name": "空飛ぶジェット機", "coins": 5000, "ci": 418, "pic": null}, "gold1": {"id": null, "name": "コーギー", "coins": 299, "ci": 155, "pic": null}}; try{ localStorage.setItem('kurun_gifts',JSON.stringify(TF.map)); }catch(e){} } }
+if(!localStorage.getItem('kurun_gdef')){ try{ localStorage.setItem('kurun_gdef','1'); }catch(e){} if(!Object.keys(TF.map).some(k=>TF.map[k] && TF.map[k].name)){ TF.map={"gem1": {"id": null, "name": "アイスバー", "coins": 10, "ci": 40, "pic": null}, "gem10": {"id": null, "name": "歌うキノコ", "coins": 99, "ci": 63, "pic": null}, "from2": {"id": null, "name": "チアポンポン", "coins": 20, "ci": 475, "pic": null}, "gem40": {"id": null, "name": "新人王クラウン", "coins": 299, "ci": 476, "pic": null}, "gem500": {"id": null, "name": "ルーキー王座", "coins": 3999, "ci": 477, "pic": null}, "dbl": {"id": null, "name": "覇王ハンマー", "coins": 1500, "ci": 478, "pic": null}, "x2": {"id": null, "name": "マネーガン", "coins": 1016, "ci": 357, "pic": null}, "cap": {"id": null, "name": "栄光の道", "coins": 6600, "ci": 479, "pic": null}}; try{ localStorage.setItem('kurun_gifts',JSON.stringify(TF.map)); }catch(e){} } }
 function tfSave(){ try{ localStorage.setItem('kurun_gifts',JSON.stringify(TF.map)); }catch(e){} }
 // 名前が合わずに「割り当てなし」になったギフトを覚えておき、設定画面で「どの効果か」を1回えらべば、届いた名前とIDをその効果に結びつける
 let MISS=[]; try{ MISS=JSON.parse(localStorage.getItem('kurun_miss')||'[]')||[]; }catch(e){}
