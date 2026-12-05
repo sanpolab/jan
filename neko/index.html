@@ -158,7 +158,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
   </div>
   <div id="cfg" hidden>
     <div class="top"><div id="embedNote" hidden style="background:#5a1020;border:3px solid #ff6a80;border-radius:.6em;padding:.6em .8em;margin:.2em 0 .6em;font-weight:900;line-height:1.5">このページ（Claudeの共有ページ）では、スマホだけの配信（ギフトの受け取り）は動きません。<br>Safariでこちらを開いてください：<br><a href="https://sanpolab.github.io/jan/neko/" target="_blank" rel="noopener" style="color:#ffe680;word-break:break-all">https://sanpolab.github.io/jan/neko/</a></div>
-<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/05 13:55</small></h2>
+<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/05 14:05</small></h2>
     <div id="missBox" hidden><h3 style="color:#ff9aa8">届いたけど、どの効果か分からなかったギフト</h3>
     <p>スマホ用のつなぎ先は、ギフトの名前を英語で送ってくることがあります。下で「どの効果のギフトか」を1回えらぶと、次からは自動で反応します（コイン数が同じ効果だけを出しています）。</p>
     <div id="missList"></div></div>
@@ -228,7 +228,7 @@ try{ if(localStorage.getItem('neko_gv')!=='4'){ localStorage.removeItem('neko_gi
 try{ const m=JSON.parse(localStorage.getItem('neko_gifts')||'null'), d={"gachah": {"id": null, "name": "コーギー", "coins": 299, "ci": 155, "pic": null}, "gachaj": {"id": null, "name": "花冠", "coins": 199, "ci": 117, "pic": null}}; if(m){ let c=0; for(const k in d) if(!m[k]){ m[k]=d[k]; c=1; } if(c) localStorage.setItem('neko_gifts',JSON.stringify(m)); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1205-135537';
+const VER='1205-140521';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== ねこ綱引き：猫と猫が綱を引き合う。配信者が連打（画面タップ・スペースキー）すると三毛猫が引く。黒猫はずっと引き返してくる。
    進み具合が100になったら勝ちで Win＋1。視聴者のギフトで、味方（救済）や敵（妨害）の助っ人が出てきて押し合いに加わる ===== */
@@ -271,7 +271,7 @@ let S, T=0, best=0, WIN=0, likeAcc=0; const CMT={};
 try{ best=+(localStorage.getItem('neko_total')||0)||0; WIN=parseInt(localStorage.getItem('neko_win')||'0',10)||0; }catch(e){}
 function winAdd(n){ WIN=clamp(WIN+n,-99999,99999); try{ localStorage.setItem('neko_win',String(WIN)); }catch(e){} S.winPop={n,t:1.6}; }
 
-function reset(){ S={pos:0,vel:0,units:[],parts:[],log:[],ban:null,flash:0,shake:0,wait:0,hit:0,lean:0,winPop:null,lastSe:{},taps:0,tapT:0,kick:0,ekick:0,ekT:0,cut:null,pops:[],zoom:1,cam:0,fxs:[],pq:[],pk:null,bigQ:[],cutQ:[],lhold:null}; banner('よーい、どん！',GOLD,'連打で引け'); }
+function reset(){ S={pos:0,vel:0,units:[],parts:[],log:[],ban:null,flash:0,shake:0,wait:0,hit:0,lean:0,winPop:null,lastSe:{},taps:0,tapT:0,kick:0,ekick:0,ekT:0,cut:null,pops:[],zoom:1,cam:0,fxs:[],pq:[],pk:null,bigQ:[],cutQ:[],lhold:null,after:[]}; banner('よーい、どん！',GOLD,'連打で引け'); }
 function logAdd(s,c){ S.log.unshift({s,c:c||'#fff',t:22}); if(S.log.length>6) S.log.length=6; }
 function banner(a,c,b){ S.ban={a,c:c||GOLD,b:b||'',t:2}; }
 const se=(k,v,gap)=>{ if(S.lastSe[k] && T-S.lastSe[k]<(gap||.12)) return; S.lastSe[k]=T; play(k,v); };
@@ -383,7 +383,7 @@ const Game={
   winreset(){ WIN=0; try{ localStorage.setItem('neko_win','0'); }catch(e){} },
   /* スタートへ：進み具合を0にもどす（妨害）／ゴールへ：いっきに100にする（救済） */
   tp0(n){ S.pos=0; S.flash=.3; S.shake=.5; se('don',.6,.2); cutin(-1,'スタートへ！',(n||'だれか')+' さん'); logAdd((n||'だれか')+' が スタートにもどした',RED); },
-  tp100(n){ if(S.wait>0) return; S.pos=100; S.flash=.3; cutin(1,'ゴールへ！',(n||'だれか')+' さん'); logAdd((n||'だれか')+' が ゴールまで飛ばした',BLU); },
+  tp100(n){ if(S.wait>0){ S.after.push(()=>Game.tp100(n)); return; }   /* 勝ち負けが決まった直後の3秒の間に来た分は、捨てずに、次が始まった時に効かせる */ S.pos=100; S.flash=.3; cutin(1,'ゴールへ！',(n||'だれか')+' さん'); logAdd((n||'だれか')+' が ゴールまで飛ばした',BLU); },
   winp5(n,q){ winAdd(5); if(!q) se('jean',.5,.2); cutin(1,'Win ＋5',(n||'だれか')+' さん'); logAdd((n||'だれか')+' が Win ＋5',BLU); },
   winm5(n,q){ winAdd(-5); if(!q) se('bad',.5,.2); cutin(-1,'Win −5',(n||'だれか')+' さん'); logAdd((n||'だれか')+' が Win −5',RED); },
   /* ガチャ：味方か敵か、強さもランダム */
@@ -410,7 +410,7 @@ function update(dt){ T+=dt; if(S.shake>0) S.shake=Math.max(0,S.shake-dt); if(S.f
     /* 助っ人は、少し間をおいて相手の猫に攻撃を当てる（強いほど大きく、間かくも短い） */
     if(u.in>=1){ u.at=(u.at==null?rand(.1,.5):u.at)-dt; if(u.at<=0){ u.at=rand(.75,1.15)-Math.min(.3,u.tier*.03); const e=EFX[u.key]; if(e && S.fxs.length<4){ S.fxs.push({e,side:u.side,ox:rand(-.3,.3),oy:rand(-.3,.25),t:.5,z:.13+u.size*.07,r:rand(-.5,.5)}); if(u.side>0) S.kick=Math.max(S.kick,.5); else S.ekick=Math.max(S.ekick,.5); S.shake=Math.max(S.shake,.05+u.tier*.012); } } } }
   for(const q of S.fxs) q.t-=dt; S.fxs=S.fxs.filter(q=>q.t>0); if(0){ } S.units=S.units.filter(u=>u.t>0); S.force=f;
-  if(S.wait>0){ S.hold=null; S.lhold=null; S.wait-=dt; if(S.wait<=0){ S.pos=0; banner('よーい、どん！',GOLD,'連打で引け'); } return; }
+  if(S.wait>0){ S.hold=null; S.lhold=null; S.wait-=dt; if(S.wait<=0){ S.pos=0; banner('よーい、どん！',GOLD,'連打で引け'); for(const f of S.after.splice(0)){ try{ f(); }catch(e){} } } return; }
   /* 黒猫に−300mまで引ききられたら、15秒のカウントダウン。−275mより手前までもどせたら取り消し。0になったら Win −1 */
   if(S.lhold==null && S.pos<=MINP){ S.lhold=HOLD; S.flash=.3; se('bad',.5,.2); logAdd('黒猫に引ききられた！ '+HOLD+'秒このままだと Win −1',RED); }
   if(S.lhold!=null && S.pos>MINP+5){ S.lhold=null; se('jean',.4,.3); logAdd('もどした！ カウントダウン取り消し',BLU); }
