@@ -1,0 +1,15 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>保存テスト</title>
+<style>html,body{margin:0;background:#101522;color:#fff;font:700 30px/1.5 sans-serif}#b{padding:24px}h1{font-size:38px;margin:0 0 10px;color:#ffd76a}.o{color:#7dff9b}.x{color:#ff6b7a}small{font-size:20px;opacity:.8}</style></head><body><div id="b">しらべ中…</div>
+<script>
+/* LIVE Studio を閉じて開いたあと、どの保存場所が残るかを調べるページ。開くたびに、前に書いた印が残っているかを見て、無ければ書く */
+(async()=>{ const now=new Date(), stamp=now.toLocaleString('ja-JP'), R=[];
+  const row=(name,old)=>R.push('<div>'+name+'：'+(old?'<span class="o">○ 残っていた</span> <small>（'+old+' に書いた印）</small>':'<span class="x">× 無かった</span> <small>（いま書きました）</small>')+'</div>');
+  try{ const v=localStorage.getItem('keep_t'); if(!v) localStorage.setItem('keep_t',stamp); row('① localStorage',v); }catch(e){ R.push('<div>① localStorage：<span class="x">使えない</span></div>'); }
+  try{ const m=document.cookie.match(/keep_t=([^;]+)/), v=m?decodeURIComponent(m[1]):''; if(!v) document.cookie='keep_t='+encodeURIComponent(stamp)+';max-age=31536000;path=/;SameSite=Lax;Secure'; row('② Cookie',v); }catch(e){ R.push('<div>② Cookie：<span class="x">使えない</span></div>'); }
+  try{ const db=await new Promise((ok,ng)=>{ const q=indexedDB.open('keep',1); q.onupgradeneeded=()=>q.result.createObjectStore('s'); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); });
+    const v=await new Promise((ok,ng)=>{ const q=db.transaction('s').objectStore('s').get('t'); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); });
+    if(!v) await new Promise((ok,ng)=>{ const tx=db.transaction('s','readwrite'); tx.objectStore('s').put(stamp,'t'); tx.oncomplete=ok; tx.onerror=()=>ng(tx.error); }); row('③ IndexedDB',v); }catch(e){ R.push('<div>③ IndexedDB：<span class="x">使えない</span></div>'); }
+  try{ const c=await caches.open('keep'), r=await c.match('/keep_t'), v=r?await r.text():''; if(!v) await c.put('/keep_t',new Response(stamp)); row('④ Cache',v); }catch(e){ R.push('<div>④ Cache：<span class="x">使えない</span></div>'); }
+  let per=''; try{ if(navigator.storage&&navigator.storage.persist){ const p=await navigator.storage.persist(); per='<div><small>長く残す設定：'+(p?'できた':'できなかった')+'</small></div>'; } }catch(e){}
+  document.getElementById('b').innerHTML='<h1>保存テスト</h1>'+R.join('')+per+'<div><small>いまの時刻：'+stamp+'</small></div>'; })();
+</script></body></html>
