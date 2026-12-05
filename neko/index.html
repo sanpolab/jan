@@ -158,7 +158,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
   </div>
   <div id="cfg" hidden>
     <div class="top"><div id="embedNote" hidden style="background:#5a1020;border:3px solid #ff6a80;border-radius:.6em;padding:.6em .8em;margin:.2em 0 .6em;font-weight:900;line-height:1.5">このページ（Claudeの共有ページ）では、スマホだけの配信（ギフトの受け取り）は動きません。<br>Safariでこちらを開いてください：<br><a href="https://sanpolab.github.io/jan/neko/" target="_blank" rel="noopener" style="color:#ffe680;word-break:break-all">https://sanpolab.github.io/jan/neko/</a></div>
-<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/05 17:58</small></h2>
+<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/05 18:05</small></h2>
     <div id="missBox" hidden><h3 style="color:#ff9aa8">届いたけど、どの効果か分からなかったギフト</h3>
     <p>スマホ用のつなぎ先は、ギフトの名前を英語で送ってくることがあります。下で「どの効果のギフトか」を1回えらぶと、次からは自動で反応します（コイン数が同じ効果だけを出しています）。</p>
     <div id="missList"></div></div>
@@ -230,7 +230,7 @@ try{ if(localStorage.getItem('neko_gv')!=='4'){ localStorage.removeItem('neko_gi
 try{ const m=JSON.parse(localStorage.getItem('neko_gifts')||'null'), d={"gachah": {"id": null, "name": "コーギー", "coins": 299, "ci": 155, "pic": null}, "gachaj": {"id": null, "name": "花冠", "coins": 199, "ci": 117, "pic": null}}; if(m){ let c=0; for(const k in d) if(!m[k]){ m[k]=d[k]; c=1; } if(c) localStorage.setItem('neko_gifts',JSON.stringify(m)); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1205-175836';
+const VER='1205-180512';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== ねこ綱引き：猫と猫が綱を引き合う。配信者が連打（画面タップ・スペースキー）すると三毛猫が引く。黒猫はずっと引き返してくる。
    進み具合が100になったら勝ちで Win＋1。視聴者のギフトで、味方（救済）や敵（妨害）の助っ人が出てきて押し合いに加わる ===== */
@@ -486,15 +486,20 @@ function draw(){ g.setTransform(1,0,0,1,0,0); if(CLEAR) g.clearRect(0,0,W,H); el
        強い助っ人に場所を取られて安い助っ人が画面の外に出ることも、強い助っ人が小さくなって猫に隠れることも無いようにする */
     const isBig=u=>u.tier>=7 && !/^h[fu]$/.test(u.key), off0=off, BG=GL.filter(q=>isBig(q.u)), SM=GL.filter(q=>!isBig(q.u));
     { let o2=off0; BG.forEach((q,i)=>{ const u=q.u, key=u.key, h=CH*u.size, w=wOf(key,h); o2+=w*(i?.3:.1); U.push({u,i,lane:0,side,key,h,w,x:cx-side*o2+sh*.3,n:q.n+(S.stock[key]||0),by:q.by}); o2+=w*.3; }); }
-    { let need=0; SM.forEach((q,i)=>{ const w=wOf(q.u.key,CH*q.u.size); need+=w*(i?.34:.1)+w*.34; }); const avail=(side>0?cx-AR.x:AR.x+AR.w-cx)-off0-AR.w*.03, kz=need>avail?Math.max(.34,avail/need):1; let o2=off0;
-      SM.forEach((q,i)=>{ const u=q.u, key=u.key, h=CH*u.size*kz, w=wOf(key,h); o2+=w*(i?.34:.1); U.push({u,i,lane:1,side,key,h,w,x:cx-side*o2+sh*.3,n:q.n+(S.stock[key]||0),by:q.by}); o2+=w*.34; }); } }
+    /* 手前の列：入りきる時はそのままの大きさ。入りきらない時は、のこり時間（いま引いている分＋ひかえの分）が長い助っ人ほど大きく・猫の近くに見せて、短いものほど小さくする（迫力をのこしつつ、全員を画面に入れる） */
+    { const rem=q=>q.u.t+(S.stock[q.u.key]||0)*q.u.dur, span=(q,i,z)=>{ const w=wOf(q.u.key,CH*q.u.size*z); return w*(i?.34:.1)+w*.34; }; let need=0; SM.forEach((q,i)=>{ need+=span(q,i,1); }); const off1=off0, avail=(side>0?cx-AR.x:AR.x+AR.w-cx)-off1-AR.w*.02; let Z=SM.map(()=>1);
+      if(need>avail){ SM.sort((a,b)=>rem(b)-rem(a));   /* のこり時間が長い順。上位はそのままの大きさ（1位＝100%、2位＝85%、3位＝70%）で猫の近くに、4位からは残りの場所に入るように小さく */
+        const TOPZ=[1,.8]; const top=Math.min(2,SM.length); let fx=0, r=0; SM.forEach((q,i)=>{ if(i<top) fx+=span(q,i,TOPZ[i]); else r+=span(q,i,1); }); const zr=Math.max(.24,Math.min(.6,r>0?(avail-fx)/r:1));   /* 上位2つは必ず大きいまま。残りは空いた場所に合わせて小さくし、それでも足りない時は画面の端で重ねる */
+        Z=SM.map((q,i)=>i<top?TOPZ[i]:zr); }
+      let o2=off1; SM.forEach((q,i)=>{ const u=q.u, key=u.key, h=CH*u.size*Z[i], w=wOf(key,h); o2+=w*(i?.34:.1); const mo=(side>0?cx-AR.x:AR.x+AR.w-cx)-w*.42; U.push({u,i,lane:1,side,key,h,w,x:cx-side*Math.min(o2,mo)+sh*.3,n:q.n+(S.stock[key]||0),by:q.by}); o2+=w*.34; }); } }
   U.sort((a,b)=>(a.lane-b.lane)||(b.i-a.i));   /* 後ろの列から先に描く。猫はいちばん手前 */
   { g.lineCap='round'; g.lineJoin='round'; for(const [lw,c] of [[RT+7,'#35140b'],[RT,'#d5763b'],[RT*.42,'#f1a86a']]){ g.strokeStyle=c; g.lineWidth=lw; g.beginPath(); pts.forEach((q,i)=>{ if(i) g.lineTo(q[0],q[1]+(c==='#f1a86a'?-RT*.2:0)); else g.moveTo(q[0],q[1]); }); g.stroke(); }
     /* 綱のより目（ななめの線） */
     g.strokeStyle='#8a3f18'; g.lineWidth=3; for(let x=x1+6;x<x2-4;x+=RT*.75){ g.beginPath(); g.moveTo(x,RY+RT*.45); g.lineTo(x+RT*.5,RY-RT*.45); g.stroke(); }
     /* まん中の赤い印 */
     const mx=cx+sh, rw=RT*.9; g.fillStyle='#e8213a'; g.strokeStyle='#5a0a16'; g.lineWidth=3; g.fillRect(mx-rw/2,RY-RT*.9,rw,RT*1.8); g.strokeRect(mx-rw/2,RY-RT*.9,rw,RT*1.8); g.beginPath(); g.moveTo(mx-rw/2,RY+RT*.9); g.lineTo(mx,RY+RT*3.2+Math.sin(T*9)*5); g.lineTo(mx+rw/2,RY+RT*.9); g.closePath(); g.fill(); g.stroke(); }
-  for(const o of U){ const u=o.u, im=IMG[o.key], al=u.t<1.5?(Math.floor(T*10)%2?.45:1):1, ph=T*2.2+o.i*1.7+(o.side>0?0:2), fly=(FLY[o.key]||0)*o.h, bob=Math.sin(ph)*(fly?14:4), kk=o.side>0?k1:k2, col=AURA[o.key], drop=Math.pow(1-u.in,2)*AR.h, cxu=o.x, fy=GY-CH*.1-fly-bob-drop;
+  /* 強い助っ人の列を先に、安い助っ人の列をその手前に描く。猫はいちばん手前 */
+  const drawUL=LN=>{ for(const o of U){ if(o.lane!==LN) continue; const u=o.u, im=IMG[o.key], al=u.t<1.5?(Math.floor(T*10)%2?.45:1):1, ph=T*2.2+o.i*1.7+(o.side>0?0:2), fly=(FLY[o.key]||0)*o.h, bob=Math.sin(ph)*(fly?14:4), kk=o.side>0?k1:k2, col=AURA[o.key], drop=Math.pow(1-u.in,2)*AR.h, cxu=o.x, fy=GY-CH*.1-fly-bob-drop;
     /* 足もとの光の輪（味方は青、敵は赤）と、キャラの色のオーラ */
     g.save(); g.globalAlpha=al*(.5+.25*Math.sin(ph*2)); g.fillStyle=o.side>0?'rgba(74,168,255,.55)':'rgba(255,77,94,.55)'; g.beginPath(); g.ellipse(cxu,GY-CH*.1+2,o.w*.36,o.h*.04,0,0,TAU); g.fill(); g.globalAlpha=al*.35*(.6+.4*Math.sin(ph*3)); const gr=g.createRadialGradient(cxu,fy-o.h*.5,0,cxu,fy-o.h*.5,o.h*.62); gr.addColorStop(0,col); gr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=gr; g.beginPath(); g.arc(cxu,fy-o.h*.5,o.h*.62,0,TAU); g.fill(); g.restore();
     /* 本体：息をするようにのびちぢみ、ふわふわゆれて、引く時に前へぐっと出る */
@@ -502,7 +507,7 @@ function draw(){ g.setTransform(1,0,0,1,0,0); if(CLEAR) g.clearRect(0,0,W,H); el
     /* 力の粒が、猫のほうへ流れていく */
     if(Math.random()<.5+u.tier*.2) S.parts.push({x:cxu+rand(-o.w*.25,o.w*.25),y:fy-o.h*rand(.3,.8),vx:o.side*rand(260,520),vy:rand(-60,60),t:rand(.25,.5),s:rand(5,10)+u.tier,c:col,puff:0,glow:1});
     const by=fy-o.h-22, ub=o.by||u.by; if(o.n>1){ const z=(TATE?30:38)*(1+.25*Math.max(0,1-(T-(u.nT||0))*4)); txt('×'+o.n,cxu+o.side*-o.w*.02,by-34,z,'#fff','center',o.side>0?'#1d5fbf':'#b3261e'); } if(ub){ g.font='900 18px '+FONT; const tw=Math.min(150,g.measureText(ub).width)+14; g.fillStyle='rgba(0,0,0,.7)'; rr(cxu-tw/2,by-13,tw,26,13); g.fill(); g.textAlign='center'; g.textBaseline='middle'; g.fillStyle=o.side>0?'#bfe0ff':'#ffc2c8'; g.fillText(ub,cxu,by+1,150); }
-    g.fillStyle='rgba(0,0,0,.6)'; g.fillRect(cxu-40,by+16,80,7); g.fillStyle=o.side>0?BLU:RED; g.fillRect(cxu-40,by+16,80*clamp(u.t/u.dur,0,1),7); }
+    g.fillStyle='rgba(0,0,0,.6)'; g.fillRect(cxu-40,by+16,80,7); g.fillStyle=o.side>0?BLU:RED; g.fillRect(cxu-40,by+16,80*clamp(u.t/u.dur,0,1),7); } }; drawUL(0); drawUL(1);
   /* 主役の2匹：引いた瞬間に、ぐいっと後ろへたおれる */
   cat('p2',x2+k1*8,H2,-1,-k2*.07+k1*.07+mv*.03+wob*.5,null,k2*.05-k1*.03);
   cat('p1',x1-k2*8,CH,1,-k1*.07+k2*.07-mv*.03-wob*.5,null,k1*.05-k2*.03);
