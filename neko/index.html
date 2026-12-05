@@ -158,7 +158,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
   </div>
   <div id="cfg" hidden>
     <div class="top"><div id="embedNote" hidden style="background:#5a1020;border:3px solid #ff6a80;border-radius:.6em;padding:.6em .8em;margin:.2em 0 .6em;font-weight:900;line-height:1.5">このページ（Claudeの共有ページ）では、スマホだけの配信（ギフトの受け取り）は動きません。<br>Safariでこちらを開いてください：<br><a href="https://sanpolab.github.io/jan/neko/" target="_blank" rel="noopener" style="color:#ffe680;word-break:break-all">https://sanpolab.github.io/jan/neko/</a></div>
-<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/06 00:38</small></h2>
+<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/06 00:51</small></h2>
     <div id="missBox" hidden><h3 style="color:#ff9aa8">届いたけど、どの効果か分からなかったギフト</h3>
     <p>スマホ用のつなぎ先は、ギフトの名前を英語で送ってくることがあります。下で「どの効果のギフトか」を1回えらぶと、次からは自動で反応します（コイン数が同じ効果だけを出しています）。</p>
     <div id="missList"></div></div>
@@ -230,7 +230,7 @@ try{ if(localStorage.getItem('neko_gv')!=='4'){ localStorage.removeItem('neko_gi
 try{ const m=JSON.parse(localStorage.getItem('neko_gifts')||'null'), d={"gachah": {"id": null, "name": "コーギー", "coins": 299, "ci": 155, "pic": null}, "gachaj": {"id": null, "name": "花冠", "coins": 199, "ci": 117, "pic": null}}; if(m){ let c=0; for(const k in d) if(!m[k]){ m[k]=d[k]; c=1; } if(c) localStorage.setItem('neko_gifts',JSON.stringify(m)); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1206-003831';
+const VER='1206-005115';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== ねこ綱引き：猫と猫が綱を引き合う。配信者が連打（画面タップ・スペースキー）すると三毛猫が引く。黒猫はずっと引き返してくる。
    進み具合が100になったら勝ちで Win＋1。視聴者のギフトで、味方（救済）や敵（妨害）の助っ人が出てきて押し合いに加わる ===== */
@@ -259,13 +259,13 @@ const UNH=["キューピッド", "ペガサス", "グリフォン", "ヴァル�
   /* いいねで出る妖精と、フォローで出るユニコーン（どちらも味方。小さくて短い） */
   SP={hf:{nm:'妖精',pow:5/5,dur:3,size:.5},hu:{nm:'ユニコーン',pow:8/5,dur:5,size:.62},
   /* シークレット限定の敵（海の3体）：1段目＝1分、2段目＝2分、3段目＝3分。強さは大魔王（4.0）より上 */
-  js1:{nm:'深海の槍兵',pow:5,dur:60,size:1.9,sec:1},js2:{nm:'海魔クラーケン',pow:6.5,dur:120,size:2,sec:2},js3:{nm:'深淵の海王',pow:8.5,dur:180,size:2.15,sec:3}};
-const IMG={}; for(const k of ['bg','p1','p2','hf','hu','paw','dust','e_ghost','e_poison','e_dark','e_wind','e_heart','e_gold','e_fire','e_blue','e_holy','e_water','e_hit','pk_pack','pk_back','pk_gold','pk_dark','cf_h','cf_j','cf_r','js1','js2','js3','pk_sec','cf_s'].concat([...Array(10)].map((_,i)=>'h'+i),[...Array(10)].map((_,i)=>'j'+i))){ const im=new Image(); im.onerror=()=>{ const fb={js1:'j8',js2:'j8',js3:'j9',pk_sec:'pk_pack',cf_s:'cf_r'}[k]; if(fb) IMG[k]=IMG[fb]; };   /* シークレットの絵がまだ無い時は、今ある絵で代用 */ im.src='./img/'+k+'.webp'; IMG[k]=im; }
+  js1:{nm:'深海の槍兵',pow:5,dur:60,size:1.45,sec:1},js2:{nm:'海魔クラーケン',pow:6.5,dur:120,size:1.55,sec:2},js3:{nm:'深淵の海王',pow:8.5,dur:180,size:1.7,sec:3}};
+const IMG={}; for(const k of ['bg','p1','p2','hf','hu','paw','dust','e_ghost','e_poison','e_dark','e_wind','e_heart','e_gold','e_fire','e_blue','e_holy','e_water','e_hit','pk_pack','pk_back','pk_gold','pk_dark','cf_h','cf_j','cf_r','js1','js2','js3','pk_sec','pk_sback','cf_s'].concat([...Array(10)].map((_,i)=>'h'+i),[...Array(10)].map((_,i)=>'j'+i))){ const im=new Image(); im.onerror=()=>{ const fb={js1:'j8',js2:'j8',js3:'j9',pk_sec:'pk_pack',pk_sback:'pk_back',cf_s:'cf_r'}[k]; if(fb) IMG[k]=IMG[fb]; };   /* シークレットの絵がまだ無い時は、今ある絵で代用 */ im.src='./img/'+k+'.webp'; IMG[k]=im; }
 const ok=k=>IMG[k] && IMG[k].complete && IMG[k].naturalWidth>0;
 /* 動くキャラ（コマをならべた絵 img/a_○○.webp）。読みこめるまでは止め絵で出す */
 const ANI={"j7":{"n":14,"c":5,"fw":742,"fh":420,"ax":379.6,"ay":420.0,"bh":420},"h9":{"n":14,"c":7,"fw":538,"fh":441,"ax":299.7,"ay":435.6,"bh":420},"h8":{"n":14,"c":7,"fw":526,"fh":433,"ax":253.4,"ay":424.9,"bh":420},"h7":{"n":14,"c":6,"fw":603,"fh":450,"ax":274.3,"ay":450.6,"bh":420},"j9":{"n":14,"c":4,"fw":830,"fh":477,"ax":404.2,"ay":477.7,"bh":420},"j8":{"n":14,"c":9,"fw":415,"fh":424,"ax":201.2,"ay":424.7,"bh":420}}, AIM={}; for(const k in ANI){ const im=new Image(); im.src='./img/a_'+k+'.webp'; AIM[k]=im; }
 function drawU(key,im,w,h,ph){ const A=ANI[key], am=AIM[key];
-  if(key==='j7' && !(A && am && am.complete && am.naturalWidth>0)){ const N=28, iw=im.naturalWidth, ih=im.naturalHeight, sh=ih/N, dh=h/N; for(let i=0;i<N;i++){ const yf=(i+.5)/N, top=Math.pow(1-yf,1.3), dx=(Math.sin(T*1.7+yf*5+ph)*.03+Math.sin(T*3.1+yf*9)*.012)*w*top, sx=1+Math.sin(T*1.3+yf*4)*.02*top; g.drawImage(im,0,i*sh,iw,sh+1,-w/2*sx+dx,-h+i*dh,w*sx,dh+1); } const ga=g.globalAlpha; g.globalCompositeOperation='lighter'; g.globalAlpha=ga*(.1+.1*Math.sin(T*8)+.06*Math.sin(T*13)); g.drawImage(im,-w/2,-h,w,h); g.globalCompositeOperation='source-over'; g.globalAlpha=ga; return; }
+  if((key==='j7'||/^js/.test(key)) && !(A && am && am.complete && am.naturalWidth>0)){   /* 動く絵が無い助っ人（ミノタウロスとシークレットの3体）は、止め絵を横に細く切って波のようにゆらし、光をゆっくり明滅させる */ const N=28, iw=im.naturalWidth, ih=im.naturalHeight, sh=ih/N, dh=h/N; for(let i=0;i<N;i++){ const yf=(i+.5)/N, top=Math.pow(1-yf,1.3), dx=(Math.sin(T*1.7+yf*5+ph)*.03+Math.sin(T*3.1+yf*9)*.012)*w*top, sx=1+Math.sin(T*1.3+yf*4)*.02*top; g.drawImage(im,0,i*sh,iw,sh+1,-w/2*sx+dx,-h+i*dh,w*sx,dh+1); } const ga=g.globalAlpha; g.globalCompositeOperation='lighter'; g.globalAlpha=ga*(.1+.1*Math.sin(T*8)+.06*Math.sin(T*13)); g.drawImage(im,-w/2,-h,w,h); g.globalCompositeOperation='source-over'; g.globalAlpha=ga; return; }
   if(!(A && am && am.complete && am.naturalWidth>0)){ g.drawImage(im,-w/2,-h,w,h); return; } const s=h/A.bh, L=2*A.n-2, p=(T/.208)%L, i0=Math.floor(p), f=p-i0, fi=i=>{ i%=L; return i<A.n?i:L-i; }, dr=i=>g.drawImage(am,(i%A.c)*A.fw,Math.floor(i/A.c)*A.fh,A.fw,A.fh,-A.ax*s,-A.ay*s,A.fw*s,A.fh*s), ga=g.globalAlpha; dr(fi(i0)); g.globalAlpha=ga*f; dr(fi(i0+1)); g.globalAlpha=ga; }
 const CATIMG=new Image(); CATIMG.src='./img/giftcat.jpg';
 /* 設定（この端末に保存）。head＝見出しの文字、goal＝目標のWin、legend＝ギフトの一覧を出すか */
@@ -352,7 +352,7 @@ const RARE=.05, RNM={winm5:'Win −5',winp5:'Win ＋5',tp100:'ゴールへ！'};
    2段目は10%で1段目のキャラも、3段目は8%ずつで1・2段目のキャラも出る */
 const SECW=[[1,5],[3,10],[10,20]], SECK=.88;
 function secPack(st,by,chain){ const o={by:by||'だれか',t:0,sec:st,chain:chain||1}, w=SECW[st-1], ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1)); o.cards=[{side:-1,win:-ri(w[0],w[1])},{side:-1,tier:Math.random()<.6?8:9}];
-  if(st===2 && Math.random()<.1) o.cards.push({side:-1,sp:'js1'}); if(st===3){ if(Math.random()<.08) o.cards.push({side:-1,sp:'js1'}); if(Math.random()<.08) o.cards.push({side:-1,sp:'js2'}); } return o; }
+  if(st===2 && Math.random()<.1) o.cards.push({side:-1,sp:'js1'}); if(st===3){ if(Math.random()<.08) o.cards.push({side:-1,sp:'js1'}); if(Math.random()<.08) o.cards.push({side:-1,sp:'js2'}); } o.cards.forEach(c=>c.sec=1); return o; }
 const secDo=(c,by)=>{ if(c.win){ winAdd(c.win); logAdd((by||'だれか')+' の限定パック：Win '+String(c.win).replace('-','−'),RED); } else if(c.sp) unit(-1,9,by,c.sp,true); else unit(c.side,c.tier,by,null,true); };
 const secNext=o=>{ if(o.chain<80 && Math.random()<SECK){ S.pq.unshift(secPack(o.sec,o.by,o.chain+1)); return true; } logAdd(o.by+' の限定パック：'+o.chain+'連で終了',RED); return false; };
 function pack(kind,by){ const o={by:by||'だれか',t:0}, sd=()=>kind==='h'?1:kind==='j'?-1:(Math.random()<.5?1:-1);
@@ -362,7 +362,7 @@ function pack(kind,by){ const o={by:by||'だれか',t:0}, sd=()=>kind==='h'?1:ki
   /* ガチャも、届いた瞬間に「名前 ガチャ！」をまん中の上に出す（めくる演出が順番待ちや早送りになっても、届いたことが見える） */
   if(!(S.lastSe.popG && T-S.lastSe.popG<.1) && S.pops.length<22){ S.lastSe.popG=T; S.pops.push({x:AR.x+AR.w*rand(.36,.64),y:AR.y+AR.h*rand(.16,.26),s:(by?String(by).slice(0,8)+' ':'')+'ガチャ！',t:.9,r:rand(-.1,.1),z:.5,c:'#fff3c4',k:'#8a5a00'}); } }
 const PKD=.45;   /* 2枚目をめくるまでの間 */
-const FRM={"cf_j":{"a":0.7132,"win":[0.1122,0.1261,0.8878,0.8556],"pl":[0.4995,0.9017,0.6454,0.0692]},"cf_h":{"a":0.6823,"win":[0.1149,0.126,0.8851,0.8523],"pl":[0.4995,0.894,0.7241,0.0525]},"cf_r":{"a":0.7094}};
+const FRM={"cf_j":{"a":0.7132,"win":[0.1122,0.1261,0.8878,0.8556],"pl":[0.4995,0.9017,0.6454,0.0692]},"cf_h":{"a":0.6823,"win":[0.1149,0.126,0.8851,0.8523],"pl":[0.4995,0.894,0.7241,0.0525]},"cf_r":{"a":0.7094},"cf_s":{"a":0.7103,"win":[0.094,0.105,0.9069,0.7996],"pl":[0.5,0.862,0.62,0.06]}};
 function packUp(dt){ /* 順番待ちが12個をこえた分は、めくる演出をとばして、すぐ効かせる（100個まとめて来ても待たせない。ログには全部出る） */ while(S.pq.length>12){ const o=S.pq.pop(); try{ if(o.sec){ let c=o; for(let i=0;i<80;i++){ c.cards.forEach(x=>secDo(x,c.by)); if(!(c.chain<80 && Math.random()<SECK)) break; c=secPack(c.sec,c.by,c.chain+1); } } else if(o.rare) Game[o.rare](o.by,true); else o.cards.forEach(c=>unit(c.side,c.tier,o.by,null,true)); }catch(e){} }
   if(!S.pk && S.pq.length){ S.pk=S.pq.shift(); S.pk.sp=S.pq.length>=40?20:S.pq.length>=25?13:S.pq.length>=12?8:S.pq.length>=6?6:S.pq.length>=3?4.2:S.pq.length>=1?3:1.8;   /* 1人ぶんでも前より速く（約2秒）。順番待ちがあるほど速くして、12個以上たまったら1個0.5秒で開ける */   /* 順番待ちが多いほど速くめくる（たくさん投げられた時に、後ろの分がなかなか出ないのを防ぐ） */ S.pk.end=S.pk.rare?4.7:3.5+PKD*(S.pk.cards.length-1); if(S.pk.sec){ S.pk.sp=S.pk.chain>1?2.6:1.5; } } const k=S.pk; if(!k) return; const t0=k.t; k.t+=dt*k.sp; const hit=x=>t0<x && k.t>=x;
   if(hit(.7)) play('tear',.7); if(hit(1.05)) play('card',.6); k.cards.forEach((c,i)=>{ if(hit(1.75+i*PKD)) play('card',.7); });   /* 音は、パックをやぶる音とカードの音だけ */
@@ -371,16 +371,18 @@ function packUp(dt){ /* 順番待ちが12個をこえた分は、めくる演出
   else if(k.sec) k.cards.forEach((c,i)=>{ if(hit(2.3+i*PKD)){ secDo(c,k.by); S.shake=Math.max(S.shake,.4); if(c.win) se('bad',.5,.2); } });
   else k.cards.forEach((c,i)=>{ if(hit(2.3+i*PKD)){ unit(c.side,c.tier,k.by,null,true); if(c.tier>=5) S.shake=Math.max(S.shake,.3); } });
   if(k.t>=k.end){ S.pk=null; if(k.sec && secNext(k)){ S.flash=.2; se('jean',.5,.2); } } }
-function packFace(k,ch){ if(k.win){ const cw=ch*FRM.cf_r.a, x=-cw/2, y=-ch/2; if(ok('cf_s')) g.drawImage(IMG.cf_s,x,y,cw,ch); txt('シークレット',0,y+ch*.3,cw*.1,'#bfe9ff','center','#001a3a'); txt('Win '+String(k.win).replace('-','−'),0,y+ch*.5,cw*.2,'#ff3348','center','#2a0008'); txt('Winが'+(-k.win)+'へる…',0,y+ch*.68,cw*.07,'#fff','center','#001a3a'); return; }
-  const fk=k.rare?'cf_r':k.side>0?'cf_h':'cf_j', F=FRM[fk], cw=ch*F.a, x=-cw/2, y=-ch/2;
+function packFace(k,ch){ if(k.win){ const F=FRM.cf_s, cw=ch*F.a, x=-cw/2, y=-ch/2, w0=x+cw*F.win[0], y0=y+ch*F.win[1], ww=cw*(F.win[2]-F.win[0]), wh=ch*(F.win[3]-F.win[1]), gd=g.createLinearGradient(0,y0,0,y0+wh); gd.addColorStop(0,'#0a2a5a'); gd.addColorStop(.55,'#04102a'); gd.addColorStop(1,'#3a0612'); g.fillStyle=gd; g.fillRect(w0-cw*.03,y0-ch*.02,ww+cw*.06,wh+ch*.04);
+    g.save(); g.beginPath(); g.rect(w0,y0,ww,wh); g.clip(); g.globalAlpha*=.2; g.translate(0,y0+wh*.45); g.rotate(T*.3); for(let i=0;i<12;i++){ g.rotate(TAU/12); g.fillStyle='#ff5a6a'; g.beginPath(); g.moveTo(0,0); g.lineTo(-cw*.06,-ch); g.lineTo(cw*.06,-ch); g.fill(); } g.restore();
+    if(ok('cf_s')) g.drawImage(IMG.cf_s,x,y,cw,ch); txt('Win',0,y0+wh*.3,cw*.16,'#fff','center','#2a0008'); txt(String(k.win).replace('-','−'),0,y0+wh*.6,cw*.36,'#ff3348','center','#2a0008'); txt('Winが'+(-k.win)+'へる',x+cw*F.pl[0],y+ch*F.pl[1],ch*F.pl[3]*.62,'#0a2a5a','center'); return; }
+  const fk=k.sec?'cf_s':k.rare?'cf_r':k.side>0?'cf_h':'cf_j', F=FRM[fk], cw=ch*F.a, x=-cw/2, y=-ch/2;
   if(k.rare){ if(ok(fk)) g.drawImage(IMG[fk],x,y,cw,ch); const bad=k.rare==='winm5'; txt(k.side>0?'お助けレア':'妨害レア',0,y+ch*.3,cw*.1,'#fff','center','#6a3a00'); txt(RNM[k.rare],0,y+ch*.5,cw*(k.rare==='tp100'?.17:.21),bad?'#ff3348':'#fff','center',bad?'#2a0008':'#7a4a00'); txt(bad?'Winが5へる…':k.rare==='tp100'?'いっきにゴール！':'Winが5ふえる！',0,y+ch*.68,cw*.07,'#fff','center','#6a3a00'); }
-  else { const w0=x+cw*F.win[0], y0=y+ch*F.win[1], ww=cw*(F.win[2]-F.win[0]), wh=ch*(F.win[3]-F.win[1]), c=k.side>0?['#8fd0ff','#2a66c0','#0b1f4a']:['#ff8a96','#9c1b2b','#2a0510'], gd=g.createLinearGradient(0,y0,0,y0+wh); gd.addColorStop(0,c[0]); gd.addColorStop(.5,c[1]); gd.addColorStop(1,c[2]);
+  else { const w0=x+cw*F.win[0], y0=y+ch*F.win[1], ww=cw*(F.win[2]-F.win[0]), wh=ch*(F.win[3]-F.win[1]), c=k.sec?['#3a8cff','#0a2a6a','#020a22']:k.side>0?['#8fd0ff','#2a66c0','#0b1f4a']:['#ff8a96','#9c1b2b','#2a0510'], gd=g.createLinearGradient(0,y0,0,y0+wh); gd.addColorStop(0,c[0]); gd.addColorStop(.5,c[1]); gd.addColorStop(1,c[2]);
     g.save(); g.beginPath(); g.rect(w0-cw*.02,y0-ch*.015,ww+cw*.04,wh+ch*.03); g.clip(); g.fillStyle=gd; g.fillRect(w0-cw*.02,y0-ch*.015,ww+cw*.04,wh+ch*.03);
     g.save(); g.globalAlpha=.22; g.translate(w0+ww/2,y0+wh*.5); g.rotate(T*.25); for(let i=0;i<12;i++){ g.rotate(TAU/12); g.fillStyle='#fff'; g.beginPath(); g.moveTo(0,0); g.lineTo(-cw*.07,-ch); g.lineTo(cw*.07,-ch); g.fill(); } g.restore();
     const key=k.sp||((k.side>0?'h':'j')+k.tier), im=IMG[key]; if(ok(key)){ const sc=Math.min(ww*.98/im.naturalWidth,wh*.94/im.naturalHeight), w=im.naturalWidth*sc, h=im.naturalHeight*sc; g.drawImage(im,w0+(ww-w)/2,y0+wh-h-wh*.02,w,h); }
     g.globalCompositeOperation='lighter'; const sx=((T*.9)%1.6-.3)*cw*1.6-cw, lg=g.createLinearGradient(sx,0,sx+cw*.5,ch*.3); lg.addColorStop(0,'rgba(255,255,255,0)'); lg.addColorStop(.5,'rgba(255,255,255,.38)'); lg.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=lg; g.fillRect(x,y,cw,ch); g.restore();
-    if(ok(fk)) g.drawImage(IMG[fk],x,y,cw,ch); const nm=k.sp?SP[k.sp].nm:(k.side>0?UNH:UNJ)[k.tier]; txt(nm,x+cw*F.pl[0],y+ch*F.pl[1]+ch*.003,Math.min(ch*F.pl[3]*.72,cw*F.pl[2]*.9/Math.max(1,nm.length)),'#fff','center','#000'); } }
-function drawPack(){ const k=S.pk, t=k.t, cx=AR.x+AR.w/2, cy=AR.y+AR.h*(TATE?.4:.47), ph=AR.h*(TATE?.34:.56), pim=IMG.pk_pack, pw=ok('pk_pack')?ph*pim.naturalWidth/pim.naturalHeight:ph*.6, ch=ph*.8, cw=ch*540/764, out=t>k.end-.25?Math.max(0,(k.end-t)/.25):1, ez=x=>1-Math.pow(1-clamp(x,0,1),3), rv=t>=2.3, q=t-2.3, bad=k.rare==='winm5';
+    if(ok(fk)) g.drawImage(IMG[fk],x,y,cw,ch); const nm=k.sp?SP[k.sp].nm:(k.side>0?UNH:UNJ)[k.tier]; if(k.sec) txt(nm,x+cw*F.pl[0],y+ch*F.pl[1],Math.min(ch*F.pl[3]*.7,cw*F.pl[2]*.9/Math.max(1,nm.length)),'#0a2a5a','center'); else txt(nm,x+cw*F.pl[0],y+ch*F.pl[1]+ch*.003,Math.min(ch*F.pl[3]*.72,cw*F.pl[2]*.9/Math.max(1,nm.length)),'#fff','center','#000'); } }
+function drawPack(){ const k=S.pk, PKI=k.sec?'pk_sec':'pk_pack', BKI=k.sec?'pk_sback':'pk_back', t=k.t, cx=AR.x+AR.w/2, cy=AR.y+AR.h*(TATE?.4:.47), ph=AR.h*(TATE?.34:.56), pim=IMG[PKI], pw=ok(PKI)?ph*pim.naturalWidth/pim.naturalHeight:ph*.6, ch=ph*.8, cw=ch*540/764, out=t>k.end-.25?Math.max(0,(k.end-t)/.25):1, ez=x=>1-Math.pow(1-clamp(x,0,1),3), rv=t>=2.3, q=t-2.3, bad=k.rare==='winm5';
   g.save(); g.globalAlpha=(k.rare && t>=1.6?.72:.4)*Math.min(1,t/.2)*out; g.fillStyle='#000'; g.fillRect(AR.x,AR.y,AR.w,AR.h); g.globalAlpha=out;
   if(k.sec){ txt(k.by+' の シークレット限定パック',cx,cy-ph*.74,TATE?30:38,'#bfe9ff','center','#001a3a'); if(k.chain>1){ const zz=1+Math.max(0,.4-t)*1.2; txt('継続！ '+k.chain+'連目',cx,cy-ph*.6,(TATE?40:54)*zz,GOLD,'center','#5a2a00'); } } else
   if(!(k.rare && rv)) txt(k.by+' のガチャ',cx,cy-ph*.66,TATE?34:40,'#fff','center','#000');
@@ -390,10 +392,10 @@ function drawPack(){ const k=S.pk, t=k.t, cx=AR.x+AR.w/2, cy=AR.y+AR.h*(TATE?.4:
     if(k.rare && t>=1.6){ const bk=bad?'pk_dark':'pk_gold'; if(ok(bk)){ const R=rv?ch*(1.1+.75*ez(q/.35)):ch*(.55+.15*Math.sin(T*18)); for(const [dir,a,zz] of [[1,1,1],[-1,.55,.8]]){ g.save(); g.globalCompositeOperation=bad?'source-over':'lighter'; g.globalAlpha=out*a*(rv?1:.6); g.rotate(dir*T*(rv?.35:1.2)); g.drawImage(IMG[bk],-R*zz,-R*zz,R*zz*2,R*zz*2); g.restore(); } } }
     else if(rv){ g.save(); g.globalCompositeOperation='lighter'; g.globalAlpha=out*Math.max(0,.5-q*.4); g.rotate(T*.6); for(let i=0;i<16;i++){ g.rotate(TAU/16); g.fillStyle=c.side>0?'#8fd0ff':'#ff8a96'; const L=ch*(1+.15*Math.sin(T*5+i)); g.beginPath(); g.moveTo(0,0); g.lineTo(-ch*.03,-L); g.lineTo(ch*.03,-L); g.fill(); } g.restore(); }
     g.scale(z*Math.max(.02,Math.abs(fl)),z);
-    if(fl>0){ if(ok('pk_back')) g.drawImage(IMG.pk_back,-cw/2,-ch/2,cw,ch); else { rr(-cw/2,-ch/2,cw,ch,cw*.07); g.fillStyle='#2a1a5a'; g.fill(); } } else packFace(c,ch); g.restore(); });
+    if(fl>0){ if(ok(BKI)) g.drawImage(IMG[BKI],-cw/2,-ch/2,cw,ch); else { rr(-cw/2,-ch/2,cw,ch,cw*.07); g.fillStyle='#2a1a5a'; g.fill(); } } else packFace(c,ch); g.restore(); });
     if(k.rare && rv){ g.save(); g.globalAlpha=out*Math.min(1,q*4); const zz=1+Math.max(0,.3-q)*2; txt(bad?'妨害レア！':'大当たり！',cx,cy-ph*.7,(TATE?64:84)*zz,bad?'#ff4d5e':GOLD,'center',bad?'#1a0008':'#5a2a00'); g.restore(); } }
   /* パック本体（ゆれる→上がやぶれて飛ぶ→下へ落ちて消える） */
-  if(t<1.75 && ok('pk_pack')){ const inn=ez(t/.25), sh=t<.7?Math.sin(t*46)*.05*(t/.7):0, drop=ez((t-1.25)/.5), iw=pim.naturalWidth, ih=pim.naturalHeight, cut=.17; g.save(); g.translate(cx,cy+ph*.08+drop*ph*.9+(1-inn)*-ph*.5); g.rotate(sh); g.scale(.8+.2*inn,.8+.2*inn); g.globalAlpha=out*inn*(1-drop);
+  if(t<1.75 && ok(PKI)){ const inn=ez(t/.25), sh=t<.7?Math.sin(t*46)*.05*(t/.7):0, drop=ez((t-1.25)/.5), iw=pim.naturalWidth, ih=pim.naturalHeight, cut=.17; g.save(); g.translate(cx,cy+ph*.08+drop*ph*.9+(1-inn)*-ph*.5); g.rotate(sh); g.scale(.8+.2*inn,.8+.2*inn); g.globalAlpha=out*inn*(1-drop);
     if(t<.7) g.drawImage(pim,-pw/2,-ph/2,pw,ph); else { g.drawImage(pim,0,ih*cut,iw,ih*(1-cut),-pw/2,-ph/2+ph*cut,pw,ph*(1-cut)); const f=(t-.7)/.45; if(f<1){ g.save(); g.globalAlpha*=1-f; g.translate(pw*.5*f,-ph*.35*f-ph/2+ph*cut/2); g.rotate(f*.9); g.drawImage(pim,0,0,iw,ih*cut,-pw/2,-ph*cut/2,pw,ph*cut); g.restore(); } }
     g.restore(); }
   g.restore(); }
