@@ -158,7 +158,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
   </div>
   <div id="cfg" hidden>
     <div class="top"><div id="embedNote" hidden style="background:#5a1020;border:3px solid #ff6a80;border-radius:.6em;padding:.6em .8em;margin:.2em 0 .6em;font-weight:900;line-height:1.5">このページ（Claudeの共有ページ）では、スマホだけの配信（ギフトの受け取り）は動きません。<br>Safariでこちらを開いてください：<br><a href="https://sanpolab.github.io/jan/neko/" target="_blank" rel="noopener" style="color:#ffe680;word-break:break-all">https://sanpolab.github.io/jan/neko/</a></div>
-<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/06 01:25</small></h2>
+<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/06 01:33</small></h2>
     <div id="missBox" hidden><h3 style="color:#ff9aa8">届いたけど、どの効果か分からなかったギフト</h3>
     <p>スマホ用のつなぎ先は、ギフトの名前を英語で送ってくることがあります。下で「どの効果のギフトか」を1回えらぶと、次からは自動で反応します（コイン数が同じ効果だけを出しています）。</p>
     <div id="missList"></div></div>
@@ -232,7 +232,7 @@ try{ const m=JSON.parse(localStorage.getItem('neko_gifts')||'null'), d={"gachah"
 try{ if(!localStorage.getItem('neko_secdef')){ localStorage.setItem('neko_secdef','1'); const m=JSON.parse(localStorage.getItem('neko_gifts')||'null'), d={"sec1": {"id": null, "name": "伝説のトライデント", "coins": 14999, "ci": 443, "pic": null}, "sec2": {"id": null, "name": "母なるクジラ", "coins": 25999, "ci": 458, "pic": null}, "sec3": {"id": null, "name": "海王タイタン", "coins": 42999, "ci": 471, "pic": null}}; if(m){ for(const k in d) if(!m[k]) m[k]=d[k]; localStorage.setItem('neko_gifts',JSON.stringify(m)); } } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1206-012524';
+const VER='1206-013329';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== ねこ綱引き：猫と猫が綱を引き合う。配信者が連打（画面タップ・スペースキー）すると三毛猫が引く。黒猫はずっと引き返してくる。
    進み具合が100になったら勝ちで Win＋1。視聴者のギフトで、味方（救済）や敵（妨害）の助っ人が出てきて押し合いに加わる ===== */
@@ -306,7 +306,7 @@ function cutin(side,a,b,key){ const c={t:0,dur:1.5,side,a,b:b||'',key:key||null}
 function startBig(b){ S.big=b; b.t=0; b.dur=S.bigQ.length>=2?1.8:3;   /* 全画面の演出は、後ろに待ちがあるほど短くする（画面をふさいでいる間、ほかの人のギフトが見えないため） */ { const v=BV[b.key]; if(v){ try{ v.currentTime=0; const pr=v.play(); if(pr&&pr.catch) pr.catch(()=>{}); }catch(e){} } } S.cut=null; S.flash=.3; S.shake=Math.max(S.shake,.5); play('v_'+b.key,.6); }
 /* シークレットの登場（全画面・約2秒）：海の底に沈む → 下から水柱 → 立ち絵がせり上がってドン → 名前 → 水がはじけてもどる。
    絵 img/sec_bg.webp（深海の背景）と img/sec_sp.webp（水柱）があれば使い、無ければ色と形で描く */
-function drawSec(){ const b=S.sec; { const t1=T-b.t0; if(b.t<.8 && t1>=.8){ S.shake=Math.max(S.shake,b.st===3?1.2:.8); play('don',.7); } b.t=t1; if(t1>=b.dur){ S.sec=null; return; } }   /* 時間は画面の時計で進める（勝ち負けの待ち時間の間も止まらない） */
+function drawSec(){ const b=S.sec; { const t1=T-b.t0; if(b.t<.8 && t1>=.8){ S.shake=Math.max(S.shake,b.st===3?1.2:.8); play(b.st===3?'sec_hit3':'sec_hit',.95); play('v_'+b.key,.75); } b.t=t1; if(t1>=b.dur){ S.sec=null; return; } }   /* 時間は画面の時計で進める（勝ち負けの待ち時間の間も止まらない） */
   const t=b.t, d=b.dur, cx=AR.x+AR.w/2, st=b.st, a=t<.15?t/.15:t>d-.28?Math.max(0,(d-t)/.28):1, ez=x=>1-Math.pow(1-clamp(x,0,1),3), im=IMG[b.key];
   g.save(); g.beginPath(); g.rect(AR.x,AR.y,AR.w,AR.h); g.clip(); g.globalAlpha=a;
   if(ok('sec_bg')){ const B=IMG.sec_bg, sc=Math.max(AR.w/B.naturalWidth,AR.h/B.naturalHeight)*1.08, w=B.naturalWidth*sc, h=B.naturalHeight*sc; g.drawImage(B,cx-w/2+Math.sin(T*.7)*AR.w*.01,AR.y+AR.h/2-h/2-t*AR.h*.015,w,h); }
@@ -351,7 +351,7 @@ function drawCut(){ const c=S.cut, t=c.t, d=c.dur, k=t<.22?t/.22:t>d-.25?Math.ma
 function burst(x,y,col,n,v){ for(let i=0;i<n;i++){ const a=rand(0,TAU), sp=rand(v*.3,v); S.parts.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-v*.2,t:rand(.3,.7),s:rand(4,10),c:pick([col,'#fff',GOLD])}); } }
 
 /* ===== 音（効果音は効果音ラボ、BGMは甘茶の音楽工房） ===== */
-const SND=['glass','bell','don','bad','cheer','clap','swing','heavy','fanfare','jean','tear','card','v_h0','v_h1','v_h2','v_h3','v_h4','v_h5','v_h6','v_h7','v_h8','v_h9','v_j0','v_j1','v_j2','v_j3','v_j4','v_j5','v_j6','v_j7','v_j8','v_j9'], sndBuf={}; let actx=null, seGain=null, bgmGain=null, bgmSrc=null, bgmNow='';
+const SND=['glass','bell','don','bad','cheer','clap','swing','heavy','fanfare','jean','tear','card','v_h0','v_h1','v_h2','v_h3','v_h4','v_h5','v_h6','v_h7','v_h8','v_h9','v_j0','v_j1','v_j2','v_j3','v_j4','v_j5','v_j6','v_j7','v_j8','v_j9','sec_in','sec_hit','sec_hit3','sec_band','sec_minus','sec_keep','v_js1','v_js2','v_js3'], sndBuf={}; let actx=null, seGain=null, bgmGain=null, bgmSrc=null, bgmNow='';
 /* 音の設定（この端末に保存）。bgm＝BGMを鳴らすか、se＝効果音を鳴らすか、track＝BGMの曲（bgm1＝ハッピータイム、bgm2＝うずまき。どちらも甘茶の音楽工房） */
 const OPTS=(()=>{ try{ return Object.assign({bgm:0,se:1,track:'bgm1'},JSON.parse(localStorage.getItem('neko_snd')||'{}')); }catch(e){ return {bgm:0,se:1,track:'bgm1'}; } })(); if(OPTS.track!=='bgm1' && OPTS.track!=='bgm2') OPTS.track='bgm1';
 function audioInit(){ if(actx) return; try{ actx=new (window.AudioContext||window.webkitAudioContext)(); seGain=actx.createGain(); seGain.gain.value=.8; const hs=actx.createBiquadFilter(); hs.type='highshelf'; hs.frequency.value=5000; hs.gain.value=-6; seGain.connect(hs); hs.connect(actx.destination); bgmGain=actx.createGain(); bgmGain.gain.value=0; bgmGain.connect(actx.destination);
@@ -374,7 +374,7 @@ function unit(side,tier,by,sp,nocut){ const L=S.units.filter(u=>u.side===side), 
   /* 安いギフトの連打：助っ人は画面に数体しか見えないので、1個ごとに「名前 ＋○秒」を助っ人の上にポンと出して、届いたことが必ず見えるようにする（出しすぎないよう、片側0.1秒に1個まで） */
   { const sk=side>0?'popH':'popJ'; if(tier>=5 || (!(S.lastSe[sk] && T-S.lastSe[sk]<.1) && S.pops.length<22)){ S.lastSe[sk]=T; S.pops.push({x:AR.x+AR.w*(.5-side*rand(.1,.42)),y:AR.y+AR.h*rand(.26,.44),s:(by?String(by).slice(0,8)+' ':'')+(tier>=5?nm+' ':'')+'＋'+dur+'秒',t:tier>=5?1.3:.9,r:rand(-.12,.12),z:tier>=5?.62:.48,   /* 20コイン以上の助っ人は、間引かずに必ず出す（名前つきで少し大きく・長く） */c:'#fff',k:side>0?'#1d5fbf':'#b3261e'}); } }
   for(const q of S.units) if(q.side===side && q.key===key) q.nT=T;
-  if(!ext) S.units.push({nT:T,side,tier,key,size:o?o.size:CFG.size[tier],by:by||null,t:dur,dur,pow:o?o.pow:CFG.pow[tier],in:0}); if(o){ logAdd((by||'だれか')+' が '+nm+(ext?' をひかえに追加':' を呼んだ'),BLU); se('bell',.25,.3); return; }
+  if(!ext) S.units.push({nT:T,side,tier,key,size:o?o.size:CFG.size[tier],by:by||null,t:dur,dur,pow:o?o.pow:CFG.pow[tier],in:0}); if(o){ logAdd((by||'だれか')+' が '+nm+(ext?' をひかえに追加':' を呼んだ'),BLU); if(!o.sec) se('bell',.25,.3); return; }
   logAdd((by||'だれか')+' が '+nm+(ext?' をひかえに追加':' を呼んだ'),side>0?BLU:RED); /* 99コイン以上のキャラ（上から3体）は、2.5秒の全画面演出。その下の2体は今までどおりのカットイン。出た時はキャラごとの音 */
   if(!nocut){ if(tier>=7){ const b={t:0,dur:3,side,key,nm,by:by||'だれか'}; if(S.big){ if(S.bigQ.length<8) S.bigQ.push(b); } else startBig(b); } else { if(tier>=5){ cutin(side,nm+' 参上！',(by||'だれか')+' さん',key); S.shake=Math.max(S.shake,.2+tier*.04); } se('v_'+key,.6,.2); } } }   /* 同じ助っ人がまとめて来た時は、声を0.2秒に1回までにする（音が重なって割れないように） */
 /* ガチャで出る強さ：弱いのが出やすく、強いのはたまに */
@@ -387,7 +387,7 @@ const RARE=.05, RNM={winm5:'Win −5',winp5:'Win ＋5',tp100:'ゴールへ！'};
 const SECW=[[1,5],[3,10],[10,20]], SECK=.88;
 function secPack(st,by,chain){ const o={by:by||'だれか',t:0,sec:st,chain:chain||1}, w=SECW[st-1], ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1)); o.cards=[{side:-1,win:-ri(w[0],w[1])},{side:-1,tier:Math.random()<.6?8:9}];
   if(st===2 && Math.random()<.1) o.cards.push({side:-1,sp:'js1'}); if(st===3){ if(Math.random()<.08) o.cards.push({side:-1,sp:'js1'}); if(Math.random()<.08) o.cards.push({side:-1,sp:'js2'}); } o.cards.forEach(c=>c.sec=1); return o; }
-const secDo=(c,by)=>{ if(c.win){ winAdd(c.win); logAdd((by||'だれか')+' の限定パック：Win '+String(c.win).replace('-','−'),RED); } else if(c.sp) unit(-1,9,by,c.sp,true); else unit(c.side,c.tier,by,null,true); };
+const secDo=(c,by)=>{ if(c.win){ winAdd(c.win); logAdd((by||'だれか')+' の限定パック：Win '+String(c.win).replace('-','−'),RED); } else if(c.sp){ unit(-1,9,by,c.sp,true); se('v_'+c.sp,.6,.3); } else unit(c.side,c.tier,by,null,true); };
 const secNext=o=>{ if(o.chain<80 && Math.random()<SECK){ S.pq.unshift(secPack(o.sec,o.by,o.chain+1)); return true; } logAdd(o.by+' の限定パック：'+o.chain+'連で終了',RED); return false; };
 function pack(kind,by){ const o={by:by||'だれか',t:0}, sd=()=>kind==='h'?1:kind==='j'?-1:(Math.random()<.5?1:-1);
   if(Math.random()<RARE){ o.side=sd(); o.rare=o.side<0?'winm5':(Math.random()<.5?'tp100':'winp5'); o.cards=[{side:o.side,rare:o.rare}]; }
@@ -403,9 +403,9 @@ function packUp(dt){ /* 順番待ちが12個をこえた分は、めくる演出
   if(hit(.7)) play('tear',.7); if(hit(1.05)) play('card',.6); k.cards.forEach((c,i)=>{ if(hit(1.75+i*PKD)) play('card',.7); });   /* 音は、パックをやぶる音とカードの音だけ */
   /* レア（当たり）は専用の演出：めくる前からカードがふるえて光がもれる → めくれた瞬間に光が爆発 → 少し見せてから効く */
   if(k.rare){ if(hit(2.3)){ S.flash=.35; S.shake=Math.max(S.shake,.6); } if(hit(4.3)) Game[k.rare](k.by,true); }
-  else if(k.sec) k.cards.forEach((c,i)=>{ if(hit(2.3+i*PKD)){ secDo(c,k.by); S.shake=Math.max(S.shake,.4); if(c.win) se('bad',.5,.2); } });
+  else if(k.sec) k.cards.forEach((c,i)=>{ if(hit(2.3+i*PKD)){ secDo(c,k.by); S.shake=Math.max(S.shake,.4); if(c.win) se('sec_minus',.8,.2); } });
   else k.cards.forEach((c,i)=>{ if(hit(2.3+i*PKD)){ unit(c.side,c.tier,k.by,null,true); if(c.tier>=5) S.shake=Math.max(S.shake,.3); } });
-  if(k.t>=k.end){ S.pk=null; if(k.sec && secNext(k)){ S.flash=.2; se('jean',.5,.2); } } }
+  if(k.t>=k.end){ S.pk=null; if(k.sec && secNext(k)){ S.flash=.2; se('sec_keep',.75,.2); } } }
 function packFace(k,ch){ if(k.win){ const F=FRM.cf_s, cw=ch*F.a, x=-cw/2, y=-ch/2, w0=x+cw*F.win[0], y0=y+ch*F.win[1], ww=cw*(F.win[2]-F.win[0]), wh=ch*(F.win[3]-F.win[1]), gd=g.createLinearGradient(0,y0,0,y0+wh); gd.addColorStop(0,'#0a2a5a'); gd.addColorStop(.55,'#04102a'); gd.addColorStop(1,'#3a0612'); g.fillStyle=gd; g.fillRect(w0-cw*.03,y0-ch*.02,ww+cw*.06,wh+ch*.04);
     g.save(); g.beginPath(); g.rect(w0,y0,ww,wh); g.clip(); g.globalAlpha*=.2; g.translate(0,y0+wh*.45); g.rotate(T*.3); for(let i=0;i<12;i++){ g.rotate(TAU/12); g.fillStyle='#ff5a6a'; g.beginPath(); g.moveTo(0,0); g.lineTo(-cw*.06,-ch); g.lineTo(cw*.06,-ch); g.fill(); } g.restore();
     if(ok('cf_s')) g.drawImage(IMG.cf_s,x,y,cw,ch); txt('Win',0,y0+wh*.3,cw*.16,'#fff','center','#2a0008'); txt(String(k.win).replace('-','−'),0,y0+wh*.6,cw*.36,'#ff3348','center','#2a0008'); txt('Winが'+(-k.win)+'へる',x+cw*F.pl[0],y+ch*F.pl[1],ch*F.pl[3]*.62,'#0a2a5a','center'); return; }
@@ -449,7 +449,7 @@ const Game={
   sec1(n){ Game._sec(1,n); }, sec2(n){ Game._sec(2,n); }, sec3(n){ Game._sec(3,n); },
   _sec(st,n){ const k='js'+st, by=n||'だれか', rep=S.secLast && S.secLast.by===by && T-S.secLast.t<40; unit(-1,9,n,k,true); S.secLast={by,t:T};
     /* 初めての登場は全画面（約2秒。3段目は少し長い）。同じ人が40秒以内に続けて投げた時や、前の登場がまだ出ている時は、帯のカットインだけ */
-    if(!rep && !S.sec){ S.sec={t:0,t0:T,dur:st===3?2.4:2,st,key:k,nm:SP[k].nm,by}; S.cut=null; se('bad',.6,.2); } else { cutin(-1,SP[k].nm+' 襲来！',by+' さん',k); S.flash=.4; S.shake=Math.max(S.shake,.8); se('bad',.6,.2); }
+    if(!rep && !S.sec){ S.sec={t:0,t0:T,dur:st===3?2.4:2,st,key:k,nm:SP[k].nm,by}; S.cut=null; play('sec_in',.9); } else { cutin(-1,SP[k].nm+' 襲来！',by+' さん',k); S.flash=.4; S.shake=Math.max(S.shake,.8); se('sec_band',.85,.2); se('v_'+k,.6,.3); }
     S.pq.unshift(secPack(st,n,1)); },
   gacha(n){ pack('r',n); }, gacha1(n){ pack('r',n); }, gachah(n){ pack('h',n); }, gachaj(n){ pack('j',n); },
   /* テスト用：レアを必ず出す */
