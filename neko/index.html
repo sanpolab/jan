@@ -158,7 +158,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
   </div>
   <div id="cfg" hidden>
     <div class="top"><div id="embedNote" hidden style="background:#5a1020;border:3px solid #ff6a80;border-radius:.6em;padding:.6em .8em;margin:.2em 0 .6em;font-weight:900;line-height:1.5">このページ（Claudeの共有ページ）では、スマホだけの配信（ギフトの受け取り）は動きません。<br>Safariでこちらを開いてください：<br><a href="https://sanpolab.github.io/jan/neko/" target="_blank" rel="noopener" style="color:#ffe680;word-break:break-all">https://sanpolab.github.io/jan/neko/</a></div>
-<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/05 17:25</small></h2>
+<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/05 17:27</small></h2>
     <div id="missBox" hidden><h3 style="color:#ff9aa8">届いたけど、どの効果か分からなかったギフト</h3>
     <p>スマホ用のつなぎ先は、ギフトの名前を英語で送ってくることがあります。下で「どの効果のギフトか」を1回えらぶと、次からは自動で反応します（コイン数が同じ効果だけを出しています）。</p>
     <div id="missList"></div></div>
@@ -206,6 +206,8 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
     <p><button id="cfgExp" type="button">書き出す</button> <button id="cfgImp" type="button">読みこむ</button></p>
   </div>
   <div id="tp" hidden>
+    <h3>まとめて出す数（助っ人とガチャに効く）</h3>
+    <button data-mul="1" class="mulOn" style="background:#3a4366;color:#fff;outline:3px solid #ffd76a">×1</button><button data-mul="10" style="background:#3a4366;color:#fff">×10</button><button data-mul="100" style="background:#3a4366;color:#fff">×100</button>
     <h3>妨害（敵の助っ人）</h3>
     <button class="j" data-a="jam1">インプ</button><button class="j" data-a="jam2">ゴブリン</button><button class="j" data-a="jam3">ハーピー</button><button class="j" data-a="jam4">ケルベロス</button><button class="j" data-a="jam5">メデューサ</button><button class="j" data-a="jam6">サイクロプス</button><button class="j" data-a="jam7">ミノタウロス</button><button class="j" data-a="jam8">ヒドラ</button><button class="j" data-a="jam9">ハデス</button><button class="j" data-a="jam10">大魔王</button><button class="j" data-a="tp0">スタートへもどす</button><button class="j" data-a="winm5">Win −5</button>
     <h3>救済（味方の助っ人）</h3>
@@ -228,7 +230,7 @@ try{ if(localStorage.getItem('neko_gv')!=='4'){ localStorage.removeItem('neko_gi
 try{ const m=JSON.parse(localStorage.getItem('neko_gifts')||'null'), d={"gachah": {"id": null, "name": "コーギー", "coins": 299, "ci": 155, "pic": null}, "gachaj": {"id": null, "name": "花冠", "coins": 199, "ci": 117, "pic": null}}; if(m){ let c=0; for(const k in d) if(!m[k]){ m[k]=d[k]; c=1; } if(c) localStorage.setItem('neko_gifts',JSON.stringify(m)); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1205-172518';
+const VER='1205-172713';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== ねこ綱引き：猫と猫が綱を引き合う。配信者が連打（画面タップ・スペースキー）すると三毛猫が引く。黒猫はずっと引き返してくる。
    進み具合が100になったら勝ちで Win＋1。視聴者のギフトで、味方（救済）や敵（妨害）の助っ人が出てきて押し合いに加わる ===== */
@@ -551,7 +553,7 @@ const tp=document.getElementById('tp'), NAMES=['たぬ吉','ぽんた','みけ',
 document.getElementById('testBtn').onclick=()=>{ tp.hidden=!tp.hidden; };
 { const up=()=>{ const b=document.getElementById('optBgm'), e=document.getElementById('optSe'), t=document.getElementById('optTrack'); b.innerHTML='BGM<br>'+(OPTS.bgm?'オン':'オフ'); e.innerHTML='効果音<br>'+(OPTS.se?'オン':'オフ'); t.innerHTML='BGMの曲<br>'+(OPTS.track==='bgm2'?'2：うずまき':'1：ハッピータイム'); try{ localStorage.setItem('neko_snd',JSON.stringify(OPTS)); }catch(_){} };
   document.getElementById('optBgm').addEventListener('click',ev=>{ ev.stopPropagation(); OPTS.bgm=OPTS.bgm?0:1; up(); }); document.getElementById('optSe').addEventListener('click',ev=>{ ev.stopPropagation(); OPTS.se=OPTS.se?0:1; up(); }); document.getElementById('optTrack').addEventListener('click',ev=>{ ev.stopPropagation(); OPTS.track=OPTS.track==='bgm1'?'bgm2':'bgm1'; up(); audioInit(); bgmLoad(OPTS.track); }); up(); }
-tp.addEventListener('click',ev=>{ const b=ev.target.closest('button'); if(!b || !b.dataset.a) return; const a=b.dataset.a; tp.hidden=true; if(a==='close') return; if(a==='title'){ Game.title(); return; } if(TITLE || PAUSE) return; const n=pick(NAMES); if(a==='reset'){ Game.reset(); return; } if(a==='like'){ Game.like(1000,n); return; } if(a==='comment') feedAdd(n,'テストのコメントです'); else if(a==='follow') feedAdd(n,'がフォローした','fl'); if(Game[a]) Game[a](n); });
+let TMUL=1; tp.addEventListener('click',ev=>{ const b=ev.target.closest('button'); if(b && b.dataset.mul){ TMUL=+b.dataset.mul||1; tp.querySelectorAll('[data-mul]').forEach(x=>{ x.classList.toggle('mulOn',x===b); x.style.outline=x===b?'3px solid #ffd76a':''; }); return; } if(!b || !b.dataset.a) return; const a=b.dataset.a; tp.hidden=true; if(a==='close') return; if(a==='title'){ Game.title(); return; } if(TITLE || PAUSE) return; const n=pick(NAMES); if(a==='reset'){ Game.reset(); return; } if(a==='like'){ Game.like(1000,n); return; } if(a==='comment') feedAdd(n,'テストのコメントです'); else if(a==='follow') feedAdd(n,'がフォローした','fl'); if(Game[a]){ const N=/^(jam|help|gacha)/.test(a)?TMUL:1, gap=N<=3?350:Math.max(8,Math.min(350,3000/N)); for(let i=0;i<N;i++) setTimeout(()=>{ try{ runFx(()=>Game[a](N>1?pick(NAMES):n)); }catch(e){} },i*gap); } });
 reset();
 let last=performance.now(); window.__ready=false;
 function loop(now){ let dt=Math.min(.05,(now-last)/1000); last=now; if(!window.__frozen){ if(!TITLE && !PAUSE){ const n=Math.max(1,Math.ceil(dt/(1/120))); for(let i=0;i<n;i++) update(dt/n); } draw(); } requestAnimationFrame(loop); }
