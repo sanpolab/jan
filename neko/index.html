@@ -158,7 +158,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
   </div>
   <div id="cfg" hidden>
     <div class="top"><div id="embedNote" hidden style="background:#5a1020;border:3px solid #ff6a80;border-radius:.6em;padding:.6em .8em;margin:.2em 0 .6em;font-weight:900;line-height:1.5">このページ（Claudeの共有ページ）では、スマホだけの配信（ギフトの受け取り）は動きません。<br>Safariでこちらを開いてください：<br><a href="https://sanpolab.github.io/jan/neko/" target="_blank" rel="noopener" style="color:#ffe680;word-break:break-all">https://sanpolab.github.io/jan/neko/</a></div>
-<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/06 00:51</small></h2>
+<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/06 01:05</small></h2>
     <div id="missBox" hidden><h3 style="color:#ff9aa8">届いたけど、どの効果か分からなかったギフト</h3>
     <p>スマホ用のつなぎ先は、ギフトの名前を英語で送ってくることがあります。下で「どの効果のギフトか」を1回えらぶと、次からは自動で反応します（コイン数が同じ効果だけを出しています）。</p>
     <div id="missList"></div></div>
@@ -230,7 +230,7 @@ try{ if(localStorage.getItem('neko_gv')!=='4'){ localStorage.removeItem('neko_gi
 try{ const m=JSON.parse(localStorage.getItem('neko_gifts')||'null'), d={"gachah": {"id": null, "name": "コーギー", "coins": 299, "ci": 155, "pic": null}, "gachaj": {"id": null, "name": "花冠", "coins": 199, "ci": 117, "pic": null}}; if(m){ let c=0; for(const k in d) if(!m[k]){ m[k]=d[k]; c=1; } if(c) localStorage.setItem('neko_gifts',JSON.stringify(m)); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1206-005115';
+const VER='1206-010553';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== ねこ綱引き：猫と猫が綱を引き合う。配信者が連打（画面タップ・スペースキー）すると三毛猫が引く。黒猫はずっと引き返してくる。
    進み具合が100になったら勝ちで Win＋1。視聴者のギフトで、味方（救済）や敵（妨害）の助っ人が出てきて押し合いに加わる ===== */
@@ -260,7 +260,7 @@ const UNH=["キューピッド", "ペガサス", "グリフォン", "ヴァル�
   SP={hf:{nm:'妖精',pow:5/5,dur:3,size:.5},hu:{nm:'ユニコーン',pow:8/5,dur:5,size:.62},
   /* シークレット限定の敵（海の3体）：1段目＝1分、2段目＝2分、3段目＝3分。強さは大魔王（4.0）より上 */
   js1:{nm:'深海の槍兵',pow:5,dur:60,size:1.45,sec:1},js2:{nm:'海魔クラーケン',pow:6.5,dur:120,size:1.55,sec:2},js3:{nm:'深淵の海王',pow:8.5,dur:180,size:1.7,sec:3}};
-const IMG={}; for(const k of ['bg','p1','p2','hf','hu','paw','dust','e_ghost','e_poison','e_dark','e_wind','e_heart','e_gold','e_fire','e_blue','e_holy','e_water','e_hit','pk_pack','pk_back','pk_gold','pk_dark','cf_h','cf_j','cf_r','js1','js2','js3','pk_sec','pk_sback','cf_s'].concat([...Array(10)].map((_,i)=>'h'+i),[...Array(10)].map((_,i)=>'j'+i))){ const im=new Image(); im.onerror=()=>{ const fb={js1:'j8',js2:'j8',js3:'j9',pk_sec:'pk_pack',pk_sback:'pk_back',cf_s:'cf_r'}[k]; if(fb) IMG[k]=IMG[fb]; };   /* シークレットの絵がまだ無い時は、今ある絵で代用 */ im.src='./img/'+k+'.webp'; IMG[k]=im; }
+const IMG={}; for(const k of ['bg','p1','p2','hf','hu','paw','dust','e_ghost','e_poison','e_dark','e_wind','e_heart','e_gold','e_fire','e_blue','e_holy','e_water','e_hit','pk_pack','pk_back','pk_gold','pk_dark','cf_h','cf_j','cf_r','js1','js2','js3','pk_sec','pk_sback','cf_s','sec_bg','sec_sp'].concat([...Array(10)].map((_,i)=>'h'+i),[...Array(10)].map((_,i)=>'j'+i))){ const im=new Image(); im.onerror=()=>{ const fb={js1:'j8',js2:'j8',js3:'j9',pk_sec:'pk_pack',pk_sback:'pk_back',cf_s:'cf_r'}[k]; if(fb) IMG[k]=IMG[fb]; };   /* シークレットの絵がまだ無い時は、今ある絵で代用 */ im.src='./img/'+k+'.webp'; IMG[k]=im; }
 const ok=k=>IMG[k] && IMG[k].complete && IMG[k].naturalWidth>0;
 /* 動くキャラ（コマをならべた絵 img/a_○○.webp）。読みこめるまでは止め絵で出す */
 const ANI={"j7":{"n":14,"c":5,"fw":742,"fh":420,"ax":379.6,"ay":420.0,"bh":420},"h9":{"n":14,"c":7,"fw":538,"fh":441,"ax":299.7,"ay":435.6,"bh":420},"h8":{"n":14,"c":7,"fw":526,"fh":433,"ax":253.4,"ay":424.9,"bh":420},"h7":{"n":14,"c":6,"fw":603,"fh":450,"ax":274.3,"ay":450.6,"bh":420},"j9":{"n":14,"c":4,"fw":830,"fh":477,"ax":404.2,"ay":477.7,"bh":420},"j8":{"n":14,"c":9,"fw":415,"fh":424,"ax":201.2,"ay":424.7,"bh":420}}, AIM={}; for(const k in ANI){ const im=new Image(); im.src='./img/a_'+k+'.webp'; AIM[k]=im; }
@@ -302,6 +302,28 @@ function drawBig(){ const b=S.big, t=b.t, d=b.dur, a=t<.18?t/.18:t>d-.3?Math.max
 /* カットイン：同時にいくつも来た時は、消さずに順番に出す（たまっている時は短めに） */
 function cutin(side,a,b,key){ const c={t:0,dur:1.5,side,a,b:b||'',key:key||null}; if(S.cut && S.cut.t<S.cut.dur-.15){ if(S.cutQ.length<2) S.cutQ.push(c); return; }   /* 帯のカットインは待ち2つまで。それより多い時は帯を出さず、名前のポップとログだけにする（帯が出っぱなしで画面をふさがないように） */ S.cut=c; S.ban=null; }
 function startBig(b){ S.big=b; b.t=0; b.dur=S.bigQ.length>=2?1.8:3;   /* 全画面の演出は、後ろに待ちがあるほど短くする（画面をふさいでいる間、ほかの人のギフトが見えないため） */ { const v=BV[b.key]; if(v){ try{ v.currentTime=0; const pr=v.play(); if(pr&&pr.catch) pr.catch(()=>{}); }catch(e){} } } S.cut=null; S.flash=.3; S.shake=Math.max(S.shake,.5); play('v_'+b.key,.6); }
+/* シークレットの登場（全画面・約2秒）：海の底に沈む → 下から水柱 → 立ち絵がせり上がってドン → 名前 → 水がはじけてもどる。
+   絵 img/sec_bg.webp（深海の背景）と img/sec_sp.webp（水柱）があれば使い、無ければ色と形で描く */
+function drawSec(){ const b=S.sec; { const t1=T-b.t0; if(b.t<.8 && t1>=.8){ S.shake=Math.max(S.shake,b.st===3?1.2:.8); play('don',.7); } b.t=t1; if(t1>=b.dur){ S.sec=null; return; } }   /* 時間は画面の時計で進める（勝ち負けの待ち時間の間も止まらない） */
+  const t=b.t, d=b.dur, cx=AR.x+AR.w/2, st=b.st, a=t<.15?t/.15:t>d-.28?Math.max(0,(d-t)/.28):1, ez=x=>1-Math.pow(1-clamp(x,0,1),3), im=IMG[b.key];
+  g.save(); g.beginPath(); g.rect(AR.x,AR.y,AR.w,AR.h); g.clip(); g.globalAlpha=a;
+  if(ok('sec_bg')){ const B=IMG.sec_bg, sc=Math.max(AR.w/B.naturalWidth,AR.h/B.naturalHeight)*1.08, w=B.naturalWidth*sc, h=B.naturalHeight*sc; g.drawImage(B,cx-w/2+Math.sin(T*.7)*AR.w*.01,AR.y+AR.h/2-h/2-t*AR.h*.015,w,h); }
+  else { const gd=g.createLinearGradient(0,AR.y,0,AR.y+AR.h); gd.addColorStop(0,'#06305e'); gd.addColorStop(.5,'#031a3c'); gd.addColorStop(1,'#01060f'); g.fillStyle=gd; g.fillRect(AR.x,AR.y,AR.w,AR.h); }
+  /* 上からさす光のすじ */
+  g.save(); g.globalCompositeOperation='lighter'; for(let i=0;i<7;i++){ const x=AR.x+AR.w*(.08+i*.14)+Math.sin(T*.6+i)*AR.w*.02, w=AR.w*(.03+.02*((i*7)%3)); const lg=g.createLinearGradient(0,AR.y,0,AR.y+AR.h*.9); lg.addColorStop(0,'rgba(120,210,255,'+(.07+.03*Math.sin(T*1.3+i*2)).toFixed(2)+')'); lg.addColorStop(1,'rgba(120,210,255,0)'); g.fillStyle=lg; g.beginPath(); g.moveTo(x-w,AR.y); g.lineTo(x+w,AR.y); g.lineTo(x+w*3+AR.w*.05,AR.y+AR.h*.9); g.lineTo(x-w*3+AR.w*.05,AR.y+AR.h*.9); g.fill(); } g.restore();
+  /* 泡 */
+  for(let i=0;i<46;i++){ const sx=((i*97)%100)/100, sp=.25+((i*31)%50)/100, y=AR.y+AR.h*(1.1-((t*sp+((i*53)%100)/100)%1.2)), x=AR.x+AR.w*sx+Math.sin(T*2+i)*10, r=2+((i*13)%7); g.globalAlpha=a*.5; g.strokeStyle='#bfefff'; g.lineWidth=1.5; g.beginPath(); g.arc(x,y,r,0,TAU); g.stroke(); } g.globalAlpha=a;
+  /* 水柱（.2秒〜） */
+  const pk=ez((t-.2)/.4), pf=t>1?Math.max(0,1-(t-1)/.5):1; if(pk>0 && pf>0){ g.save(); g.globalAlpha=a*pf*.9; if(ok('sec_sp')){ const P=IMG.sec_sp, h=AR.h*1.25*pk, w=h*P.naturalWidth/P.naturalHeight; g.globalCompositeOperation='lighter'; g.drawImage(P,cx-w/2,AR.y+AR.h-h*.92,w,h); } else { g.globalCompositeOperation='lighter'; for(let i=0;i<5;i++){ const w=AR.w*(.34-.05*i)*(1+.06*Math.sin(T*9+i)), h=AR.h*1.1*pk*(1-.08*i), lg=g.createLinearGradient(0,AR.y+AR.h,0,AR.y+AR.h-h); lg.addColorStop(0,'rgba(60,170,255,.22)'); lg.addColorStop(.7,'rgba(160,230,255,.16)'); lg.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=lg; g.beginPath(); g.moveTo(cx-w/2,AR.y+AR.h); g.quadraticCurveTo(cx-w*.2,AR.y+AR.h-h*.6,cx,AR.y+AR.h-h); g.quadraticCurveTo(cx+w*.2,AR.y+AR.h-h*.6,cx+w/2,AR.y+AR.h); g.fill(); } } g.restore(); }
+  /* 立ち絵（.35秒〜せり上がる。止まった瞬間に少しはねる） */
+  if(ok(b.key)){ const up=ez((t-.35)/.45), pop=t>.8?Math.max(0,.16-(t-.8))*1.2:0, H=AR.h*(TATE?.62:1.02)*(1+pop), W=H*im.naturalWidth/im.naturalHeight, x=cx+AR.w*(TATE?0:.17), y=AR.y+AR.h*(TATE?.78:1.04)+(1-up)*AR.h*.9;
+    g.save(); g.translate(x,y); g.globalAlpha=a*Math.min(1,up*1.4); g.shadowColor='#3ad0ff'; g.shadowBlur=36; g.drawImage(im,-W/2,-H+Math.sin(T*2)*H*.006,W,H); g.restore();
+    if(t>.8){ const q=t-.8; g.save(); g.globalCompositeOperation='lighter'; g.globalAlpha=a*Math.max(0,.75-q*2.2); g.translate(x,y-H*.55); g.rotate(T*.4); for(let i=0;i<18;i++){ g.rotate(TAU/18); g.fillStyle=st===3?'#eaffff':'#7fdcff'; const L=AR.h*(.9+.2*Math.sin(i*3)); g.beginPath(); g.moveTo(0,0); g.lineTo(-AR.h*.02,-L); g.lineTo(AR.h*.02,-L); g.fill(); } g.restore(); } }
+  /* 名前 */
+  if(t>.75){ const q=ez((t-.75)/.25), zz=1+Math.max(0,.25-(t-.75))*1.6, tx=TATE?cx:AR.x+AR.w*.3, ty=AR.y+AR.h*(TATE?.16:.4); g.globalAlpha=a*q; txt('SECRET',tx,ty-AR.h*.115,(TATE?26:34),'#9fe6ff','center','#00142e'); txt(b.nm,tx,ty,(TATE?54:78)*zz*(b.nm.length>6?6.4/b.nm.length:1),'#fff','center','#00224a'); txt('襲来！',tx,ty+AR.h*.12,(TATE?44:60)*zz,'#ff4d5e','center','#1a0008'); txt(b.by+' さん',tx,ty+AR.h*.23,TATE?30:40,GOLD,'center','#3a2200'); g.globalAlpha=a; }
+  /* 3段目だけ：いなずまのような白い光 */
+  if(st===3 && ((t>.8&&t<.88)||(t>1.02&&t<1.07))){ g.globalAlpha=.55; g.fillStyle='#eaffff'; g.fillRect(AR.x,AR.y,AR.w,AR.h); }
+  g.restore(); }
 function drawCut(){ const c=S.cut, t=c.t, d=c.dur, k=t<.22?t/.22:t>d-.25?Math.max(0,(d-t)/.25):1, e=1-Math.pow(1-Math.min(1,t/.22),3), cy=AR.y+AR.h*.5, bh=AR.h*(TATE?.6:.46), dir=c.side<0?-1:1;
   const col=c.side>0?['#0b2f6b','#2f8bff','#bfe2ff']:c.side<0?['#5a0a16','#ff3b52','#ffc2c8']:['#6b4300','#ffb81f','#fff0b8'];
   g.save(); g.beginPath(); g.rect(AR.x,AR.y,AR.w,AR.h); g.clip(); g.globalAlpha=k*.6; g.fillStyle='#000'; g.fillRect(AR.x,AR.y,AR.w,AR.h); g.globalAlpha=k;
@@ -364,6 +386,7 @@ function pack(kind,by){ const o={by:by||'だれか',t:0}, sd=()=>kind==='h'?1:ki
 const PKD=.45;   /* 2枚目をめくるまでの間 */
 const FRM={"cf_j":{"a":0.7132,"win":[0.1122,0.1261,0.8878,0.8556],"pl":[0.4995,0.9017,0.6454,0.0692]},"cf_h":{"a":0.6823,"win":[0.1149,0.126,0.8851,0.8523],"pl":[0.4995,0.894,0.7241,0.0525]},"cf_r":{"a":0.7094},"cf_s":{"a":0.7103,"win":[0.094,0.105,0.9069,0.7996],"pl":[0.5,0.862,0.62,0.06]}};
 function packUp(dt){ /* 順番待ちが12個をこえた分は、めくる演出をとばして、すぐ効かせる（100個まとめて来ても待たせない。ログには全部出る） */ while(S.pq.length>12){ const o=S.pq.pop(); try{ if(o.sec){ let c=o; for(let i=0;i<80;i++){ c.cards.forEach(x=>secDo(x,c.by)); if(!(c.chain<80 && Math.random()<SECK)) break; c=secPack(c.sec,c.by,c.chain+1); } } else if(o.rare) Game[o.rare](o.by,true); else o.cards.forEach(c=>unit(c.side,c.tier,o.by,null,true)); }catch(e){} }
+  if(S.sec) return;
   if(!S.pk && S.pq.length){ S.pk=S.pq.shift(); S.pk.sp=S.pq.length>=40?20:S.pq.length>=25?13:S.pq.length>=12?8:S.pq.length>=6?6:S.pq.length>=3?4.2:S.pq.length>=1?3:1.8;   /* 1人ぶんでも前より速く（約2秒）。順番待ちがあるほど速くして、12個以上たまったら1個0.5秒で開ける */   /* 順番待ちが多いほど速くめくる（たくさん投げられた時に、後ろの分がなかなか出ないのを防ぐ） */ S.pk.end=S.pk.rare?4.7:3.5+PKD*(S.pk.cards.length-1); if(S.pk.sec){ S.pk.sp=S.pk.chain>1?2.6:1.5; } } const k=S.pk; if(!k) return; const t0=k.t; k.t+=dt*k.sp; const hit=x=>t0<x && k.t>=x;
   if(hit(.7)) play('tear',.7); if(hit(1.05)) play('card',.6); k.cards.forEach((c,i)=>{ if(hit(1.75+i*PKD)) play('card',.7); });   /* 音は、パックをやぶる音とカードの音だけ */
   /* レア（当たり）は専用の演出：めくる前からカードがふるえて光がもれる → めくれた瞬間に光が爆発 → 少し見せてから効く */
@@ -412,7 +435,10 @@ const Game={
   /* ガチャ：味方か敵か、強さもランダム */
   /* シークレット限定（妨害）：専用の敵が出て、限定パックが開く */
   sec1(n){ Game._sec(1,n); }, sec2(n){ Game._sec(2,n); }, sec3(n){ Game._sec(3,n); },
-  _sec(st,n){ const k='js'+st; unit(-1,9,n,k,true); cutin(-1,SP[k].nm+' 襲来！',(n||'だれか')+' さん',k); S.flash=.4; S.shake=Math.max(S.shake,.8); se('bad',.6,.2); S.pq.unshift(secPack(st,n,1)); },
+  _sec(st,n){ const k='js'+st, by=n||'だれか', rep=S.secLast && S.secLast.by===by && T-S.secLast.t<40; unit(-1,9,n,k,true); S.secLast={by,t:T};
+    /* 初めての登場は全画面（約2秒。3段目は少し長い）。同じ人が40秒以内に続けて投げた時や、前の登場がまだ出ている時は、帯のカットインだけ */
+    if(!rep && !S.sec){ S.sec={t:0,t0:T,dur:st===3?2.4:2,st,key:k,nm:SP[k].nm,by}; S.cut=null; se('bad',.6,.2); } else { cutin(-1,SP[k].nm+' 襲来！',by+' さん',k); S.flash=.4; S.shake=Math.max(S.shake,.8); se('bad',.6,.2); }
+    S.pq.unshift(secPack(st,n,1)); },
   gacha(n){ pack('r',n); }, gacha1(n){ pack('r',n); }, gachah(n){ pack('h',n); }, gachaj(n){ pack('j',n); },
   /* テスト用：レアを必ず出す */
   rareh(n){ pack('h',n); const o=S.pq[S.pq.length-1]; o.side=1; o.rare=Math.random()<.5?'tp100':'winp5'; o.cards=[{side:1,rare:o.rare}]; }, rarej(n){ pack('j',n); const o=S.pq[S.pq.length-1]; o.side=-1; o.rare='winm5'; o.cards=[{side:-1,rare:'winm5'}]; },
@@ -558,6 +584,7 @@ function draw(){ g.setTransform(1,0,0,1,0,0); if(CLEAR) g.clearRect(0,0,W,H); el
   if(S.ban){ const k=clamp(S.ban.t*3,0,1), y=AR.y+AR.h*(TATE?.2:.24); g.globalAlpha=k; txt(S.ban.a,AR.x+AR.w/2,y,TATE?72:104,S.ban.c,'center','#000'); if(S.ban.b) txt(S.ban.b,AR.x+AR.w/2,y+(TATE?64:90),TATE?32:44,'#fff','center','#000'); g.globalAlpha=1; }
   if(S.pk) drawPack();
   if(S.big) drawBig();
+  if(S.sec) drawSec();
   if(S.cut) drawCut();
   if(S.flash>0){ g.fillStyle='rgba(255,245,210,'+Math.min(.8,S.flash*1.4).toFixed(2)+')'; g.fillRect(AR.x,AR.y,AR.w,AR.h); }
   g.restore();
