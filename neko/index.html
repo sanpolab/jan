@@ -158,7 +158,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
   </div>
   <div id="cfg" hidden>
     <div class="top"><div id="embedNote" hidden style="background:#5a1020;border:3px solid #ff6a80;border-radius:.6em;padding:.6em .8em;margin:.2em 0 .6em;font-weight:900;line-height:1.5">このページ（Claudeの共有ページ）では、スマホだけの配信（ギフトの受け取り）は動きません。<br>Safariでこちらを開いてください：<br><a href="https://sanpolab.github.io/jan/neko/" target="_blank" rel="noopener" style="color:#ffe680;word-break:break-all">https://sanpolab.github.io/jan/neko/</a></div>
-<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/05 17:35</small></h2>
+<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/05 17:44</small></h2>
     <div id="missBox" hidden><h3 style="color:#ff9aa8">届いたけど、どの効果か分からなかったギフト</h3>
     <p>スマホ用のつなぎ先は、ギフトの名前を英語で送ってくることがあります。下で「どの効果のギフトか」を1回えらぶと、次からは自動で反応します（コイン数が同じ効果だけを出しています）。</p>
     <div id="missList"></div></div>
@@ -230,7 +230,7 @@ try{ if(localStorage.getItem('neko_gv')!=='4'){ localStorage.removeItem('neko_gi
 try{ const m=JSON.parse(localStorage.getItem('neko_gifts')||'null'), d={"gachah": {"id": null, "name": "コーギー", "coins": 299, "ci": 155, "pic": null}, "gachaj": {"id": null, "name": "花冠", "coins": 199, "ci": 117, "pic": null}}; if(m){ let c=0; for(const k in d) if(!m[k]){ m[k]=d[k]; c=1; } if(c) localStorage.setItem('neko_gifts',JSON.stringify(m)); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1205-173504';
+const VER='1205-174427';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== ねこ綱引き：猫と猫が綱を引き合う。配信者が連打（画面タップ・スペースキー）すると三毛猫が引く。黒猫はずっと引き返してくる。
    進み具合が100になったら勝ちで Win＋1。視聴者のギフトで、味方（救済）や敵（妨害）の助っ人が出てきて押し合いに加わる ===== */
@@ -299,7 +299,7 @@ function drawBig(){ const b=S.big, t=b.t, d=b.dur, a=t<.18?t/.18:t>d-.3?Math.max
   txt(b.nm+' 参上！',cx,by-AR.h*.012,(TATE?70:96)*z,'#fff','center',col[0]); txt(b.by+' さん',cx,by+AR.h*.05,TATE?30:38,GOLD,'center','#000'); g.restore(); }
 /* カットイン：同時にいくつも来た時は、消さずに順番に出す（たまっている時は短めに） */
 function cutin(side,a,b,key){ const c={t:0,dur:1.5,side,a,b:b||'',key:key||null}; if(S.cut && S.cut.t<S.cut.dur-.15){ if(S.cutQ.length<2) S.cutQ.push(c); return; }   /* 帯のカットインは待ち2つまで。それより多い時は帯を出さず、名前のポップとログだけにする（帯が出っぱなしで画面をふさがないように） */ S.cut=c; S.ban=null; }
-function startBig(b){ S.big=b; b.t=0; b.dur=S.bigQ.length>=3?1.1:S.bigQ.length>=1?1.8:3;   /* 全画面の演出は、後ろに待ちがあるほど短くする（画面をふさいでいる間、ほかの人のギフトが見えないため） */ { const v=BV[b.key]; if(v){ try{ v.currentTime=0; const pr=v.play(); if(pr&&pr.catch) pr.catch(()=>{}); }catch(e){} } } S.cut=null; S.flash=.3; S.shake=Math.max(S.shake,.5); play('v_'+b.key,.6); }
+function startBig(b){ S.big=b; b.t=0; b.dur=S.bigQ.length>=2?1.8:3;   /* 全画面の演出は、後ろに待ちがあるほど短くする（画面をふさいでいる間、ほかの人のギフトが見えないため） */ { const v=BV[b.key]; if(v){ try{ v.currentTime=0; const pr=v.play(); if(pr&&pr.catch) pr.catch(()=>{}); }catch(e){} } } S.cut=null; S.flash=.3; S.shake=Math.max(S.shake,.5); play('v_'+b.key,.6); }
 function drawCut(){ const c=S.cut, t=c.t, d=c.dur, k=t<.22?t/.22:t>d-.25?Math.max(0,(d-t)/.25):1, e=1-Math.pow(1-Math.min(1,t/.22),3), cy=AR.y+AR.h*.5, bh=AR.h*(TATE?.6:.46), dir=c.side<0?-1:1;
   const col=c.side>0?['#0b2f6b','#2f8bff','#bfe2ff']:c.side<0?['#5a0a16','#ff3b52','#ffc2c8']:['#6b4300','#ffb81f','#fff0b8'];
   g.save(); g.beginPath(); g.rect(AR.x,AR.y,AR.w,AR.h); g.clip(); g.globalAlpha=k*.6; g.fillStyle='#000'; g.fillRect(AR.x,AR.y,AR.w,AR.h); g.globalAlpha=k;
@@ -334,7 +334,7 @@ function tap(){ if(TITLE || PAUSE) return; push(CFG.tap); se('swing',.16,.09); }
 function unit(side,tier,by,sp,nocut){ const L=S.units.filter(u=>u.side===side), o=sp?SP[sp]:null, key=sp||((side>0?'h':'j')+tier), dur=o?o.dur:CFG.dur[tier], nm=o?o.nm:(side>0?UNH:UNJ)[tier]; let ext=false;
   /* 同じ助っ人が同時に引くのは maxSame 体まで。それより多く来た分は「ひかえ」に入り、前の1体の時間が切れるたびに1体ずつ交代で出てくる。
      ＝ たくさん投げても一気に使い切らず、投げた数のぶんだけ長く引きつづける（100個なら、5体ずつで20回ぶん） */
-  if(L.filter(u=>u.key===key).length>=CFG.maxSame){ S.stock[key]=Math.min(5000,(S.stock[key]||0)+1); ext=true; }
+  if(L.filter(u=>u.key===key).length>=((!o && tier>=7)?1:CFG.maxSame)){   /* 99コイン以上の強い助っ人（上から3体）は、同時に1体だけ。2個目からはひかえに入り、前の1体が終わってから1体ずつ出る */ S.stock[key]=Math.min(5000,(S.stock[key]||0)+1); ext=true; }
   /* 安いギフトの連打：助っ人は画面に数体しか見えないので、1個ごとに「名前 ＋○秒」を助っ人の上にポンと出して、届いたことが必ず見えるようにする（出しすぎないよう、片側0.1秒に1個まで） */
   { const sk=side>0?'popH':'popJ'; if(tier>=5 || (!(S.lastSe[sk] && T-S.lastSe[sk]<.1) && S.pops.length<22)){ S.lastSe[sk]=T; S.pops.push({x:AR.x+AR.w*(.5-side*rand(.1,.42)),y:AR.y+AR.h*rand(.26,.44),s:(by?String(by).slice(0,8)+' ':'')+(tier>=5?nm+' ':'')+'＋'+dur+'秒',t:tier>=5?1.3:.9,r:rand(-.12,.12),z:tier>=5?.62:.48,   /* 20コイン以上の助っ人は、間引かずに必ず出す（名前つきで少し大きく・長く） */c:'#fff',k:side>0?'#1d5fbf':'#b3261e'}); } }
   for(const q of S.units) if(q.side===side && q.key===key) q.nT=T;
