@@ -29,7 +29,7 @@ summary{font-size:15px;color:#e9c46a;padding:12px 0;cursor:pointer}
 <details id="su"><summary>はじめの準備（1回だけ）</summary><h2>配信ソフトに貼るアドレス</h2>
 <p>下のアドレスを、配信ソフトのソースに貼ってください（合言葉が入っています。前に貼ったアドレスは、これに貼りかえてください）。</p>
 <code id="u"></code>
-<div class="g"><button class="s" id="cp">縦長用をコピー</button><button class="s" id="cp2">横長用をコピー</button><button class="s" id="cpb">縦用（裏がすける）をコピー</button><button class="s" id="cpb2">横用（裏がすける）をコピー</button></div>
+<div class="g"><button class="s" id="cp">縦長用をコピー</button><button class="s" id="cp2">横長用をコピー</button><button class="s" id="cpb">縦用（裏が黒）をコピー</button></div>
 <h2>スマホなど、ほかの端末でも押したい時</h2>
 <div class="g"><button class="s" id="cpr" style="grid-column:1/-1">このリモコンのアドレスをコピー（同じ合言葉つき）</button></div>
 </details>
@@ -44,7 +44,7 @@ if(!room){ const a=new Uint8Array(15); crypto.getRandomValues(a); room=Array.fro
 const base=location.origin+location.pathname.replace(/remote\.html$/,''), uT=base+'?view=tate&notitle=1&room='+room, uY=base+'?view=yoko&notitle=1&room='+room, uR=base+'remote.html?room='+room;
 document.getElementById('u').textContent=uT; try{ if(!localStorage.getItem('kin_rdone')) document.getElementById('su').open=true; }catch(e){} const msg=document.getElementById('msg'), say=(t,bad)=>{ msg.textContent=t; msg.style.color=bad?'#ff9aa8':'#9fe6b0'; };
 const copy=(t,b)=>{ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>say('コピーしました'),()=>{ document.getElementById('u').textContent=t; say('下のわくのアドレスを長押ししてコピーしてください',1); }); };
-const done=()=>{ try{ localStorage.setItem('kin_rdone','1'); }catch(e){} }; document.getElementById('cp').onclick=()=>{ copy(uT); done(); }; document.getElementById('cp2').onclick=()=>{ copy(uY); done(); }; document.getElementById('cpr').onclick=()=>copy(uR); document.getElementById('cpb').onclick=()=>{ copy(uT+'&bg=clear'); done(); }; document.getElementById('cpb2').onclick=()=>{ copy(uY+'&bg=clear'); done(); };
+const done=()=>{ try{ localStorage.setItem('kin_rdone','1'); }catch(e){} }; document.getElementById('cp').onclick=()=>{ copy(uT); done(); }; document.getElementById('cp2').onclick=()=>{ copy(uY); done(); }; document.getElementById('cpr').onclick=()=>copy(uR); document.getElementById('cpb').onclick=()=>{ copy(uT+'&bg=black'); done(); };
 const nm=document.getElementById('nm'); try{ nm.value=localStorage.getItem('kin_rname')||''; }catch(e){} nm.oninput=()=>{ try{ localStorage.setItem('kin_rname',nm.value); }catch(e){} };
 let last=0;
 document.addEventListener('click',e=>{ const b=e.target.closest('button[data-a]'); if(!b) return; const now=Date.now(); if(now-last<400) return; last=now; if(b.dataset.a==='wipe' && !confirm('皿の上と待ちの玉をぜんぶ消します。よろしいですか？')) return;
