@@ -158,7 +158,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
   </div>
   <div id="cfg" hidden>
     <div class="top"><div id="embedNote" hidden style="background:#5a1020;border:3px solid #ff6a80;border-radius:.6em;padding:.6em .8em;margin:.2em 0 .6em;font-weight:900;line-height:1.5">このページ（Claudeの共有ページ）では、スマホだけの配信（ギフトの受け取り）は動きません。<br>Safariでこちらを開いてください：<br><a href="https://sanpolab.github.io/jan/neko/" target="_blank" rel="noopener" style="color:#ffe680;word-break:break-all">https://sanpolab.github.io/jan/neko/</a></div>
-<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/06 01:33</small></h2>
+<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/06 01:36</small></h2>
     <div id="missBox" hidden><h3 style="color:#ff9aa8">届いたけど、どの効果か分からなかったギフト</h3>
     <p>スマホ用のつなぎ先は、ギフトの名前を英語で送ってくることがあります。下で「どの効果のギフトか」を1回えらぶと、次からは自動で反応します（コイン数が同じ効果だけを出しています）。</p>
     <div id="missList"></div></div>
@@ -232,7 +232,7 @@ try{ const m=JSON.parse(localStorage.getItem('neko_gifts')||'null'), d={"gachah"
 try{ if(!localStorage.getItem('neko_secdef')){ localStorage.setItem('neko_secdef','1'); const m=JSON.parse(localStorage.getItem('neko_gifts')||'null'), d={"sec1": {"id": null, "name": "伝説のトライデント", "coins": 14999, "ci": 443, "pic": null}, "sec2": {"id": null, "name": "母なるクジラ", "coins": 25999, "ci": 458, "pic": null}, "sec3": {"id": null, "name": "海王タイタン", "coins": 42999, "ci": 471, "pic": null}}; if(m){ for(const k in d) if(!m[k]) m[k]=d[k]; localStorage.setItem('neko_gifts',JSON.stringify(m)); } } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1206-013329';
+const VER='1206-013658';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== ねこ綱引き：猫と猫が綱を引き合う。配信者が連打（画面タップ・スペースキー）すると三毛猫が引く。黒猫はずっと引き返してくる。
    進み具合が100になったら勝ちで Win＋1。視聴者のギフトで、味方（救済）や敵（妨害）の助っ人が出てきて押し合いに加わる ===== */
@@ -261,7 +261,7 @@ const UNH=["キューピッド", "ペガサス", "グリフォン", "ヴァル�
   /* いいねで出る妖精と、フォローで出るユニコーン（どちらも味方。小さくて短い） */
   SP={hf:{nm:'妖精',pow:5/5,dur:3,size:.5},hu:{nm:'ユニコーン',pow:8/5,dur:5,size:.62},
   /* シークレット限定の敵（海の3体）：1段目＝1分、2段目＝2分、3段目＝3分。強さは大魔王（4.0）より上 */
-  js1:{nm:'深海の槍兵',pow:5,dur:60,size:1.45,sec:1},js2:{nm:'海魔クラーケン',pow:6.5,dur:120,size:1.55,sec:2},js3:{nm:'深淵の海王',pow:8.5,dur:180,size:1.7,sec:3}};
+  js1:{nm:'深海の槍兵',pow:8,dur:60,size:1.95,sec:1},js2:{nm:'海魔クラーケン',pow:11,dur:120,size:2.05,sec:2},js3:{nm:'深淵の海王',pow:15,dur:180,size:2.15,sec:3}};
 const IMG={}; for(const k of ['bg','p1','p2','hf','hu','paw','dust','e_ghost','e_poison','e_dark','e_wind','e_heart','e_gold','e_fire','e_blue','e_holy','e_water','e_hit','pk_pack','pk_back','pk_gold','pk_dark','cf_h','cf_j','cf_r','js1','js2','js3','pk_sec','pk_sback','cf_s','sec_bg','sec_sp'].concat([...Array(10)].map((_,i)=>'h'+i),[...Array(10)].map((_,i)=>'j'+i))){ const im=new Image(); im.onerror=()=>{ const fb={js1:'j8',js2:'j8',js3:'j9',pk_sec:'pk_pack',pk_sback:'pk_back',cf_s:'cf_r'}[k]; if(fb) IMG[k]=IMG[fb]; };   /* シークレットの絵がまだ無い時は、今ある絵で代用 */ im.src='./img/'+k+'.webp'; IMG[k]=im; }
 const ok=k=>IMG[k] && IMG[k].complete && IMG[k].naturalWidth>0;
 /* 動くキャラ（コマをならべた絵 img/a_○○.webp）。読みこめるまでは止め絵で出す */
@@ -384,11 +384,11 @@ const RARE=.05, RNM={winm5:'Win −5',winp5:'Win ＋5',tp100:'ゴールへ！'};
 /* お助け・妨害ガチャ＝大天使／ハデス以上が2体。ランダムガチャ＝やや弱いの（下から6種）が、味方も敵もまざって2体（1%で上から3体のどれか） */
 /* シークレット限定パック：2枚（Winマイナス1枚＋ハデス以上1枚）。開け終わるたびに88%で「継続」して、もう1パック開く。
    2段目は10%で1段目のキャラも、3段目は8%ずつで1・2段目のキャラも出る */
-const SECW=[[1,5],[3,10],[10,20]], SECK=.88;
+const SECW=[[8,14],[14,24],[24,36]], SECK=.88, SECMIN=5;   /* 限定パックは最低5連。6連目からは88%で続く */
 function secPack(st,by,chain){ const o={by:by||'だれか',t:0,sec:st,chain:chain||1}, w=SECW[st-1], ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1)); o.cards=[{side:-1,win:-ri(w[0],w[1])},{side:-1,tier:Math.random()<.6?8:9}];
   if(st===2 && Math.random()<.1) o.cards.push({side:-1,sp:'js1'}); if(st===3){ if(Math.random()<.08) o.cards.push({side:-1,sp:'js1'}); if(Math.random()<.08) o.cards.push({side:-1,sp:'js2'}); } o.cards.forEach(c=>c.sec=1); return o; }
 const secDo=(c,by)=>{ if(c.win){ winAdd(c.win); logAdd((by||'だれか')+' の限定パック：Win '+String(c.win).replace('-','−'),RED); } else if(c.sp){ unit(-1,9,by,c.sp,true); se('v_'+c.sp,.6,.3); } else unit(c.side,c.tier,by,null,true); };
-const secNext=o=>{ if(o.chain<80 && Math.random()<SECK){ S.pq.unshift(secPack(o.sec,o.by,o.chain+1)); return true; } logAdd(o.by+' の限定パック：'+o.chain+'連で終了',RED); return false; };
+const secNext=o=>{ if(o.chain<80 && (o.chain<SECMIN || Math.random()<SECK)){ S.pq.unshift(secPack(o.sec,o.by,o.chain+1)); return true; } logAdd(o.by+' の限定パック：'+o.chain+'連で終了',RED); return false; };
 function pack(kind,by){ const o={by:by||'だれか',t:0}, sd=()=>kind==='h'?1:kind==='j'?-1:(Math.random()<.5?1:-1);
   if(Math.random()<RARE){ o.side=sd(); o.rare=o.side<0?'winm5':(Math.random()<.5?'tp100':'winp5'); o.cards=[{side:o.side,rare:o.rare}]; }
   else o.cards=[0,1].map(()=>({side:sd(),tier:kind==='r'?(Math.random()<.01?7+Math.floor(Math.random()*3):Math.floor(Math.pow(Math.random(),1.5)*6)):(Math.random()<.65?8:9)}));   /* ランダムガチャ：カード1枚ごとに1%で、99コイン以上の強い3体（ポセイドン／大天使／ゼウス、敵はヒドラ／ハデス／大魔王）のどれかが出る */
@@ -397,7 +397,7 @@ function pack(kind,by){ const o={by:by||'だれか',t:0}, sd=()=>kind==='h'?1:ki
   if(!(S.lastSe.popG && T-S.lastSe.popG<.1) && S.pops.length<22){ S.lastSe.popG=T; S.pops.push({x:AR.x+AR.w*rand(.36,.64),y:AR.y+AR.h*rand(.16,.26),s:(by?String(by).slice(0,8)+' ':'')+'ガチャ！',t:.9,r:rand(-.1,.1),z:.5,c:'#fff3c4',k:'#8a5a00'}); } }
 const PKD=.45;   /* 2枚目をめくるまでの間 */
 const FRM={"cf_j":{"a":0.7132,"win":[0.1122,0.1261,0.8878,0.8556],"pl":[0.4995,0.9017,0.6454,0.0692]},"cf_h":{"a":0.6823,"win":[0.1149,0.126,0.8851,0.8523],"pl":[0.4995,0.894,0.7241,0.0525]},"cf_r":{"a":0.7094},"cf_s":{"a":0.7103,"win":[0.094,0.105,0.9069,0.7996],"pl":[0.5,0.862,0.62,0.06]}};
-function packUp(dt){ /* 順番待ちが12個をこえた分は、めくる演出をとばして、すぐ効かせる（100個まとめて来ても待たせない。ログには全部出る） */ while(S.pq.length>12){ const o=S.pq.pop(); try{ if(o.sec){ let c=o; for(let i=0;i<80;i++){ c.cards.forEach(x=>secDo(x,c.by)); if(!(c.chain<80 && Math.random()<SECK)) break; c=secPack(c.sec,c.by,c.chain+1); } } else if(o.rare) Game[o.rare](o.by,true); else o.cards.forEach(c=>unit(c.side,c.tier,o.by,null,true)); }catch(e){} }
+function packUp(dt){ /* 順番待ちが12個をこえた分は、めくる演出をとばして、すぐ効かせる（100個まとめて来ても待たせない。ログには全部出る） */ while(S.pq.length>12){ const o=S.pq.pop(); try{ if(o.sec){ let c=o; for(let i=0;i<80;i++){ c.cards.forEach(x=>secDo(x,c.by)); if(!(c.chain<80 && (c.chain<SECMIN || Math.random()<SECK))) break; c=secPack(c.sec,c.by,c.chain+1); } } else if(o.rare) Game[o.rare](o.by,true); else o.cards.forEach(c=>unit(c.side,c.tier,o.by,null,true)); }catch(e){} }
   if(S.sec) return;
   if(!S.pk && S.pq.length){ S.pk=S.pq.shift(); S.pk.sp=S.pq.length>=40?20:S.pq.length>=25?13:S.pq.length>=12?8:S.pq.length>=6?6:S.pq.length>=3?4.2:S.pq.length>=1?3:1.8;   /* 1人ぶんでも前より速く（約2秒）。順番待ちがあるほど速くして、12個以上たまったら1個0.5秒で開ける */   /* 順番待ちが多いほど速くめくる（たくさん投げられた時に、後ろの分がなかなか出ないのを防ぐ） */ S.pk.end=S.pk.rare?4.7:3.5+PKD*(S.pk.cards.length-1); if(S.pk.sec){ S.pk.sp=S.pk.chain>1?2.6:1.5; } } const k=S.pk; if(!k) return; const t0=k.t; k.t+=dt*k.sp; const hit=x=>t0<x && k.t>=x;
   if(hit(.7)) play('tear',.7); if(hit(1.05)) play('card',.6); k.cards.forEach((c,i)=>{ if(hit(1.75+i*PKD)) play('card',.7); });   /* 音は、パックをやぶる音とカードの音だけ */
