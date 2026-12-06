@@ -158,7 +158,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
   </div>
   <div id="cfg" hidden>
     <div class="top"><div id="embedNote" hidden style="background:#5a1020;border:3px solid #ff6a80;border-radius:.6em;padding:.6em .8em;margin:.2em 0 .6em;font-weight:900;line-height:1.5">このページ（Claudeの共有ページ）では、スマホだけの配信（ギフトの受け取り）は動きません。<br>Safariでこちらを開いてください：<br><a href="https://sanpolab.github.io/jan/neko/" target="_blank" rel="noopener" style="color:#ffe680;word-break:break-all">https://sanpolab.github.io/jan/neko/</a></div>
-<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/06 15:22</small></h2>
+<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/06 15:24</small></h2>
     <div id="missBox" hidden><h3 style="color:#ff9aa8">届いたけど、どの効果か分からなかったギフト</h3>
     <p>スマホ用のつなぎ先は、ギフトの名前を英語で送ってくることがあります。下で「どの効果のギフトか」を1回えらぶと、次からは自動で反応します（コイン数が同じ効果だけを出しています）。</p>
     <div id="missList"></div></div>
@@ -233,7 +233,7 @@ try{ if(!localStorage.getItem('neko_secdef')){ localStorage.setItem('neko_secdef
 try{ if(!localStorage.getItem('neko_holdef')){ localStorage.setItem('neko_holdef','1'); const m=JSON.parse(localStorage.getItem('neko_gifts')||'null'), d={"hol1": {"id": null, "name": "パーティーは続く", "coins": 15000, "ci": 446, "pic": null}, "hol2": {"id": null, "name": "ライオン", "coins": 29999, "ci": 464, "pic": null}, "hol3": {"id": null, "name": "TikTokUniverse", "coins": 44999, "ci": 474, "pic": null}}; if(m){ for(const k in d) if(!m[k]) m[k]=d[k]; localStorage.setItem('neko_gifts',JSON.stringify(m)); } } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1206-152224';
+const VER='1206-152455';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== ねこ綱引き：猫と猫が綱を引き合う。配信者が連打（画面タップ・スペースキー）すると三毛猫が引く。黒猫はずっと引き返してくる。
    進み具合が100になったら勝ちで Win＋1。視聴者のギフトで、味方（救済）や敵（妨害）の助っ人が出てきて押し合いに加わる ===== */
@@ -252,7 +252,7 @@ const GY=AR.y+AR.h*.9, CH=AR.h*(TATE?.4:.38);   /* GY＝足もとの高さ、CH�
 /* 調整する数字。tap＝1回の連打で進む量、enemy＝黒猫が押し返す速さ（1秒あたり）、pow/dur＝助っ人の強さと出ている秒数（弱い順に5段階） */
 /* 連打は3回で1進む。黒猫が引き返すのは1秒に1 */
 /* ゴール500（中の0〜100を5倍して出す）。連打3回で1。黒猫が勝手に引き返すのは1秒に0.3 */
-const GOALN=500, HOLD=15, MINP=-100 /* 黒猫に引ききられる所（−500m。三毛猫のゴールと同じ長さ） */, CFG={tap:1/15, enemy:.06, pow:[1.2,1.4,1.6,1.8,2,2.4,2.8,15,16,24] /* 99コイン以上の3体（下から8〜10番目）は、安い助っ人が同じ種類で上限まで並んでも負けない強さにしてある（安い側の最大：1コイン4.2、10コイン9、20コイン12、30コイン14） */, dur:[5,6,7,8,10,12,14,16,18,20], size:[.62,1.1,1.2,1.4,1.3,1.45,1.6,1.65,1.75,1.85], maxU:300, maxSame:5};
+const GOALN=500, HOLD=15, MINP=-100 /* 黒猫に引ききられる所（−500m。三毛猫のゴールと同じ長さ） */, CFG={tap:1/15, enemy:.06, pow:[1,1.2,1.8,2.4,3,3.6,5,20,22,32] /* コインが高いほど、はっきり強い。99コイン以上の3体は、それより安い助っ人が同じ種類で上限まで並んでも負けない（安い側の最大：1コイン3.6、5コイン9、10コイン12、15コイン15、20コイン18。30コイン5体＝25だけは99コイン1体を上回る） */, dur:[5,6,7,8,10,12,14,16,18,20], size:[.62,1.1,1.2,1.4,1.3,1.45,1.6,1.65,1.75,1.85], maxU:300, maxSame:5};
 /* 助っ人（神話のキャラ）。味方は h0〜h4、敵は j0〜j4。fly＝宙にうく高さ（背の高さに対する割合） */
 const UNH=["キューピッド", "ペガサス", "グリフォン", "ヴァルキリー", "フェニックス", "アテナ", "雷神", "ポセイドン", "大天使", "ゼウス"], UNJ=["インプ", "ゴブリン", "ハーピー", "ケルベロス", "メデューサ", "サイクロプス", "ミノタウロス", "ヒドラ", "ハデス", "大魔王"],
   FLY={h0:1.05,j0:1.05,hf:1.2,hu:.25,h1:.05,h4:.45,h8:.2,j2:.45,j1:.1},
@@ -262,8 +262,8 @@ const UNH=["キューピッド", "ペガサス", "グリフォン", "ヴァル�
   /* いいねで出る妖精と、フォローで出るユニコーン（どちらも味方。小さくて短い） */
   SP={hf:{nm:'妖精',pow:5/5,dur:3,size:.5},hu:{nm:'ユニコーン',pow:8/5,dur:5,size:.62},
   /* シークレット限定の敵（海の3体）：1段目＝1分、2段目＝2分、3段目＝3分。強さは大魔王（4.0）より上 */
-  js1:{nm:'深海の槍兵',pow:30,dur:60,size:1.95,sec:1},js2:{nm:'海魔クラーケン',pow:40,dur:120,size:2.05,sec:2},js3:{nm:'深淵の海王',pow:55,dur:180,size:2.15,sec:3},
-  hs1:{nm:'神輿の猫大明神',pow:30,dur:60,size:1.75,sec:1,holy:1},hs2:{nm:'黄金の聖獣王',pow:40,dur:120,size:1.75,sec:2,holy:1},hs3:{nm:'星天の神竜',pow:55,dur:180,size:1.9,sec:3,holy:1}};
+  js1:{nm:'深海の槍兵',pow:45,dur:60,size:1.95,sec:1},js2:{nm:'海魔クラーケン',pow:60,dur:120,size:2.05,sec:2},js3:{nm:'深淵の海王',pow:80,dur:180,size:2.15,sec:3},
+  hs1:{nm:'神輿の猫大明神',pow:45,dur:60,size:1.75,sec:1,holy:1},hs2:{nm:'黄金の聖獣王',pow:60,dur:120,size:1.75,sec:2,holy:1},hs3:{nm:'星天の神竜',pow:80,dur:180,size:1.9,sec:3,holy:1}};
 const IMG={}; for(const k of ['bg','p1','p2','hf','hu','paw','dust','e_ghost','e_poison','e_dark','e_wind','e_heart','e_gold','e_fire','e_blue','e_holy','e_water','e_hit','pk_pack','pk_back','pk_gold','pk_dark','cf_h','cf_j','cf_r','js1','js2','js3','pk_sec','pk_sback','cf_s','sec_bg','sec_sp','hs1','hs2','hs3','pk_hol','pk_hback','cf_o','hol_sp','cut_sb','cut_so','cut_hb','cut_ho'].concat([...Array(10)].map((_,i)=>'h'+i),[...Array(10)].map((_,i)=>'j'+i))){ const im=new Image(); im.onerror=()=>{ const fb={js1:'j8',js2:'j8',js3:'j9',pk_sec:'pk_pack',pk_sback:'pk_back',cf_s:'cf_r'}[k]; if(fb) IMG[k]=IMG[fb]; };   /* シークレットの絵がまだ無い時は、今ある絵で代用 */ im.src='./img/'+k+'.webp'; IMG[k]=im; }
 const ok=k=>IMG[k] && IMG[k].complete && IMG[k].naturalWidth>0;
 /* 動くキャラ（コマをならべた絵 img/a_○○.webp）。読みこめるまでは止め絵で出す */
