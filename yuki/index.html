@@ -158,7 +158,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
   </div>
   <div id="cfg" hidden>
     <div class="top"><div id="embedNote" hidden style="background:#5a1020;border:3px solid #ff6a80;border-radius:.6em;padding:.6em .8em;margin:.2em 0 .6em;font-weight:900;line-height:1.5">このページ（Claudeの共有ページ）では、スマホだけの配信（ギフトの受け取り）は動きません。<br>Safariでこちらを開いてください：<br><a href="https://sanpolab.github.io/jan/yuki/" target="_blank" rel="noopener" style="color:#ffe680;word-break:break-all">https://sanpolab.github.io/jan/yuki/</a></div>
-<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/07 19:07</small></h2>
+<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/08 00:32</small></h2>
     <div id="missBox" hidden><h3 style="color:#ff9aa8">届いたけど、どの効果か分からなかったギフト</h3>
     <p>スマホ用のつなぎ先は、ギフトの名前を英語で送ってくることがあります。下で「どの効果のギフトか」を1回えらぶと、次からは自動で反応します（コイン数が同じ効果だけを出しています）。</p>
     <div id="missList"></div></div>
@@ -233,7 +233,7 @@ try{ if(!localStorage.getItem('yuki_secdef')){ localStorage.setItem('yuki_secdef
 try{ if(!localStorage.getItem('yuki_holdef')){ localStorage.setItem('yuki_holdef','1'); const m=JSON.parse(localStorage.getItem('yuki_gifts')||'null'), d={"hol1": {"id": null, "name": "パーティーは続く", "coins": 15000, "ci": 446, "pic": null}, "hol2": {"id": null, "name": "ライオン", "coins": 29999, "ci": 464, "pic": null}, "hol3": {"id": null, "name": "TikTokUniverse", "coins": 44999, "ci": 474, "pic": null}}; if(m){ for(const k in d) if(!m[k]) m[k]=d[k]; localStorage.setItem('yuki_gifts',JSON.stringify(m)); } } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1207-190751';
+const VER='1208-003217';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== 雪だるま相撲：猫と猫が綱を引き合う。配信者が連打（画面タップ・スペースキー）するとねこが引く。雪男はずっと引き返してくる。
    進み具合が100になったら勝ちで Win＋1。視聴者のギフトで、味方（救済）や敵（妨害）の助っ人が出てきて押し合いに加わる ===== */
@@ -386,7 +386,7 @@ window.addEventListener('pointerdown',()=>{ audioInit(); if(actx && actx.state==
 function push(n,quiet){ if(S.wait>0) return; S.pos=clamp(S.pos+n,MINP,100); S.hit=.14; S.kick=1; if(!quiet){ S.taps++; S.shake=Math.max(S.shake,.07); const x=clashX(), y=GY-CH*.56; for(let i=0;i<5;i++){ const a=rand(-.9,.9)+(Math.random()<.5?0:Math.PI); S.parts.push({x,y:y+rand(-30,30),vx:Math.cos(a)*rand(300,700),vy:Math.sin(a)*rand(200,500)-120,t:rand(.18,.34),s:rand(6,13),c:pick(['#fff','#ffe98a','#ffd76a'])}); }
     for(let i=0;i<2;i++) S.parts.push({x:x-GAP/2-CH*rand(.3,1),y:GY-4,vx:rand(90,260),vy:rand(-150,-50),t:rand(.35,.6),s:rand(16,30),c:'rgba(226,186,140,.75)',puff:1}); } }
 function tap(){ if(TITLE || PAUSE) return; push(CFG.tap); se('swing',.16,.09); }
-function unit(side,tier,by,sp,nocut){ const L=S.units.filter(u=>u.side===side), o=sp?SP[sp]:null, key=sp||((side>0?'h':'j')+tier), dur=o?o.dur:CFG.dur[tier], nm=o?o.nm:(side>0?UNH:UNJ)[tier]; let ext=false;
+function unit(side,tier,by,sp,nocut){ const L=S.units.filter(u=>u.side===side), o=sp?SP[sp]:null, key=sp||((side>0?'h':'j')+tier), dur=(o?o.dur:CFG.dur[tier])*(YUKI && (o?o.sec:tier>=7)?1.5:1) /* 雪だるま相撲：50コイン以上の助っ人（99コイン以上の3体と限定の3体）は、いる時間が1.5倍 */, nm=o?o.nm:(side>0?UNH:UNJ)[tier]; let ext=false;
   /* 同じ助っ人が同時に引くのは maxSame 体まで。それより多く来た分は「ひかえ」に入り、前の1体の時間が切れるたびに1体ずつ交代で出てくる。
      ＝ たくさん投げても一気に使い切らず、投げた数のぶんだけ長く引きつづける（100個なら、5体ずつで20回ぶん） */
   if(L.filter(u=>u.key===key).length>=(((!o && tier>=7)||(o&&o.sec))?1:(!o && tier<=1)?3:CFG.maxSame)){   /* 1コインの助っ人（ニッセ・ドラウグ／光の妖精・ドワーフ）は同時に3体まで（大量に来た時に強くなりすぎないように。そのぶん長く引く） */   /* 99コイン以上の強い助っ人（上から3体）は、同時に1体だけ。2個目からはひかえに入り、前の1体が終わってから1体ずつ出る */ S.stock[key]=Math.min(5000,(S.stock[key]||0)+1); ext=true; }
@@ -403,11 +403,11 @@ const RARE=.05, RNM={winm5:'Win −5',winp5:'Win ＋5',tp100:'ゴールへ！'};
 /* お助け・妨害ガチャ＝トール／ヨルムンガンド以上が2体。ランダムガチャ＝やや弱いの（下から6種）が、味方も敵もまざって2体（1%で上から3体のどれか） */
 /* 魔物の限定パック：2枚（Winマイナス1枚＋ヨルムンガンド以上1枚）。開け終わるたびに88%で「継続」して、もう1パック開く。
    2段目は10%で1段目のキャラも、3段目は8%ずつで1・2段目のキャラも出る */
-const SECW=[[16,28],[28,48],[48,72]], SECK=.88, SECMIN=5;   /* 限定パックは最低5連。6連目からは88%で続く */
+const SECW=[[16,28],[28,48],[48,72]], SECK=.88, SECMIN=5, secMin=st=>YUKI && st>=2?8:SECMIN;   /* 雪だるま相撲：2段目・3段目の限定パックは最低8連 */   /* 限定パックは最低5連。6連目からは88%で続く */
 function secPack(st,by,chain,holy){ const sd=holy?1:-1, pf=holy?'hs':'js', o={by:by||'だれか',t:0,sec:st,chain:chain||1,holy:holy?1:0}, w=SECW[st-1], ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1)); o.cards=[{side:sd,win:sd*ri(w[0],w[1])},{side:sd,tier:Math.random()<.6?8:9}];
   if(st===2 && Math.random()<.1) o.cards.push({side:sd,sp:pf+'1'}); if(st===3){ if(Math.random()<.08) o.cards.push({side:sd,sp:pf+'1'}); if(Math.random()<.08) o.cards.push({side:sd,sp:pf+'2'}); } o.cards.forEach(c=>{ c.sec=1; c.holy=o.holy; }); return o; }
 const secDo=(c,by)=>{ if(c.win){ winAdd(c.win); logAdd((by||'だれか')+' の限定パック：Win '+(c.win>0?'＋'+c.win:String(c.win).replace('-','−')),c.win>0?BLU:RED); } else if(c.sp){ unit(c.side,9,by,c.sp,true); se('v_'+c.sp,.6,.3); } else unit(c.side,c.tier,by,null,true); };
-const secNext=o=>{ if(o.chain<80 && (o.chain<SECMIN || Math.random()<SECK)){ S.pq.unshift(secPack(o.sec,o.by,o.chain+1,o.holy)); return true; } logAdd(o.by+' の限定パック：'+o.chain+'連で終了',o.holy?BLU:RED); return false; };
+const secNext=o=>{ if(o.chain<80 && (o.chain<secMin(o.sec) || Math.random()<SECK)){ S.pq.unshift(secPack(o.sec,o.by,o.chain+1,o.holy)); return true; } logAdd(o.by+' の限定パック：'+o.chain+'連で終了',o.holy?BLU:RED); return false; };
 function pack(kind,by){ const o={by:by||'だれか',t:0}, sd=()=>kind==='h'?1:kind==='j'?-1:(Math.random()<.5?1:-1);
   if(Math.random()<RARE){ o.side=sd(); o.rare=o.side<0?'winm5':(Math.random()<.5?'tp100':'winp5'); o.cards=[{side:o.side,rare:o.rare}]; }
   else o.cards=[0,1].map(()=>({side:sd(),tier:kind==='r'?(Math.random()<.01?7+Math.floor(Math.random()*3):Math.floor(Math.pow(Math.random(),1.5)*6)):(r=>r<.45?7:r<.8?8:9)(Math.random())}));   /* お助けガチャ・妨害ガチャ：99コイン以上の3体のどれか（ティール／フェンリル45％、トール／ヨルムンガンド35％、オーディン／スルト20％） */   /* ランダムガチャ：カード1枚ごとに1%で、99コイン以上の強い3体（ティール／トール／オーディン、敵はフェンリル／ヨルムンガンド／スルト）のどれかが出る */
@@ -416,7 +416,7 @@ function pack(kind,by){ const o={by:by||'だれか',t:0}, sd=()=>kind==='h'?1:ki
   if(!(S.lastSe.popG && T-S.lastSe.popG<.1) && S.pops.length<22){ S.lastSe.popG=T; S.pops.push({x:AR.x+AR.w*rand(.36,.64),y:AR.y+AR.h*rand(.16,.26),s:(by?String(by).slice(0,8)+' ':'')+'ガチャ！',t:.9,r:rand(-.1,.1),z:.5,c:'#fff3c4',k:'#8a5a00'}); } }
 const PKD=.45;   /* 2枚目をめくるまでの間 */
 const FRM={"cf_j":{"a": 0.668, "win": [0.1025, 0.1297, 0.8984, 0.8198], "pl": [0.5, 0.8527, 0.6275, 0.0655]},"cf_h":{"a": 0.6583, "win": [0.0718, 0.1328, 0.9272, 0.8461], "pl": [0.499, 0.9034, 0.5988, 0.0552]},"cf_r":{"a": 0.6702},"cf_s":{"a": 0.7126, "win": [0.0927, 0.126, 0.9073, 0.8315], "pl": [0.5, 0.8772, 0.5822, 0.0661]},"cf_o":{"a": 0.7148, "win": [0.0989, 0.1745, 0.9011, 0.8228], "pl": [0.5, 0.8886, 0.58, 0.066]}};
-function packUp(dt){ /* 順番待ちが12個をこえた分は、めくる演出をとばして、すぐ効かせる（100個まとめて来ても待たせない。ログには全部出る） */ while(S.pq.length>12){ const o=S.pq.pop(); try{ if(o.sec){ let c=o; for(let i=0;i<80;i++){ c.cards.forEach(x=>secDo(x,c.by)); if(!(c.chain<80 && (c.chain<SECMIN || Math.random()<SECK))) break; c=secPack(c.sec,c.by,c.chain+1,c.holy); } } else if(o.rare) Game[o.rare](o.by,true); else o.cards.forEach(c=>unit(c.side,c.tier,o.by,null,true)); }catch(e){} }
+function packUp(dt){ /* 順番待ちが12個をこえた分は、めくる演出をとばして、すぐ効かせる（100個まとめて来ても待たせない。ログには全部出る） */ while(S.pq.length>12){ const o=S.pq.pop(); try{ if(o.sec){ let c=o; for(let i=0;i<80;i++){ c.cards.forEach(x=>secDo(x,c.by)); if(!(c.chain<80 && (c.chain<secMin(c.sec) || Math.random()<SECK))) break; c=secPack(c.sec,c.by,c.chain+1,c.holy); } } else if(o.rare) Game[o.rare](o.by,true); else o.cards.forEach(c=>unit(c.side,c.tier,o.by,null,true)); }catch(e){} }
   if(S.sec) return;
   if(!S.pk && S.pq.length){ S.pk=S.pq.shift(); S.pk.sp=S.pq.length>=40?20:S.pq.length>=25?13:S.pq.length>=12?8:S.pq.length>=6?6:S.pq.length>=3?4.2:S.pq.length>=1?3:1.8;   /* 1人ぶんでも前より速く（約2秒）。順番待ちがあるほど速くして、12個以上たまったら1個0.5秒で開ける */   /* 順番待ちが多いほど速くめくる（たくさん投げられた時に、後ろの分がなかなか出ないのを防ぐ） */ S.pk.end=S.pk.rare?4.7:3.5+PKD*(S.pk.cards.length-1); if(S.pk.sec){ S.pk.sp=S.pk.chain>1?2.6:1.5; } } const k=S.pk; if(!k) return; const t0=k.t; k.t+=dt*k.sp; const hit=x=>t0<x && k.t>=x;
   if(hit(.7)) play('tear',.7); if(hit(1.05)) play('card',.6); k.cards.forEach((c,i)=>{ if(hit(1.75+i*PKD)) play('card',.7); });   /* 音は、パックをやぶる音とカードの音だけ */
@@ -489,7 +489,7 @@ function update(dt){ T+=dt; if(S.shake>0) S.shake=Math.max(0,S.shake-dt); if(S.f
   for(const p of S.parts){ p.t-=dt; p.vy+=(p.glow?0:p.puff?60:500)*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; } S.parts=S.parts.filter(p=>p.t>0); if(S.parts.length>400) S.parts.splice(0,S.parts.length-400);
   { const c0=S.cam, ct=camT(); S.cam=Math.abs(ct-c0)>AR.w*1.2?lerp(c0,ct,Math.min(1,dt*5)):lerp(c0,ct,Math.min(1,dt*10)); const dc=S.cam-c0; if(dc){ for(const p of S.parts) p.x-=dc; for(const q of S.pops) q.x-=dc; } }
   S.tapT+=dt; if(S.tapT>=1){ S.tps=S.taps; S.taps=0; S.tapT=0; }
-  let f=-CFG.enemy+(YUKI?.05:0) /* 雪だるま：連打しなくても、ゆっくりは転がる */; for(const u of S.units){ u.t-=dt; u.in=Math.min(1,u.in+dt*2.2); f+=u.side*u.pow*u.in;
+  let f=-CFG.enemy+(YUKI?.05:0) /* 雪だるま：連打しなくても、ゆっくりは転がる */; for(const u of S.units){ if(!(YUKI && S.wait>0)) u.t-=dt;   /* 雪だるま相撲：決着の画面（雪だるま完成！など）が出ている間は、助っ人の残り時間を減らさない */ u.in=Math.min(1,u.in+dt*2.2); f+=u.side*u.pow*u.in;
     /* 助っ人は、少し間をおいて相手の猫に攻撃を当てる（強いほど大きく、間かくも短い） */
     if(u.in>=1){ u.at=(u.at==null?rand(.1,.5):u.at)-dt; if(u.at<=0){ u.at=rand(.75,1.15)-Math.min(.3,u.tier*.03); const e=EFX[u.key]; if(e && S.fxs.length<4){ S.fxs.push({e,side:u.side,ox:rand(-.3,.3),oy:rand(-.3,.25),t:.5,z:.13+u.size*.07,r:rand(-.5,.5)}); if(u.side>0) S.kick=Math.max(S.kick,.5); else S.ekick=Math.max(S.ekick,.5); S.shake=Math.max(S.shake,.05+u.tier*.012); } } } }
   for(const q of S.fxs) q.t-=dt; S.fxs=S.fxs.filter(q=>q.t>0); if(0){ } for(const u of S.units) if(u.t<=0 && S.stock[u.key]>0){ S.stock[u.key]--; u.t+=u.dur; }   /* 時間が切れたら、ひかえから1体が交代で入る */ S.units=S.units.filter(u=>u.t>0); S.force=f;
