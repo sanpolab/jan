@@ -158,7 +158,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
   </div>
   <div id="cfg" hidden>
     <div class="top"><div id="embedNote" hidden style="background:#5a1020;border:3px solid #ff6a80;border-radius:.6em;padding:.6em .8em;margin:.2em 0 .6em;font-weight:900;line-height:1.5">このページ（Claudeの共有ページ）では、スマホだけの配信（ギフトの受け取り）は動きません。<br>Safariでこちらを開いてください：<br><a href="https://sanpolab.github.io/jan/yuki/" target="_blank" rel="noopener" style="color:#ffe680;word-break:break-all">https://sanpolab.github.io/jan/yuki/</a></div>
-<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/07 16:00</small></h2>
+<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/07 16:06</small></h2>
     <div id="missBox" hidden><h3 style="color:#ff9aa8">届いたけど、どの効果か分からなかったギフト</h3>
     <p>スマホ用のつなぎ先は、ギフトの名前を英語で送ってくることがあります。下で「どの効果のギフトか」を1回えらぶと、次からは自動で反応します（コイン数が同じ効果だけを出しています）。</p>
     <div id="missList"></div></div>
@@ -233,7 +233,7 @@ try{ if(!localStorage.getItem('yuki_secdef')){ localStorage.setItem('yuki_secdef
 try{ if(!localStorage.getItem('yuki_holdef')){ localStorage.setItem('yuki_holdef','1'); const m=JSON.parse(localStorage.getItem('yuki_gifts')||'null'), d={"hol1": {"id": null, "name": "パーティーは続く", "coins": 15000, "ci": 446, "pic": null}, "hol2": {"id": null, "name": "ライオン", "coins": 29999, "ci": 464, "pic": null}, "hol3": {"id": null, "name": "TikTokUniverse", "coins": 44999, "ci": 474, "pic": null}}; if(m){ for(const k in d) if(!m[k]) m[k]=d[k]; localStorage.setItem('yuki_gifts',JSON.stringify(m)); } } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1207-160016';
+const VER='1207-160651';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== 雪だるま相撲：猫と猫が綱を引き合う。配信者が連打（画面タップ・スペースキー）するとねこが引く。雪男はずっと引き返してくる。
    進み具合が100になったら勝ちで Win＋1。視聴者のギフトで、味方（救済）や敵（妨害）の助っ人が出てきて押し合いに加わる ===== */
@@ -289,7 +289,8 @@ const se=(k,v,gap)=>{ if(S.lastSe[k] && T-S.lastSe[k]<(gap||.12)) return; S.last
 const X0=AR.w*.38, X1=AR.w*2.6-AR.w*.38, XL=X1+(X1-X0)*(-MINP/100) /* 雪男のゴール（負けの線） */, WORLD=XL+AR.w*.38;
 /* 綱引き：ねこ（左）が綱を左へ引く。進むほど左へ動いていき、左はしがゴール */
 const GAP=CH*.62, RYF={p1:.4617,p2:.4448}, H2=CH*(1-.4617)/(1-.4448), RY=GY-CH*(1-.4617), RT=CH*.052,   /* RYF＝絵の中で綱がある高さ、RY＝画面の上での綱の高さ、RT＝綱の太さ */
-   worldX=()=>lerp(X1,X0,S.pos/100), camT=()=>clamp(worldX()-AR.w/2,0,WORLD-AR.w), clashX=()=>YUKI?AR.x+AR.w*(.5+S.pos/100*.2):AR.x+worldX()-S.cam;
+   YD=AR.w*1.2, YO=AR.w*.5, YS=YO+YD, YG=YS+YD, YW=YG+AR.w*.5,   /* 雪だるま相撲の道：YO＝雪男の勝ちの線、YS＝スタート、YG＝ねこのゴール（右へ押す） */
+   worldX=()=>YUKI?YS+S.pos/100*YD:lerp(X1,X0,S.pos/100), camT=()=>clamp(worldX()-AR.w/2,0,(YUKI?YW:WORLD)-AR.w), clashX=()=>AR.x+worldX()-S.cam;
 /* カットイン：ななめの帯に猫の顔が大きく走ってくる。side＝1なら三毛（青）、−1なら黒（赤）、0なら勝ち（金） */
 /* 全画面演出の動画（Klingで作った技の動き。背景ごと入っている） */
 const BV={}; for(const k of (YUKI?[]:['h7','h8','h9','j7','j8','j9'])){   /* 雪だるま相撲は動画なし（絵で登場） */ const v=document.createElement('video'); v.muted=true; v.playsInline=true; v.setAttribute('playsinline',''); v.preload='auto'; v.src='./vid/big_'+k+'.mp4'; BV[k]=v; }
@@ -509,35 +510,38 @@ function update(dt){ T+=dt; if(S.shake>0) S.shake=Math.max(0,S.shake-dt); if(S.f
 
 /* ===== 描く ===== */
 /* ===== 雪だるま相撲の土俵：左のねこと右の雪男が、雪玉を押し合う。雪玉は、押す力が強いほど大きい。効いているギフトは、頭の上にアイコンでならぶ ===== */
-let ykRot=0;
+let ykRot=0; const YBGC=[.17,.83,.9];   /* 背景の絵で使う所：左はし・右はし・下はし（割合） */
 function drawYuki(){ const cx=clashX(), GYk=AR.y+AR.h*.86, k1=S.kick, k2=S.ekick;
-  if(ok('yk_bg')) g.drawImage(IMG.yk_bg,AR.x,AR.y,AR.w,AR.h); else { g.fillStyle='#0a1a3a'; g.fillRect(AR.x,AR.y,AR.w,AR.h); }
-  /* 勝ち負けの線 */
-  for(const [px,c,lb] of [[100,GOLD,'GOAL'],[MINP,RED,'OUT']]){ const x=AR.x+AR.w*(.5+px/100*.2); g.strokeStyle=c; g.lineWidth=8; g.setLineDash([18,14]); g.beginPath(); g.moveTo(x,GYk-AR.h*.34); g.lineTo(x,GYk+AR.h*.05); g.stroke(); g.setLineDash([]); txt(lb,x,GYk-AR.h*.37,30,c,'center','#000'); }
+  /* 背景：横にならべて流す（つなぎ目が合うように、1枚おきに左右をうら返す） */
+  if(ok('yk_bg')){ const im=IMG.yk_bg, C0=YBGC[0], C1=YBGC[1], sw=im.naturalWidth*(C1-C0), sh0=im.naturalHeight*YBGC[2], sc=AR.h/sh0, dw=Math.ceil(sw*sc), i0=Math.floor(S.cam/dw); /* 絵の左右にある街灯・かざりは、流すとつなぎ目で二重になるので切り落として使う */ for(let i=i0;i<=i0+Math.ceil(AR.w/dw)+1;i++){ const x=AR.x+i*dw-S.cam; g.save(); if(i%2){ g.translate(x+dw,AR.y); g.scale(-1,1); } else g.translate(x,AR.y); g.drawImage(im,im.naturalWidth*C0,0,sw,sh0,0,0,dw+1,AR.h); g.restore(); } } else { g.fillStyle='#0a1a3a'; g.fillRect(AR.x,AR.y,AR.w,AR.h); }
+  /* スタート・ゴール・負けの線（道の上に立っていて、画面といっしょに流れる） */
+  for(const [wx,c,lb] of [[YG,GOLD,'GOAL'],[YO,RED,'OUT'],[YS,'#ffffff','START']]){ const x=AR.x+wx-S.cam; if(x<AR.x-100 || x>AR.x+AR.w+100) continue; g.strokeStyle=c; g.globalAlpha=lb==='START'?.6:1; g.lineWidth=8; g.setLineDash([18,14]); g.beginPath(); g.moveTo(x,GYk-AR.h*.34); g.lineTo(x,GYk+AR.h*.05); g.stroke(); g.setLineDash([]); txt(lb,x,GYk-AR.h*.37,30,c,'center','#000'); g.globalAlpha=1; }
   let fh=0, fj=CFG.enemy*8, melt=0, melt2=0; for(const u of S.units){ if(u.side>0){ fh+=u.pow*u.in; if(u.key==='h8') melt2=1; } else { fj+=u.pow*u.in; if(u.key==='j9') melt=1; } } fh+=Math.min(6,(S.tps||0)*.25)+.5;
   /* 雪玉は2個（ねこの玉・雪男の玉）。押している側の玉は転がって育ち、押されている側の玉はけずれて小さくなる。
      火の巨人（妨害のいちばん強い助っ人）がいる間は、ねこの玉がとける。雷の神（救済の上から2番目）がいる間は、雪男の玉がくだける。決着がつくと最初の大きさにもどる */
   const v=S.vel||0; if(S.wait>0){ S.ykGa=0; S.ykGb=0; } else { S.ykGa=clamp((S.ykGa||0)+(v>0?v*.0016:v*.0034)-(melt?.004:0),-.42,.5); S.ykGb=clamp((S.ykGb||0)+(v<0?-v*.0016:-v*.0034)-(melt2?.004:0),-.42,.5); }
   S.ykA=lerp(S.ykA||.3,clamp(.3+.45*Math.min(1,Math.sqrt(fh)/7)+S.ykGa,.08,1),.06); S.ykB=lerp(S.ykB||.3,clamp(.3+.45*Math.min(1,Math.sqrt(fj)/7)+S.ykGb,.08,1),.06);
-  const r1=AR.h*(.06+.15*S.ykA), r2=AR.h*(.06+.15*S.ykB), sh=-k2*10+k1*10, x1=cx-r1+sh, x2=cx+r2+sh, bx=cx+sh, r=Math.max(r1,r2); ykRot+=v*.012;
+  const r1=AR.h*(.06+.12*S.ykA), r2=AR.h*(.06+.12*S.ykB), sh=-k2*10+k1*10, x1=cx-r1+sh, x2=cx+r2+sh, bx=cx+sh, r=Math.max(r1,r2); ykRot+=v*.012;
   /* 転がったあとのみぞ（スタートの所から、ぶつかっている所まで） */
-  { const x0=AR.x+AR.w*.5, a=Math.min(x0,bx), b=Math.max(x0,bx); if(b-a>6 && ok('yk_groove')){ const im=IMG.yk_groove, gh=AR.h*.085, gw=gh*im.naturalWidth/im.naturalHeight; g.save(); g.beginPath(); g.rect(a,GYk-gh,b-a,gh*2); g.clip(); g.globalAlpha=.92; for(let x=x0-Math.ceil((x0-a)/gw)*gw;x<b;x+=gw) g.drawImage(im,x,GYk-gh*.42,gw+1,gh); g.restore(); } }
-  /* 助っ人：ねこ・雪男のうしろ（少し奥）に、強い順にならんで立つ。同じ助っ人は1体にまとめて「×数」。入りきらない時は重ねて、それでも足りなければ小さくする */
-  { const CHk0=AR.h*.36, YFLY={h0:.55,h2:.3,j3:.3,hf:.5,hu:.3}, GYb=GYk-AR.h*.17;
+  { const x0=AR.x+YS-S.cam, a=Math.max(AR.x-200,Math.min(x0,bx)), b=Math.min(AR.x+AR.w+200,Math.max(x0,bx)); if(b-a>6 && ok('yk_groove')){ const im=IMG.yk_groove, gh=AR.h*.085, gw=gh*im.naturalWidth/im.naturalHeight; g.save(); g.beginPath(); g.rect(a,GYk-gh,b-a,gh*2); g.clip(); g.globalAlpha=.92; for(let x=x0+Math.floor((a-x0)/gw)*gw;x<b;x+=gw) g.drawImage(im,x,GYk-gh*.42,gw+1,gh); g.restore(); } }
+  /* 助っ人：ねこ・雪男のうしろに、強い順にならんで立つ（綱引きと同じ2列）。うしろの列＝99コイン以上と限定パックの強い助っ人（少し奥・大きいまま）、手前の列＝それより安い助っ人。
+     同じ助っ人は1体にまとめて「×数」。入りきらない時は重ねて、それでも足りなければ手前の列だけ小さくする */
+  { const CHk0=AR.h*.32, YFLY={h0:.55,h2:.3,j3:.3,hf:.5,hu:.3}, isBig=u=>(u.tier>=7 && !/^h[fu]$/.test(u.key)) || /^[jh]s/.test(u.key);
     for(const side of [1,-1]){ const G=new Map(); for(const u of S.units){ if(u.side!==side) continue; let q=G.get(u.key); if(!q){ q={u,n:0,by:null}; G.set(u.key,q); } q.n++; if(u.t>q.u.t) q.u=u; if(u.by) q.by=u.by; }
-      const GL=[...G.values()].sort((a,b)=>b.u.pow-a.u.pow); if(!GL.length) continue;
-      const mc=bx-side*AR.w*.03, avail=Math.max(AR.w*.16,(side>0?mc-AR.x:AR.x+AR.w-mc)-AR.w*.005);
+      const ALL=[...G.values()].sort((a,b)=>b.u.pow-a.u.pow); if(!ALL.length) continue; const cc=side>0?x1-r1*.9-CHk0*.55:x2+r2*.9+CHk0*.6;
       const dim=(q,z)=>{ const im=IMG[q.u.key], a=ok(q.u.key)?im.naturalWidth/im.naturalHeight:1, s0=AR.h*.25*Math.min(2,q.u.size)*z, h=a>1.2?s0/Math.sqrt(a)*1.12:s0; return [h*a,h]; };
-      let z=1, f=.6; for(let k=0;k<6;k++){ let tot=0; GL.forEach((q,i)=>{ const w=dim(q,z)[0]; tot+=w*(i?f:.5)+(i===GL.length-1?w*.5:0); }); if(tot<=avail) break; if(f>.3) f=Math.max(.3,f*avail/tot); else z=Math.max(.5,z*avail/tot); }
-      let o=0; const L=GL.map((q,i)=>{ const [w,h]=dim(q,z); o+=w*(i?f:.5); const x=mc-side*o; return {q,i,w,h,x:side>0?Math.max(AR.x+w*.3,x):Math.min(AR.x+AR.w-w*.3,x)}; });
-      for(const o2 of L.slice().reverse()){ const q=o2.q, u=q.u, key=u.key, w=o2.w, h=o2.h, al=u.t<1.5?(Math.floor(T*10)%2?.45:1):1, ph=T*2.2+o2.i*1.7+(side>0?0:2), fly=(YFLY[key]||0)*h, bob=Math.sin(ph)*(fly?12:3), kk=side>0?k1:k2, col=AURA[key]||(side>0?'#9fd8ff':'#ffb0a0'), drop=Math.pow(1-u.in,2)*AR.h, fy=GYb-fly-bob-drop, n=q.n+(S.stock[key]||0);
-        g.save(); g.globalAlpha=al*.5; g.fillStyle=side>0?'rgba(74,168,255,.5)':'rgba(255,77,94,.5)'; g.beginPath(); g.ellipse(o2.x,GYb+2,w*.36,h*.04,0,0,TAU); g.fill(); g.globalAlpha=al*.3*(.6+.4*Math.sin(ph*3)); const gr=g.createRadialGradient(o2.x,fy-h*.5,0,o2.x,fy-h*.5,h*.62); gr.addColorStop(0,col); gr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=gr; g.beginPath(); g.arc(o2.x,fy-h*.5,h*.62,0,TAU); g.fill(); g.restore();
-        if(ok(key)){ g.save(); g.translate(o2.x+side*kk*12,fy); g.rotate(side*(Math.sin(ph*.8)*.012+kk*.04)); g.scale(1+Math.sin(ph*1.6)*.012,1+Math.sin(ph*1.6+1.5)*.02+kk*.03); g.globalAlpha=al; g.drawImage(IMG[key],-w/2,-h,w,h); g.restore(); }
-        if(Math.random()<.25+u.tier*.05) S.parts.push({x:o2.x+rand(-w*.25,w*.25),y:fy-h*rand(.3,.8),vx:side*rand(260,520),vy:rand(-40,80),t:rand(.25,.5),s:rand(5,9),c:col,glow:1});
-        const by=fy-h-20, ub=q.by||u.by; if(n>1) txt('×'+n,o2.x,by-32,38,'#fff','center',side>0?'#1d5fbf':'#b3261e'); if(ub){ g.font='900 18px '+FONT; const tw=Math.min(150,g.measureText(ub).width)+14; g.fillStyle='rgba(0,0,0,.7)'; rr(o2.x-tw/2,by-13,tw,26,13); g.fill(); g.textAlign='center'; g.textBaseline='middle'; g.fillStyle=side>0?'#bfe0ff':'#ffc2c8'; g.fillText(ub,o2.x,by+1,150); }
-        g.fillStyle='rgba(0,0,0,.6)'; g.fillRect(o2.x-40,by+16,80,7); g.fillStyle=side>0?BLU:RED; g.fillRect(o2.x-40,by+16,80*clamp(u.t/u.dur,0,1),7); } } }
+      for(const [LN,GYb,mc,f0,zmin,first] of [[0,GYk-AR.h*.15,cc+side*CHk0*.15,.5,.8,.1],[1,GYk-AR.h*.05,cc-side*CHk0*.5,.55,.5,.3]]){ const GL=ALL.filter(q=>isBig(q.u)===(LN===0)); if(!GL.length) continue;
+        const avail=Math.max(AR.w*.14,(side>0?mc-AR.x:AR.x+AR.w-mc)-AR.w*.005);
+        let z=1, f=f0; for(let k=0;k<6;k++){ let tot=0; GL.forEach((q,i)=>{ const w=dim(q,z)[0]; tot+=w*(i?f:first)+(i===GL.length-1?w*.45:0); }); if(tot<=avail) break; if(f>.24) f=Math.max(.24,f*avail/tot); else z=Math.max(zmin,z*avail/tot); }
+        let o=0; const L=GL.map((q,i)=>{ const [w,h]=dim(q,z); o+=w*(i?f:first); const x=mc-side*o; return {q,i,w,h,x:side>0?Math.max(AR.x+w*.3,x):Math.min(AR.x+AR.w-w*.3,x)}; });
+        for(const o2 of L.slice().reverse()){ const q=o2.q, u=q.u, key=u.key, w=o2.w, h=o2.h, al=u.t<1.5?(Math.floor(T*10)%2?.45:1):1, ph=T*2.2+o2.i*1.7+(side>0?0:2), fly=(YFLY[key]||0)*h, bob=Math.sin(ph)*(fly?12:3), kk=side>0?k1:k2, col=AURA[key]||(side>0?'#9fd8ff':'#ffb0a0'), drop=Math.pow(1-u.in,2)*AR.h, fy=GYb-fly-bob-drop, n=q.n+(S.stock[key]||0);
+          g.save(); g.globalAlpha=al*.5; g.fillStyle=side>0?'rgba(74,168,255,.5)':'rgba(255,77,94,.5)'; g.beginPath(); g.ellipse(o2.x,GYb+2,w*.36,h*.04,0,0,TAU); g.fill(); g.globalAlpha=al*.3*(.6+.4*Math.sin(ph*3)); const gr=g.createRadialGradient(o2.x,fy-h*.5,0,o2.x,fy-h*.5,h*.62); gr.addColorStop(0,col); gr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=gr; g.beginPath(); g.arc(o2.x,fy-h*.5,h*.62,0,TAU); g.fill(); g.restore();
+          if(ok(key)){ g.save(); g.translate(o2.x+side*kk*12,fy); g.rotate(side*(Math.sin(ph*.8)*.012+kk*.04)); g.scale(1+Math.sin(ph*1.6)*.012,1+Math.sin(ph*1.6+1.5)*.02+kk*.03); g.globalAlpha=al; drawU(key,IMG[key],w,h,ph); g.restore(); }
+          if(Math.random()<.25+u.tier*.05) S.parts.push({x:o2.x+rand(-w*.25,w*.25),y:fy-h*rand(.3,.8),vx:side*rand(260,520),vy:rand(-40,80),t:rand(.25,.5),s:rand(5,9),c:col,glow:1});
+          const by=fy-h-20, ub=q.by||u.by; if(n>1) txt('×'+n,o2.x,by-32,38,'#fff','center',side>0?'#1d5fbf':'#b3261e'); if(ub){ g.font='900 18px '+FONT; const tw=Math.min(150,g.measureText(ub).width)+14; g.fillStyle='rgba(0,0,0,.7)'; rr(o2.x-tw/2,by-13,tw,26,13); g.fill(); g.textAlign='center'; g.textBaseline='middle'; g.fillStyle=side>0?'#bfe0ff':'#ffc2c8'; g.fillText(ub,o2.x,by+1,150); }
+          g.fillStyle='rgba(0,0,0,.6)'; g.fillRect(o2.x-40,by+16,80,7); g.fillStyle=side>0?BLU:RED; g.fillRect(o2.x-40,by+16,80*clamp(u.t/u.dur,0,1),7); } } } }
   /* キャラ（それぞれの玉のうしろ）。押した瞬間に前のめり */
-  const CHk=AR.h*.36;
+  const CHk=AR.h*.32;
   for(const [key,x,face,kk] of [['yk_cat',x1-r1*.9,1,k1],['yk_yeti',x2+r2*.9,-1,k2]]){ if(!ok(key)) continue; const im=IMG[key], h=CHk*(face>0?1:1.12), w=h*im.naturalWidth/im.naturalHeight, bob=Math.sin(T*9+(face>0?0:2))*3; g.save(); g.fillStyle='rgba(20,40,90,.28)'; g.beginPath(); g.ellipse(x-face*w*.42,GYk+4,w*.42,h*.05,0,0,TAU); g.fill(); g.translate(x-face*w*.5+face*kk*14,GYk+bob); g.rotate(face*(kk*.06+Math.sin(T*18)*.006)); g.drawImage(im,-w/2,-h,w,h); g.restore(); }
   /* 雪しぶき（絵）：押されている側の玉の足もとから、けずれた雪がまき上がる */
   { const d=v>0?1:-1, sp=Math.min(1,Math.abs(v)/3), lx=d>0?x2:x1, lr=d>0?r2:r1; S.ykSp=lerp(S.ykSp||0,Math.abs(v)>.12?sp:0,.15); if(S.ykSp>.03 && ok('yk_spray')){ const im=IMG.yk_spray, w=lr*(1.5+S.ykSp*.9)*(1+Math.sin(T*23)*.05), h=w*im.naturalHeight/im.naturalWidth; for(const [al,sc,ph] of [[.85,1,0],[.4,1.15,.5]]){ const f=((T*2.2+ph)%1); g.save(); g.translate(lx+d*lr*.3,GYk+lr*.12); g.scale(d*sc*(.85+f*.3),sc*(.85+f*.3)); g.globalAlpha=Math.min(1,S.ykSp*1.4)*al*(1-f*.6); g.drawImage(im,-w*.08,-h*.9,w,h); g.restore(); } } }
