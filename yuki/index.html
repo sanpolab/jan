@@ -158,7 +158,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
   </div>
   <div id="cfg" hidden>
     <div class="top"><div id="embedNote" hidden style="background:#5a1020;border:3px solid #ff6a80;border-radius:.6em;padding:.6em .8em;margin:.2em 0 .6em;font-weight:900;line-height:1.5">このページ（Claudeの共有ページ）では、スマホだけの配信（ギフトの受け取り）は動きません。<br>Safariでこちらを開いてください：<br><a href="https://sanpolab.github.io/jan/yuki/" target="_blank" rel="noopener" style="color:#ffe680;word-break:break-all">https://sanpolab.github.io/jan/yuki/</a></div>
-<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/07 17:13</small></h2>
+<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/07 17:49</small></h2>
     <div id="missBox" hidden><h3 style="color:#ff9aa8">届いたけど、どの効果か分からなかったギフト</h3>
     <p>スマホ用のつなぎ先は、ギフトの名前を英語で送ってくることがあります。下で「どの効果のギフトか」を1回えらぶと、次からは自動で反応します（コイン数が同じ効果だけを出しています）。</p>
     <div id="missList"></div></div>
@@ -233,7 +233,7 @@ try{ if(!localStorage.getItem('yuki_secdef')){ localStorage.setItem('yuki_secdef
 try{ if(!localStorage.getItem('yuki_holdef')){ localStorage.setItem('yuki_holdef','1'); const m=JSON.parse(localStorage.getItem('yuki_gifts')||'null'), d={"hol1": {"id": null, "name": "パーティーは続く", "coins": 15000, "ci": 446, "pic": null}, "hol2": {"id": null, "name": "ライオン", "coins": 29999, "ci": 464, "pic": null}, "hol3": {"id": null, "name": "TikTokUniverse", "coins": 44999, "ci": 474, "pic": null}}; if(m){ for(const k in d) if(!m[k]) m[k]=d[k]; localStorage.setItem('yuki_gifts',JSON.stringify(m)); } } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1207-171356';
+const VER='1207-174922';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== 雪だるま相撲：猫と猫が綱を引き合う。配信者が連打（画面タップ・スペースキー）するとねこが引く。雪男はずっと引き返してくる。
    進み具合が100になったら勝ちで Win＋1。視聴者のギフトで、味方（救済）や敵（妨害）の助っ人が出てきて押し合いに加わる ===== */
@@ -262,11 +262,11 @@ const UNH=["光の妖精", "ドワーフ", "フギンとムニン", "スレイ�
   /* いいねで出る雪の精と、フォローで出る白いトナカイ（どちらも味方。小さくて短い） */
   SP={hf:{nm:'雪の精',pow:5/5,dur:3,size:.5},hu:{nm:'白いトナカイ',pow:8/5,dur:5,size:.62},
   /* シークレット限定の敵（海の3体）：1段目＝1分、2段目＝2分、3段目＝3分。強さはスルト（4.0）より上 */
-  js1:{nm:'雪男の兄貴',pow:45,dur:60,size:1.95,sec:1},js2:{nm:'雪男の親分',pow:60,dur:120,size:2.05,sec:2},js3:{nm:'雪山の主',pow:80,dur:180,size:2.15,sec:3},
-  hs1:{nm:'雪の守り神',pow:45,dur:60,size:1.75,sec:1,holy:1},hs2:{nm:'雪の女王',pow:60,dur:120,size:1.75,sec:2,holy:1},hs3:{nm:'サンタの奇跡',pow:80,dur:180,size:1.9,sec:3,holy:1}};
+  js1:{nm:'ロキ',pow:45,dur:60,size:1.95,sec:1},js2:{nm:'ヘル',pow:60,dur:120,size:2.05,sec:2},js3:{nm:'ユミル',pow:80,dur:180,size:2.15,sec:3},
+  hs1:{nm:'バルドル',pow:45,dur:60,size:1.75,sec:1,holy:1},hs2:{nm:'フリッグ',pow:60,dur:120,size:1.75,sec:2,holy:1},hs3:{nm:'世界樹の神竜',pow:80,dur:180,size:1.9,sec:3,holy:1}};
 /* 雪だるま相撲（別のゲーム）として組み立てる時だけ true になる。土俵の絵と見せ方だけが変わり、ギフト・Win・ガチャの仕組みは同じ */
 const YUKI=true;
-const IMG={}; for(const k of (YUKI?['yk_bg','yk_ball','yk_cat','yk_yeti','yk_snow','yk_snow2','yk_spray','yk_burst','yk_groove','yk_cuth','yk_cutj']:[]).concat(['bg','p1','p2','hf','hu','paw','dust','e_ghost','e_poison','e_dark','e_wind','e_heart','e_gold','e_fire','e_blue','e_holy','e_water','e_hit','pk_pack','pk_back','pk_gold','pk_dark','cf_h','cf_j','cf_r','js1','js2','js3','pk_sec','pk_sback','cf_s','sec_bg','sec_sp','hs1','hs2','hs3','pk_hol','pk_hback','cf_o','hol_sp','cut_sb','cut_so','cut_hb','cut_ho'].concat([...Array(10)].map((_,i)=>'h'+i),[...Array(10)].map((_,i)=>'j'+i)))){ const im=new Image(); im.onerror=()=>{ const fb={js1:'j8',js2:'j8',js3:'j9',pk_sec:'pk_pack',pk_sback:'pk_back',cf_s:'cf_r'}[k]; if(fb) IMG[k]=IMG[fb]; };   /* シークレットの絵がまだ無い時は、今ある絵で代用 */ im.src='./img/'+k+'.webp'; IMG[k]=im; }
+const IMG={}; for(const k of (YUKI?['yk_bg','yk_ball','yk_cat','yk_yeti','yk_snow','yk_snow2','yk_spray','yk_burst','yk_groove','yk_cuth','yk_cutj','yk_cuts','yk_cuto']:[]).concat(['bg','p1','p2','hf','hu','paw','dust','e_ghost','e_poison','e_dark','e_wind','e_heart','e_gold','e_fire','e_blue','e_holy','e_water','e_hit','pk_pack','pk_back','pk_gold','pk_dark','cf_h','cf_j','cf_r','js1','js2','js3','pk_sec','pk_sback','cf_s','sec_bg','sec_sp','hs1','hs2','hs3','pk_hol','pk_hback','cf_o','hol_sp','cut_sb','cut_so','cut_hb','cut_ho'].concat([...Array(10)].map((_,i)=>'h'+i),[...Array(10)].map((_,i)=>'j'+i)))){ const im=new Image(); im.onerror=()=>{ const fb={js1:'j8',js2:'j8',js3:'j9',pk_sec:'pk_pack',pk_sback:'pk_back',cf_s:'cf_r'}[k]; if(fb) IMG[k]=IMG[fb]; };   /* シークレットの絵がまだ無い時は、今ある絵で代用 */ im.src='./img/'+k+'.webp'; IMG[k]=im; }
 const ok=k=>IMG[k] && IMG[k].complete && IMG[k].naturalWidth>0;
 /* 動くキャラ（コマをならべた絵 img/a_○○.webp）。読みこめるまでは止め絵で出す */
 const ANI={"j7": {"n": 20, "c": 5, "fw": 480, "fh": 270, "ax": 218.2, "ay": 268.4, "bh": 236.7, "lp": 1}, "j8": {"n": 20, "c": 5, "fw": 400, "fh": 458, "ax": 200.0, "ay": 455.8, "bh": 431.8, "lp": 1}, "j9": {"n": 20, "c": 5, "fw": 297, "fh": 455, "ax": 148.5, "ay": 452.8, "bh": 431.8, "lp": 1}, "h7": {"n": 20, "c": 5, "fw": 398, "fh": 437, "ax": 248.6, "ay": 434.8, "bh": 431.8, "lp": 1}, "h8": {"n": 20, "c": 5, "fw": 418, "fh": 446, "ax": 236.0, "ay": 443.8, "bh": 431.8, "lp": 1}, "h9": {"n": 20, "c": 5, "fw": 538, "fh": 457, "ax": 270.1, "ay": 454.7, "bh": 432.2, "lp": 1}}, AIM={}; for(const k in ANI){ const im=new Image(); im.src='./img/a_'+k+'.webp'; AIM[k]=im; }
@@ -355,11 +355,11 @@ function drawCut(){ const c=S.cut, t=c.t, d=c.dur, k=t<.22?t/.22:t>d-.25?Math.ma
   g.save(); g.beginPath(); g.rect(AR.x,AR.y,AR.w,AR.h); g.clip(); g.globalAlpha=k*.6; g.fillStyle='#000'; g.fillRect(AR.x,AR.y,AR.w,AR.h); g.globalAlpha=k;
   g.save(); g.translate(AR.x+AR.w/2+dir*(1-e)*AR.w*1.2,cy); g.transform(1,0,-.22*dir,1,0,0);
   { const gr=g.createLinearGradient(0,-bh/2,0,bh/2); gr.addColorStop(0,col[0]); gr.addColorStop(.5,col[1]); gr.addColorStop(1,col[0]); g.fillStyle=gr; g.fillRect(-AR.w,-bh/2,AR.w*2,bh);
-    if(YUKI && !sea && c.side){ const BK=c.side>0?'yk_cuth':'yk_cutj'; if(ok(BK)){ /* 雪だるま相撲のカットイン：かざりの付いた帯の絵（まん中に1枚、左右はうら返してつなぐ） */ const B=IMG[BK], ih=bh*1.12, iw=ih*B.naturalWidth/B.naturalHeight; for(let n=-1;n<=1;n++){ g.save(); if(n){ g.translate(n*iw,0); g.scale(-1,1); } g.drawImage(B,-iw/2,-ih/2,iw+1,ih); g.restore(); } const dg=g.createLinearGradient(-AR.w*.5,0,AR.w*.5,0), dc=c.side>0?'0,10,50':'30,0,5'; dg.addColorStop(dir>0?0:1,'rgba('+dc+',.1)'); dg.addColorStop(dir>0?1:0,'rgba('+dc+',.1)'); dg.addColorStop(.5,'rgba('+dc+',.45)'); g.fillStyle=dg; g.fillRect(-AR.w,-bh/2,AR.w*2,bh); } }
-    if(sea){ const BK=hol?'cut_hb':'cut_sb'; if(ok(BK)){ const B=IMG[BK], ih=bh*1.5, iw=ih*B.naturalWidth/B.naturalHeight, sh=(T*560)%(iw*2); g.save(); g.beginPath(); g.rect(-AR.w,-bh/2,AR.w*2,bh); g.clip(); for(let n=-4;n<5;n++){ const x=n*iw+dir*sh-(dir>0?iw*2:0); if(x>AR.w||x+iw<-AR.w) continue; g.save(); if(n&1){ g.translate(x+iw,0); g.scale(-1,1); g.drawImage(B,0,-ih/2,iw+1,ih); } else g.drawImage(B,x,-ih/2,iw+1,ih); g.restore(); } const dg=g.createLinearGradient(0,-bh/2,0,bh/2), dc=hol?'90,40,0':'0,8,30'; dg.addColorStop(0,'rgba('+dc+',.1)'); dg.addColorStop(.5,'rgba('+dc+','+(hol?.38:.5)+')'); dg.addColorStop(1,'rgba('+dc+',.1)'); g.fillStyle=dg; g.fillRect(-AR.w,-bh/2,AR.w*2,bh); g.restore(); } }
-    if(!(YUKI && !sea && c.side)){ g.fillStyle=col[2]; g.fillRect(-AR.w,-bh/2,AR.w*2,10); g.fillRect(-AR.w,bh/2-10,AR.w*2,10); }
-    g.save(); g.beginPath(); g.rect(-AR.w,-bh/2+10,AR.w*2,bh-20); g.clip(); for(let i=0;i<14;i++){ const y=-bh/2+((i*97)%Math.round(bh)), x=((T*2600*(1+i%3*.4)+i*331)%(AR.w*2.4))-AR.w*1.2; g.fillStyle=(sea&&!hol?'rgba(140,225,255,':'rgba(255,255,255,')+(.12+(i%4)*.06)+')'; g.fillRect(-dir*x,y,260+i*22,5+(i%3)*4); } if(sea){ g.strokeStyle=hol?'rgba(255,255,255,.75)':'rgba(200,245,255,.6)'; g.lineWidth=2; for(let i=0;i<26;i++){ const bx=-AR.w*.9+((i*173)%100)/100*AR.w*1.8+Math.sin(T*3+i)*8, by2=bh/2-((T*(.5+(i%5)*.14)+((i*61)%100)/100)%1)*bh, r=4+(i*7)%9; g.beginPath(); g.arc(bx,by2,r,0,TAU); g.stroke(); } } g.restore();
-    if(sea){ const OK2=hol?'cut_ho':'cut_so'; if(ok(OK2)){ const O=IMG[OK2], ow=Math.min(AR.w*.66,bh*2.7), oh=ow*O.naturalHeight/O.naturalWidth; for(const sg of [1,-1]){ g.save(); g.scale(1,sg); g.drawImage(O,-ow/2,-bh/2-oh*.5,ow,oh); g.globalCompositeOperation='lighter'; g.globalAlpha=k*(.22+.2*Math.sin(T*10)); g.drawImage(O,-ow/2,-bh/2-oh*.5,ow,oh); g.restore(); } }
+    if(YUKI && (sea||c.side)){ const BK=hol?'yk_cuto':sea?'yk_cuts':c.side>0?'yk_cuth':'yk_cutj'; if(ok(BK)){ /* 雪だるま相撲のカットイン：かざりの付いた帯の絵（まん中に1枚、左右はうら返してつなぐ） */ const B=IMG[BK], ih=bh*1.12, iw=ih*B.naturalWidth/B.naturalHeight; for(let n=-1;n<=1;n++){ g.save(); if(n){ g.translate(n*iw,0); g.scale(-1,1); } g.drawImage(B,-iw/2,-ih/2,iw+1,ih); g.restore(); } const dg=g.createLinearGradient(-AR.w*.5,0,AR.w*.5,0), dc=c.side>0?'0,10,50':'30,0,5'; dg.addColorStop(dir>0?0:1,'rgba('+dc+',.1)'); dg.addColorStop(dir>0?1:0,'rgba('+dc+',.1)'); dg.addColorStop(.5,'rgba('+dc+',.45)'); g.fillStyle=dg; g.fillRect(-AR.w,-bh/2,AR.w*2,bh); } }
+    if(sea && !YUKI){ const BK=hol?'cut_hb':'cut_sb'; if(ok(BK)){ const B=IMG[BK], ih=bh*1.5, iw=ih*B.naturalWidth/B.naturalHeight, sh=(T*560)%(iw*2); g.save(); g.beginPath(); g.rect(-AR.w,-bh/2,AR.w*2,bh); g.clip(); for(let n=-4;n<5;n++){ const x=n*iw+dir*sh-(dir>0?iw*2:0); if(x>AR.w||x+iw<-AR.w) continue; g.save(); if(n&1){ g.translate(x+iw,0); g.scale(-1,1); g.drawImage(B,0,-ih/2,iw+1,ih); } else g.drawImage(B,x,-ih/2,iw+1,ih); g.restore(); } const dg=g.createLinearGradient(0,-bh/2,0,bh/2), dc=hol?'90,40,0':'0,8,30'; dg.addColorStop(0,'rgba('+dc+',.1)'); dg.addColorStop(.5,'rgba('+dc+','+(hol?.38:.5)+')'); dg.addColorStop(1,'rgba('+dc+',.1)'); g.fillStyle=dg; g.fillRect(-AR.w,-bh/2,AR.w*2,bh); g.restore(); } }
+    if(!(YUKI && (sea||c.side))){ g.fillStyle=col[2]; g.fillRect(-AR.w,-bh/2,AR.w*2,10); g.fillRect(-AR.w,bh/2-10,AR.w*2,10); }
+    g.save(); g.beginPath(); g.rect(-AR.w,-bh/2+10,AR.w*2,bh-20); g.clip(); for(let i=0;i<14;i++){ const y=-bh/2+((i*97)%Math.round(bh)), x=((T*2600*(1+i%3*.4)+i*331)%(AR.w*2.4))-AR.w*1.2; g.fillStyle=(sea&&!hol?'rgba(140,225,255,':'rgba(255,255,255,')+(.12+(i%4)*.06)+')'; g.fillRect(-dir*x,y,260+i*22,5+(i%3)*4); } if(sea && !YUKI){ g.strokeStyle=hol?'rgba(255,255,255,.75)':'rgba(200,245,255,.6)'; g.lineWidth=2; for(let i=0;i<26;i++){ const bx=-AR.w*.9+((i*173)%100)/100*AR.w*1.8+Math.sin(T*3+i)*8, by2=bh/2-((T*(.5+(i%5)*.14)+((i*61)%100)/100)%1)*bh, r=4+(i*7)%9; g.beginPath(); g.arc(bx,by2,r,0,TAU); g.stroke(); } } g.restore();
+    if(sea && !YUKI){ const OK2=hol?'cut_ho':'cut_so'; if(ok(OK2)){ const O=IMG[OK2], ow=Math.min(AR.w*.66,bh*2.7), oh=ow*O.naturalHeight/O.naturalWidth; for(const sg of [1,-1]){ g.save(); g.scale(1,sg); g.drawImage(O,-ow/2,-bh/2-oh*.5,ow,oh); g.globalCompositeOperation='lighter'; g.globalAlpha=k*(.22+.2*Math.sin(T*10)); g.drawImage(O,-ow/2,-bh/2-oh*.5,ow,oh); g.restore(); } }
       for(let i=0;i<22;i++){ const gx=-AR.w*.6+((i*61)%100)/100*AR.w*1.2, gy=(((i*37)%100)/100-.5)*bh*1.25, tw=Math.sin(T*(6+i%4)+i*1.9); glint(gx,gy,14+(i*7)%24,k*Math.pow(Math.max(0,tw),3),hol?'#fff3c0':'#cff6ff'); } } }
   g.restore();
   /* 猫の顔（絵の上半分を大きく） */
@@ -401,7 +401,7 @@ const gtier=()=>Math.min(9,Math.floor(Math.pow(Math.random(),1.8)*10));
 /* ガチャ：パックを開けて、出たカードのキャラが来る。レア（RARE＝5%）は、敵がわ＝Win−5、味方がわ＝ゴールへ か Win＋5 */
 const RARE=.05, RNM={winm5:'Win −5',winp5:'Win ＋5',tp100:'ゴールへ！'};
 /* お助け・妨害ガチャ＝トール／ヨルムンガンド以上が2体。ランダムガチャ＝やや弱いの（下から6種）が、味方も敵もまざって2体（1%で上から3体のどれか） */
-/* 雪男の限定パック：2枚（Winマイナス1枚＋ヨルムンガンド以上1枚）。開け終わるたびに88%で「継続」して、もう1パック開く。
+/* 魔物の限定パック：2枚（Winマイナス1枚＋ヨルムンガンド以上1枚）。開け終わるたびに88%で「継続」して、もう1パック開く。
    2段目は10%で1段目のキャラも、3段目は8%ずつで1・2段目のキャラも出る */
 const SECW=[[16,28],[28,48],[48,72]], SECK=.88, SECMIN=5;   /* 限定パックは最低5連。6連目からは88%で続く */
 function secPack(st,by,chain,holy){ const sd=holy?1:-1, pf=holy?'hs':'js', o={by:by||'だれか',t:0,sec:st,chain:chain||1,holy:holy?1:0}, w=SECW[st-1], ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1)); o.cards=[{side:sd,win:sd*ri(w[0],w[1])},{side:sd,tier:Math.random()<.6?8:9}];
@@ -415,7 +415,7 @@ function pack(kind,by){ const o={by:by||'だれか',t:0}, sd=()=>kind==='h'?1:ki
   /* ガチャも、届いた瞬間に「名前 ガチャ！」をまん中の上に出す（めくる演出が順番待ちや早送りになっても、届いたことが見える） */
   if(!(S.lastSe.popG && T-S.lastSe.popG<.1) && S.pops.length<22){ S.lastSe.popG=T; S.pops.push({x:AR.x+AR.w*rand(.36,.64),y:AR.y+AR.h*rand(.16,.26),s:(by?String(by).slice(0,8)+' ':'')+'ガチャ！',t:.9,r:rand(-.1,.1),z:.5,c:'#fff3c4',k:'#8a5a00'}); } }
 const PKD=.45;   /* 2枚目をめくるまでの間 */
-const FRM={"cf_j":{"a": 0.668, "win": [0.1025, 0.1297, 0.8984, 0.8198], "pl": [0.5, 0.8527, 0.6275, 0.0655]},"cf_h":{"a": 0.6583, "win": [0.0718, 0.1328, 0.9272, 0.8461], "pl": [0.499, 0.9034, 0.5988, 0.0552]},"cf_r":{"a": 0.6702},"cf_s":{"a":0.7103,"win":[0.094,0.105,0.9069,0.7996],"pl":[0.5,0.862,0.62,0.06]},"cf_o":{"a":0.6529,"win":[0.0896,0.14,0.9084,0.7705],"pl":[0.5025,0.8468,0.62,0.06]}};
+const FRM={"cf_j":{"a": 0.668, "win": [0.1025, 0.1297, 0.8984, 0.8198], "pl": [0.5, 0.8527, 0.6275, 0.0655]},"cf_h":{"a": 0.6583, "win": [0.0718, 0.1328, 0.9272, 0.8461], "pl": [0.499, 0.9034, 0.5988, 0.0552]},"cf_r":{"a": 0.6702},"cf_s":{"a": 0.7126, "win": [0.0927, 0.126, 0.9073, 0.8315], "pl": [0.5, 0.8772, 0.5822, 0.0661]},"cf_o":{"a": 0.7148, "win": [0.0989, 0.1745, 0.9011, 0.8228], "pl": [0.5, 0.8886, 0.58, 0.066]}};
 function packUp(dt){ /* 順番待ちが12個をこえた分は、めくる演出をとばして、すぐ効かせる（100個まとめて来ても待たせない。ログには全部出る） */ while(S.pq.length>12){ const o=S.pq.pop(); try{ if(o.sec){ let c=o; for(let i=0;i<80;i++){ c.cards.forEach(x=>secDo(x,c.by)); if(!(c.chain<80 && (c.chain<SECMIN || Math.random()<SECK))) break; c=secPack(c.sec,c.by,c.chain+1,c.holy); } } else if(o.rare) Game[o.rare](o.by,true); else o.cards.forEach(c=>unit(c.side,c.tier,o.by,null,true)); }catch(e){} }
   if(S.sec) return;
   if(!S.pk && S.pq.length){ S.pk=S.pq.shift(); S.pk.sp=S.pq.length>=40?20:S.pq.length>=25?13:S.pq.length>=12?8:S.pq.length>=6?6:S.pq.length>=3?4.2:S.pq.length>=1?3:1.8;   /* 1人ぶんでも前より速く（約2秒）。順番待ちがあるほど速くして、12個以上たまったら1個0.5秒で開ける */   /* 順番待ちが多いほど速くめくる（たくさん投げられた時に、後ろの分がなかなか出ないのを防ぐ） */ S.pk.end=S.pk.rare?4.7:3.5+PKD*(S.pk.cards.length-1); if(S.pk.sec){ S.pk.sp=S.pk.chain>1?2.6:1.5; } } const k=S.pk; if(!k) return; const t0=k.t; k.t+=dt*k.sp; const hit=x=>t0<x && k.t>=x;
@@ -438,7 +438,7 @@ function packFace(k,ch){ if(k.win){ const up=k.win>0, FK=up?'cf_o':'cf_s', F=FRM
     if(ok(fk)) g.drawImage(IMG[fk],x,y,cw,ch); const nm=k.sp?SP[k.sp].nm:(k.side>0?UNH:UNJ)[k.tier]; if(k.sec) txt(nm,x+cw*F.pl[0],y+ch*F.pl[1],Math.min(ch*F.pl[3]*.7,cw*F.pl[2]*.9/Math.max(1,nm.length)),k.holy?'#5a3000':'#0a2a5a','center'); else txt(nm,x+cw*F.pl[0],y+ch*F.pl[1]+ch*.003,Math.min(ch*F.pl[3]*.72,cw*F.pl[2]*.9/Math.max(1,nm.length)),'#fff','center','#000'); } }
 function drawPack(){ const k=S.pk, PKI=k.sec?(k.holy?'pk_hol':'pk_sec'):'pk_pack', BKI=k.sec?(k.holy?'pk_hback':'pk_sback'):'pk_back', t=k.t, cx=AR.x+AR.w/2, cy=AR.y+AR.h*(TATE?.4:.47), ph=AR.h*(TATE?.34:.56), pim=IMG[PKI], pw=ok(PKI)?ph*pim.naturalWidth/pim.naturalHeight:ph*.6, ch=ph*.8, cw=ch*540/764, out=t>k.end-.25?Math.max(0,(k.end-t)/.25):1, ez=x=>1-Math.pow(1-clamp(x,0,1),3), rv=t>=2.3, q=t-2.3, bad=k.rare==='winm5';
   g.save(); g.globalAlpha=(k.rare && t>=1.6?.72:.4)*Math.min(1,t/.2)*out; g.fillStyle='#000'; g.fillRect(AR.x,AR.y,AR.w,AR.h); g.globalAlpha=out;
-  if(k.sec){ txt(k.by+(k.holy?' の 雪の限定パック':' の 雪男の限定パック'),cx,cy-ph*.74,TATE?30:38,k.holy?'#fff3c0':'#bfe9ff','center',k.holy?'#5a3000':'#001a3a'); if(k.chain>1){ const zz=1+Math.max(0,.4-t)*1.2; txt('継続！ '+k.chain+'連目',cx,cy-ph*.6,(TATE?40:54)*zz,GOLD,'center','#5a2a00'); } for(let i=0;i<20;i++){ const an=i*2.4+T*.3, rr=ph*(.45+((i*37)%60)/100), tw=Math.sin(T*(5+i%4)+i*1.9); glint(cx+Math.cos(an)*rr*1.25,cy+Math.sin(an)*rr*.8,14+(i*7)%20,out*Math.pow(Math.max(0,tw),3),k.holy?'#fff3c0':'#cff6ff'); } } else
+  if(k.sec){ txt(k.by+(k.holy?' の 神々の限定パック':' の 魔物の限定パック'),cx,cy-ph*.74,TATE?30:38,k.holy?'#fff3c0':'#bfe9ff','center',k.holy?'#5a3000':'#001a3a'); if(k.chain>1){ const zz=1+Math.max(0,.4-t)*1.2; txt('継続！ '+k.chain+'連目',cx,cy-ph*.6,(TATE?40:54)*zz,GOLD,'center','#5a2a00'); } for(let i=0;i<20;i++){ const an=i*2.4+T*.3, rr=ph*(.45+((i*37)%60)/100), tw=Math.sin(T*(5+i%4)+i*1.9); glint(cx+Math.cos(an)*rr*1.25,cy+Math.sin(an)*rr*.8,14+(i*7)%20,out*Math.pow(Math.max(0,tw),3),k.holy?'#fff3c0':'#cff6ff'); } } else
   if(!(k.rare && rv)) txt(k.by+' のガチャ',cx,cy-ph*.66,TATE?34:40,'#fff','center','#000');
   /* カード（裏→ゆっくりめくれて表） */
   if(t>=1){ k.cards.forEach((c,ci)=>{ const t2=t-ci*PKD, rv=t2>=2.3, q=t2-2.3, dx=(ci-(k.cards.length-1)/2)*cw*1.5*ez((t-1.6)/.5); const up=ez((t-1)/.6), mv=ez((t-1.6)/.5), fk=clamp((t2-1.6)/.7,0,1), fl=Math.cos(Math.PI*(fk<.5?2*fk*fk:1-Math.pow(-2*fk+2,2)/2)), y=cy+ph*.08-up*ph*.5+mv*ph*.42, pop=rv?Math.max(0,.18-q)*.8:0, z=(.82+mv*.4+(k.rare&&rv?.12*ez(q/.3):0))*(1+pop), tease=k.rare && !rv && t>=1.6; g.save(); g.translate(cx+dx+(tease?Math.sin(T*70)*ch*.012:0),y);
@@ -742,12 +742,12 @@ const FX_LIST=[
  ['gacha1','help','ランダムガチャ（2つめ）','ランダムガチャと同じ。安いギフト用',n=>Game.gacha1(n)],
  ['gachah','help','お助けガチャ','パックを開けて、トール以上の味方が2体来る（レアはゴールへ か Win＋5）',n=>Game.gachah(n)],
  ['gachaj','jam','妨害ガチャ','パックを開けて、ヨルムンガンド以上の敵が2体来る（レアはWin−5）',n=>Game.gachaj(n)],
- ['sec1','jam','シークレット1段目','雪男の兄貴が1分＋限定パック（Win−16〜28とヨルムンガンド以上。最低5連、あとは88%で継続）',n=>Game.sec1(n)],
- ['sec2','jam','シークレット2段目','雪男の親分が2分＋限定パック（Win−28〜48とヨルムンガンド以上。最低5連、あとは88%で継続）',n=>Game.sec2(n)],
- ['sec3','jam','シークレット3段目','雪山の主が3分＋限定パック（Win−48〜72とヨルムンガンド以上。最低5連、あとは88%で継続）',n=>Game.sec3(n)],
- ['hol1','help','天空1段目','雪の守り神が1分＋限定パック（Win＋16〜28とトール以上。最低5連、あとは88%で継続）',n=>Game.hol1(n)],
- ['hol2','help','天空2段目','雪の女王が2分＋限定パック（Win＋28〜48とトール以上。最低5連、あとは88%で継続）',n=>Game.hol2(n)],
- ['hol3','help','天空3段目','サンタの奇跡が3分＋限定パック（Win＋48〜72とトール以上。最低5連、あとは88%で継続）',n=>Game.hol3(n)]];
+ ['sec1','jam','シークレット1段目','ロキが1分＋限定パック（Win−16〜28とヨルムンガンド以上。最低5連、あとは88%で継続）',n=>Game.sec1(n)],
+ ['sec2','jam','シークレット2段目','ヘルが2分＋限定パック（Win−28〜48とヨルムンガンド以上。最低5連、あとは88%で継続）',n=>Game.sec2(n)],
+ ['sec3','jam','シークレット3段目','ユミルが3分＋限定パック（Win−48〜72とヨルムンガンド以上。最低5連、あとは88%で継続）',n=>Game.sec3(n)],
+ ['hol1','help','天空1段目','バルドルが1分＋限定パック（Win＋16〜28とトール以上。最低5連、あとは88%で継続）',n=>Game.hol1(n)],
+ ['hol2','help','天空2段目','フリッグが2分＋限定パック（Win＋28〜48とトール以上。最低5連、あとは88%で継続）',n=>Game.hol2(n)],
+ ['hol3','help','天空3段目','世界樹の神竜が3分＋限定パック（Win＋48〜72とトール以上。最低5連、あとは88%で継続）',n=>Game.hol3(n)]];
 /* スマホ用のつなぎ先（tik.tools）。オンの間はTikFinityのかわりに、ネット経由で同じ形の知らせを受け取る。キーはこの端末にだけ保存 */
 const HOME_URL='https://sanpolab.github.io/jan/yuki/', EMBED=!/(^|\.)github\.io$|^localhost$|^127\./.test(location.hostname);   // EMBED：Claudeの共有ページなど、正式なアドレス以外で開いている
 let CLOUD={on:false,user:'',key:''}; try{ Object.assign(CLOUD,JSON.parse(localStorage.getItem('yuki_cloud')||'{}')); }catch(e){}
