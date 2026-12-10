@@ -165,7 +165,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
   </div>
   <div id="cfg" hidden>
     <div class="top"><div id="embedNote" hidden style="background:#5a1020;border:3px solid #ff6a80;border-radius:.6em;padding:.6em .8em;margin:.2em 0 .6em;font-weight:900;line-height:1.5">このページ（Claudeの共有ページ）では、スマホだけの配信（ギフトの受け取り）は動きません。<br>Safariでこちらを開いてください：<br><a href="https://sanpolab.github.io/jan/kuro/" target="_blank" rel="noopener" style="color:#ffe680;word-break:break-all">https://sanpolab.github.io/jan/kuro/</a></div>
-<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/10 23:45</small></h2>
+<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/11 00:02</small></h2>
     <div id="missBox" hidden><h3 style="color:#ff9aa8">届いたけど、どの効果か分からなかったギフト</h3>
     <p>スマホ用のつなぎ先は、ギフトの名前を英語で送ってくることがあります。下で「どの効果のギフトか」を1回えらぶと、次からは自動で反応します（コイン数が同じ効果だけを出しています）。</p>
     <div id="missList"></div></div>
@@ -231,12 +231,12 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
 </div>
 <div id="below"><div id="binfo"><div id="viewers"><small>視聴</small><span id="viewN">–</span></div><div id="memo"></div></div><div id="frow"><div id="feed"><div class="ln hint">ここにコメント・ギフト・フォローが流れます</div></div><div id="photo"></div></div><iframe id="gtbl" title="ギフト表"></iframe></div>
 <script>
-try{ if(!localStorage.getItem('kuro_m2')){ localStorage.setItem('kuro_m2','1'); const m=JSON.parse(localStorage.getItem('kuro_gifts')||'null'); if(m){ let c=0; if(m.gem10 && m.gem10.name==='歌うキノコ'){ m.gem10={id:null,name:'ハートミー',coins:1,ci:null,pic:null,alt:['Heart Me','Heart me']}; c=1; } if(m.x2 && m.x2.name==='マネーガン'){ m.x2={id:null,name:'羽根',coins:1000,ci:349,pic:null}; c=1; } if(c) localStorage.setItem('kuro_gifts',JSON.stringify(m)); } } }catch(e){}
+try{ if(localStorage.getItem('kuro_m2') && !localStorage.getItem('kuro_m4')){ localStorage.setItem('kuro_m4','1'); const m=JSON.parse(localStorage.getItem('kuro_gifts')||'null'); if(m){ let c=0; if(m.gem10 && m.gem10.name==='ハートミー'){ m.gem10={id:null,name:'歌うキノコ',coins:99,ci:63,pic:null}; c=1; } if(m.x2 && m.x2.name==='羽根'){ m.x2={id:null,name:'マネーガン',coins:1016,ci:357,pic:null}; c=1; } if(c) localStorage.setItem('kuro_gifts',JSON.stringify(m)); } } }catch(e){}
 /* ギフトの初期割り当てを作り直した時は番号を上げる（古い保存を捨てて、新しい初期値にする） */
 try{ if(localStorage.getItem('kuro_gv')!=='2'){ localStorage.removeItem('kuro_gifts'); localStorage.removeItem('kuro_gdef'); localStorage.setItem('kuro_gv','2'); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1210-234503';
+const VER='1211-000251';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -385,8 +385,8 @@ const Game={
   /* 無料の反応。コメント＝玉1個（同じ人は30秒に1回）、いいね1000回ごと＝玉3個、フォロー＝玉1個、シェア＝玉3個、サブスク＝玉30個 */
   comment(n){ const now=performance.now(), k=String(n||''); if(CMT[k] && now-CMT[k]<30000) return; CMT[k]=now; addGems(1,0,n,true); },
   like(c,n){ likeAcc+=Math.max(1,c|0); let k=0; while(likeAcc>=1000 && k<3){ likeAcc-=1000; k++; addGems(3,0,n,true); } if(likeAcc>=1000) likeAcc=likeAcc%1000; },
-  /* 金の玉：1個だけ入る特別な玉（玉数2倍の間も1個）。大当たりに入ると「金の玉で大当たり」と出て、今日の大当たりにも（金の玉）と残る */
-  gold1(n){ S.q.push({n:1,t:9,by:n||null}); se('jean',.5,.3); banner('金の玉が入った！','#ffd76a',(n||'だれか')+' さん'); logAdd((n||'だれか')+' が 金の玉を入れた',GOLD); },
+  /* 金の玉：1個だけ入る特別な玉（玉数2倍タイムの間は2個）。大当たりに入ると「金の玉で大当たり」と出て、今日の大当たりにも（金の玉）と残る */
+  gold1(n){ const k=S.x2T>0?2:1; S.q.push({n:k,t:9,by:n||null}); se('jean',.5,.3); banner(k>1?'金の玉が2個入った！':'金の玉が入った！','#ffd76a',(n||'だれか')+' さん'); logAdd((n||'だれか')+' が 金の玉を入れた'+(k>1?' ×2（2倍）':''),k>1?'#8fc7ff':GOLD); },
   follow(n){ addGems(1,0,n); }, share(n){ addGems(3,0,n); }, subscribe(n){ addGems(30,5,n); } };
 /* ギフトごとに出る玉の数は、ギフト設定の画面で変えられる（この端末に保存） */
 const GEMN=(()=>{ try{ return JSON.parse(localStorage.getItem('kuro_cnt')||'{}')||{}; }catch(e){ return {}; } })();
@@ -584,7 +584,7 @@ const TF={raw:[],kinds:{},tries:0,lna:null,urls:['ws://localhost:21213/','ws://1
 try{ TF.map=JSON.parse(localStorage.getItem('kuro_gifts')||'{}')||{}; }catch(e){ TF.map={}; }
 const tfNorm=t=>String(t||'').trim().toLowerCase().replace(/\s+/g,'').replace(/！/g,'!').replace(/？/g,'?').replace(/[〜～]/g,'~').replace(/[．。]/g,'.');
 /* はじめて開いた時だけ、ギフトの割り当てのたたき台を入れる（あとから自由に変えられる） */
-if(!localStorage.getItem('kuro_gdef')){ try{ localStorage.setItem('kuro_gdef','1'); }catch(e){} if(!Object.keys(TF.map).some(k=>TF.map[k] && TF.map[k].name)){ TF.map={"gem1": {"id": null, "name": "アイスバー", "coins": 10, "ci": 40, "pic": null}, "from2": {"id": null, "name": "ドーナッツ", "coins": 30, "ci": 58, "pic": null}, "from3": {"id": null, "name": "恋のメガネ", "coins": 149, "ci": 90, "pic": null}, "gem10": {"id": null, "name": "ハートミー", "coins": 1, "ci": null, "pic": null, "alt": ["Heart Me","Heart me"]}, "gem100": {"id": null, "name": "銀河", "coins": 1000, "ci": 347, "pic": null}, "gem500": {"id": null, "name": "子猫のレオン", "coins": 4888, "ci": 413, "pic": null, "alt": ["Leon the Kitten", "Leon the kitten"]}, "cap": {"id": null, "name": "列車", "coins": 899, "ci": 340, "pic": null}, "dbl": {"id": null, "name": "クジラのダイビング", "coins": 2150, "ci": 389, "pic": null, "alt": ["Whale Diving", "Whale diving"]}, "x2": {"id": null, "name": "羽根", "coins": 1000, "ci": 349, "pic": null}, "gold1": {"id": null, "name": "コーギー", "coins": 299, "ci": 155, "pic": null}}; try{ localStorage.setItem('kuro_gifts',JSON.stringify(TF.map)); }catch(e){} } }
+if(!localStorage.getItem('kuro_gdef')){ try{ localStorage.setItem('kuro_gdef','1'); }catch(e){} if(!Object.keys(TF.map).some(k=>TF.map[k] && TF.map[k].name)){ TF.map={"gem1": {"id": null, "name": "アイスバー", "coins": 10, "ci": 40, "pic": null}, "from2": {"id": null, "name": "ドーナッツ", "coins": 30, "ci": 58, "pic": null}, "from3": {"id": null, "name": "恋のメガネ", "coins": 149, "ci": 90, "pic": null}, "gem10": {"id": null, "name": "歌うキノコ", "coins": 99, "ci": 63, "pic": null}, "gem100": {"id": null, "name": "銀河", "coins": 1000, "ci": 347, "pic": null}, "gem500": {"id": null, "name": "子猫のレオン", "coins": 4888, "ci": 413, "pic": null, "alt": ["Leon the Kitten", "Leon the kitten"]}, "cap": {"id": null, "name": "列車", "coins": 899, "ci": 340, "pic": null}, "dbl": {"id": null, "name": "クジラのダイビング", "coins": 2150, "ci": 389, "pic": null, "alt": ["Whale Diving", "Whale diving"]}, "x2": {"id": null, "name": "マネーガン", "coins": 1016, "ci": 357, "pic": null}, "gold1": {"id": null, "name": "コーギー", "coins": 299, "ci": 155, "pic": null}}; try{ localStorage.setItem('kuro_gifts',JSON.stringify(TF.map)); }catch(e){} } }
 function tfSave(){ try{ localStorage.setItem('kuro_gifts',JSON.stringify(TF.map)); }catch(e){} }
 // 名前が合わずに「割り当てなし」になったギフトを覚えておき、設定画面で「どの効果か」を1回えらべば、届いた名前とIDをその効果に結びつける
 let MISS=[]; try{ MISS=JSON.parse(localStorage.getItem('kuro_miss')||'[]')||[]; }catch(e){}
