@@ -165,7 +165,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
   </div>
   <div id="cfg" hidden>
     <div class="top"><div id="embedNote" hidden style="background:#5a1020;border:3px solid #ff6a80;border-radius:.6em;padding:.6em .8em;margin:.2em 0 .6em;font-weight:900;line-height:1.5">このページ（Claudeの共有ページ）では、スマホだけの配信（ギフトの受け取り）は動きません。<br>Safariでこちらを開いてください：<br><a href="https://sanpolab.github.io/jan/kin/" target="_blank" rel="noopener" style="color:#ffe680;word-break:break-all">https://sanpolab.github.io/jan/kin/</a></div>
-<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/11 00:02</small></h2>
+<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/11 00:09</small></h2>
     <div id="missBox" hidden><h3 style="color:#ff9aa8">届いたけど、どの効果か分からなかったギフト</h3>
     <p>スマホ用のつなぎ先は、ギフトの名前を英語で送ってくることがあります。下で「どの効果のギフトか」を1回えらぶと、次からは自動で反応します（コイン数が同じ効果だけを出しています）。</p>
     <div id="missList"></div></div>
@@ -231,14 +231,14 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
 </div>
 <div id="below"><div id="binfo"><div id="viewers"><small>視聴</small><span id="viewN">–</span></div><div id="memo"></div></div><div id="frow"><div id="feed"><div class="ln hint">ここにコメント・ギフト・フォローが流れます</div></div><div id="photo"></div></div><iframe id="gtbl" title="ギフト表"></iframe></div>
 <script>
-/* 2人目の人むけ（アドレスに set=2 が付いている時だけ・一度だけ）：ハートミー＝10玉、羽根＝玉数2倍タイム */
-if(/[?&]set=2(&|$)/.test(location.search)){ const ap=()=>{ try{ if(localStorage.getItem('kin_set2')) return true; const m=JSON.parse(localStorage.getItem('kin_gifts')||'null'); if(!m) return false; m.gem10={id:null,name:'ハートミー',coins:1,ci:null,pic:null,alt:['Heart Me','Heart me']}; m.x2={id:null,name:'羽根',coins:1000,ci:349,pic:null,alt:['Feather','Feathers','羽','フェザー']}; localStorage.setItem('kin_gifts',JSON.stringify(m)); localStorage.setItem('kin_set2','1'); return true; }catch(e){ return true; } }; if(!ap()) setTimeout(()=>{ if(!localStorage.getItem('kin_set2') && ap()) location.reload(); },2500); }
+/* 2人目の人むけ（アドレスに set=2 が付いている時だけ・一度だけ）：ハートミー＝10玉（5玉の枠を10玉にして使う。ハンドハートの10玉はそのまま）、羽根＝玉数2倍タイム */
+if(/[?&]set=2(&|$)/.test(location.search)){ const ap=()=>{ try{ if(localStorage.getItem('kin_set2b')) return true; const m=JSON.parse(localStorage.getItem('kin_gifts')||'null'); if(!m) return false; if(!m.gem10 || m.gem10.name==='ハートミー') m.gem10={id:null,name:'ハンドハート',coins:100,ci:87,pic:null}; m.gem5={id:null,name:'ハートミー',coins:1,ci:null,pic:null,alt:['Heart Me','Heart me']}; m.x2={id:null,name:'羽根',coins:1000,ci:349,pic:null,alt:['Feather','Feathers','羽','フェザー']}; localStorage.setItem('kin_gifts',JSON.stringify(m)); let c={}; try{ c=JSON.parse(localStorage.getItem('kin_cnt')||'{}')||{}; }catch(e){} c.gem5=10; localStorage.setItem('kin_cnt',JSON.stringify(c)); localStorage.setItem('kin_set2b','1'); return true; }catch(e){ return true; } }; if(!ap()) setTimeout(()=>{ if(!localStorage.getItem('kin_set2b') && ap()) location.reload(); },2500); }
 try{ if(!localStorage.getItem('kin_m2')){ localStorage.setItem('kin_m2','1'); const m=JSON.parse(localStorage.getItem('kin_gifts')||'null'); if(m){ let c=0; if(m.gem1 && m.gem1.name==='ネバール君'){ m.gem1={id:null,name:'アイスバー',coins:10,ci:40,pic:null}; c=1; } if(m.gem500 && m.gem500.name==='空飛ぶジェット機' && !m.gem500.alt){ m.gem500.alt=['Flying Jets','Flying Jet','Flying jets','Fly Jets','Jets']; c=1; } if(c) localStorage.setItem('kin_gifts',JSON.stringify(m)); } } }catch(e){} try{ if(!localStorage.getItem('kin_m3')){ localStorage.setItem('kin_m3','1'); const m=JSON.parse(localStorage.getItem('kin_gifts')||'null'); if(m && m.x2 && m.x2.name==='金の紙吹雪'){ m.x2={id:null,name:'羽根',coins:1000,ci:349,pic:null}; localStorage.setItem('kin_gifts',JSON.stringify(m)); } } }catch(e){} try{ if(!localStorage.getItem('kin_m5')){ localStorage.setItem('kin_m5','1'); const m=JSON.parse(localStorage.getItem('kin_gifts')||'null'); if(m && m.x2 && m.x2.name==='羽根'){ m.x2.alt=['Feather','Feathers','羽','フェザー']; m.x2.off=false; localStorage.setItem('kin_gifts',JSON.stringify(m)); } } }catch(e){} try{ if(!localStorage.getItem('kin_m4')){ localStorage.setItem('kin_m4','1'); const m=JSON.parse(localStorage.getItem('kin_gifts')||'null'); if(m && m.from3 && m.from3.name==='応援するカニ'){ m.from3={id:null,name:'ハート',coins:199,ci:105,pic:null}; localStorage.setItem('kin_gifts',JSON.stringify(m)); } } }catch(e){}
 /* ギフトの初期割り当てを作り直した時は番号を上げる（古い保存を捨てて、新しい初期値にする） */
 try{ if(localStorage.getItem('kin_gv')!=='1'){ localStorage.removeItem('kin_gifts'); localStorage.removeItem('kin_gdef'); localStorage.setItem('kin_gv','1'); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1211-000249';
+const VER='1211-000904';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
