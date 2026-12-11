@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>コイン落とし（試作）</title>
+<style>
+@font-face{font-family:MPR;src:url(./font/mpr.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:JS;src:url(./font/js.woff2) format('woff2');font-weight:100 900;font-display:swap}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:JS,'Hiragino Mincho ProN','Yu Mincho',serif;color:#f3e3b0;-webkit-user-select:none;user-select:none}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0}
+#cv{position:absolute;left:0;top:0;width:1920px;height:1080px;display:block}
+#testBtn{position:absolute;right:24px;top:20px;font:inherit;font-size:26px;padding:8px 26px;border-radius:30px;border:1px solid #d9b866;background:rgba(10,8,5,.85);color:#f3e3b0;z-index:8;cursor:pointer}
+#tp{position:absolute;right:24px;top:84px;width:560px;display:none;grid-template-columns:repeat(3,1fr);gap:10px;padding:16px;box-sizing:border-box;background:rgba(10,8,5,.94);border:1px solid #d9b866;border-radius:14px;z-index:8}
+#tp.on{display:grid}
+#tp button{font:inherit;font-size:21px;line-height:1.25;padding:12px 4px;border-radius:10px;border:1px solid #8a6d2f;background:#17130c;color:#f3e3b0;cursor:pointer}
+#tp button.j{border-color:#a8232b;color:#ffb0b0}
+#tp button.s{border-color:#555;color:#bbb}
+#tp small{display:block;font-size:14px;opacity:.7}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv" width="1920" height="1080"></canvas>
+  <button id="testBtn">テスト</button>
+  <div id="tp">
+    <button data-a="c1"><small>ギフト</small>コイン ×1</button>
+    <button data-a="c10"><small>ギフト</small>コイン ×10</button>
+    <button data-a="c50"><small>ギフト</small>コイン ×50</button>
+    <button data-a="black"><small>ギフト</small>黒金コイン</button>
+    <button data-a="ruby"><small>ギフト</small>ルビー</button>
+    <button data-a="sapphire"><small>ギフト</small>サファイア</button>
+    <button data-a="emerald"><small>ギフト</small>エメラルド</button>
+    <button data-a="diamond"><small>ギフト</small>ダイヤ</button>
+    <button data-a="bgold"><small>ギフト</small>金の玉</button>
+    <button data-a="brain"><small>ギフト</small>虹の玉</button>
+    <button class="j" data-a="stop"><small>妨害</small>押し板ストップ</button>
+    <button class="j" data-a="shake"><small>妨害</small>ゆれ</button>
+    <button class="s" data-a="reset"><small>管理</small>リセット</button>
+  </div>
+</div>
+<script>
+'use strict';
+/* ===== コイン落とし（試作） =====
+   真上から見た盤面。押し板が前後に動いてコインを手前に押し出す。
+   手前に落ちたらWIN、横に落ちたら没収（OUT）。ギフトとの接続は次の段階で入れる（今はテストボタンで動かす）。 */
+const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
+const W=1920, H=1080;
+function fit(){ const s=Math.min(innerWidth/W,innerHeight/H); stage.style.transform='scale('+s+') translate(-50%,-50%)'; }
+addEventListener('resize',fit); fit();
+
+const IMG={}; for(const k of ['bg','board','pusher','c_gold','c_silver','c_black','b_gold','b_rainbow','g_ruby','g_sapphire','g_emerald','g_diamond']){ const im=new Image(); im.src='./img/'+k+'.webp'; IMG[k]=im; }
+const ok=k=>IMG[k].complete&&IMG[k].naturalWidth>0;
+const SND={}; for(const k of ['bell','fanfare','bad','jean']){ const a=new Audio('./snd/'+k+'.mp3'); a.preload='auto'; SND[k]=a; }
+let audioOK=false; addEventListener('pointerdown',()=>{ audioOK=true; },{once:true});
+const sfx=(k,v)=>{ if(!audioOK) return; try{ const a=SND[k].cloneNode(); a.volume=v||.5; a.play().catch(()=>{}); }catch(e){} };
+
+/* 盤面の寸法 */
+const BX=622, BY=30, BW=676, BH=886;            // 盤面の絵
+const L=BX+18, R=BX+BW-18, T=BY+18, B=BY+BH-18; // コインが乗れる内側
+const WALL_END=T+(B-T)*.72;                      // ここより手前は横があいている（横に落ちる）
+const P_MIN=T+150, P_MAX=T+330, P_T=6;          // 押し板の前のふちが動く範囲と、1往復の秒数
+
+/* 種類：絵・半径・落ちた時のWIN */
+const KIND={
+  silver:{img:'c_silver',r:30,win:1,name:'銀コイン'},
+  gold:{img:'c_gold',r:30,win:3,name:'金コイン'},
+  black:{img:'c_black',r:32,win:10,name:'黒金コイン'},
+  ruby:{img:'g_ruby',r:38,win:30,name:'ルビー',gem:1},
+  sapphire:{img:'g_sapphire',r:38,win:50,name:'サファイア',gem:1},
+  emerald:{img:'g_emerald',r:38,win:100,name:'エメラルド',gem:1},
+  diamond:{img:'g_diamond',r:38,win:300,name:'ダイヤ',gem:1},
+  bgold:{img:'b_gold',r:40,win:500,name:'金の玉',jp:1},
+  brain:{img:'b_rainbow',r:40,win:0,name:'虹の玉',x2:1}
+};
+
+const S={coins:[],q:[],qT:0,ph:0,front:P_MIN,wins:0,out:0,fell:0,pops:[],log:[],stopT:0,shakeT:0,x2T:0,jpT:0,t:0,spark:[]};
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function spawn(kind,land){ const k=KIND[kind], r=k.r; let x=rnd(L+r+4,R-r-4), y=rnd(T+190,T+345); if(y-r<S.front+2) y=S.front+r+rnd(2,40);
+  const c={kind,k,r,x,y,a:rnd(0,6.283),st:land?'on':'drop',t:0}; S.coins.push(c); return c; }
+function queue(kind,n,name){ for(let i=0;i<n;i++) S.q.push(kind); if(name) logAdd(name+'：'+KIND[kind].name+(n>1?' ×'+n:'')); }
+function coinsDrop(n,name){ for(let i=0;i<n;i++) S.q.push(Math.random()<.3?'gold':'silver'); if(name) logAdd(name+'：コイン ×'+n); }
+function logAdd(t,col){ S.log.unshift({t,col:col||'#f3e3b0',at:S.t}); if(S.log.length>9) S.log.length=9; }
+function pop(x,y,t,col,big){ S.pops.push({x,y,t,col,big,age:0}); }
+function reset(){ S.coins.length=0; S.q.length=0; S.wins=0; S.out=0; S.fell=0; S.x2T=0; S.stopT=0; S.shakeT=0; S.log.length=0; fill(); }
+function fill(){ for(let i=0;i<95;i++){ const c=spawn(Math.random()<.3?'gold':'silver',true); c.y=rnd(S.front+c.r+4,B-60); } for(const k of ['ruby','sapphire','black','black']){ const c=spawn(k,true); c.y=rnd(T+420,B-140); } for(let i=0;i<60;i++) relax(); }
+
+/* 当たり判定：重なったコインを押し離す。押し板とカベは動かないものとして毎回かけ直す */
+function clamp(c){ if(c.y-c.r<S.front) c.y=S.front+c.r; if(c.y<WALL_END){ if(c.x<L+c.r) c.x=L+c.r; if(c.x>R-c.r) c.x=R-c.r; } }
+function relax(){ const a=S.coins, n=a.length; for(let i=0;i<n;i++){ const p=a[i]; if(p.st!=='on') continue; for(let j=i+1;j<n;j++){ const q=a[j]; if(q.st!=='on') continue; const dx=q.x-p.x, dy=q.y-p.y, rr=p.r+q.r; if(dx>rr||dx<-rr||dy>rr||dy<-rr) continue; const d2=dx*dx+dy*dy; if(d2>=rr*rr) continue; const d=Math.sqrt(d2)||.01, o=(rr-d)*.5, nx=dx/d, ny=dy/d; p.x-=nx*o; p.y-=ny*o; q.x+=nx*o; q.y+=ny*o; p.a-=nx*o*.012; q.a+=nx*o*.012; } }
+  for(let i=0;i<n;i++) if(a[i].st==='on') clamp(a[i]); }
+
+function award(c){ const m=S.x2T>0?2:1; S.fell++;
+  if(c.k.x2){ S.x2T=60; logAdd('虹の玉が落ちた！ 60秒間 WIN 2倍','#9fe8ff'); pop(c.x,B+40,'×2 タイム','#9fe8ff',1); sfx('jean',.6); return; }
+  const v=c.k.win*m; S.wins+=v;
+  if(c.k.jp){ S.jpT=3.2; logAdd('金の玉が落ちた！ JACKPOT ＋'+v,'#ffd76a'); pop(c.x,B+40,'JACKPOT +'+v,'#ffd76a',1); sfx('fanfare',.6); for(let i=0;i<40;i++) S.q.push('gold'); }
+  else if(c.k.gem){ logAdd(c.k.name+'が落ちた！ ＋'+v,'#ffd76a'); pop(c.x,B+40,'+'+v,'#ffd76a',1); sfx('bell',.5); }
+  else pop(c.x,B+34,'+'+v,c.kind==='black'?'#ffd76a':'#f3e3b0',c.kind==='black'); }
+
+function step(dt){ S.t+=dt;
+  if(S.x2T>0) S.x2T=Math.max(0,S.x2T-dt); if(S.jpT>0) S.jpT-=dt;
+  if(S.stopT>0) S.stopT-=dt; else S.ph+=dt*6.283/P_T;
+  S.front=(P_MIN+P_MAX)/2-(P_MAX-P_MIN)/2*Math.cos(S.ph);
+  /* たまっている分を少しずつ落とす */
+  S.qT-=dt; while(S.q.length&&S.qT<=0){ spawn(S.q.shift()); S.qT+=S.q.length>60?.035:.08; } if(!S.q.length&&S.qT<0) S.qT=0;
+  let sh=0; if(S.shakeT>0){ S.shakeT-=dt; sh=Math.cos(S.t*38)*2.6; }
+  for(const c of S.coins){ c.t+=dt;
+    if(c.st==='drop'){ if(c.t>=.42){ c.st='on'; c.t=0; } }
+    else if(c.st==='on'){ if(sh) c.x+=sh*(.6+((c.a*7)%1)*.8); clamp(c);
+      if(c.y>B){ c.st='fw'; c.t=0; c.vy=120; }
+      else if(c.x<L-2||c.x>R+2){ c.st='fs'; c.t=0; c.vx=c.x<L?-150:150; } }
+    else if(c.st==='fw'){ c.vy+=1700*dt; c.y+=c.vy*dt; if(c.t>.42){ c.st='gone'; award(c); } }
+    else if(c.st==='fs'){ c.x+=c.vx*dt; c.y+=60*dt; if(c.t>.4){ c.st='gone'; S.out++; } } }
+  for(let i=0;i<5;i++) relax();
+  if(S.coins.length&&S.coins.some(c=>c.st==='gone')) S.coins=S.coins.filter(c=>c.st!=='gone');
+  for(const p of S.pops) p.age+=dt; if(S.pops.length&&S.pops[0].age>1.3) S.pops=S.pops.filter(p=>p.age<=1.3); }
+
+/* ===== 絵 ===== */
+const GOLD='#d9b866', FJ="JS,'Hiragino Mincho ProN','Yu Mincho',serif";
+function txt(t,x,y,px,col,al,wt){ g.font=(wt||600)+' '+px+'px '+FJ; g.textAlign=al||'left'; g.textBaseline='middle'; g.fillStyle=col; g.fillText(t,x,y); }
+function frame(x,y,w,h,r){ g.beginPath(); g.roundRect(x,y,w,h,r||10); g.fillStyle='rgba(8,7,5,.82)'; g.fill(); g.lineWidth=1.5; g.strokeStyle=GOLD; g.stroke(); g.beginPath(); g.roundRect(x+6,y+6,w-12,h-12,(r||10)-3); g.lineWidth=.6; g.strokeStyle='rgba(217,184,102,.45)'; g.stroke(); }
+const shadow=(()=>{ const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d'), gr=x.createRadialGradient(64,64,30,64,64,64); gr.addColorStop(0,'rgba(0,0,0,.75)'); gr.addColorStop(.7,'rgba(0,0,0,.45)'); gr.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=gr; x.fillRect(0,0,128,128); return c; })();
+function drawCoin(c){ const im=IMG[c.k.img]; let s=1, al=1, lift=0;
+  if(c.st==='drop'){ const u=c.t/.42; s=1+.9*(1-u)*(1-u); al=Math.min(1,u*3); lift=(1-u)*26; }
+  else if(c.st==='fw'){ const u=Math.min(1,c.t/.42); s=1-.3*u; al=1-u*u; }
+  else if(c.st==='fs'){ const u=Math.min(1,c.t/.4); s=1-.35*u; al=1-u; }
+  const r=c.r*s; g.globalAlpha=al*.9; g.drawImage(shadow,c.x-r*1.15+4+lift*.5,c.y-r*1.15+6+lift,r*2.3,r*2.3); g.globalAlpha=al;
+  g.save(); g.translate(c.x,c.y); g.rotate(c.a); if(im.complete&&im.naturalWidth) g.drawImage(im,-r,-r,r*2,r*2); g.restore(); g.globalAlpha=1; }
+
+function draw(){
+  if(ok('bg')) g.drawImage(IMG.bg,0,0,W,H); else { g.fillStyle='#050505'; g.fillRect(0,0,W,H); }
+  const bx=S.shakeT>0?Math.cos(S.t*38)*4:0; g.save(); g.translate(bx,0);
+  /* 受け皿（手前に落ちたらWIN） */
+  { const x=BX+10,y=B+16,w=BW-20,h=H-y-18; g.beginPath(); g.roundRect(x,y,w,h,12); const gr=g.createLinearGradient(0,y,0,y+h); gr.addColorStop(0,'rgba(60,46,14,.9)'); gr.addColorStop(1,'rgba(10,8,5,.9)'); g.fillStyle=gr; g.fill(); g.lineWidth=1.5; g.strokeStyle=GOLD; g.stroke(); txt('W I N',BX+BW/2,y+h/2+2,46,S.x2T>0?'#9fe8ff':'rgba(243,227,176,.85)','center',700); if(S.x2T>0) txt('×2',BX+BW/2+150,y+h/2+2,40,'#9fe8ff','center',700); }
+  if(ok('board')) g.drawImage(IMG.board,BX,BY,BW,BH);
+  /* 盤面のつや */
+  { g.save(); g.beginPath(); g.roundRect(L,T,R-L,B-T,34); g.clip(); const gr=g.createLinearGradient(L,T,R,B); gr.addColorStop(0,'rgba(255,255,255,.10)'); gr.addColorStop(.25,'rgba(255,255,255,0)'); gr.addColorStop(.8,'rgba(255,255,255,0)'); gr.addColorStop(1,'rgba(255,255,255,.07)'); g.fillStyle=gr; g.fillRect(L,T,R-L,B-T);
+    /* 手前のふち：ここを越えたら落ちる */
+    const eg=g.createLinearGradient(0,B-70,0,B); eg.addColorStop(0,'rgba(217,184,102,0)'); eg.addColorStop(1,'rgba(217,184,102,.28)'); g.fillStyle=eg; g.fillRect(L,B-70,R-L,70); g.restore(); }
+  /* 横があいている所の目印 */
+  { g.lineWidth=3; g.strokeStyle='rgba(176,60,60,.9)'; g.setLineDash([10,9]); for(const x of [L-9,R+9]){ g.beginPath(); g.moveTo(x,WALL_END+10); g.lineTo(x,B-40); g.stroke(); } g.setLineDash([]);
+    g.save(); g.translate(L-44,(WALL_END+B)/2); g.rotate(-Math.PI/2); txt('O U T',0,0,24,'rgba(200,110,110,.9)','center',600); g.restore(); g.save(); g.translate(R+44,(WALL_END+B)/2); g.rotate(Math.PI/2); txt('O U T',0,0,24,'rgba(200,110,110,.9)','center',600); g.restore(); }
+  /* コイン（盤面の上にある分） */
+  const a=S.coins; for(const c of a) if(c.st==='on') drawCoin(c);
+  /* 押し板 */
+  { const f=S.front; g.save(); g.beginPath(); g.roundRect(L,T,R-L,B-T,34); g.clip(); const gr=g.createLinearGradient(L,0,R,0); gr.addColorStop(0,'#0b0b0c'); gr.addColorStop(.3,'#232325'); gr.addColorStop(.5,'#0e0e0f'); gr.addColorStop(.75,'#2a2a2c'); gr.addColorStop(1,'#0b0b0c'); g.fillStyle=gr; g.fillRect(L,T,R-L,f-T-20);
+    if(ok('pusher')){ const pw=R-L+26, ph=pw*IMG.pusher.naturalHeight/IMG.pusher.naturalWidth; g.drawImage(IMG.pusher,L-13,f-ph+10,pw,ph); }
+    g.fillStyle='rgba(0,0,0,.45)'; g.fillRect(L,f+8,R-L,10); g.restore();
+    if(S.stopT>0){ txt('STOP '+Math.ceil(S.stopT),BX+BW/2,T+70,40,'#ff8a8a','center',700); } }
+  for(const c of a) if(c.st!=='on') drawCoin(c);
+  /* カベ（奥のほうは横に落ちない） */
+  { g.lineWidth=5; const gr=g.createLinearGradient(0,T,0,WALL_END); gr.addColorStop(0,'#fff0b8'); gr.addColorStop(1,'#a8842e'); g.strokeStyle=gr; for(const x of [L-5,R+5]){ g.beginPath(); g.moveTo(x,T+30); g.lineTo(x,WALL_END); g.stroke(); } }
+  g.restore();
+  /* 左：WIN */
+  frame(60,60,500,300,14); txt('W I N',310,112,34,GOLD,'center',600);
+  { const s=String(S.wins), px=s.length>6?96:s.length>4?124:150; const gr=g.createLinearGradient(0,150,0,300); gr.addColorStop(0,'#fff6cf'); gr.addColorStop(.5,'#e8c45a'); gr.addColorStop(1,'#9a7420'); g.font='700 '+px+'px '+FJ; g.textAlign='center'; g.textBaseline='middle'; g.fillStyle=gr; g.fillText(s,310,226); }
+  if(S.x2T>0) txt('×2 タイム  のこり '+Math.ceil(S.x2T)+'秒',310,322,26,'#9fe8ff','center',600);
+  frame(60,384,500,190,14); txt('落ちたコイン',96,430,28,'#f3e3b0'); txt(S.fell+' 枚',524,430,30,'#fff6cf','right',700); txt('横に落ちた（OUT）',96,484,28,'#c9a0a0'); txt(S.out+' 枚',524,484,30,'#e0b0b0','right',700); txt('台の上',96,538,28,'#f3e3b0'); txt(S.coins.length+' 枚',524,538,30,'#fff6cf','right',700);
+  /* 左下：落ちた時のWIN */
+  frame(60,598,500,422,14); txt('落ちたら もらえるWIN',310,640,26,GOLD,'center',600);
+  { const rows=[['silver','＋1'],['gold','＋3'],['black','＋10'],['ruby','＋30'],['sapphire','＋50'],['emerald','＋100'],['diamond','＋300'],['bgold','JACKPOT'],['brain','60秒 2倍']]; rows.forEach((r,i)=>{ const cx=i<5?96:330, cy=690+(i<5?i:i-5)*66, im=IMG[KIND[r[0]].img]; if(im.complete&&im.naturalWidth) g.drawImage(im,cx,cy-26,52,52); txt(r[1],cx+66,cy+2,i>6?24:30,'#fff6cf','left',700); }); }
+  /* 右：ギフトログ */
+  frame(1360,60,500,560,14); txt('ギフトログ',1610,108,30,GOLD,'center',600);
+  S.log.forEach((l,i)=>{ g.globalAlpha=Math.max(.35,1-i*.08); g.font='600 25px '+FJ; let t=l.t; while(g.measureText(t).width>440&&t.length>4) t=t.slice(0,-2); txt(t,1390,166+i*50,25,l.col,'left',600); g.globalAlpha=1; });
+  frame(1360,644,500,150,14); txt('まっている数',1396,694,28,'#f3e3b0'); txt(S.q.length+' 枚',1824,694,34,'#fff6cf','right',700); txt('押し板',1396,750,28,'#f3e3b0'); txt(S.stopT>0?'ストップ中':'うごいている',1824,750,28,S.stopT>0?'#ff8a8a':'#bfe8b0','right',600);
+  /* 飛び出す数字 */
+  for(const p of S.pops){ const u=p.age/1.3; g.globalAlpha=u<.75?1:1-(u-.75)/.25; const y=p.y-u*(p.big?70:44), px=p.big?54:30; g.font='700 '+px+'px '+FJ; g.textAlign='center'; g.textBaseline='middle'; g.lineWidth=p.big?7:5; g.strokeStyle='rgba(0,0,0,.85)'; g.strokeText(p.t,p.x,y); g.fillStyle=p.col; g.fillText(p.t,p.x,y); g.globalAlpha=1; }
+  if(S.jpT>0){ const u=1-S.jpT/3.2, al=u<.1?u/.1:u>.8?(1-u)/.2:1; g.globalAlpha=al; g.fillStyle='rgba(0,0,0,.55)'; g.fillRect(0,400,W,280); const gr=g.createLinearGradient(0,470,0,610); gr.addColorStop(0,'#fff6cf'); gr.addColorStop(.5,'#ffd24a'); gr.addColorStop(1,'#b8862b'); g.font='700 170px '+FJ; g.textAlign='center'; g.textBaseline='middle'; g.lineWidth=10; g.strokeStyle='#2a1a00'; g.strokeText('JACKPOT',W/2,540); g.fillStyle=gr; g.fillText('JACKPOT',W/2,540); g.globalAlpha=1; }
+}
+
+let last=performance.now(), acc=0;
+function loop(now){ let dt=Math.min(.1,(now-last)/1000); last=now; acc+=dt; let n=0; while(acc>=1/60&&n<4){ step(1/60); acc-=1/60; n++; } if(n===4) acc=0; draw(); requestAnimationFrame(loop); }
+
+/* ===== 外から動かす口（あとでギフトをここにつなぐ） ===== */
+const NAMES=['もちこ','ぽんず','しらたま','くるみ','あずき','ゆずぽん'];
+const Game={ coins:(n,name)=>coinsDrop(n,name), item:(kind,n,name)=>queue(kind,n||1,name),
+  stop:name=>{ S.stopT=10; logAdd((name||'')+'：押し板ストップ 10秒','#ff8a8a'); sfx('bad',.5); },
+  shake:name=>{ S.shakeT=4; logAdd((name||'')+'：ゆれ！','#ff8a8a'); sfx('bad',.5); }, reset };
+window.Game=Game; window.__dbg={S,KIND,step};
+document.getElementById('testBtn').onclick=()=>document.getElementById('tp').classList.toggle('on');
+document.getElementById('tp').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; const a=b.dataset.a, n=NAMES[Math.floor(Math.random()*NAMES.length)];
+  if(a==='c1') Game.coins(1,n); else if(a==='c10') Game.coins(10,n); else if(a==='c50') Game.coins(50,n);
+  else if(a==='black') Game.item('black',1,n); else if(a==='ruby') Game.item('ruby',1,n); else if(a==='sapphire') Game.item('sapphire',1,n); else if(a==='emerald') Game.item('emerald',1,n); else if(a==='diamond') Game.item('diamond',1,n);
+  else if(a==='bgold') Game.item('bgold',1,n); else if(a==='brain') Game.item('brain',1,n); else if(a==='stop') Game.stop(n); else if(a==='shake') Game.shake(n); else if(a==='reset') Game.reset(); });
+fill(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
