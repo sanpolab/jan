@@ -5,7 +5,8 @@
    ?x=50&y=30&w=40&h=28（場所と大きさ・画面に対する％） &t=28（タイルの大きさ） &tone=skin|gray|dark  &shape=oval|rect */
 const Q=k=>(new RegExp('[?&]'+k+'=([^&]*)').exec(location.search)||[])[1];
 const cv=document.getElementById('cv'), g=cv.getContext('2d');
-const P={x:+(Q('x')||50),y:+(Q('y')||32),w:+(Q('w')||42),h:+(Q('h')||26),t:+(Q('t')||30),tone:Q('tone')||'skin',shape:Q('shape')||'oval'};
+const FULL=Q('full')==='1', SEE=Math.max(0,Math.min(80,+(Q('see')||0)))/100;   /* full=1 で画面ぜんぶ。see=0〜80 は、うしろの映像のすけ具合（％） */
+const P=FULL?{x:50,y:50,w:100,h:100,t:+(Q('t')||44),tone:Q('tone')||'skin',shape:'rect'}:{x:+(Q('x')||50),y:+(Q('y')||32),w:+(Q('w')||42),h:+(Q('h')||26),t:+(Q('t')||30),tone:Q('tone')||'skin',shape:Q('shape')||'oval'};
 const TONE={skin:[[236,196,170],[214,168,140],[190,140,112],[120,84,66],[60,42,36]],gray:[[210,210,214],[170,170,176],[128,128,134],[86,86,92],[48,48,54]],dark:[[70,70,78],[52,52,60],[38,38,44],[24,24,30],[12,12,16]]}[P.tone]||null;
 function fit(){ cv.width=innerWidth*devicePixelRatio; cv.height=innerHeight*devicePixelRatio; } fit(); addEventListener('resize',fit);
 const hash=(x,y,s)=>{ let n=Math.sin(x*127.1+y*311.7+s*74.7)*43758.5453; return n-Math.floor(n); };
@@ -16,8 +17,9 @@ function draw(ms){ const T=ms/1000, W=cv.width, H=cv.height, t=P.t*devicePixelRa
     /* まん中は明るく、上（髪）とふちは暗く。ゆっくり動くむらを足して「映像がモザイクになってる」ように見せる */
     let v=.18+d*.5+(dy<-.45?(-dy-.45)*1.3:0)+(vn(i*.35+T*.25,j*.35-T*.18,1)-.5)*.5+(hash(i,j,Math.floor(T*6))-.5)*.10;
     const eye=Math.exp(-(Math.pow((Math.abs(dx)-.33)/.16,2)+Math.pow((dy+.12)/.10,2))), mouth=Math.exp(-(Math.pow(dx/.28,2)+Math.pow((dy-.42)/.08,2))); v+=eye*.45+mouth*.22;
+    if(FULL){ v=.12+vn(i*.16+T*.12,j*.16-T*.09,3)*.75+(vn(i*.5-T*.3,j*.5+T*.22,5)-.5)*.35+(hash(i,j,Math.floor(T*5))-.5)*.08; }
     v=Math.max(0,Math.min(.999,v)); const f=v*(TONE.length-1), a=TONE[Math.floor(f)], b=TONE[Math.min(TONE.length-1,Math.floor(f)+1)], k=f-Math.floor(f);
-    g.fillStyle='rgb('+Math.round(a[0]+(b[0]-a[0])*k)+','+Math.round(a[1]+(b[1]-a[1])*k)+','+Math.round(a[2]+(b[2]-a[2])*k)+')'; g.fillRect(i*t,j*t,t+1,t+1); }
+    g.fillStyle='rgb('+Math.round(a[0]+(b[0]-a[0])*k)+','+Math.round(a[1]+(b[1]-a[1])*k)+','+Math.round(a[2]+(b[2]-a[2])*k)+')'; g.globalAlpha=FULL?Math.min(1,1-SEE+ (hash(i,j,Math.floor(T*4))-.5)*SEE*.6):1; g.fillRect(i*t,j*t,t+1,t+1); } g.globalAlpha=1;
   if(!window.__manual) requestAnimationFrame(draw); }
 window.__draw=draw; requestAnimationFrame(draw);
 </script></body></html>
