@@ -1,0 +1,23 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>モザイクに見える板（見本）</title>
+<style>html,body{margin:0;height:100%;background:transparent;overflow:hidden}#cv{position:fixed;left:0;top:0;width:100vw;height:100vh}</style></head><body><canvas id="cv"></canvas>
+<script>
+/* モザイクに見える板（見本）：うしろの映像は読めないので、肌色などのタイルを「それっぽく」並べてかくす。
+   ?x=50&y=30&w=40&h=28（場所と大きさ・画面に対する％） &t=28（タイルの大きさ） &tone=skin|gray|dark  &shape=oval|rect */
+const Q=k=>(new RegExp('[?&]'+k+'=([^&]*)').exec(location.search)||[])[1];
+const cv=document.getElementById('cv'), g=cv.getContext('2d');
+const P={x:+(Q('x')||50),y:+(Q('y')||32),w:+(Q('w')||42),h:+(Q('h')||26),t:+(Q('t')||30),tone:Q('tone')||'skin',shape:Q('shape')||'oval'};
+const TONE={skin:[[236,196,170],[214,168,140],[190,140,112],[120,84,66],[60,42,36]],gray:[[210,210,214],[170,170,176],[128,128,134],[86,86,92],[48,48,54]],dark:[[70,70,78],[52,52,60],[38,38,44],[24,24,30],[12,12,16]]}[P.tone]||null;
+function fit(){ cv.width=innerWidth*devicePixelRatio; cv.height=innerHeight*devicePixelRatio; } fit(); addEventListener('resize',fit);
+const hash=(x,y,s)=>{ let n=Math.sin(x*127.1+y*311.7+s*74.7)*43758.5453; return n-Math.floor(n); };
+const vn=(x,y,s)=>{ const xi=Math.floor(x), yi=Math.floor(y), fx=x-xi, fy=y-yi, u=fx*fx*(3-2*fx), v=fy*fy*(3-2*fy); return (hash(xi,yi,s)*(1-u)+hash(xi+1,yi,s)*u)*(1-v)+(hash(xi,yi+1,s)*(1-u)+hash(xi+1,yi+1,s)*u)*v; };
+function draw(ms){ const T=ms/1000, W=cv.width, H=cv.height, t=P.t*devicePixelRatio*(W/1080>1?W/1080/devicePixelRatio:1), cx=W*P.x/100, cy=H*P.y/100, rw=W*P.w/200, rh=H*P.h/200;
+  g.clearRect(0,0,W,H); const x0=Math.floor((cx-rw)/t), x1=Math.ceil((cx+rw)/t), y0=Math.floor((cy-rh)/t), y1=Math.ceil((cy+rh)/t);
+  for(let j=y0;j<y1;j++) for(let i=x0;i<x1;i++){ const px=(i+.5)*t, py=(j+.5)*t, dx=(px-cx)/rw, dy=(py-cy)/rh, d=P.shape==='rect'?Math.max(Math.abs(dx),Math.abs(dy)):Math.hypot(dx,dy); if(d>1) continue;
+    /* まん中は明るく、上（髪）とふちは暗く。ゆっくり動くむらを足して「映像がモザイクになってる」ように見せる */
+    let v=.18+d*.5+(dy<-.45?(-dy-.45)*1.3:0)+(vn(i*.35+T*.25,j*.35-T*.18,1)-.5)*.5+(hash(i,j,Math.floor(T*6))-.5)*.10;
+    const eye=Math.exp(-(Math.pow((Math.abs(dx)-.33)/.16,2)+Math.pow((dy+.12)/.10,2))), mouth=Math.exp(-(Math.pow(dx/.28,2)+Math.pow((dy-.42)/.08,2))); v+=eye*.45+mouth*.22;
+    v=Math.max(0,Math.min(.999,v)); const f=v*(TONE.length-1), a=TONE[Math.floor(f)], b=TONE[Math.min(TONE.length-1,Math.floor(f)+1)], k=f-Math.floor(f);
+    g.fillStyle='rgb('+Math.round(a[0]+(b[0]-a[0])*k)+','+Math.round(a[1]+(b[1]-a[1])*k)+','+Math.round(a[2]+(b[2]-a[2])*k)+')'; g.fillRect(i*t,j*t,t+1,t+1); }
+  if(!window.__manual) requestAnimationFrame(draw); }
+window.__draw=draw; requestAnimationFrame(draw);
+</script></body></html>
