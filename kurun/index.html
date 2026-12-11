@@ -165,7 +165,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
   </div>
   <div id="cfg" hidden>
     <div class="top"><div id="embedNote" hidden style="background:#5a1020;border:3px solid #ff6a80;border-radius:.6em;padding:.6em .8em;margin:.2em 0 .6em;font-weight:900;line-height:1.5">このページ（Claudeの共有ページ）では、スマホだけの配信（ギフトの受け取り）は動きません。<br>Safariでこちらを開いてください：<br><a href="https://sanpolab.github.io/jan/kurun/" target="_blank" rel="noopener" style="color:#ffe680;word-break:break-all">https://sanpolab.github.io/jan/kurun/</a></div>
-<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/11 21:27</small></h2>
+<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/11 22:03</small></h2>
     <div id="missBox" hidden><h3 style="color:#ff9aa8">届いたけど、どの効果か分からなかったギフト</h3>
     <p>スマホ用のつなぎ先は、ギフトの名前を英語で送ってくることがあります。下で「どの効果のギフトか」を1回えらぶと、次からは自動で反応します（コイン数が同じ効果だけを出しています）。</p>
     <div id="missList"></div></div>
@@ -231,13 +231,12 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
 </div>
 <div id="below"><div id="binfo"><div id="viewers"><small>視聴</small><span id="viewN">–</span></div><div id="memo"></div></div><div id="frow"><div id="feed"><div class="ln hint">ここにコメント・ギフト・フォローが流れます</div></div><div id="photo"></div></div><iframe id="gtbl" title="ギフト表"></iframe></div>
 <script>
-try{ if(!localStorage.getItem('kurun_mg2')){ localStorage.setItem('kurun_mg2','1'); localStorage.setItem('kurun_mg1','1'); localStorage.removeItem('kurun_gifts'); } }catch(e){}   /* 2026-12-11：ギフトを黒クルーンと同じ並び＋コーギーに入れかえ（前の設定は1回だけ消して、新しい初期設定にする） */
-try{ if(!localStorage.getItem('kurun_mg1')){ localStorage.setItem('kurun_mg1','1'); const m=JSON.parse(localStorage.getItem('kurun_gifts')||'null'); if(m && !m.gold1 && !Object.keys(m).some(k=>m[k] && m[k].name==='コーギー')){ m.gold1={id:null,name:'コーギー',coins:299,ci:155,pic:null}; localStorage.setItem('kurun_gifts',JSON.stringify(m)); } } }catch(e){}
+try{ const D='{"gem1": {"id": null, "name": "アイスバー", "coins": 10, "ci": 40, "pic": null}, "from2": {"id": null, "name": "ドーナッツ", "coins": 30, "ci": 58, "pic": null}, "from3": {"id": null, "name": "恋のメガネ", "coins": 149, "ci": 90, "pic": null}, "gem10": {"id": null, "name": "歌うキノコ", "coins": 99, "ci": 63, "pic": null}, "gem100": {"id": null, "name": "銀河", "coins": 1000, "ci": 347, "pic": null}, "gem500": {"id": null, "name": "子猫のレオン", "coins": 4888, "ci": 413, "pic": null}, "cap": {"id": null, "name": "列車", "coins": 899, "ci": 340, "pic": null}, "dbl": {"id": null, "name": "クジラのダイビング", "coins": 2150, "ci": 389, "pic": null}, "x2": {"id": null, "name": "マネーガン", "coins": 1016, "ci": 357, "pic": null}, "gold1": {"id": null, "name": "コーギー", "coins": 299, "ci": 155, "pic": null}}', has=()=>{ try{ const m=JSON.parse(localStorage.getItem('kurun_gifts')||'null'); return !!m && Object.keys(m).some(k=>m[k] && m[k].name); }catch(e){ return false; } }; if(!localStorage.getItem('kurun_mg2')){ localStorage.setItem('kurun_mg2','1'); localStorage.setItem('kurun_mg1','1'); localStorage.setItem('kurun_mg3','1'); localStorage.setItem('kurun_gifts',D); } else if(!localStorage.getItem('kurun_mg3')){ localStorage.setItem('kurun_mg3','1'); if(!has()) localStorage.setItem('kurun_gifts',D); } if(!has()) localStorage.setItem('kurun_gifts',D); }catch(e){}
 /* ギフトの初期割り当てを作り直した時は番号を上げる（古い保存を捨てて、新しい初期値にする） */
 try{ if(localStorage.getItem('kurun_gv')!=='11'){ localStorage.removeItem('kurun_gifts'); localStorage.removeItem('kurun_gdef'); localStorage.setItem('kurun_gv','11'); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1211-212715';
+const VER='1211-220349';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
