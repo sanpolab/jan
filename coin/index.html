@@ -172,19 +172,19 @@ function spawn(kind,x,y,z,flat,name){ const K=KIND[kind];
   const c={kind,k:K,body,mesh,name:name||''}; S.coins.push(c); return c; }
 function dropOne(o){ const K=KIND[o.kind]; spawn(o.kind,rnd(-HX+K.r+.15,HX-K.r-.15),rnd(3.2,4.4),rnd(Z_BACK+K.r+.25,-1.0),false,o.name); }
 function kill(c){ world.removeRigidBody(c.body); scene.remove(c.mesh); c.dead=true; }
-function fill(){ /* 最初から台にコインを敷いておく */
-  for(let layer=0;layer<3;layer++) for(let iz=0;iz<(layer?6:7);iz++) for(let ix=0;ix<10;ix++){ if(layer&&Math.random()<(layer>1?.6:.25)) continue; const x=-2.8+ix*.622+(iz%2?.15:-.15)+rnd(-.05,.05), z=(layer?-.2:-.35)+iz*.6+rnd(-.05,.05); if(z>Z_FRONT-.25) continue; spawn(pickColor(),x,.06+layer*.12,z,true); }
-  for(let i=0;i<22;i++) spawn(pickColor(),rnd(-2.8,2.8),P_H+.06+i*.004,rnd(Z_BACK+.5,S.front-.45),true);
+function fill(){ /* 最初は少なめに敷く（50枚ほど）。台がたまるまでは落ちにくい */
+  for(let layer=0;layer<1;layer++) for(let iz=0;iz<6;iz++) for(let ix=0;ix<10;ix++){ if(Math.random()<.3) continue; const x=-2.8+ix*.622+(iz%2?.15:-.15)+rnd(-.05,.05), z=(layer?-.2:-.35)+iz*.6+rnd(-.05,.05); if(z>Z_FRONT-.25) continue; spawn(pickColor(),x,.06+layer*.12,z,true); }
+  for(let i=0;i<8;i++) spawn(pickColor(),rnd(-2.8,2.8),P_H+.06+i*.004,rnd(Z_BACK+.5,S.front-.45),true);
   for(let i=0;i<150;i++) world.step(); }
 function reset(){ for(const c of S.coins) kill(c); S.coins.length=0; S.q.length=0; S.draws=0; S.hits=0; S.out=0; S.fell=0; S.stopT=0; S.shakeT=0; S.log.length=0; S.rq.length=0; S.rv=null; S.last=''; fill(); }
 
 /* ===== 進行 ===== */
-function coinsDrop(n,name){ for(let i=0;i<n;i++) S.q.push({kind:pickColor(),name:name||''}); if(name) logAdd(name+'：メダル ×'+n); }
+function coinsDrop(n,name){ for(let i=0;i<n;i++) S.q.push({kind:pickColor(),name:name||''}); if(name){ S.lastName=name; logAdd(name+'：メダル ×'+n); } }
 function logAdd(t,col){ S.log.unshift({t,col:col||'#f3e3b0'}); if(S.log.length>9) S.log.length=9; }
 const V=new THREE.Vector3();
 function pop(p,t,col,big){ V.set(Math.max(-HX,Math.min(HX,p.x)),-1.2,Z_FRONT+.4).project(cam); S.pops.push({x:GX+(V.x+1)/2*GW,y:(1-V.y)/2*H-10,t,col,big,age:0}); }
 /* 下に落ちたメダル1枚につき1回抽選。CFG.rate 枚に1回の確率で当たり → 罰ゲームを一覧から選ぶ */
-function award(c,p){ S.fell++; S.draws++; if(Math.random()<1/CFG.rate){ S.rq.push({name:c.name}); pop(p,'あたり！','#ff8a8a',1); sfx('bell',.5); } }
+function award(c,p){ S.fell++; S.draws++; if(Math.random()<1/CFG.rate){ S.rq.push({name:S.lastName||c.name}); pop(p,'あたり！','#ff8a8a',1); sfx('bell',.5); } }
 function reveal(dt){ if(!S.rv&&S.rq.length){ const h=S.rq.shift(); S.rv={t:0,name:h.name,idx:pickItem(),shown:false}; }
   const r=S.rv; if(!r) return; r.t+=dt; if(r.t>=RV_ROLL&&!r.shown){ r.shown=true; S.hits++; S.last=ITEMS[r.idx]; logAdd('罰ゲーム：'+ITEMS[r.idx]+(r.name?'（'+r.name+'）':''),'#ff9a9a'); sfx('jean',.6); } if(r.t>RV_ROLL+(S.rq.length?2.6:5)) S.rv=null; }
 const RV_ROLL=2.6;
@@ -224,7 +224,7 @@ function drawHud(){ g.clearRect(0,0,W,H);
     txt('罰 ゲ ー ム 抽 選',cx,y+56,34,GOLD,'center',600);
     let name; if(r.shown) name=ITEMS[r.idx]; else { const u=Math.min(1,r.t/RV_ROLL), TOT=26, k=Math.floor(TOT*(1-(1-u)*(1-u))), N=ITEMS.length; name=ITEMS[(((r.idx-(TOT-k))%N)+N)%N]; }
     { let px=r.shown?86:70; g.font='700 '+px+'px '+FJ; while(g.measureText(name).width>w-70&&px>30){ px-=4; g.font='700 '+px+'px '+FJ; } const sc=r.shown?1+Math.max(0,.25-(r.t-RV_ROLL))*.8:1; g.save(); g.translate(cx,y+172); g.scale(sc,sc); if(r.shown){ const gr=g.createLinearGradient(0,-50,0,50); gr.addColorStop(0,'#fff6cf'); gr.addColorStop(.5,'#ffd24a'); gr.addColorStop(1,'#b8862b'); g.fillStyle=gr; } else g.fillStyle='rgba(243,227,176,.75)'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(name,0,0); g.restore(); }
-    if(r.name) txt(r.name+' さんのメダル',cx,y+268,28,'#f3e3b0','center',600); if(S.rq.length) txt('あと '+S.rq.length+' 回',x+w-34,y+h-34,24,'#ff9a9a','right',600); g.globalAlpha=1; } }
+    if(r.name) txt(r.name+' さんの ひと押し',cx,y+268,28,'#f3e3b0','center',600); if(S.rq.length) txt('あと '+S.rq.length+' 回',x+w-34,y+h-34,24,'#ff9a9a','right',600); g.globalAlpha=1; } }
 
 function render(){ sync(); renderer.render(scene,cam); drawHud(); }
 let last=0, acc=0, paused=false;
