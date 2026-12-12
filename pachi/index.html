@@ -4,7 +4,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden}#cv{display:block
 <button id="cfb" onclick="document.getElementById('cf').classList.toggle('on');document.getElementById('tb').classList.remove('on')">ギフト</button><div id="cf"><div id="gSt">TikFinity：つながっていません</div><button id="gRe">つなぎ直す</button>
 <h3>スマホでつなぐ（tik.tools）</h3><div>パソコンでTikFinityを使う時は、ここは空のままでええ。スマホだけで配信する時は、ユーザー名（@のあとの英数字）とAPIキーを入れて「つなぐ」。キーはこの端末の中にだけ保存する。</div>
 <input id="gUser" placeholder="TikTokのユーザー名（@のあと）" autocapitalize="off" autocomplete="off" spellcheck="false"><input id="gKey" type="password" placeholder="tik.tools のAPIキー" autocapitalize="off" autocomplete="off" spellcheck="false"><button id="gOn">つなぐ</button>
-<h3>ギフトの表</h3><div id="gTbl"></div><h3>届いたギフト</h3><div id="gLog"></div><div style="margin-top:6px;color:#aaa">配信に映す時は、アドレスの最後に ?ui=0 を付けると左上のボタンが消える。</div></div><button id="tbb" onclick="document.getElementById('tb').classList.toggle('on');document.getElementById('cf').classList.remove('on')">テスト</button><div id="tb"><small>試作 12/12 02:19<br>下のボタンは試し用</small><button onclick="__p.add(10,'テスト')">玉×10</button><button onclick="__p.add(100,'テスト')">玉×100</button><button onclick="__p.force('reach')">リーチ（外れ）</button><button onclick="__p.force('hit')">単発当たり</button><button onclick="__p.force('rev')">外れ→復活</button><button onclick="__p.force('frz')">フリーズ</button><button onclick="__p.force('rush')">RUSH当たり</button><button onclick="__p.force('saki')">先バレ</button><button onclick="__p.force('btn')">カウント＋ボタン</button><button onclick="__p.force('btnx')">ボタン（外れ）</button><button onclick="__p.force('zen')">全回転</button><button onclick="__p.force('rk')">落雷（激アツ）</button><button onclick="__p.x2()">玉数2倍</button><button onclick="__p.kaku()">確変</button></div>
+<h3>ギフトの表</h3><div id="gTbl"></div><h3>届いたギフト</h3><div id="gLog"></div><div style="margin-top:6px;color:#aaa">配信に映す時は、アドレスの最後に ?ui=0 を付けると左上のボタンが消える。</div></div><button id="tbb" onclick="document.getElementById('tb').classList.toggle('on');document.getElementById('cf').classList.remove('on')">テスト</button><div id="tb"><small>試作 12/12 12:25<br>下のボタンは試し用</small><button onclick="__p.add(10,'テスト')">玉×10</button><button onclick="__p.add(100,'テスト')">玉×100</button><button onclick="__p.force('reach')">リーチ（外れ）</button><button onclick="__p.force('hit')">単発当たり</button><button onclick="__p.force('rev')">外れ→復活</button><button onclick="__p.force('frz')">フリーズ</button><button onclick="__p.force('rush')">RUSH当たり</button><button onclick="__p.force('saki')">先バレ</button><button onclick="__p.force('btn')">カウント＋ボタン</button><button onclick="__p.force('btnx')">ボタン（外れ）</button><button onclick="__p.force('zen')">全回転</button><button onclick="__p.force('rk')">落雷（激アツ）</button><button onclick="__p.x2()">玉数2倍</button><button onclick="__p.kaku()">確変</button></div>
 <script>if(/[?&]ui=0/.test(location.search)) document.documentElement.classList.add('noui');
 /* 雷神ぱち（仮の名前）：オリジナルの遊技台。ギフトで玉が降り、まん中の口に入ると液晶の数字が回る。見た目は2種類（?skin=kuro で黒基調のシンプル版） */
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), W=1080, H=1920; cv.width=W; cv.height=H;
@@ -98,7 +98,7 @@ function spinStart(){ const h=S.hold.shift(), f=h.f||{}, hit=h.hit; h.dc=h.col; 
   let a=Math.random()*7|0, b=a, c=a;
   if(!hit){ if(reach){ c=(a+(Math.random()<.6?1:6))%7; } else { b=(a+1+(Math.random()*6|0))%7; c=Math.random()*7|0; } }
   if(hit){ a=b=c=(h.rushT?[0,2,4,6,6]:[1,3,5])[Math.random()*(h.rushT?5:3)|0]; }   /* 当たりの数字：奇数（1・3・5・7）＝RUSH、偶数（2・4・6）＝単発 */
-  const r=Math.random(), tier=f.tier||(!reach?0:hit?(r<.08?1:r<.38?2:3):(r<.72?1:r<.96?2:3));
+  const r=Math.random(), tier=f.tier||(!reach?0:hit?(r<.08?1:r<.38?2:3):(r<.72?1:r<.9966?2:3))   /* 外れの時の強リーチはごくまれ（強リーチ＝激アツの信頼度を約80%に） */;
   const revive=hit && (f.revive!=null?f.revive:Math.random()<.15), show=revive?(a+1)%7:c;
   const fast=lv>0 && !reach, d=[[.5,.75,1.05],[.2,.3,.42],[.08,.12,.17],[.03,.05,.07]][fast?lv:0], tail=[.28,.1,.05,.02][fast?lv:0];
   S.spins++; if(S.rush>0) S.rush--;
@@ -109,7 +109,7 @@ function spinStart(){ const h=S.hold.shift(), f=h.f||{}, hit=h.hit; h.dc=h.col; 
   if(reach && (tier>=2 || h.col>=2) && !(S.lamp && S.lamp.t>1.4)) S.lamp={c:Math.max(h.col,tier===3?3:tier===2?2:1),t:1.4};
   const gi=f.gi!=null?f.gi:(!reach||fast?0:pickW(hit?[20,30,30,20]:[72,21,6,1]));   /* 疑似連：数字がいったん止まりかけて、もう一度回る。回数が多いほど熱い */
   S.sp={t:0,d,res:[a,b,c],show,hit,reach,tier,revive,by:h.by,col:h.col,rushT:h.rushT,saki:h.saki,gi,gn:1,stop:[0,0,0],ph:0,tail};
-  if(!SK && !fast && reach && (f.rk!=null?f.rk:Math.random()<(hit?.2:.006))){ rakurai(); S.sp.t=-2.3; if(hit) S.sp.tier=3; else S.sp.tier=Math.max(2,S.sp.tier); }   /* 激アツ「落雷」：稲妻が台に突きささって、台じゅうに電気が走る */
+  if(!SK && !fast && reach && (f.rk!=null?f.rk:Math.random()<(hit?.2:.001))){ rakurai(); S.sp.t=-2.3; if(hit) S.sp.tier=3; else S.sp.tier=Math.max(2,S.sp.tier); }   /* 激アツ「落雷」：稲妻が台に突きささって、台じゅうに電気が走る */
   if(!SK && reach){ S.sp.cd=f.cd!=null?!!f.cd:(tier>=2 && Math.random()<(hit?.5:.22));   /* カウントダウン：3・2・1 で結果 */
     const bt=f.btn!=null?f.btn:(Math.random()<(tier>=2?(hit?.7:.3):(hit?.3:.08))?1+pickW(hit?[30,45,25]:[86,14,0]):0); S.sp.btn=bt; } }   /* ボタン：1=白 2=赤 3=虹（虹は当たりだけ） */
 let FORCE=null;
@@ -124,7 +124,7 @@ function spinStep(dt){ const sp=S.sp, R=S.reel; sp.t+=dt;
   if(!sp.stop[1] && sp.t>=sp.d[1]) stop(1);
   if(!sp.reach){ if(!sp.stop[2] && sp.t>=sp.d[2]){ stop(2); } if(sp.stop[2] && sp.t>=sp.d[2]+(sp.tail||.28)) S.sp=null; return; }
   if(sp.ph===0 && sp.stop[1] && sp.gi>0){ sp.gi--; sp.gn++; sp.stop=[0,0,0]; sp.t=-.5; sp.d=[.3,.5,.75]; S.gjr={t:1,n:sp.gn}; strobe(.22,sp.gn>=3?'red':'white'); se('don2',1); se('ele1',.7); S.zoom=.03*sp.gn; S.shake=.25; for(let i=0;i<sp.gn;i++) bolt(rand(200,880),TOP,rand(260,820),rand(650,950),5); S.lamp={c:Math.min(3,sp.gn),t:1}; return; }
-  if(sp.ph===0 && sp.stop[1]){ if(Math.random()<(sp.hit?.25:.004) && !SK){ S.grp={t:0}; se('ele4',1); } sp.ph=1; sp.pt=0; S.flash=.5; strobe(.25,'white'); S.ci={t:0,c:Math.max(sp.col,sp.tier===3?3:sp.tier===2?2:1)}; se('don',.9); for(let i=0;i<3;i++) bolt(rand(200,880),TOP,rand(260,820),rand(650,950),5); se('ele1',.7); if(sp.tier>=2){ S.cl={t:0,dur:1.35}; } }
+  if(sp.ph===0 && sp.stop[1]){ if(Math.random()<(sp.hit?.25:.0012) && !SK){ S.grp={t:0}; se('ele4',1); } sp.ph=1; sp.pt=0; S.flash=.5; strobe(.25,'white'); S.ci={t:0,c:Math.max(sp.col,sp.tier===3?3:sp.tier===2?2:1)}; se('don',.9); for(let i=0;i<3;i++) bolt(rand(200,880),TOP,rand(260,820),rand(650,950),5); se('ele1',.7); if(sp.tier>=2){ S.cl={t:0,dur:1.35}; } }
   if(sp.ph===1){ sp.pt+=dt; if(sp.pt>.9){ sp.ph=2; sp.pt=0; const k='r'+sp.tier, v=vok(k); S.cut={t:0,dur:v?[0,3.75,3.75,3.75][sp.tier]:[0,2.6,3.6,4.6][sp.tier],tier:sp.tier,by:sp.by,vid:v?k:null}; if(v) vplay(k); se(sp.tier>=2?'ele4':'ele2',.9); if(sp.tier===3){ S.wob=.7; se('don2',.8); } } }
   else if(sp.ph===2){ sp.pt+=dt; if(!S.cut){ sp.ph=3; sp.pt=0; sp.cdT=sp.cd?1.8:0; sp.btT=sp.btn?1.7:0; sp.w3=!(sp.cd||sp.btn); S.push=0; R[2].p=(sp.show+7-2.6)%7; } }
   else if(sp.ph===3){ S.shake=Math.max(S.shake,.05);
