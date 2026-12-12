@@ -22,7 +22,7 @@ let T=0;
 const total=()=>SUM*PT+S.back;
 /* ---- 落書きを足す ---- */
 function addPaint(pts,by,kind){ pts=Math.max(0,Math.round(pts)); if(!pts || S.over) return; S.started=true; S.back+=pts; const lv=pts>=LV[3].min?3:pts>=LV[2].min?2:1; S.queue.push({by:String(by||'だれか').slice(0,14),pts,lv,kind:kind||'g',col:COLS[(Math.random()*COLS.length)|0]}); if(lv>1) S.log.unshift({s:'★'+LV[lv].name+'！ 消すのに'+LV[lv].hp+'倍かかる',t:6}); S.total+=pts; S.best[by]=(S.best[by]||0)+pts;
-  S.pops.push({s:'+'+pts.toLocaleString(),by,t:2.2,x:rand(260,820),y:rand(560,1300),big:pts>=100000}); if(pts>=100000){ S.shake=Math.max(S.shake,pts>=1000000?1:.5); S.flash=.5; }
+  S.pops.push({s:'+'+pts.toLocaleString(),by,t:2.2,x:rand(260,820),y:rand(560,1300),big:pts>=100000}); if(pts>=100000){ se('boom',1); S.shake=Math.max(S.shake,pts>=1000000?1:.5); S.flash=.5; }
   S.log.unshift({s:by+'　+'+pts.toLocaleString(),t:6}); if(S.log.length>5) S.log.length=5; }
 function freeSpot(w,h){ let best=null, bs=1e9; for(let k=0;k<14;k++){ const x=rand(w/2+10,WW-w/2-10), y=rand(h/2+10,WH-h/2-10); let s=0; const x0=Math.floor((x-w/2)/CS), x1=Math.floor((x+w/2)/CS), y0=Math.floor((y-h/2)/CS), y1=Math.floor((y+h/2)/CS); for(let yy=y0;yy<=y1;yy+=2) for(let xx=x0;xx<=x1;xx+=2) s+=HP[yy*GW+xx]>0?1:0; if(s<bs){ bs=s; best=[x,y]; } } return best; }
 const SCW=1000, SCH=1100, scr=document.createElement('canvas'); scr.width=SCW; scr.height=SCH; const sg=scr.getContext('2d'), slo=document.createElement('canvas'); slo.width=SCW/CS; slo.height=Math.ceil(SCH/CS); const slg=slo.getContext('2d',{willReadFrequently:true});
@@ -44,16 +44,17 @@ function stamp(q){   /* 待ちの中から1つ、名前をスプレーで書く�
   const tw=res[1], p=freeSpot(Math.min(WW-40,tw+20),Math.min(WH-40,size*1.6)), rot=rand(-.2,.2);
   pg.save(); pg.translate(p[0],p[1]); pg.rotate(rot); pg.drawImage(scr,-SCW/2,-SCH*.42); pg.restore();
   mg.clearRect(0,0,GW,GH); mg.save(); mg.scale(1/CS,1/CS); mg.translate(p[0],p[1]); mg.rotate(rot); mg.drawImage(scr,-SCW/2,-SCH*.42); mg.restore();   /* 書いた所のます目に硬さを入れる */
-  const bx0=clamp(Math.floor((p[0]-SCW*.6)/CS),0,GW-1), bx1=clamp(Math.ceil((p[0]+SCW*.6)/CS),1,GW), by0=clamp(Math.floor((p[1]-SCH*.7)/CS),0,GH-1), by1=clamp(Math.ceil((p[1]+SCH*.7)/CS),1,GH), d=mg.getImageData(bx0,by0,bx1-bx0,by1-by0).data; let add=0, k=3;
-  for(let y=by0;y<by1;y++) for(let x=bx0;x<bx1;x++,k+=4){ if(d[k]>70){ const i=y*GW+x, o=HP[i]; if(hp>o){ if(o<=0) CELLS++; HP[i]=hp; add+=hp-o; } } }
-  SUM+=add; const got=add*PT, use=Math.max(got,PT*2); q.pts-=use; S.back=Math.max(0,S.back-use); S.lowT=0;
+  const bx0=clamp(Math.floor((p[0]-SCW*.6)/CS),0,GW-1), bx1=clamp(Math.ceil((p[0]+SCW*.6)/CS),1,GW), by0=clamp(Math.floor((p[1]-SCH*.7)/CS),0,GH-1), by1=clamp(Math.ceil((p[1]+SCH*.7)/CS),1,GH), d=mg.getImageData(bx0,by0,bx1-bx0,by1-by0).data; let add=0, k=3, pot=0; const idx=[];
+  for(let y=by0;y<by1;y++) for(let x=bx0;x<bx1;x++,k+=4){ if(d[k]>70){ const i=y*GW+x; if(hp>HP[i]){ idx.push(i); pot+=hp-HP[i]; } } }
+  const f=Math.min(1,q.pts/Math.max(1,pot*PT)); for(const i of idx){ const o=HP[i]; if(o<=0) CELLS++; HP[i]=o+(hp-o)*f; } add=pot*f;   /* 書きすぎた時は硬さをうすめて、数字がギフトの量とぴったり合うようにする */
+  SUM+=add; const got=add*PT, use=got>0?got:Math.min(q.pts,PT*2); q.pts-=use; S.back=Math.max(0,S.back-use); S.lowT=0;
   S.cans.push({x:p[0],y:p[1],t:.5,col:q.col,w:tw}); CAM.look=p[0]; CAM.lt=q.pts>20000||q.lv>1?1.3:.5; for(let i=0;i<16;i++) S.parts.push({x:p[0]+rand(-tw/2,tw/2),y:p[1]+rand(-size/2,size/2),vx:rand(-160,160),vy:rand(-200,80),t:rand(.3,.7),r:rand(3,8),col:q.col}); se('spray',.5,.1);
   if(q.pts<PT*2){ S.back=Math.max(0,S.back-Math.max(0,q.pts)); S.queue.shift(); } }
 /* ---- 掃除道具（ふだんはスポンジ。お助けギフトで強い道具に持ちかえる。いちばん強いものを使う） ---- */
 function toolLv(){ for(let i=4;i>=1;i--) if(S.tl[i]>0) return i; return 0; }
 function tool(){ return TOOLS[toolLv()]; }
 function roboR(){ return tool().R; }
-function giveTool(lv,sec,by){ S.tl[lv]=Math.min(3600,S.tl[lv]+sec); se('big',1); S.flash=.35; S.log.unshift({s:(by?by+'　':'')+TOOLS[lv].name+'！ '+sec+'秒',t:6}); if(S.log.length>5) S.log.length=5; }
+function giveTool(lv,sec,by){ S.tl[lv]=Math.min(3600,S.tl[lv]+sec); se('change',1); S.flash=.35; S.log.unshift({s:(by?by+'　':'')+TOOLS[lv].name+'！ '+sec+'秒',t:6}); if(S.log.length>5) S.log.length=5; }
 function target(){ const r=S.robo, gx=r.x/CS, gy=r.y/CS; let bd=1e9, bx=-1, by=-1; for(let y=1;y<GH;y+=2) for(let x=1;x<GW;x+=2){ if(!(HP[y*GW+x]>0)) continue; const d=(x-gx)*(x-gx)+(y-gy)*(y-gy); if(d<bd){ bd=d; bx=x; by=y; } }
   if(bx<0){ for(let i=0;i<HP.length;i++) if(HP[i]>0){ bx=i%GW; by=(i/GW)|0; break; } } if(bx<0) return false; r.tx=bx*CS+CS/2; r.ty=by*CS+CS/2; return true; }
 function erase(x,y,R,pw,dt){   /* 道具の当たっている ます目の硬さをけずる。0になった所から絵を消す。けずっている途中は少しずつ うすくなる */
@@ -63,7 +64,7 @@ function erase(x,y,R,pw,dt){   /* 道具の当たっている ます目の硬さ
     else { if(dd<R*.6) left+=HP[i]; pg.globalAlpha=Math.min(1,d/h*.75); pg.fillRect(cx*CS,cy*CS,CS,CS); } }
   pg.restore(); if(SUM<0) SUM=0; return left; }
 /* ---- 音（効果音ラボ） ---- */
-const SND={}, SNDK=['spray','scrub','win','lose','big','small','boom']; let actx=null;
+const SND={}, SNDK=['spray','scrub','jet','win','lose','change','small','boom']; let actx=null;
 function sndInit(){ if(actx) return; try{ actx=new (window.AudioContext||window.webkitAudioContext)(); for(const k of SNDK) fetch('./snd/'+k+'.mp3').then(r=>r.arrayBuffer()).then(b=>actx.decodeAudioData(b)).then(b=>{ SND[k]=b; }).catch(()=>{}); }catch(e){} }
 for(const ev of ['pointerdown','pointerup','touchend','click','keydown']) addEventListener(ev,()=>{ sndInit(); if(actx && actx.state!=='running'){ try{ actx.resume(); }catch(e){} } },true); try{ sndInit(); }catch(e){}
 const SEL={}; function se(k,v,gap){ if(SEL[k]!=null && T-SEL[k]<(gap||.06)) return; SEL[k]=T; if(window.__slog) window.__slog.push([T,k]); if(!actx || !SND[k] || actx.state!=='running') return; try{ const sc=actx.createBufferSource(), gn=actx.createGain(); sc.buffer=SND[k]; gn.gain.value=v||1; sc.connect(gn); gn.connect(actx.destination); sc.start(); }catch(e){} }
@@ -82,7 +83,7 @@ function update(dt){ T+=dt; S.t+=dt; const r=S.robo;
   if(S.over){ S.over.t+=dt; if(S.over.t>(S.over.win?12:15)) reset(); return; }
   S.tick-=dt; if(S.tick<=0 && S.queue.length && CELLS<GW*GH*CFG.full){ stamp(S.queue[0]); S.tick=S.back>300000?.05:.12; }
   r.weak=Math.max(0,r.weak-dt); r.stun=Math.max(0,r.stun-dt); r.wob+=dt; { const cur=toolLv(); if(cur>0) S.tl[cur]=Math.max(0,S.tl[cur]-dt); }   /* 使っている道具の時間だけ へる（強い道具から先に使う） */
-  if(r.stun<=0){ const has=target(), tl=tool(), R=tl.R, wk=r.weak>0?.4:1; if(has){ const dx=r.tx-r.x, dy=r.ty-r.y, d=Math.hypot(dx,dy)||1; let left=0; if(d<R*1.6){ left=erase(r.x,r.y,R,tl.pw*wk,dt); if(Math.random()<dt*16) S.parts.push({x:r.x+rand(-R,R),y:r.y+rand(-R,R),vx:rand(-80,80),vy:rand(-160,-40),t:.5,r:rand(4,9),col:'#ffffff'}); se('scrub',.35,.5); }
+  if(r.stun<=0){ const has=target(), tl=tool(), R=tl.R, wk=r.weak>0?.4:1; if(has){ const dx=r.tx-r.x, dy=r.ty-r.y, d=Math.hypot(dx,dy)||1; let left=0; if(d<R*1.6){ left=erase(r.x,r.y,R,tl.pw*wk,dt); if(Math.random()<dt*16) S.parts.push({x:r.x+rand(-R,R),y:r.y+rand(-R,R),vx:rand(-80,80),vy:rand(-160,-40),t:.5,r:rand(4,9),col:'#ffffff'}); se(tl.k==='jet' && SND.jet?'jet':'scrub',.35,.5); }
       r.scr=left>0?Math.min(1,r.scr+dt*6):Math.max(0,r.scr-dt*4); const sp=tl.spd*(left>0?.16:1), st=Math.min(d,sp*dt); r.x+=dx/d*st; r.y+=dy/d*st; r.a=Math.atan2(dy,dx); }   /* 硬い落書きの上では足を止めて ゴシゴシこする */
     else { r.scr=0; r.x+=(WW/2-r.x)*dt*1.2; r.y+=(WH/2-r.y)*dt*1.2; } }
   r.x=clamp(r.x,20,WW-20); r.y=clamp(r.y,20,WH-20);
