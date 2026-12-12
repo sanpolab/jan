@@ -1,0 +1,167 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>落書きバスターズ（試作）</title>
+<style>@font-face{font-family:DELA;src:url(./font/dela.woff2) format('woff2');font-weight:100 900}@font-face{font-family:MPR;src:url(./font/mpr.woff2) format('woff2');font-weight:100 900}
+html,body{margin:0;height:100%;background:#000;overflow:hidden}#cv{display:block;margin:0 auto;height:100vh;max-width:100vw;object-fit:contain}#tbb{position:fixed;left:6px;top:calc(6px + env(safe-area-inset-top));z-index:6;font:700 13px sans-serif;padding:7px 11px;border-radius:8px;border:1px solid #a9812f;background:rgba(23,16,12,.8);color:#e9c46a}#tb{position:fixed;left:6px;top:calc(44px + env(safe-area-inset-top));z-index:5;display:none;flex-direction:column;gap:5px;align-items:stretch;width:150px;max-height:calc(100vh - 60px);overflow:auto;padding:6px;border-radius:10px;background:rgba(0,0,0,.6)}#tb.on{display:flex}#cfb{position:fixed;left:78px;top:calc(6px + env(safe-area-inset-top));z-index:6;font:700 13px sans-serif;padding:7px 11px;border-radius:8px;border:2px solid #a9812f;background:rgba(23,16,12,.8);color:#e9c46a}#cf{position:fixed;left:6px;top:calc(44px + env(safe-area-inset-top));z-index:7;display:none;width:min(330px,calc(100vw - 12px));max-height:calc(100vh - 60px);overflow:auto;box-sizing:border-box;padding:10px;border-radius:10px;background:rgba(8,5,3,.93);border:1px solid #a9812f;color:#eee;font:13px/1.5 sans-serif}#cf.on{display:block}#cf h3{margin:8px 0 4px;font-size:14px;color:#e9c46a}#cf input{width:100%;box-sizing:border-box;font:16px sans-serif;padding:8px;margin:3px 0;border-radius:8px;border:1px solid #a9812f;background:#17100c;color:#fff}#cf button{font:700 14px sans-serif;padding:8px 12px;margin:4px 4px 4px 0;border-radius:8px;border:1px solid #a9812f;background:#3a2710;color:#ffe9a8}#gSt{white-space:pre-wrap;font-weight:700}#gLog{white-space:pre-wrap;font:12px/1.45 monospace;color:#cfd;max-height:170px;overflow:auto;background:#000;border-radius:6px;padding:6px;min-height:40px}#gTbl div{border-bottom:1px solid #332;padding:2px 0}.noui #tbb,.noui #cfb,.noui #tb,.noui #cf{display:none!important}#tb button{font:700 14px sans-serif;padding:8px 10px;border-radius:8px;border:1px solid #a9812f;background:#17100c;color:#e9c46a}#tb small{text-align:left;color:#bbb;font:12px sans-serif}</style></head><body><canvas id="cv"></canvas>
+<button id="cfb" onclick="document.getElementById('cf').classList.toggle('on');document.getElementById('tb').classList.remove('on')">ギフト</button><div id="cf"><div id="gSt">TikFinity：つながっていません</div><button id="gRe">つなぎ直す</button>
+<h3>スマホでつなぐ（tik.tools）</h3><div>パソコンでTikFinityを使う時は、ここは空のままでええ。スマホだけで配信する時は、ユーザー名（@のあとの英数字）とAPIキーを入れて「つなぐ」。キーはこの端末の中にだけ保存する。</div>
+<input id="gUser" placeholder="TikTokのユーザー名（@のあと）" autocapitalize="off" autocomplete="off" spellcheck="false"><input id="gKey" type="password" placeholder="tik.tools のAPIキー" autocapitalize="off" autocomplete="off" spellcheck="false"><button id="gOn">つなぐ</button>
+<h3>ギフトの表</h3><div id="gTbl"></div><h3>届いたギフト</h3><div id="gLog"></div><div style="margin-top:6px;color:#aaa">配信に映す時は、アドレスの最後に ?ui=0 を付けると左上のボタンが消える。</div></div><button id="tbb" onclick="document.getElementById('tb').classList.toggle('on');document.getElementById('cf').classList.remove('on')">テスト</button><div id="tb"><small>試作 12/12 17:13<br>下のボタンは試し用</small><button onclick="__p.add(1000,'たろう')">落書き+1,000</button><button onclick="__p.add(10000,'はなこ🌸')">+10,000</button><button onclick="__p.add(100000,'キング')">+100,000</button><button onclick="__p.add(1000000,'BIGBOSS')">+1,000,000</button><button onclick="__p.big()">ロボ巨大化</button><button onclick="__p.small()">ロボ小さく</button><button onclick="__p.time(15)">のこり15秒にする</button><button onclick="__p.reset()">最初から</button></div>
+<script>if(/[?&]ui=0/.test(location.search)) document.documentElement.classList.add('noui');
+/* 落書きバスターズ（仮の名前）：おそうじロボが壁の落書きを消していく。ギフトを投げた人の名前が壁にスプレーで書かれる。
+   時間内に落書きが0になれば配信者の勝ち、残れば落書きの勝ち。数字は「いま壁に残っている落書きの量＋まだ書かれていない待ちの分」。 */
+const cv=document.getElementById('cv'), g=cv.getContext('2d'), W=1080, H=1920; cv.width=W; cv.height=H;
+const QS=k=>(new RegExp('[?&]'+k+'=([^&]*)').exec(location.search)||[])[1];
+const SK=false, UMI=true;
+const rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), TAU=Math.PI*2;
+const FONT="MPR,'Hiragino Maru Gothic ProN','Noto Sans JP','Noto Sans CJK JP',sans-serif", FONTG="DELA,MPR,'Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP',sans-serif";
+/* 壁（落書きが書かれる所）と、その量を数えるための細かいます目 */
+const WX=40, WY=330, WW=1000, WH=1330, CS=8, GW=WW/CS, GH=Math.ceil(WH/CS);
+const PT=20;   /* ます1つ＝落書き20。壁がぜんぶ埋まると 約41万 */
+const CFG={min:Number(QS('min'))||10, coin:1000, flw:5000, cmt:300, spd:260, rad:58, big:20, small:20, full:.9};
+const paint=document.createElement('canvas'); paint.width=WW; paint.height=WH; const pg=paint.getContext('2d');
+const low=document.createElement('canvas'); low.width=GW; low.height=GH; const lg=low.getContext('2d',{willReadFrequently:true});
+let GRID=new Uint8Array(GW*GH), CELLS=0;
+function measure(){ lg.clearRect(0,0,GW,GH); lg.drawImage(paint,0,0,GW,GH); const d=lg.getImageData(0,0,GW,GH).data; let n=0; for(let i=0,j=3;i<GRID.length;i++,j+=4){ const v=d[j]>70?1:0; GRID[i]=v; n+=v; } CELLS=n; return n; }
+const COLS=['#ff3b6b','#ffd23c','#3ddcff','#7dff5a','#ff8a1e','#c77dff','#ffffff','#ff5ad1','#39f0c0'];
+const S={t:0,left:CFG.min*60,queue:[],back:0,robo:{x:540,y:1000,a:0,tx:540,ty:1000,big:0,small:0,stun:0,wob:0},pops:[],parts:[],log:[],over:null,shake:0,rate:0,lastN:0,tick:0,cans:[],best:{},total:0,done:0,started:false,flash:0};
+let T=0;
+const total=()=>CELLS*PT+S.back;
+/* ---- 落書きを足す ---- */
+function addPaint(pts,by,kind){ pts=Math.max(0,Math.round(pts)); if(!pts || S.over) return; S.started=true; S.back+=pts; S.queue.push({by:String(by||'だれか').slice(0,14),pts,kind:kind||'g',col:COLS[(Math.random()*COLS.length)|0]}); S.total+=pts; S.best[by]=(S.best[by]||0)+pts;
+  S.pops.push({s:'+'+pts.toLocaleString(),by,t:2.2,x:rand(260,820),y:rand(560,1300),big:pts>=100000}); if(pts>=100000){ S.shake=Math.max(S.shake,pts>=1000000?1:.5); S.flash=.5; }
+  S.log.unshift({s:by+'　+'+pts.toLocaleString(),t:6}); if(S.log.length>5) S.log.length=5; }
+function freeSpot(w,h){ let best=null, bs=1e9; for(let k=0;k<14;k++){ const x=rand(w/2+10,WW-w/2-10), y=rand(h/2+10,WH-h/2-10); let s=0; const x0=Math.floor((x-w/2)/CS), x1=Math.floor((x+w/2)/CS), y0=Math.floor((y-h/2)/CS), y1=Math.floor((y+h/2)/CS); for(let yy=y0;yy<=y1;yy+=2) for(let xx=x0;xx<=x1;xx+=2) s+=GRID[yy*GW+xx]||0; if(s<bs){ bs=s; best=[x,y]; } } return best; }
+const SCW=1000, SCH=1100, scr=document.createElement('canvas'); scr.width=SCW; scr.height=SCH; const sg=scr.getContext('2d'), slo=document.createElement('canvas'); slo.width=SCW/CS; slo.height=Math.ceil(SCH/CS); const slg=slo.getContext('2d',{willReadFrequently:true});
+function tag(name,size,col,rn){ sg.clearRect(0,0,SCW,SCH); sg.save(); sg.translate(SCW/2,SCH*.42); sg.font='900 '+size+'px '+FONTG; sg.textAlign='center'; sg.textBaseline='middle'; sg.lineJoin='round'; const tw=sg.measureText(name).width;
+  sg.globalAlpha=.5; sg.fillStyle=col; const nb=Math.min(22,5+size/16); for(let i=0;i<nb;i++){ sg.beginPath(); sg.arc((rn[i*3]-.5)*tw,(rn[i*3+1]-.5)*size,(.08+rn[i*3+2]*.2)*size,0,TAU); sg.fill(); }   /* スプレーのにじみ */
+  sg.globalAlpha=1; sg.lineWidth=Math.max(4,size*.16); sg.strokeStyle='#111'; sg.strokeText(name,0,0); sg.lineWidth=Math.max(2,size*.06); sg.strokeStyle='#fff'; sg.strokeText(name,0,0); sg.fillStyle=col; sg.fillText(name,0,0);
+  for(let i=0;i<4;i++){ const dx=(rn[70+i]-.5)*tw, dl=(.3+rn[80+i]*.8)*size, dw=Math.max(3,size*.05); sg.fillRect(dx,size*.3,dw,dl); sg.beginPath(); sg.arc(dx+dw/2,size*.3+dl,dw*.9,0,TAU); sg.fill(); }   /* たれた しずく */
+  sg.restore(); slg.clearRect(0,0,slo.width,slo.height); slg.drawImage(scr,0,0,slo.width,slo.height); const d=slg.getImageData(0,0,slo.width,slo.height).data; let n=0; for(let k=3;k<d.length;k+=4) if(d[k]>70) n++; return [n,tw]; }
+function stamp(q){   /* 待ちの中から1つ、名前をスプレーで書く。大きさは「書きたい量」に合うように2回はかり直す。書けた分だけ「待ち」から「壁」へ移る */
+  const want=Math.max(4,Math.min(q.pts,90000)/PT), name=q.by, n=Math.max(2,[...name].length), rn=[]; for(let i=0;i<90;i++) rn.push(Math.random());
+  let size=clamp(Math.sqrt(want*CS*CS/(.75*n)),14,400), res=null; for(let it=0;it<3;it++){ sg.font='900 '+size+'px '+FONTG; const tw0=sg.measureText(name).width; if(tw0>SCW-120) size*=(SCW-120)/tw0; res=tag(name,size,q.col,rn); if(it<2){ const k=Math.sqrt(want/Math.max(1,res[0])); if(Math.abs(k-1)<.04) break; size=clamp(size*k,12,400); } }
+  const tw=res[1], before=CELLS, p=freeSpot(Math.min(WW-40,tw+20),Math.min(WH-40,size*1.6)), rot=rand(-.2,.2);
+  pg.save(); pg.translate(p[0],p[1]); pg.rotate(rot); pg.drawImage(scr,-SCW/2,-SCH*.42); pg.restore(); measure(); const got=Math.max(0,CELLS-before)*PT, use=Math.max(got,PT*2); q.pts-=use; S.back=Math.max(0,S.back-use);
+  S.cans.push({x:WX+p[0],y:WY+p[1],t:.5,col:q.col,w:tw}); for(let i=0;i<16;i++) S.parts.push({x:WX+p[0]+rand(-tw/2,tw/2),y:WY+p[1]+rand(-size/2,size/2),vx:rand(-160,160),vy:rand(-200,80),t:rand(.3,.7),r:rand(3,8),col:q.col}); se('spray',.5,.1);
+  if(q.pts<PT*2){ S.back=Math.max(0,S.back-Math.max(0,q.pts)); S.queue.shift(); } }
+/* ---- ロボ ---- */
+function roboR(){ const r=S.robo; return CFG.rad*(r.big>0?2.1:1)*(r.small>0?.5:1); }
+function target(){ const r=S.robo, gx=(r.x-WX)/CS, gy=(r.y-WY)/CS; let bd=1e9, bx=-1, by=-1; for(let y=1;y<GH;y+=2) for(let x=1;x<GW;x+=2){ if(!GRID[y*GW+x]) continue; const d=(x-gx)*(x-gx)+(y-gy)*(y-gy); if(d<bd){ bd=d; bx=x; by=y; } }
+  if(bx<0){ for(let i=0;i<GRID.length;i++) if(GRID[i]){ bx=i%GW; by=(i/GW)|0; break; } } if(bx<0) return false; r.tx=WX+bx*CS+CS/2; r.ty=WY+by*CS+CS/2; return true; }
+function erase(x,y,R){ pg.save(); pg.globalCompositeOperation='destination-out'; const gr=pg.createRadialGradient(x-WX,y-WY,R*.55,x-WX,y-WY,R); gr.addColorStop(0,'rgba(0,0,0,1)'); gr.addColorStop(1,'rgba(0,0,0,0)'); pg.fillStyle=gr; pg.beginPath(); pg.arc(x-WX,y-WY,R,0,TAU); pg.fill(); pg.restore(); }
+/* ---- 音（効果音ラボ） ---- */
+const SND={}, SNDK=['spray','scrub','win','lose','big','small','boom']; let actx=null;
+function sndInit(){ if(actx) return; try{ actx=new (window.AudioContext||window.webkitAudioContext)(); for(const k of SNDK) fetch('./snd/'+k+'.mp3').then(r=>r.arrayBuffer()).then(b=>actx.decodeAudioData(b)).then(b=>{ SND[k]=b; }).catch(()=>{}); }catch(e){} }
+for(const ev of ['pointerdown','pointerup','touchend','click','keydown']) addEventListener(ev,()=>{ sndInit(); if(actx && actx.state!=='running'){ try{ actx.resume(); }catch(e){} } },true); try{ sndInit(); }catch(e){}
+const SEL={}; function se(k,v,gap){ if(SEL[k]!=null && T-SEL[k]<(gap||.06)) return; SEL[k]=T; if(window.__slog) window.__slog.push([T,k]); if(!actx || !SND[k] || actx.state!=='running') return; try{ const sc=actx.createBufferSource(), gn=actx.createGain(); sc.buffer=SND[k]; gn.gain.value=v||1; sc.connect(gn); gn.connect(actx.destination); sc.start(); }catch(e){} }
+function strobe(){ S.flash=.4; }
+/* ---- 進行 ---- */
+function reset(){ pg.clearRect(0,0,WW,WH); measure(); S.left=CFG.min*60; S.queue=[]; S.back=0; S.over=null; S.pops=[]; S.cans=[]; S.best={}; S.total=0; S.started=false; S.robo.big=S.robo.small=S.robo.stun=0; S.lastN=0; }
+function update(dt){ T+=dt; S.t+=dt; const r=S.robo;
+  for(const p of S.pops) p.t-=dt; S.pops=S.pops.filter(p=>p.t>0); for(const c of S.cans) c.t-=dt; S.cans=S.cans.filter(c=>c.t>0); for(const l of S.log) l.t-=dt; S.log=S.log.filter(l=>l.t>0);
+  for(const p of S.parts){ p.t-=dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=500*dt; } S.parts=S.parts.filter(p=>p.t>0); S.shake=Math.max(0,S.shake-dt*1.6); S.flash=Math.max(0,S.flash-dt);
+  if(S.over){ S.over.t+=dt; if(S.over.t>(S.over.win?12:15)) reset(); return; }
+  S.tick-=dt; if(S.tick<=0 && S.queue.length && CELLS<GW*GH*CFG.full){ stamp(S.queue[0]); S.tick=S.back>300000?.05:.12; }
+  r.big=Math.max(0,r.big-dt); r.small=Math.max(0,r.small-dt); r.stun=Math.max(0,r.stun-dt); r.wob+=dt;
+  if(r.stun<=0){ const has=target(), R=roboR(), sp=CFG.spd*(r.big>0?1.25:1)*(r.small>0?.8:1); if(has){ const dx=r.tx-r.x, dy=r.ty-r.y, d=Math.hypot(dx,dy)||1, st=Math.min(d,sp*dt); r.x+=dx/d*st; r.y+=dy/d*st; r.a=Math.atan2(dy,dx); if(d<R*1.4){ erase(r.x,r.y,R); if(Math.random()<dt*14) S.parts.push({x:r.x+rand(-R,R),y:r.y+rand(-R,R),vx:rand(-80,80),vy:rand(-160,-40),t:.5,r:rand(4,9),col:'#ffffff',bub:1}); se('scrub',.35,.5); } }
+    else { r.x+=(540-r.x)*dt*1.5; r.y+=(1000-r.y)*dt*1.5; } }
+  r.x=clamp(r.x,WX+20,WX+WW-20); r.y=clamp(r.y,WY+20,WY+WH-20);
+  S.mt=(S.mt||0)-dt; if(S.mt<=0){ S.mt=.1; measure(); const n=total(); S.rate=S.rate*.8+(S.lastN-n)*10*.2; S.lastN=n; }
+  if(S.started){ S.left-=dt; const n=total();
+    if(n<=0 && CELLS<3 && !S.queue.length){ pg.clearRect(0,0,WW,WH); measure(); S.over={win:true,t:0}; S.done++; se('win',1); S.flash=1; for(let i=0;i<120;i++) S.parts.push({x:rand(100,980),y:rand(400,1500),vx:rand(-300,300),vy:rand(-700,-200),t:rand(1,2.4),r:rand(5,12),col:COLS[i%COLS.length]}); }
+    else if(S.left<=0){ S.left=0; S.over={win:false,t:0,n}; se('lose',1); S.shake=1; } } }
+/* ---- 描く ---- */
+function txt(s,x,y,size,col,al,st,f,lw){ g.font='900 '+size+'px '+(f||FONT); g.textAlign=al||'center'; g.textBaseline='middle'; g.lineJoin='round'; if(st){ g.lineWidth=lw||Math.max(4,size*.16); g.strokeStyle=st; g.strokeText(s,x,y); } g.fillStyle=col; g.fillText(s,x,y); }
+function rr(x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); }
+const IMG={}; for(const k of ['bg','robo','can','frame']){ const i=new Image(); i.src='./img/'+k+'.webp'; IMG[k]=i; } const ok=k=>IMG[k] && IMG[k].complete && IMG[k].naturalWidth>0;
+let WALL=null; function wall(){ if(WALL) return WALL; const c=document.createElement('canvas'); c.width=W; c.height=H; const q=c.getContext('2d'); q.fillStyle='#2a2d36'; q.fillRect(0,0,W,H);
+  const bw=120, bh=56; for(let y=0;y<H/bh+1;y++) for(let x=-1;x<W/bw+1;x++){ const ox=(y%2)*bw/2, v=((x*37+y*91)%23)/23; q.fillStyle='hsl('+(18+v*10)+','+(28+v*14)+'%,'+(40+v*12)+'%)'; q.fillRect(x*bw+ox+3,y*bh+3,bw-6,bh-6); q.fillStyle='rgba(255,255,255,.06)'; q.fillRect(x*bw+ox+3,y*bh+3,bw-6,6); }
+  const gr=q.createLinearGradient(0,0,0,H); gr.addColorStop(0,'rgba(0,0,0,.45)'); gr.addColorStop(.2,'rgba(0,0,0,0)'); gr.addColorStop(.85,'rgba(0,0,0,0)'); gr.addColorStop(1,'rgba(0,0,0,.55)'); q.fillStyle=gr; q.fillRect(0,0,W,H); WALL=c; return c; }
+function drawRobo(){ const r=S.robo, R=roboR(), k=R/CFG.rad, bob=Math.sin(r.wob*9)*4; g.save(); g.translate(r.x,r.y+bob); if(r.stun>0) g.rotate(Math.sin(T*40)*.15);
+  g.globalAlpha=.35; g.fillStyle='#bff'; g.beginPath(); g.arc(0,0,R,0,TAU); g.fill(); g.globalAlpha=1; g.strokeStyle='rgba(255,255,255,.8)'; g.lineWidth=4; g.setLineDash([14,10]); g.lineDashOffset=-T*120; g.beginPath(); g.arc(0,0,R,0,TAU); g.stroke(); g.setLineDash([]);
+  if(ok('robo')){ const w=170*k, h=w*IMG.robo.naturalHeight/IMG.robo.naturalWidth; g.drawImage(IMG.robo,-w/2,-h/2,w,h); }
+  else { const w=120*k, h=100*k; g.fillStyle='#f4f7fb'; rr(-w/2,-h/2,w,h,26*k); g.fill(); g.lineWidth=6*k; g.strokeStyle='#22324a'; g.stroke(); g.fillStyle='#22324a'; rr(-w*.36,-h*.3,w*.72,h*.44,14*k); g.fill(); g.fillStyle=r.small>0?'#ff5a5a':'#5af0ff'; const ey=-h*.08; g.beginPath(); g.arc(-w*.17,ey,9*k,0,TAU); g.arc(w*.17,ey,9*k,0,TAU); g.fill(); g.fillStyle='#ffb040'; rr(-w*.5,h*.34,w,h*.22,8*k); g.fill(); g.strokeStyle='#22324a'; g.lineWidth=5*k; g.beginPath(); g.moveTo(0,-h/2); g.lineTo(0,-h/2-22*k); g.stroke(); g.fillStyle='#ff3b6b'; g.beginPath(); g.arc(0,-h/2-26*k,8*k,0,TAU); g.fill(); }
+  g.restore(); }
+function draw(){ g.save(); if(S.shake>0) g.translate(rand(-1,1)*14*S.shake,rand(-1,1)*14*S.shake);
+  if(ok('bg')) g.drawImage(IMG.bg,0,0,W,H); else g.drawImage(wall(),0,0);
+  g.drawImage(paint,WX,WY);
+  for(const c of S.cans){ const a=clamp(c.t/.15,0,1); g.globalAlpha=a*.5; g.fillStyle=c.col; g.beginPath(); g.arc(c.x,c.y,c.w*.5*(1.2-c.t),0,TAU); g.fill(); g.globalAlpha=1; }
+  drawRobo();
+  for(const p of S.parts){ g.globalAlpha=clamp(p.t*2,0,1); g.fillStyle=p.col; g.beginPath(); g.arc(p.x,p.y,p.r,0,TAU); g.fill(); } g.globalAlpha=1;
+  for(const p of S.pops){ const k=clamp((2.2-p.t)/.15,0,1), a=clamp(p.t/.4,0,1), sz=p.big?110:64; g.globalAlpha=a; txt(p.s,p.x,p.y-(2.2-p.t)*60,sz*(1+.5*(1-k)),'#ffe14a','center','#111',FONTG); txt(p.by,p.x,p.y-(2.2-p.t)*60+sz*.75,sz*.42,'#fff','center','#111'); g.globalAlpha=1; }
+  /* 上の表示 */
+  const n=Math.max(0,Math.round(total())), m=Math.floor(S.left/60), s=Math.floor(S.left%60);
+  g.fillStyle='rgba(8,10,18,.82)'; rr(40,60,1000,240,34); g.fill(); g.lineWidth=6; g.strokeStyle=S.rate>0?'#3ddcff':'#ff3b6b'; g.stroke();
+  txt('残りの落書き',300,108,40,'#fff','center','#000'); txt(n.toLocaleString(),300,196,n>=10000000?88:n>=1000000?100:118,'#ffe14a','center','#111',FONTG,14);
+  txt('のこり時間',800,108,40,'#fff','center','#000'); txt(m+':'+('0'+s).slice(-2),800,196,112,S.left<60?'#ff5a5a':'#fff','center','#111',FONTG,14);
+  if(S.back>0) txt('（まだ書かれていない分 '+Math.round(S.back).toLocaleString()+'）',300,272,26,'#ffb0c8','center','#000');
+  if(Math.abs(S.rate)>200){ const up=S.rate<0; txt((up?'+':'−')+Math.abs(Math.round(S.rate)).toLocaleString()+' /秒',800,272,30,up?'#ff8aa8':'#8af0ff','center','#000'); }
+  const rb=S.robo; let yy=1690; if(rb.big>0){ txt('ロボ巨大化　あと'+Math.ceil(rb.big)+'秒',540,yy,44,'#8af0ff','center','#000'); yy+=54; } if(rb.small>0){ txt('ロボちいさい　あと'+Math.ceil(rb.small)+'秒',540,yy,44,'#ff8aa8','center','#000'); yy+=54; } if(rb.stun>0) txt('ロボ停止中　あと'+Math.ceil(rb.stun)+'秒',540,yy,44,'#ffd23c','center','#000');
+  for(let i=0;i<S.log.length;i++){ g.globalAlpha=clamp(S.log[i].t,0,1); txt(S.log[i].s,60,1870-i*38,28,'#fff','left','#000'); } g.globalAlpha=1;
+  if(!S.started && !S.over){ txt('ギフトで落書きスタート！',540,1000,64,'#fff','center','#111',FONTG); txt('時間内に ぜんぶ消せたら 配信者の勝ち',540,1090,38,'#ffe14a','center','#000'); }
+  if(S.over){ const o=S.over, k=clamp(o.t/.3,0,1); g.fillStyle='rgba(0,0,0,'+(.6*k)+')'; g.fillRect(0,0,W,H); const sc=1+.6*Math.max(0,1-o.t/.3);
+    g.save(); g.translate(540,820); g.scale(sc,sc); if(o.win){ txt('ピカピカ！',0,-90,170,'#8af0ff','center','#111',FONTG,22); txt('配信者の勝ち',0,90,110,'#fff','center','#111',FONTG,16); } else { txt('時間切れ！',0,-90,170,'#ff5a8a','center','#111',FONTG,22); txt('落書きの勝ち',0,90,110,'#ffe14a','center','#111',FONTG,16); } g.restore();
+    if(!o.win) txt('残り '+Math.round(o.n).toLocaleString()+'　→　罰ゲーム',540,1090,54,'#fff','center','#000');
+    const top=Object.entries(S.best).sort((a,b)=>b[1]-a[1]).slice(0,3); txt('落書きした人',540,1230,40,'#ffd23c','center','#000'); top.forEach((e,i)=>txt((i+1)+'位　'+e[0]+'　'+e[1].toLocaleString(),540,1300+i*64,44,'#fff','center','#000')); }
+  if(S.flash>0){ g.fillStyle='rgba(255,255,255,'+(S.flash*.5)+')'; g.fillRect(0,0,W,H); }
+  g.restore(); }
+let last=0; function loop(ts){ const dt=Math.min(.05,(ts-last)/1000||0); last=ts; if(!window.__manual){ update(dt); draw(); } requestAnimationFrame(loop); }
+measure(); requestAnimationFrame(loop);
+window.__slog=null; window.__p={S:()=>S,CFG,add:addPaint,step:(s)=>{ let t=0; while(t<s){ update(1/60); t+=1/60; } },draw,reset,measure,total,cells:()=>CELLS,big:(s)=>{ S.robo.big+=s||CFG.big; se('big',1); },small:(s)=>{ S.robo.small+=s||CFG.small; se('small',1); },time:(s)=>{ S.left=s; },PT};
+
+
+/* ===== ギフトのつなぎこみ =====
+   つなぎ先は2つ：パソコンの TikFinity（ws://localhost:21213）か、スマホ用のつなぎ先（tik.tools）。
+   APIキーは この端末の中（localStorage）にだけ置く。アドレスや書き出しには入れない。 */
+{
+const GT=[   /* [しるし, ギフトの名前, コイン, 別名, 効果, 数] */
+  ['rose','バラ',1,['rose','ローズ'],'paint',1000],
+  ['ice','アイスバー',10,['icelolly','iceloll','popsicle','icepop'],'paint',10000],
+  ['kinoko','歌うキノコ',99,['singingmushroom','singingmushrooms'],'paint',100000],
+  ['ginga','銀河',1000,['galaxy','ギャラクシー'],'paint',1000000],
+  ['leon','子猫のレオン',4888,['leonthekitten','kittenleon','leonkitten','レオン'],'paint',5000000],
+  ['gun','マネーガン',null,['moneygun'],'big',CFG.big],
+  ['whale','クジラのダイビング',null,['whalediving','divingwhale','クジラダイビング'],'small',CFG.small]];
+const gNorm=t=>String(t||'').trim().toLowerCase().replace(/\s+/g,'').replace(/[〜～]/g,'~'), gEn=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+let GID={}; try{ GID=JSON.parse(localStorage.getItem('raku_gid')||'{}')||{}; }catch(e){ GID={}; }   /* 一度合ったギフトのIDを覚えておく（次からIDでも合う） */
+let CLOUD={on:false,user:'',key:''}; try{ Object.assign(CLOUD,JSON.parse(localStorage.getItem('raku_cloud')||'{}')); }catch(e){}
+if(!CLOUD.key){ for(const src of ['pachi_cloud','kurun_cloud','jewe'+'l_cloud','rocket_cloud','tsumi_cloud','bike_cloud','trap_cloud','gmerge_cloud','neko_cloud']){ try{ const t=JSON.parse(localStorage.getItem(src)||'{}'); if(t && t.key && t.user){ CLOUD={on:!!t.on,user:String(t.user),key:String(t.key)}; localStorage.setItem('raku_cloud',JSON.stringify(CLOUD)); break; } }catch(e){} } }   /* ほかのゲームに入れたキーとユーザー名を引きつぐ */
+const cloudOn=()=>!!(CLOUD.on && CLOUD.user && CLOUD.key), srcName=()=>cloudOn()?'スマホ用のつなぎ先':'TikFinity';
+const FREE=true, CMT={}, FLW={}; let CMTN=0;
+const TF={nc:0,tries:0,urls:['ws://localhost:21213/','ws://127.0.0.1:21213/'],ws:null,ok:false,wait:3000,timer:null,streak:{},log:[],n:0,ng:0,why:'',offline:false};
+function gLog(t){ const d=new Date(), hh=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); TF.log.unshift(hh+' '+t); if(TF.log.length>30) TF.log.length=30; const el=document.getElementById('gLog'); if(el) el.textContent=TF.log.join('\n'); }
+function gUI(){ const st=document.getElementById('gSt'), bb=document.getElementById('cfb'); if(bb) bb.style.borderColor=TF.ok?'#3ddc5a':'#a9812f'; if(st){ st.textContent=srcName()+(TF.ok?'：つながっています':(cloudOn()&&TF.offline?'：配信が始まるのを待っています':'：つながっていません'))+(TF.why?'\n'+TF.why:'')+'\n届いた知らせ '+TF.n+' 件（うちギフト '+TF.ng+' 件'+(FREE?'、コメントの玉 '+TF.nc+' 個':'')+'）'; st.style.color=TF.ok?'#7dffa0':'#ffb0b0'; }
+  const cu=document.getElementById('gUser'), ck=document.getElementById('gKey'), cb=document.getElementById('gOn'); if(cb){ if(document.activeElement!==cu) cu.value=CLOUD.user; if(document.activeElement!==ck) ck.value=CLOUD.key; cb.textContent=CLOUD.on?'やめる（TikFinityに戻す）':'つなぐ'; } }
+function gConnect(){ clearTimeout(TF.timer); try{ if(TF.ws){ TF.ws.onclose=null; TF.ws.close(); } }catch(e){}
+  TF.tries++; const url=cloudOn()?'wss://api.tik.tools?uniqueId='+encodeURIComponent(CLOUD.user.replace(/^@/,''))+'&apiKey='+encodeURIComponent(CLOUD.key):TF.urls[TF.tries%2]; let ws; try{ ws=new WebSocket(url); }catch(e){ TF.ok=false; gUI(); TF.wait=Math.min(20000,TF.wait*1.5); TF.timer=setTimeout(gConnect,TF.wait); return; }
+  TF.ws=ws; ws.onopen=()=>{ TF.ok=true; TF.tries=0; TF.why=''; TF.wait=3000; gUI(); gLog(srcName()+'につながった'); };
+  ws.onclose=ev=>{ if(TF.ws!==ws) return; const was=TF.ok; TF.ok=false; if(cloudOn() && ev){ const c=ev.code, r=String(ev.reason||''), q=r.toLowerCase(); TF.why=/not currently live|not live|offline/.test(q)?'いまは配信していないようです。配信を始めてから「つなぎ直す」を押してください':/expired|evaluation|trial/.test(q)?'APIキーの期限が切れています':/limit|too many|concurrent|quota|rate/.test(q)||c===1013||c===4429?'同時につなげる数か回数の上限に当たっています':/key|unauthor|forbidden|auth|invalid/.test(q)||c===4401||c===4403?'APIキーがちがうようです':/not found|no such|user|unique/.test(q)?'ユーザー名がちがうようです（@のあとの英数字）':c===1006&&!r?'つなぎ先に届いていません':''; if(/not currently live|not live|offline/.test(q)) TF.offline=true; const mm=/retry after (\d+)\s*s/i.exec(r); if(mm) TF.wait=Math.min(600,(+mm[1])+3)*1000/1.5; }
+    if(was) gLog(srcName()+'との接続が切れた'); TF.wait=Math.min(cloudOn()&&TF.offline?60000:20000,TF.wait*1.5); TF.timer=setTimeout(gConnect,TF.wait); gUI(); };
+  ws.onerror=()=>{}; ws.onmessage=e=>{ let m=null; TF.n++; try{ m=JSON.parse(e.data); }catch(_){ return; } const kk=String(m.event||m.type||'').toLowerCase(); if(kk==='streamend') TF.offline=true; else if(kk && kk!=='roominfo') TF.offline=false; try{ gEvent(m); }catch(err){ gLog('読み取りエラー：'+err.message); } if(kk==='gift' || TF.n%20===1) gUI(); }; }
+function gEvent(m){ const ev=String(m.event||m.type||'').toLowerCase(), d=m.data||m||{}, u=d.user||{}, name=d.nickname||u.nickname||d.uniqueId||u.uniqueId||'だれか';
+  /* 無料の反応（海の台だけ。雷神は ?free=1 を付けた時だけ）：コメント＝玉1（同じ人は30秒に1回）、フォロー＝玉1（同じ人は1回だけ） */
+  if(FREE && (ev==='chat' || ev==='follow')){ const uid=String(d.uniqueId||u.uniqueId||d.userId||u.userId||name), now=Date.now();
+    if(ev==='chat'){ if(CMT[uid] && now-CMT[uid]<30000) return; CMT[uid]=now; if(++CMTN>4000){ for(const k in CMT) if(now-CMT[k]>30000) delete CMT[k]; CMTN=Object.keys(CMT).length; } addPaint(CFG.cmt,name,'c'); TF.nc++; }
+    else { if(FLW[uid]) return; FLW[uid]=1; addPaint(CFG.flw,name,'f'); gLog(name+'：フォロー → 落書き+'+CFG.flw); }
+    return; }
+  if(ev!=='gift') return; TF.ng++;
+  const gd=d.giftDetails||d.extendedGiftInfo||d.gift||{}, id=d.giftId!=null?d.giftId:(gd.id!=null?gd.id:gd.giftId), gname=d.giftName||gd.giftName||gd.name||('ID'+id), coins=d.diamondCount!=null?d.diamondCount:(gd.diamondCount!=null?gd.diamondCount:gd.diamond_count), gtype=d.giftType!=null?d.giftType:gd.giftType, rc=Math.max(1,parseInt(d.repeatCount,10)||1), end=!!d.repeatEnd;
+  let n=rc; if(gtype===1){ const k=(d.uniqueId||u.uniqueId||name)+'|'+id, now=Date.now(), st=TF.streak[k], dup=!!(st && st.end && end && rc===st.c && now-st.t<800), last=(st && !st.end && now-st.t<7000)?st.c:0; n=dup?0:(rc>last?rc-last:(rc<last?rc:((!end && st && now-st.t>1500)?rc:0))); TF.streak[k]={c:rc,t:now,end}; }   /* 連続ギフト：前の続きなら増えた分だけ数える（クルーンと同じ数え方） */
+  if(n<=0) return; gGift({id,name:gname,coins:coins!=null?Number(coins):null},name,Math.min(n,5000)); }
+function gFind(gf){ const nn=gNorm(gf.name), en=gEn(gf.name); for(const g of GT){ if(gf.id!=null && GID[g[0]]!=null && String(GID[g[0]])===String(gf.id)) return g; } for(const g of GT){ if(gNorm(g[1])===nn || g[3].some(a=>gNorm(a)===nn || (en.length>=3 && gEn(a)===en))) return g; } return null; }
+function gGift(gf,name,n){ const g=gFind(gf), c=gf.coins!=null?'（'+gf.coins+'コイン）':'', x=(n>1?' ×'+n:'')+c;
+  if(g){ if(gf.id!=null && GID[g[0]]==null){ GID[g[0]]=gf.id; try{ localStorage.setItem('raku_gid',JSON.stringify(GID)); }catch(e){} }
+    if(g[4]==='paint'){ addPaint(g[5]*n,name); gLog(name+'：'+gf.name+x+' → 落書き+'+(g[5]*n).toLocaleString()); }
+    else if(g[4]==='big'){ S.robo.big=Math.min(3600,S.robo.big+g[5]*n); se('big',1); S.flash=.4; S.log.unshift({s:name+'　ロボ巨大化！',t:6}); gLog(name+'：'+gf.name+x+' → ロボ巨大化 '+(g[5]*n)+'秒'); }
+    else if(g[4]==='small'){ S.robo.small=Math.min(3600,S.robo.small+g[5]*n); se('small',1); S.log.unshift({s:name+'　ロボを小さくした！',t:6}); gLog(name+'：'+gf.name+x+' → ロボ小さく '+(g[5]*n)+'秒'); }
+    if(S.log.length>5) S.log.length=5; return; }
+  /* 表にないギフト：1コイン＝落書き1000（どのギフトも必ず何か起きるように） */
+  if(gf.coins>0){ const p=Math.min(50000000,gf.coins*n*CFG.coin); addPaint(p,name); gLog(name+'：'+gf.name+x+' → 落書き+'+p.toLocaleString()+'（表にないので 1コイン'+CFG.coin+'）'); }
+  else gLog('★分からなかったギフト：'+gf.name+'（コイン数が届かなかった）　送った人 '+name); }
+window.__g={GT,TF,event:gEvent,gift:gGift,find:gFind,cloud:()=>({on:CLOUD.on,user:!!CLOUD.user,key:!!CLOUD.key})};
+setTimeout(()=>{ const tb=document.getElementById('gTbl'); if(tb) tb.innerHTML=GT.map(g=>'<div><b>'+g[1]+'</b>'+(g[2]!=null?'（'+g[2]+'）':'')+' → '+(g[4]==='paint'?'落書き+'+g[5].toLocaleString():g[4]==='big'?'ロボ巨大化 '+g[5]+'秒（消す側の応援）':'ロボ小さく '+g[5]+'秒（消す側のじゃま）')+'</div>').join('')+'<div>そのほかのギフト → 1コインで落書き+'+CFG.coin.toLocaleString()+'</div><div><b>フォロー</b> → 落書き+'+CFG.flw.toLocaleString()+'（同じ人は1回だけ）</div><div><b>コメント</b> → 落書き+'+CFG.cmt+'（同じ人は30秒に1回）</div>';
+  const cu=document.getElementById('gUser'), ck=document.getElementById('gKey'), cb=document.getElementById('gOn'), rb=document.getElementById('gRe'); if(!cb) return;
+  cb.addEventListener('click',()=>{ if(CLOUD.on){ CLOUD.on=false; } else { CLOUD.user=cu.value.trim().replace(/^@/,''); CLOUD.key=ck.value.trim(); if(!CLOUD.user || !CLOUD.key){ TF.why='ユーザー名とAPIキーを両方入れてください'; gUI(); return; } CLOUD.on=true; } TF.why=''; TF.offline=false; try{ localStorage.setItem('raku_cloud',JSON.stringify(CLOUD)); }catch(e){} TF.wait=3000; gConnect(); gUI(); });
+  rb.addEventListener('click',()=>{ TF.wait=3000; TF.why=''; gConnect(); gUI(); }); gUI(); if(QS('demo')!=='1') gConnect(); },0);
+}
+
+</script></body></html>
