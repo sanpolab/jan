@@ -269,7 +269,7 @@ body.setup{background:#0a0a0c;-webkit-text-size-adjust:100%}
 .mcard .mc{position:absolute;left:30px;top:14px;width:700px;height:420px;border-radius:20px;overflow:hidden;opacity:0;transform:translateY(60px) rotateX(50deg) scale(.8);transform-origin:50% 100%;box-shadow:0 14px 34px rgba(0,0,0,.6);font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP','Noto Serif CJK JP',serif}
 .mcard{perspective:1400px}
 .mcard .mc.on{opacity:1;transform:none;transition:opacity .35s,transform .7s cubic-bezier(.2,1.25,.4,1)}
-.mcard .mc.out{opacity:1;animation:mput .68s cubic-bezier(.5,0,.75,.4) forwards}
+.mcard .mc.out,.mcard .mc.out.flash{opacity:1;animation:mput .68s cubic-bezier(.5,0,.75,.4) forwards}
 /* しまう：少し持ち上げてから、下の見えないポケットへすっと差しこむ（下のはしの位置で切れていく） */
 @keyframes mput{0%{transform:none;clip-path:inset(-40px -40px 0 -40px)}22%{transform:translateY(-16px) scale(.985);clip-path:inset(-40px -40px 0 -40px)}30%{transform:translateY(-16px) scale(.985);clip-path:inset(-40px -40px -16px -40px)}100%{transform:translateY(428px) scale(.985);clip-path:inset(-40px -40px 100% -40px)}}
 .mcard .mslot{position:absolute;left:44px;right:44px;top:433px;height:3px;border-radius:2px;background:linear-gradient(90deg,transparent,rgba(255,236,170,.95),transparent);opacity:0;transition:opacity .25s}
@@ -1421,8 +1421,8 @@ const MB_SK={gold:{h:"MEMBER'S CARD",r:[['BRONZE','ブロンズ'],['SILVER','シ
    ・台帳 → 部品：聞かれた人の記録を返す（ma）。25秒ごとに「開いているよ」と知らせる（hub）
    送るのは、視聴者の名前・ID・番号・来店回数だけ。キーや配信者のユーザー名は送らない */
 const MEM=(()=>{ let DB=LS.get('ov_members',null)||{n:0,m:{}}; if(!DB||!DB.m) DB={n:0,m:{}}; let hubT=0, td=0, qT=0, oT=0; const pend=new Map(), outQ=new Set(), chg=[];
-  const pack=u=>{ const r=DB.m[u]; return [u,r.no,r.name,r.v,r.st||0,r.last||'']; };
-  const merge=a=>{ if(!Array.isArray(a)) return false; const u=a[0], no=a[1]|0, v=a[3]|0, last=String(a[5]||''); if(typeof u!=='string'||!u||u.length>80||!(no>0)||!(v>0)) return false; const r=DB.m[u]; if(r && (r.v>v || (r.v===v && String(r.last||'')>=last))) return false; DB.m[u]=Object.assign(r||{},{no,name:String(a[2]||'').slice(0,40),v,st:a[4]|0,last}); if(no>DB.n) DB.n=no; return true; };
+  const pack=u=>{ const r=DB.m[u]; return [u,r.no,r.name,r.v,r.st||0,r.last||'',r.e||0]; };   /* e＝台帳で手で直した時刻（新しい方が必ず勝つ） */
+  const merge=a=>{ if(!Array.isArray(a)) return false; const u=a[0], no=a[1]|0, v=a[3]|0, last=String(a[5]||''); if(typeof u!=='string'||!u||u.length>80||!(no>0)||!(v>0)) return false; const e=Number(a[6])||0, r=DB.m[u], re=r?(r.e||0):0; if(r && e<re) return false; if(r && e===re && (r.v>v || (r.v===v && String(r.last||'')>=last))) return false; DB.m[u]=Object.assign(r||{},{no,name:String(a[2]||'').slice(0,40),v,st:a[4]|0,last}); if(e) DB.m[u].e=e; if(no>DB.n) DB.n=no; return true; };
   const save=()=>{ const ks=Object.keys(DB.m); if(ks.length>4000){ ks.sort((a,b)=>(DB.m[a].last<DB.m[b].last?-1:1)).slice(0,ks.length-4000).forEach(k=>delete DB.m[k]); } LS.set('ov_members',DB); chg.forEach(f=>{ try{ f(); }catch(_){} }); };
   const post=(room,k,v)=>{ if(!room) return; const t=Date.now()+Math.random(); SEEN.add(t); const body=JSON.stringify({k,v,t}); RHOSTS.forEach(h=>{ try{ fetch('https://'+h+'/ovr'+room,{method:'POST',body}).catch(()=>{}); }catch(_){} }); };
   const chunks=us=>{ const out=[]; let cur=[], n=0; for(const u of us){ if(!DB.m[u]) continue; const a=pack(u), z=new Blob([JSON.stringify(a)]).size+1; if(n+z>2600&&cur.length){ out.push(cur); cur=[]; n=0; } cur.push(a); n+=z; } if(cur.length) out.push(cur); return out; };
@@ -1447,7 +1447,7 @@ const MEM=(()=>{ let DB=LS.get('ov_members',null)||{n:0,m:{}}; if(!DB||!DB.m) DB
     const sub=()=>{ const r=hubRoom(); if(r===cur) return; cur=r; es.forEach(e=>{ try{ e.close(); }catch(_){} }); es=[]; clearInterval(pingT); if(!r) return; RHOSTS.forEach(h=>{ try{ const e=new EventSource('https://'+h+'/ovr'+r+'/sse'); e.onmessage=ev=>{ try{ const d=JSON.parse(ev.data); if(d.event==='message') on(JSON.parse(d.message)); }catch(_){} }; es.push(e); }catch(_){} }); setTimeout(hello,1200); pingT=setInterval(hello,25000); };
     setTimeout(()=>{ sub(); setInterval(sub,4000); },600); window.addEventListener('storage',e=>{ if(e.key==='ov_members'){ DB=LS.get('ov_members',DB)||DB; chg.forEach(f=>{ try{ f(); }catch(_){} }); } }); }
   else window.addEventListener('storage',e=>{ if(e.key==='ov_members'){ const d=LS.get('ov_members',null); if(d&&d.m){ DB=d; chg.forEach(f=>{ try{ f(); }catch(_){} }); } } });
-  const edit=(u,v)=>{ const r=DB.m[u]; if(!r) return; r.v=Math.max(1,Math.min(99999,v|0)); save(); const rm=hubRoom(); if(rm) post(rm,'mclr',{u:[u]}); }, addAll=k=>{ k|=0; if(!k) return 0; let c=0; for(const u in DB.m){ DB.m[u].v=Math.max(1,Math.min(99999,DB.m[u].v+k)); c++; } save(); const rm=hubRoom(); if(rm) post(rm,'mclr',{all:1}); return c; }, del=u=>{ if(!DB.m[u]) return; delete DB.m[u]; save(); const rm=hubRoom(); if(rm) post(rm,'mclr',{u:[u]}); };
+  const edit=(u,v)=>{ const r=DB.m[u]; if(!r) return; r.v=Math.max(1,Math.min(99999,v|0)); r.e=Date.now(); save(); const rm=hubRoom(); if(rm) post(rm,'ma',{u:[],n:DB.n,td:todayN(),d:mbDay(),l:[pack(u)]}); }, addAll=k=>{ k|=0; if(!k) return 0; let c=0; const now=Date.now(); for(const u in DB.m){ DB.m[u].v=Math.max(1,Math.min(99999,DB.m[u].v+k)); DB.m[u].e=now; c++; } save(); const rm=hubRoom(); if(rm) chunks(Object.keys(DB.m)).forEach((l,i)=>setTimeout(()=>post(rm,'ma',{u:[],n:DB.n,td:todayN(),d:mbDay(),l}),i*700)); return c; },   /* 直した記録そのものを部品へ送る（前は「消して」とだけ送っていたので、台帳を閉じていると新しい会員あつかいになった） */ del=u=>{ if(!DB.m[u]) return; delete DB.m[u]; save(); const rm=hubRoom(); if(rm) post(rm,'mclr',{u:[u]}); };
   return {get db(){ return DB; }, edit, addAll, del, alive, ask, put, todayN, onChange:f=>chg.push(f), reset(){ DB={n:0,m:{}}; td=0; LS.set('ov_members',DB); chg.forEach(f=>{ try{ f(); }catch(_){} }); }, replace(d){ DB=d; save(); }, list(){ return Object.keys(DB.m).map(pack); }, merge, save}; })();
 
 function mountCard(box,o){ const skin=MB_SK[o.skin]?o.skin:'gold', RN=MB_SK[skin].r; if(MB_SK[skin].f) chFont(MB_SK[skin].f); const S_=()=>{}   /* 会員証は音なし（ランクアップも） */, CW=760, CH=520; let dead=false; box.__kill=()=>{ dead=true; }; box.classList.add('mcard','sk-'+skin); box.style.width=CW+'px'; box.style.height=CH+'px';
@@ -1455,11 +1455,11 @@ function mountCard(box,o){ const skin=MB_SK[o.skin]?o.skin:'gold', RN=MB_SK[skin
   const mc=box.querySelector('.mc'), q=s=>box.querySelector(s), cnt=q('.mcount'); q('.m1').textContent=MB_SK[skin].h;
   const th=String(o.rank||'').split(',').map(x=>parseInt(x,10)).filter(x=>x>0); const need=i=>i===0?1:(th[i-1]||MB_RK[i][2]), rankOf=v=>{ let r=0; for(let i=0;i<4;i++) if(v>=need(i)) r=i; return r; };
   const want=String(o.gift!=null?o.gift:'ハートミー,Heart Me').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean), anyGift=want.includes('*'), byChat=o.chat==='1';
-  const DEMO={n:6,m:{}}, D=()=>o.demo?DEMO:MEM.db, asking=new Set();
+  const DEMO={n:6,m:{}}, D=()=>o.demo?DEMO:MEM.db, asking=new Set(), synced=new Set();
   const today=()=>o.demo?Object.values(DEMO.m).filter(r=>r.last===mbDay()).length:MEM.todayN(), showCnt=()=>{ cnt.textContent=o.count==='0'?'':'本日のご来店　'+today()+' 名様'; };
   let queue=[], busy=false;
   const attend=(e,asked)=>{ const day=mbDay(), DB=D(); let r=DB.m[e.uid]; if(r&&r.last===day) return;
-    if(!r && !o.demo && !asked && MEM.alive()){ if(!asking.has(e.uid)){ asking.add(e.uid); MEM.ask(e.uid,()=>{ asking.delete(e.uid); if(!dead) attend(e,true); }); } return; }   /* この部品が知らない人：台帳に前の記録がないか聞いてから（返事がなければ2.6秒で新しい会員として）数える */
+    if(!o.demo && !asked && MEM.alive() && (!r || !synced.has(e.uid))){ if(!asking.has(e.uid)){ asking.add(e.uid); MEM.ask(e.uid,()=>{ asking.delete(e.uid); synced.add(e.uid); if(!dead) attend(e,true); }); } return; }   /* この部品が知らない人：台帳に前の記録がないか聞いてから（返事がなければ2.6秒で新しい会員として）数える */
     let up=false; if(!r){ DB.n++; r=DB.m[e.uid]={no:DB.n,name:e.name,v:0,st:0,last:''}; }
     const r0=rankOf(r.v); r.st=(r.last===mbPrev(day))?(r.st||0)+1:1; r.v++; r.last=day; r.name=e.name; if(e.av) r.av=e.av; up=r.v>1&&rankOf(r.v)>r0;
     if(!o.demo) MEM.put(e.uid);
@@ -1474,9 +1474,9 @@ function mountCard(box,o){ const skin=MB_SK[o.skin]?o.skin:'gold', RN=MB_SK[skin
     if(!up){ fill(r,uid,k); void mc.offsetWidth; mc.classList.add('on'); idle(); glit(4300); S_('harp2',.5); setTimeout(()=>{ mc.classList.remove('on','idle'); mc.classList.add('out'); box.classList.add('put'); setTimeout(()=>box.classList.remove('put'),760); },4600); setTimeout(()=>{ busy=false; if(!queue.length) box.classList.remove('show'); run(); },5300); return; }
     /* ランクアップ：まず前のランクのカードで出て、光って新しいランクに変わり、「ランクアップ！」が大きく出る */
     fill(r,uid,k-1); void mc.offsetWidth; mc.classList.add('on'); S_('harp2',.5);
-    setTimeout(()=>{ if(dead) return; fill(r,uid,k); mc.classList.add('on','up','flash'); idle(); glit(6400); q('.mup .u2').textContent=RN[k-1][1]+' ▶ '+RN[k][1]; box.classList.add('upg'); S_('levelup',.75); S_('cheer',.5);
+    setTimeout(()=>{ if(dead) return; fill(r,uid,k); mc.classList.add('on','up','flash'); idle(); glit(6400); q('.mup .u2').textContent=RN[k-1][1]+' ▶ '+RN[k][1]; box.classList.add('upg'); setTimeout(()=>mc.classList.remove('flash'),800); S_('levelup',.75); S_('cheer',.5);
       for(let i=0;i<110;i++){ const a=Math.random()*6.28, v=140+Math.random()*460; sp.push({x:380,y:224,vx:Math.cos(a)*v,vy:Math.sin(a)*v-140,t:0,l:.9+Math.random()*1.2,s:4+Math.random()*7,c:['#ffd86b','#fff3c4','#ffffff','#ffb24a'][i%4]}); } spL=performance.now(); requestAnimationFrame(spark); },1500); setTimeout(()=>box.classList.remove('upg'),1500+2350);
-    setTimeout(()=>{ mc.classList.remove('on','idle','up'); mc.classList.add('out'); box.classList.remove('upg'); box.classList.add('put'); setTimeout(()=>box.classList.remove('put'),760); },8200); setTimeout(()=>{ busy=false; if(!queue.length) box.classList.remove('show'); run(); },8900); };
+    setTimeout(()=>{ mc.classList.remove('on','idle','up','flash'); mc.classList.add('out'); box.classList.remove('upg'); box.classList.add('put'); setTimeout(()=>box.classList.remove('put'),760); },8200); setTimeout(()=>{ busy=false; if(!queue.length) box.classList.remove('show'); run(); },8900); };
   BUS.on('gift',e=>{ if(dead||byChat) return; const nm=String(e.gname||'').toLowerCase(); if(anyGift||want.some(w=>nm.includes(w))) attend(e); });
   BUS.on('chat',c=>{ if(dead||!byChat) return; attend(c); });
   BUS.on('cmd',c=>{ if(dead) return; if(c.cmd==='card'){ attend({uid:c.uid||('test_'+c.name),name:c.name||'テスト'}); } if(c.cmd==='reset'&&c.kind==='members'){ if(o.demo){ DEMO.n=0; DEMO.m={}; } else MEM.reset(); showCnt(); } });
