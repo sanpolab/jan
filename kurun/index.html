@@ -165,7 +165,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
   </div>
   <div id="cfg" hidden>
     <div class="top"><div id="embedNote" hidden style="background:#5a1020;border:3px solid #ff6a80;border-radius:.6em;padding:.6em .8em;margin:.2em 0 .6em;font-weight:900;line-height:1.5">このページ（Claudeの共有ページ）では、スマホだけの配信（ギフトの受け取り）は動きません。<br>Safariでこちらを開いてください：<br><a href="https://sanpolab.github.io/jan/kurun/" target="_blank" rel="noopener" style="color:#ffe680;word-break:break-all">https://sanpolab.github.io/jan/kurun/</a></div>
-<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/11 22:03</small></h2>
+<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/12 22:13</small></h2>
     <div id="missBox" hidden><h3 style="color:#ff9aa8">届いたけど、どの効果か分からなかったギフト</h3>
     <p>スマホ用のつなぎ先は、ギフトの名前を英語で送ってくることがあります。下で「どの効果のギフトか」を1回えらぶと、次からは自動で反応します（コイン数が同じ効果だけを出しています）。</p>
     <div id="missList"></div></div>
@@ -236,7 +236,7 @@ try{ const D='{"gem1": {"id": null, "name": "アイスバー", "coins": 10, "ci"
 try{ if(localStorage.getItem('kurun_gv')!=='11'){ localStorage.removeItem('kurun_gifts'); localStorage.removeItem('kurun_gdef'); localStorage.setItem('kurun_gv','11'); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1211-220349';
+const VER='1212-221353';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -299,18 +299,26 @@ const se=(k,v,gap)=>{ if(S.lastSe[k] && T-S.lastSe[k]<(gap||.12)) return; S.last
 const ang=i=>DISH[i].a0+DISH[i].w*T;
 const holePos=(d,k)=>{ const a=k*TAU/d.nh; return [Math.cos(a)*d.rh,Math.sin(a)*d.rh]; };
 const toScreen=(d,x,y)=>{ const a=ang(d.i), c=Math.cos(a), s=Math.sin(a); return [d.x+x*c-y*s,d.y+(x*s+y*c)*KY]; };
+/* 金の玉の大当たりは「1万分の1の抽選」（自分用のクルーンだけ）。抽選であることは、金の玉が入った時の文字と、FINALの横の文字で画面に出す。
+   外れの金の玉：手前の段は少し通りやすくしてFINALまで行くこともあるが、FINALの当たり穴では ふちをかすめて となりの穴へ落ちる。当たりの金の玉：そのまま当たり穴まで進む */
+const GLOT=false,   /* 2026-12-12：抽選はやめて、金の玉もふつうの玉と同じ動き・同じ確率に戻した（仕組みは残してあるが使っていない） */
+   GLOT_N=10000, GLOT_PASS=(window.__gpass||.6);   /* GLOT_PASS＝外れの金の玉が、手前の段を1つ通る割合（0.6なら FINAL まで行くのは約13%） */
+/* 金の玉は、玉数2倍タイムの間に2個にするか（リモコンで切りかえ。この端末に保存）。自分用のクルーンは 1個のままが最初の設定 */
+let G2=(()=>{ let v=null; try{ v=localStorage.getItem('kurun_g2'); }catch(e){} return v==='1'; })();
+function g2Set(on){ G2=!!on; try{ localStorage.setItem('kurun_g2',G2?'1':'0'); }catch(e){} banner(G2?'金の玉：2倍タイムは2個':'金の玉：2倍タイムでも1個','#ffd76a','リモコンで切りかえ'); logAdd(G2?'金の玉は 2倍タイムの間 2個':'金の玉は 2倍タイムでも 1個','#ffd76a'); }
 const isWin=(d,k)=>k===0 || (S.dblT>0 && k===(d.nh>>1) && (!S.kx || S.kx.step>d.i));   /* 当たりの穴はふだん1つだけ。確変の間だけ2つになる */
 const capped=(d,k)=>S.capT>0 && d.i===LAST && isWin(d,k);   /* フタは FINAL の当たり穴だけ */
 const countIn=i=>{ let n=0; for(const q of S.gems) if(q.d===i) n++; for(const f of S.fly) if(f.to===i) n++; return n; };
 /* 玉を皿のふちから入れる。fromX,fromY＝どこから飛んできたか（その方向のふちから、ふちに沿って転がり出す） */
-function enter(i,type,by,fromX,fromY,fate){ const d=DISH[i], phi=Math.atan2((fromY-d.y)/KY,fromX-d.x)+rand(-.12,.12), a=phi-ang(i), r=d.Ri-d.gr-2, dir=i%2?-1:1, v=rand(600,800)*d.s, vin=rand(10,90)*d.s;
+function enter(i,type,by,fromX,fromY,fate,gw){ const d=DISH[i], phi=Math.atan2((fromY-d.y)/KY,fromX-d.x)+rand(-.12,.12), a=phi-ang(i), r=d.Ri-d.gr-2, dir=i%2?-1:1, v=rand(600,800)*d.s, vin=rand(10,90)*d.s;
   S.gems.push({tag:!!by && (type===9 || i>=2 || Math.random()<.16),d:i,x:Math.cos(a)*r,y:Math.sin(a)*r,vx:-Math.sin(a)*v*dir-Math.cos(a)*vin,vy:Math.cos(a)*v*dir-Math.sin(a)*vin,t:type,xc:Math.floor(Math.random()*6),by:by||null,rot:rand(0,TAU),st:'roll',ft:0,hole:-1,age:0}); S.reach[i]++;
   /* 先に結果を決める仕組み（確変・玉数2倍の間は使わない）：
      4段目に届いた時に「この玉は大当たりまで行くか」を決めて、行く玉の時だけアメイジング・グレイスが流れる（＝流れたら必ず入る）。
      当たる割合は今までと同じになるよう、4段目とFINALの通る率（P4・P5）から計算している。4段目を通らずFINALへ直接来た玉は、FINALに届いた時に決める */
   { const q=S.gems[S.gems.length-1], ez=clamp((JP.ez|0)||100,5,100), P5=clamp(.313+(ez-90)*.0022,.02,.6), P4=clamp(.307+(ez-90)*.0021,.02,.6), free=!(S.dblT>0) && !(S.x2T>0) && !capped(DISH[LAST],0);
     if(fate) q.fate=fate; else if(false && free && i===LAST-1 && !capped(DISH[i],0)){ q.fate=Math.random()<P4*P5?1:-1; q.p4x=(1-P5)/(1-P4*P5); } else if(false && free && i===LAST) q.fate=Math.random()<P5?1:-1;
-    if(q.fate>0) agStart(); } }
+    if(q.fate>0) agStart();
+    if(GLOT && type===9) q.gw=gw!=null?!!gw:(window.__gwForce!=null?!!window.__gwForce:Math.random()<1/GLOT_N); q.go=q.gw || (i<LAST && Math.random()<GLOT_PASS); } }   /* go＝この段の当たり穴を通るかどうか（段に入った時に決める） */
 const AG={src:null,gn:null};
 function agStart(){ if(AG.src) return; try{ if(!actx || !sndBuf.grace || !OPTS.se) return; const sc=actx.createBufferSource(), gn=actx.createGain(); sc.buffer=sndBuf.grace; gn.gain.value=.55; sc.connect(gn); gn.connect(seGain); sc.start(); AG.src=sc; AG.gn=gn; sc.onended=()=>{ if(AG.src===sc) AG.src=null; }; }catch(e){} }
 function agStop(fade){ const sc=AG.src, gn=AG.gn; if(!sc) return; AG.src=null; try{ gn.gain.setTargetAtTime(0,actx.currentTime,fade/3); sc.stop(actx.currentTime+fade); }catch(e){} }
@@ -320,8 +328,10 @@ function stepGem(q,dt){ const d=DISH[q.d]; q.age+=dt; if(q.rimT>0) q.rimT-=dt;
   let r=Math.hypot(q.x,q.y)||1e-6; const nx=q.x/r, ny=q.y/r, sp0=Math.hypot(q.vx,q.vy);
   /* 皿のかたむき：穴のならぶ輪がいちばん低い（外からは内へ、まん中からは外へ） */
   let ax=-nx*CFG.K*d.s*(r-d.rh)/d.Ri, ay=-ny*CFG.K*d.s*(r-d.rh)/d.Ri;
-  for(let k=0;k<d.nh;k++){ const [hx,hy]=holePos(d,k), dx=hx-q.x, dy=hy-q.y, dd=Math.hypot(dx,dy)||1e-6, wr=isWin(d,k)?WK*(ST4?1:WKD[d.i]):1; if(dd>d.hr*2.2*wr) continue;   /* 当たり穴は、玉を引きよせる範囲を wr 倍にして確率を合わせる（穴の見た目は同じ） */
+  for(let k=0;k<d.nh;k++){ const [hx,hy]=holePos(d,k), dx=hx-q.x, dy=hy-q.y, dd=Math.hypot(dx,dy)||1e-6, G9=GLOT && q.t===9, wn=isWin(d,k), wr=wn?WK*(ST4?1:WKD[d.i])*(G9 && q.go?1.5:1):1; if(dd>d.hr*2.2*wr) continue;   /* 当たり穴は、玉を引きよせる範囲を wr 倍にして確率を合わせる（穴の見た目は同じ） */
     const f=(dd<d.hr?(.35+.65*dd/d.hr):(2.2*wr*d.hr-dd)/((2.2*wr-1)*d.hr))*wr;
+    if(G9 && !capped(d,k)){ if(!q.go && wn){ const R1=d.hr*1.35; if(dd<R1){ const tx=-dy/dd, ty=dx/dd, sg=(q.vx*tx+q.vy*ty)>=0?1:-1, w=1-dd/R1; ax-=dx/dd*CFG.A*d.s*1.5*w; ay-=dy/dd*CFG.A*d.s*1.5*w; ax+=tx*sg*CFG.A*d.s*.5*w; ay+=ty*sg*CFG.A*d.s*.5*w; } else { ax+=dx/dd*CFG.A*d.s*f*.75; ay+=dy/dd*CFG.A*d.s*f*.75; } continue; }   /* 外れ：当たり穴の近くまでは引きよせられ、ふちで それて回る */
+      if(q.go && !wn && !capped(d,0)){ const R1=d.hr*1.3; if(dd<R1){ const w=1-dd/R1; ax-=dx/dd*CFG.A*d.s*1.2*w; ay-=dy/dd*CFG.A*d.s*1.2*w; } continue; } }   /* 当たり：ほかの穴には落ちない */
     if(capped(d,k)){ ax-=dx/dd*CFG.A*d.s*f*.8; ay-=dy/dd*CFG.A*d.s*f*.8; continue; }   /* フタがある穴は、もり上がっていて入れない */
     if(q.rimT>0 && q.rimK===k) continue;
     ax+=dx/dd*CFG.A*d.s*f; ay+=dy/dd*CFG.A*d.s*f;
@@ -330,7 +340,8 @@ function stepGem(q,dt){ const d=DISH[q.d]; q.age+=dt; if(q.rimT>0) q.rimT-=dt;
       if(q.fate>0 && capped(d,0)) q.fate=0;   /* 当たり穴にフタをされたら、決めていた当たりは取り消し */
       /* 穴のふちで玉をはじく動きは、すべてやめた（不自然に見えるため）。穴に来た玉はそのまま入る */
       if(false && isWin(d,k) && q.age<=16 && Math.random()>clamp((JP.ez|0)||100,5,100)/100){ const a=Math.atan2(-dy,-dx)+rand(-.9,.9), v=rand(300,420)*d.s; q.vx=Math.cos(a)*v; q.vy=Math.sin(a)*v; q.rimT=.7; q.rimK=k; return; } q.st='fall'; q.ft=0; q.hole=k; q.win=isWin(d,k); if(q.win && q.d===LAST && !(S.dblT>0) && !(S.x2T>0)) agStart();   /* 曲は、FINALの当たり穴に落ちた瞬間から */ return; } }
-  if(q.age>8){ let bk=-1, bd=1e9; for(let k=0;k<d.nh;k++){ if(capped(d,k)) continue; const [hx,hy]=holePos(d,k), dd=Math.hypot(hx-q.x,hy-q.y); if(dd<bd){ bd=dd; bk=k; } } if(bk>=0 && bd>1){ const [hx,hy]=holePos(d,bk), f=Math.min(1,(q.age-8)/3)*320*d.s; ax+=(hx-q.x)/bd*f; ay+=(hy-q.y)/bd*f; } }   /* 長く止まりそうな時は、いちばん近い穴へ少しずつ引っぱって必ず落とす */
+  if(q.age>8){ let bk=-1, bd=1e9; for(let k=0;k<d.nh;k++){ if(capped(d,k)) continue; if(GLOT && q.t===9 && ((!q.go && isWin(d,k)) || (q.go && !isWin(d,k) && !capped(d,0)))) continue; const [hx,hy]=holePos(d,k), dd=Math.hypot(hx-q.x,hy-q.y); if(dd<bd){ bd=dd; bk=k; } } if(bk>=0 && bd>1){ const [hx,hy]=holePos(d,bk), f=Math.min(1,(q.age-8)/3)*320*d.s; ax+=(hx-q.x)/bd*f; ay+=(hy-q.y)/bd*f; }
+    if(GLOT && q.t===9 && q.age>15 && bk>=0){ q.st='fall'; q.ft=0; q.hole=bk; q.win=isWin(d,bk); return; } }   /* 金の玉が長く止まった時の最後の手：いちばん近い（入ってよい）穴へ落とす */   /* 長く止まりそうな時は、いちばん近い穴へ少しずつ引っぱって必ず落とす */
   q.vx+=ax*dt; q.vy+=ay*dt; const sp=Math.hypot(q.vx,q.vy); if(sp>0){ const k=Math.max(0,sp-(CFG.drag*sp+CFG.mu*d.s)*dt)/sp; q.vx*=k; q.vy*=k; }
   q.x+=q.vx*dt; q.y+=q.vy*dt; q.rot+=sp*dt/d.gr*.35;
   r=Math.hypot(q.x,q.y); const lim=d.Ri-d.gr; if(r>lim){ const ux=q.x/r, uy=q.y/r, vn=q.vx*ux+q.vy*uy; if(vn>0){ q.vx-=vn*ux*1.08; q.vy-=vn*uy*1.08; } q.x=ux*lim; q.y=uy*lim; } }
@@ -340,7 +351,7 @@ function collide(){ const g=S.gems; for(let i=0;i<g.length;i++){ const a=g[i]; i
 function landed(q){ const d=DISH[q.d], [hx,hy]=holePos(d,q.hole), [sx,sy]=toScreen(d,hx,hy); q.dead=true;
   if(!q.win){ for(let i=0;i<4;i++) S.parts.push({x:sx,y:sy,vx:rand(-40,40),vy:rand(-70,-10),t:rand(.3,.6),s:rand(3,6),c:'#6b6252'}); if(q.d===LAST){ se('bad',.35,.6); logAdd((q.by?q.by+' の玉':'玉')+'：FINAL ではずれ…','#b9b2a3'); } return; }
   burst(sx,sy,RUBY,8+q.d*4,180+q.d*40);
-  if(q.d<LAST){ const n=q.d+1; flyTo(n,q.t,q.by,sx,sy,.55); if(q.fate) S.fly[S.fly.length-1].fate=q.fate; if(n===LAST){ se('jean',.5,.5); banner('FINAL に入った！',RUBY,q.by?q.by+' の玉':''); logAdd((q.by?q.by+' の玉':'玉')+' が FINAL へ',RUBY); } else se('bell',.22+q.d*.08,.14); return; }
+  if(q.d<LAST){ const n=q.d+1; flyTo(n,q.t,q.by,sx,sy,.55); if(q.fate) S.fly[S.fly.length-1].fate=q.fate; if(q.gw!=null) S.fly[S.fly.length-1].gw=q.gw; if(n===LAST){ se('jean',.5,.5); banner('FINAL に入った！',RUBY,q.by?q.by+' の玉':''); logAdd((q.by?q.by+' の玉':'玉')+' が FINAL へ',RUBY); } else se('bell',.22+q.d*.08,.14); return; }
   jackpot(q); }
 function jackpot(q){ const GJ=q.t===9; dayAdd(GJ?(q.by||'だれか')+'（金の玉）':q.by); S.jpN++; best++; try{ localStorage.setItem('kurun_total',String(best)); }catch(e){} S.jp={t:6,by:q.by,type:q.t}; S.flash=.6; S.shake=.7; const d=DISH[LAST]; burst(d.x,d.y,GOLD,90,900); burst(W/2,H/2,GOLD,120,1100);
   play('fanfare',.8); play('cheer',.75); play('clap',.6); logAdd((q.by?q.by+' さん ':'')+(GJ?'金の玉で 大当たり！':'大当たり！'),GOLD);
@@ -386,7 +397,7 @@ const Game={
   comment(n){ const now=performance.now(), k=String(n||''); if(CMT[k] && now-CMT[k]<30000) return; CMT[k]=now; addGems(1,0,n,true); },
   like(c,n){ likeAcc+=Math.max(1,c|0); let k=0; while(likeAcc>=1000 && k<3){ likeAcc-=1000; k++; addGems(3,0,n,true); } if(likeAcc>=1000) likeAcc=likeAcc%1000; },
   /* 金の玉：1個だけ入る特別な玉（玉数2倍タイムの間は2個）。大当たりに入ると「金の玉で大当たり」と出て、今日の大当たりにも（金の玉）と残る */
-  gold1(n){ const k=S.x2T>0?2:1; S.q.push({n:k,t:9,by:n||null}); se('jean',.5,.3); banner(k>1?'金の玉が2個入った！':'金の玉が入った！','#ffd76a',(n||'だれか')+' さん'); logAdd((n||'だれか')+' が 金の玉を入れた'+(k>1?' ×2（2倍）':''),k>1?'#8fc7ff':GOLD); },
+  gold1(n){ const k=(S.x2T>0 && G2)?2:1; S.q.push({n:k,t:9,by:n||null}); se('jean',.5,.3); if(S.dblT>0){ logAdd((n||'だれか')+' が 金の玉を入れた'+(k>1?' ×2（2倍）':'')+'（確変のあとで入る）',GOLD); return; } banner(k>1?'金の玉が2個入った！':'金の玉が入った！','#ffd76a',(n||'だれか')+' さん'+(GLOT?'（大当たりは1万分の1の抽選）':'')); logAdd((n||'だれか')+' が 金の玉を入れた'+(k>1?' ×2（2倍）':''),k>1?'#8fc7ff':GOLD); },
   follow(n){ addGems(1,0,n); }, share(n){ addGems(3,0,n); }, subscribe(n){ addGems(30,5,n); } };
 /* ギフトごとに出る玉の数は、ギフト設定の画面で変えられる（この端末に保存） */
 const GEMN=(()=>{ try{ return JSON.parse(localStorage.getItem('kurun_cnt')||'{}')||{}; }catch(e){ return {}; } })();
@@ -406,9 +417,16 @@ function update(dt){ T+=dt; if(AG.src && !S.jp && !S.gems.some(q=>q.fate>0 || (q
   for(const r of S.rings) r.t-=dt; S.rings=S.rings.filter(r=>r.t>0);
   for(const l of S.log) l.t-=dt; S.log=S.log.filter(l=>l.t>0);
   for(const p of S.parts){ p.t-=dt; p.vx*=1-1.5*dt; p.vy*=1-1.5*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; } S.parts=S.parts.filter(p=>p.t>0); if(S.parts.length>700) S.parts.splice(0,S.parts.length-700);
+  /* 金の玉は、確変の間は動かさない（確変は当たり穴が2つになるので、金の玉だけ当たりやすくなりすぎるため）。
+     確変が始まったら、待ち・転がり中の金の玉を「待機」にうつし、確変が終わったら 同じ段から再開する。待機中は画面に出す */
+  { const G=S.gw||(S.gw=[]); if(S.dblT>0){ let mv=0; for(let i=S.q.length-1;i>=0;i--){ const b=S.q[i]; if(b.t===9){ G.push({n:b.n,by:b.by,d:0}); S.q.splice(i,1); mv+=b.n; } }
+      for(const q of S.gems){ if(q.t===9 && q.st==='roll' && !q.dead){ const d=DISH[q.d], [sx,sy]=toScreen(d,q.x,q.y); burst(sx,sy,GOLD,14,260); G.push({n:1,by:q.by,d:q.d}); q.dead=true; S.reach[q.d]=Math.max(0,S.reach[q.d]-1); mv++; } }
+      for(const f of S.fly){ if(f.type===9 && !f.done){ G.push({n:1,by:f.by,d:f.to}); f.done=true; mv++; } }
+      if(mv){ if(!S.kx) banner('金の玉は 確変のあとで','#ffd76a','確変が終わったら 同じ段から再開'); logAdd('金の玉 ×'+mv+' は確変が終わるまで待機','#ffd76a'); } }
+    else if(G.length && !S.kx){ let n=0; for(const w of G){ n+=w.n; if(w.d<=0) S.q.push({n:w.n,t:9,by:w.by}); else for(let i=0;i<w.n;i++){ const d=DISH[w.d]; flyTo(w.d,9,w.by,d.x+rand(-60,60),d.y-d.R*KY-160,.5); } } G.length=0; banner('金の玉 再開！','#ffd76a',''); logAdd('金の玉 ×'+n+' を再開','#ffd76a'); se('jean',.5,.3); } }
   /* 待っている玉を、左上から1段目へ順に出す */
   if(S.q.length){ S.qT-=dt; let guard=0; while(S.q.length && S.qT<=0 && countIn(0)<((false && qLeft()>40)?96:CFG.maxIn[0]) /* 待ちが多い時は、1段目に同時に入れる数を64→96に（通る割合が変わらないことは試し回しで確認ずみ） */ && guard++<10){ /* 出す順番：3回に2回は「残りが一番少ない人」、1回は「一番先に並んだ人」。大量の玉の後ろで、1個や5個のギフトが長く待たされないように */ let bi=0; if(S.q.length>1 && (S.qi=(S.qi||0)+1)%3){ for(let i=1;i<S.q.length;i++) if(S.q[i].n<S.q[bi].n) bi=i; } const b=S.q[bi]; flyTo(0,b.t===9?9:3,b.by,DISH[0].x+rand(-1,1)*(TATE?120:230),TATE?560:-40,.2); b.mix=1; if(--b.n<=0) S.q.splice(bi,1); S.qT+=qLeft()>60?CFG.feedFast:CFG.feed; } if(S.qT<-.5) S.qT=0; }
-  for(const f of S.fly){ f.t+=dt; if(f.t>=f.dur){ f.done=true; enter(f.to,f.type,f.by,f.x0,f.y0,f.fate); } } S.fly=S.fly.filter(f=>!f.done);
+  for(const f of S.fly){ f.t+=dt; if(f.t>=f.dur){ f.done=true; enter(f.to,f.type,f.by,f.x0,f.y0,f.fate,f.gw); } } S.fly=S.fly.filter(f=>!f.done);
   for(const q of S.gems) stepGem(q,dt); collide(); S.gems=S.gems.filter(q=>!q.dead); }
 
 /* ===== 描く ===== */
@@ -478,6 +496,8 @@ function draw(){ const sx=S.shake>0?rand(-1,1)*S.shake*16:0, sy=S.shake>0?rand(-
   /* まん中の金の柱 */
   { const x=DISH[0].x, w=TATE?22:30, y0=DISH[0].y, y1=DISH[TATE?LAST-1:LAST].y, gr=g.createLinearGradient(x-w/2,0,x+w/2,0); gr.addColorStop(0,'#4d350c'); gr.addColorStop(.3,'#c79a3c'); gr.addColorStop(.5,'#f6e2a0'); gr.addColorStop(.7,'#b98a2e'); gr.addColorStop(1,'#4d350c'); g.fillStyle=gr; g.fillRect(x-w/2,y0,w,y1-y0); }
   for(const d of DISH){ drawDish(d); drawGems(d.i); drawTags(d); if(TATE){ if(d.i===LAST) gold('FINAL',d.x-60,d.y-d.R*KY-34,50); else txt(NAME[d.i],648,d.y-d.R*KY+6,24,GOLD,'left','#000',FONTD); } else gold(NAME[d.i],d.x-d.R-34,d.y+4,d.i===LAST?46:34,'right'); }
+  if(S.gw && S.gw.length){ const d=DISH[LAST], n=S.gw.reduce((a,w)=>a+w.n,0), tx='金の玉 ×'+n+' 待機中（確変のあと再開）'; if(TATE) txt(tx,d.x+30,d.y-d.R*KY-34,24,'#ffd76a','left','#000',FONTD); else txt(tx,335,884,22,'#ffd76a','center','#000',FONTD); }
+  if(GLOT && (S.gems.some(q=>q.t===9) || S.fly.some(f=>f.type===9) || S.q.some(b=>b.t===9))){ const d=DISH[LAST]; if(TATE) txt('金の玉の大当たり＝1万分の1の抽選',d.x+30,d.y-d.R*KY-34,24,'#ffd76a','left','#000',FONTD); else txt('金の玉の大当たり＝1万分の1の抽選',335,884,22,'#ffd76a','center','#000',FONTD); }   /* 金の玉がある間は、抽選であることを画面に出す */
   /* 飛んでいる玉（上の段から下の段へ落ちる） */
   for(const f of S.fly){ const k=clamp(f.t/f.dur,0,1), d=DISH[f.to], e=k*k, x=lerp(f.x0,f.x1,k), y=lerp(f.y0,f.y1-d.gr*.45,e), r=d.gr*(1+.35*Math.sin(k*Math.PI)); { const gr=g.createRadialGradient(x,y,0,x,y,r*2.6); gr.addColorStop(0,'rgba(255,220,140,.45)'); gr.addColorStop(1,'rgba(255,220,140,0)'); g.fillStyle=gr; g.beginPath(); g.arc(x,y,r*2.6,0,TAU); g.fill(); } gem(f.type,x,y,r,k*9); if(f.by && f.to>=2) nameTag(f.by,x,y-r*1.4-14); }
   for(const p of S.parts){ g.globalAlpha=clamp(p.t*3,0,1); g.fillStyle=p.c; g.beginPath(); g.arc(p.x,p.y,p.s/2,0,TAU); g.fill(); } g.globalAlpha=1;
@@ -751,8 +771,8 @@ ttlUI();
 gemSync();
 { const vb=document.getElementById('viewBtn'); const bb=document.getElementById('bgBtn'); vb.textContent=TATE?'横長の画面に切りかえ':'縦長の画面に切りかえ（FINALを大きく）'; bb.textContent=CLEAR?'背景を黒にする':'背景をすけさせる（配信で重ねる用）'; vb.addEventListener('click',ev=>{ ev.stopPropagation(); location.search='?view='+(TATE?'yoko':'tate')+'&bg='+(CLEAR?'clear':'black'); }); bb.addEventListener('click',ev=>{ ev.stopPropagation(); location.search='?view='+(TATE?'tate':'yoko')+'&bg='+(CLEAR?'black':'clear'); }); }
 /* リモコン：アドレスに room=合言葉 が付いている時、リモコンのページ（remote.html）で押したボタンをネット経由で受け取って動かす。中つぎは ntfy.sh。配信ソフトに貼った画面は押せないので、ギフトが反応しない時の手打ち用 */
-{ const ROOM=((/[?&]room=([A-Za-z0-9]+)/.exec(location.search)||[])[1]||'').slice(0,40), SEEN=new Set(), OKA=['gem1','gem5','gem10','gem30','gem40','gem100','gem200','gem500','from2','from3','from4','from5','grace','cap','dbl','x2','shake','wipe','gold1','dayclr','allclr','xmason','xmasoff','shiroon'];
-  if(ROOM){ const go=host=>{ try{ const es=new EventSource('https://'+host+'/krn'+ROOM+'/sse'); es.onmessage=e=>{ try{ const d=JSON.parse(e.data); if(d.event!=='message') return; const p=JSON.parse(d.message); if(!p||!p.t||SEEN.has(p.t)||Math.abs(Date.now()-p.t)>120000||OKA.indexOf(p.a)<0) return; SEEN.add(p.t); const nm=String(p.n||'').slice(0,20)||'配信者'; tfLogAdd('リモコン：'+p.a); if(p.a==='xmason'||p.a==='xmasoff'||p.a==='shiroon'){ const on=p.a==='xmason', sw=p.a==='shiroon'; if(on!==XM || sw!==SW){ const u=new URL(location.href); u.searchParams.set('xmas',on?'1':'0'); if(sw) u.searchParams.set('skin','shiro'); else u.searchParams.delete('skin'); setTimeout(()=>location.replace(u.toString()),300); } return; }   /* 見た目の切りかえ：アドレスに xmas=1 を付け外しして読みこみ直す（皿の上の玉は消える） */ if(p.a==='dayclr'){ dayClear(); return; } if(p.a==='allclr'){ Game.reset(); dayClear(); try{ best=0; localStorage.removeItem('kurun_total'); }catch(_){} return; }   /* 1回も回っていない状態にもどす：玉・大当たりの回数・確変などの残り時間・今日の大当たり・最高記録 */   /* 今日の大当たりの記録を消す */ runFx(()=>Game[p.a](nm)); }catch(_){} }; es.onerror=()=>{ try{ es.close(); }catch(_){} setTimeout(()=>go(host),5000+Math.random()*3000); }; window.__relay=es; }catch(_){} }; for(const h of ['ntfy.sh','ntfy.envs.net','ntfy.adminforge.de']) go(h);   /* 中つぎは3か所で待つ（1か所が回数の上限で止まっても動くように） */ } }
+{ const ROOM=((/[?&]room=([A-Za-z0-9]+)/.exec(location.search)||[])[1]||'').slice(0,40), SEEN=new Set(), OKA=['gem1','gem5','gem10','gem30','gem40','gem100','gem200','gem500','from2','from3','from4','from5','grace','cap','dbl','x2','shake','wipe','gold1','dayclr','allclr','xmason','xmasoff','shiroon','g2on','g2off'];
+  if(ROOM){ const go=host=>{ try{ const es=new EventSource('https://'+host+'/krn'+ROOM+'/sse'); es.onmessage=e=>{ try{ const d=JSON.parse(e.data); if(d.event!=='message') return; const p=JSON.parse(d.message); if(!p||!p.t||SEEN.has(p.t)||Math.abs(Date.now()-p.t)>120000||OKA.indexOf(p.a)<0) return; SEEN.add(p.t); const nm=String(p.n||'').slice(0,20)||'配信者'; tfLogAdd('リモコン：'+p.a); if(p.a==='xmason'||p.a==='xmasoff'||p.a==='shiroon'){ const on=p.a==='xmason', sw=p.a==='shiroon'; if(on!==XM || sw!==SW){ const u=new URL(location.href); u.searchParams.set('xmas',on?'1':'0'); if(sw) u.searchParams.set('skin','shiro'); else u.searchParams.delete('skin'); setTimeout(()=>location.replace(u.toString()),300); } return; }   /* 見た目の切りかえ：アドレスに xmas=1 を付け外しして読みこみ直す（皿の上の玉は消える） */ if(p.a==='g2on'||p.a==='g2off'){ g2Set(p.a==='g2on'); return; } if(p.a==='dayclr'){ dayClear(); return; } if(p.a==='allclr'){ Game.reset(); dayClear(); try{ best=0; localStorage.removeItem('kurun_total'); }catch(_){} return; }   /* 1回も回っていない状態にもどす：玉・大当たりの回数・確変などの残り時間・今日の大当たり・最高記録 */   /* 今日の大当たりの記録を消す */ runFx(()=>Game[p.a](nm)); }catch(_){} }; es.onerror=()=>{ try{ es.close(); }catch(_){} setTimeout(()=>go(host),5000+Math.random()*3000); }; window.__relay=es; }catch(_){} }; for(const h of ['ntfy.sh','ntfy.envs.net','ntfy.adminforge.de']) go(h);   /* 中つぎは3か所で待つ（1か所が回数の上限で止まっても動くように） */ } }
 window.JewelGame=Game; window.__dbg={ dayAdd, dayClear, gemSet, gemN, get S(){ return S; }, Game, DISH, CFG, JP, update, draw, reset, get best(){ return best; }, get TITLE(){ return TITLE; }, set TITLE(v){ TITLE=v; ttlUI(); }, get PAUSE(){ return PAUSE; }, setPause };
 Promise.all([document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()].concat(Object.values(IMG).map(im=>new Promise(r=>{ if(im.complete) r(); else { im.onload=r; im.onerror=r; } })))).then(()=>{ window.__ready=true; requestAnimationFrame(loop); });
 </script>
