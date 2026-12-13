@@ -33,19 +33,22 @@ summary{font-size:15px;color:#e9c46a;padding:12px 0;cursor:pointer}
 <h2>スマホなど、ほかの端末でも押したい時</h2>
 <div class="g"><button class="s" id="cpr" style="grid-column:1/-1">このリモコンのアドレスをコピー（同じ合言葉つき）</button></div>
 </details>
-<p>合言葉を知っている人はだれでも動かせます。このページのアドレスは人に見せないでください。中つぎに外部の無料サービス（ntfy.sh）を使っています。</p>
+<p id="rm" style="font-size:12px;color:#9a927f"></p><p>合言葉を知っている人はだれでも動かせます。このページのアドレスは人に見せないでください。中つぎに外部の無料サービス（ntfy.sh）を使っています。</p>
 <div id="msg"></div>
 </div>
 <script>
 'use strict';
 const Q=new URLSearchParams(location.search); let room=(Q.get('room')||'').replace(/[^A-Za-z0-9]/g,'').slice(0,40);
 try{ if(room) localStorage.setItem('kin_room',room); else room=localStorage.getItem('kin_room')||''; }catch(e){}
-if(!room){ const a=new Uint8Array(15); crypto.getRandomValues(a); room=Array.from(a,x=>'abcdefghijklmnopqrstuvwxyz0123456789'[x%36]).join(''); try{ localStorage.setItem('kin_room',room); }catch(e){} }
+let fresh=false; if(!room){ fresh=true; const a=new Uint8Array(15); crypto.getRandomValues(a); room=Array.from(a,x=>'abcdefghijklmnopqrstuvwxyz0123456789'[x%36]).join(''); try{ localStorage.setItem('kin_room',room); }catch(e){} }
+/* 合言葉をアドレスにも入れておく：ブックマークやホーム画面から開き直しても、端末の保存が消えても、同じ合言葉のまま開けるように */
+try{ if(!Q.get('room')){ const u=new URL(location.href); u.searchParams.set('room',room); history.replaceState(null,'',u.toString()); } }catch(e){}
+if(fresh){ try{ const st=document.getElementById('st'); st.textContent='この端末に合言葉がなかったので、新しく作りました。前は動いていたのに動かない時は、下の「はじめの準備」のアドレスを配信ソフトに貼りなおしてください（貼りなおすと動きます）。'; st.style.color='#ffd27a'; document.getElementById('su').open=true; }catch(e){} }
 const base=location.origin+location.pathname.replace(/remote\.html$/,''), uR=base+'remote.html?room='+room+(/[?&]set=2(&|$)/.test(location.search)?'&set=2':''); let uT='', uY='';
 const xm=document.getElementById('xm'), mk=()=>{ const x=(xm&&xm.checked)?'&xmas=1':''; uT=base+'?view=tate&notitle=1'+x+'&room='+room+(/[?&]set=2(&|$)/.test(location.search)?'&set=2':''); uY=base+'?view=yoko&notitle=1'+x+'&room='+room+(/[?&]set=2(&|$)/.test(location.search)?'&set=2':''); document.getElementById('u').textContent=uT; }; if(xm){ try{ xm.checked=localStorage.getItem('kin_rxm')==='1'||Q.get('xmas')==='1'; }catch(e){} xm.onchange=()=>{ try{ localStorage.setItem('kin_rxm',xm.checked?'1':'0'); }catch(e){} mk(); }; } mk(); try{ if(!localStorage.getItem('kin_rdone')) document.getElementById('su').open=true; }catch(e){} const msg=document.getElementById('msg'), say=(t,bad)=>{ msg.textContent=t; msg.style.color=bad?'#ff9aa8':'#9fe6b0'; };
 const copy=(t,b)=>{ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>say('コピーしました'),()=>{ document.getElementById('u').textContent=t; say('下のわくのアドレスを長押ししてコピーしてください',1); }); };
 const done=()=>{ try{ localStorage.setItem('kin_rdone','1'); }catch(e){} }; document.getElementById('cp').onclick=()=>{ copy(uT); done(); }; document.getElementById('cp2').onclick=()=>{ copy(uY); done(); }; document.getElementById('cpr').onclick=()=>copy(uR); document.getElementById('cpb').onclick=()=>{ copy(uT+'&bg=black'); done(); };
-const nm=document.getElementById('nm'); try{ nm.value=localStorage.getItem('kin_rname')||''; }catch(e){} nm.oninput=()=>{ try{ localStorage.setItem('kin_rname',nm.value); }catch(e){} };
+try{ document.getElementById('rm').textContent='いまの合言葉の末尾：'+room.slice(-4)+'（配信ソフトに貼ったアドレスの room= の文字の終わりと同じなら、つながっています）'; }catch(e){} const nm=document.getElementById('nm'); try{ nm.value=localStorage.getItem('kin_rname')||''; }catch(e){} nm.oninput=()=>{ try{ localStorage.setItem('kin_rname',nm.value); }catch(e){} };
 let last=0;
 document.addEventListener('click',e=>{ const b=e.target.closest('button[data-a]'); if(!b) return; const now=Date.now(); if(now-last<400) return; last=now; if(b.dataset.a==='wipe' && !confirm('皿の上と待ちの玉をぜんぶ消します。よろしいですか？')) return;
   say('送っています…'); { const body=JSON.stringify({a:b.dataset.a,n:nm.value.trim().slice(0,20),t:now}), H=['ntfy.sh','ntfy.envs.net','ntfy.adminforge.de'], s0=(+sessionStorage.getItem('rh')||0)%H.length; const tryH=i=>{ if(i>=H.length){ say('送れませんでした。少し待ってからもう一度',1); return; } const k=(s0+i)%H.length; fetch('https://'+H[k]+'/kin'+room,{method:'POST',body}).then(r=>{ if(r.ok){ try{ sessionStorage.setItem('rh',k); }catch(e){} say('送りました：'+b.textContent); } else tryH(i+1); }).catch(()=>tryH(i+1)); }; tryH(0); } });   /* 中つぎが回数の上限で止まったら、次の中つぎに自動で切りかえる */
