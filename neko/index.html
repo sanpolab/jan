@@ -158,7 +158,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
   </div>
   <div id="cfg" hidden>
     <div class="top"><div id="embedNote" hidden style="background:#5a1020;border:3px solid #ff6a80;border-radius:.6em;padding:.6em .8em;margin:.2em 0 .6em;font-weight:900;line-height:1.5">このページ（Claudeの共有ページ）では、スマホだけの配信（ギフトの受け取り）は動きません。<br>Safariでこちらを開いてください：<br><a href="https://sanpolab.github.io/jan/neko/" target="_blank" rel="noopener" style="color:#ffe680;word-break:break-all">https://sanpolab.github.io/jan/neko/</a></div>
-<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/13 15:10</small></h2>
+<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/13 15:31</small></h2>
     <div id="missBox" hidden><h3 style="color:#ff9aa8">届いたけど、どの効果か分からなかったギフト</h3>
     <p>スマホ用のつなぎ先は、ギフトの名前を英語で送ってくることがあります。下で「どの効果のギフトか」を1回えらぶと、次からは自動で反応します（コイン数が同じ効果だけを出しています）。</p>
     <div id="missList"></div></div>
@@ -235,7 +235,7 @@ try{ if(!localStorage.getItem('neko_secdef')){ localStorage.setItem('neko_secdef
 try{ if(!localStorage.getItem('neko_holdef')){ localStorage.setItem('neko_holdef','1'); const m=JSON.parse(localStorage.getItem('neko_gifts')||'null'), d={"hol1": {"id": null, "name": "パーティーは続く", "coins": 15000, "ci": 446, "pic": null}, "hol2": {"id": null, "name": "ライオン", "coins": 29999, "ci": 464, "pic": null}, "hol3": {"id": null, "name": "TikTokUniverse", "coins": 44999, "ci": 474, "pic": null}}; if(m){ for(const k in d) if(!m[k]) m[k]=d[k]; localStorage.setItem('neko_gifts',JSON.stringify(m)); } } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1213-151026';
+const VER='1213-153148';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== ねこ綱引き：猫と猫が綱を引き合う。配信者が連打（画面タップ・スペースキー）すると三毛猫が引く。黒猫はずっと引き返してくる。
    進み具合が100になったら勝ちで Win＋1。視聴者のギフトで、味方（救済）や敵（妨害）の助っ人が出てきて押し合いに加わる ===== */
@@ -403,7 +403,7 @@ function unit(side,tier,by,sp,nocut){ if(sp && YKN[sp] && !SP[sp]) SP[sp]={nm:YK
 /* ガチャで出る強さ：弱いのが出やすく、強いのはたまに */
 const gtier=()=>Math.min(9,Math.floor(Math.pow(Math.random(),1.8)*10));
 /* ガチャ：パックを開けて、出たカードのキャラが来る。レア（RARE＝5%）は、敵がわ＝Win−5、味方がわ＝ゴールへ か Win＋5 */
-const RARE=.05, RARE_R=[.008,.0125,.0125] /* ランダムガチャの当たり：Win−5＝0.8%、Win＋5＝1.25%、ゴールへ＝1.25%（前は Win−5 だけ2.5%で出すぎていた） */, YKMIX=.5, RNM={winm5:'Win −5',winp5:'Win ＋5',tp100:'ゴールへ！'};
+const RARE=.05, RARE_R=[.0125,.0125,.0125] /* ランダムガチャの当たり：Win−5・Win＋5・ゴールへ、どれも1.25%（前は Win−5 だけ2.5%で出すぎていた） */, YKMIX=.5, RNM={winm5:'Win −5',winp5:'Win ＋5',tp100:'ゴールへ！'};
 /* お助け・妨害ガチャ＝大天使／ハデス以上が2体。ランダムガチャ＝やや弱いの（下から6種）が、味方も敵もまざって2体（1%で上から3体のどれか） */
 /* シークレット限定パック：2枚（Winマイナス1枚＋ハデス以上1枚）。開け終わるたびに88%で「継続」して、もう1パック開く。
    2段目は10%で1段目のキャラも、3段目は8%ずつで1・2段目のキャラも出る */
