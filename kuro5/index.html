@@ -189,7 +189,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
     <p id="tblNote">このChromeで開いた表は、ギフトを変えると数秒で自動で変わります。配信ソフトにURLを貼る場合は、ギフトを変えたあとにもう一度コピーして貼り直してください。</p>
     <h3>ギフト以外</h3>
     <div class="row jam"><div class="nm">コメント<small>玉が1個入る（同じ人は30秒に1回）</small></div><button id="optChat" type="button"></button></div>
-    <div class="row jam"><div class="nm">いいね1000回<small>玉が3個入る</small></div><button id="optLike" type="button"></button></div>
+    <div class="row jam"><div class="nm">いいね500回<small>玉が1個入る</small></div><button id="optLike" type="button"></button></div>
     <div class="row help"><div class="nm">フォロー<small>玉が1個入る</small></div><button id="optFollow" type="button"></button></div>
     <div class="row both"><div class="nm">ギフト表のコイン数<small>オフにすると、ギフト表のギフトの絵にコイン数を出さない</small></div><button id="optCoin" type="button"></button></div>
     <h3>画面にのせる文字と写真（スマホの縦画面）</h3>
@@ -236,7 +236,7 @@ try{ if(localStorage.getItem('kuro5_m2') && !localStorage.getItem('kuro5_m4')){ 
 try{ if(localStorage.getItem('kuro5_gv')!=='2'){ localStorage.removeItem('kuro5_gifts'); localStorage.removeItem('kuro5_gdef'); localStorage.setItem('kuro5_gv','2'); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1214-181534';
+const VER='1214-191838';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -385,9 +385,9 @@ const Game={
   x2(n){ S.x2T=Math.min(300,Math.max(S.x2T,0)+CFG.x2Sec); S.kx={t:0,by:n||null,step:99,kind:'x2'}; S.ban=null; S.flash=Math.max(S.flash,.35); logAdd((n||'だれか')+' が 玉数2倍タイムに入れた','#8fc7ff'); },
   /* 全消し：皿の上の玉と、待っている玉をぜんぶ消す（妨害） */
   wipe(n){ for(const q of S.gems){ const d=DISH[q.d], [sx,sy]=toScreen(d,q.x,q.y); burst(sx,sy,'#8d8674',3,160); } S.gems=[]; S.fly=[]; S.q=[]; S.flash=Math.max(S.flash,.25); se('glass',.5,.3); banner('全消し…','#c9c2b0',(n||'だれか')+' さん'); logAdd((n||'だれか')+' が 玉をぜんぶ消した','#c9c2b0'); },
-  /* 無料の反応。コメント＝玉1個（同じ人は30秒に1回）、いいね1000回ごと＝玉3個、フォロー＝玉1個、シェア＝玉3個、サブスク＝玉30個 */
+  /* 無料の反応。この版：いいね500回ごと＝玉1個、フォロー＝玉1個。コメントは最初からオフ（オンにすると玉1個・同じ人は30秒に1回）、シェア・サブスクは何も起きない */
   comment(n){ const now=performance.now(), k=String(n||''); if(CMT[k] && now-CMT[k]<30000) return; CMT[k]=now; addGems(1,0,n,true); },
-  like(c,n){ likeAcc+=Math.max(1,c|0); let k=0; while(likeAcc>=1000 && k<3){ likeAcc-=1000; k++; addGems(3,0,n,true); } if(likeAcc>=1000) likeAcc=likeAcc%1000; },
+  like(c,n){ likeAcc+=Math.max(1,c|0); let k=0; while(likeAcc>=500 && k<3){ likeAcc-=500; k++; addGems(1,0,n,true); } if(likeAcc>=500) likeAcc=likeAcc%500; },   /* いいね500回ごとに玉1個（みんなのいいねの合計で数える） */
   /* 金の玉：1個だけ入る特別な玉（玉数2倍タイムの間は2個）。大当たりに入ると「金の玉で大当たり」と出て、今日の大当たりにも（金の玉）と残る */
   gold1(n){ const k=S.x2T>0?2:1; S.q.push({n:k,t:9,by:n||null}); se('jean',.5,.3); banner(k>1?'金の玉が2個入った！':'金の玉が入った！','#ffd76a',(n||'だれか')+' さん'); logAdd((n||'だれか')+' が 金の玉を入れた'+(k>1?' ×2（2倍）':''),k>1?'#8fc7ff':GOLD); },
   follow(n){ addGems(1,0,n); }, share(n){ }, subscribe(n){ } };
@@ -554,7 +554,8 @@ setInterval(()=>{ if(!window.__ready) return; const now=performance.now(); if(no
 (function(){ if(VER.indexOf('__')===0) return; const chk=()=>{ try{ if(!TITLE && (S.gems.length||S.fly.length||S.q.length||S.kx||S.jp)) return; }catch(e){ return; } fetch('./ver.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{ t=(t||'').trim(); if(!/^[0-9-]{6,12}$/.test(t) || t===VER) return; let done=''; try{ done=sessionStorage.getItem('kuro5_upd')||''; }catch(e){} if(done===t) return; try{ sessionStorage.setItem('kuro5_upd',t); }catch(e){} { const u=new URLSearchParams(location.search); u.set('v',t); location.replace(location.pathname+'?'+u.toString()+location.hash); } }).catch(()=>{}); }; chk(); setInterval(chk,45000); })();
 
 /* ===== TikTokとの接続とギフトの割り当て（ほかのゲームと同じ仕組み）。キーはこの端末の中にだけ保存し、配るリンクや書き出しには入れない ===== */
-const OPT={chatOn:false,likeOn:false,followOn:false,coinOn:true};   /* この版：コメント・いいね・フォローでは玉を出さない（設定でオンにはできる） */ try{ Object.assign(OPT,JSON.parse(localStorage.getItem('kuro5_opts')||'{}')); }catch(e){}
+const OPT={chatOn:false,likeOn:true,followOn:true,coinOn:true};   /* この版：いいね500回ごとに玉1個、フォローで玉1個。コメントでは玉を出さない */ try{ Object.assign(OPT,JSON.parse(localStorage.getItem('kuro5_opts')||'{}')); }catch(e){}
+try{ if(!localStorage.getItem('kuro5_o2')){ localStorage.setItem('kuro5_o2','1'); OPT.likeOn=true; OPT.followOn=true; localStorage.setItem('kuro5_opts',JSON.stringify(OPT)); } }catch(e){}   /* 前の版（いいね・フォローがオフ）で開いたことがある端末も、1回だけオンに直す */
 function optSave(){ try{ localStorage.setItem('kuro5_opts',JSON.stringify(OPT)); }catch(e){} }
 function runFx(fn){ if(TITLE){ tfLogAdd('タイトル画面なので何も起きません（スタートを押してください）'); return; } if(PAUSE){ PENDQ.push(fn); return; } fn(); }
 const FX_LIST=[
