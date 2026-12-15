@@ -165,7 +165,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
   </div>
   <div id="cfg" hidden>
     <div class="top"><div id="embedNote" hidden style="background:#5a1020;border:3px solid #ff6a80;border-radius:.6em;padding:.6em .8em;margin:.2em 0 .6em;font-weight:900;line-height:1.5">このページ（Claudeの共有ページ）では、スマホだけの配信（ギフトの受け取り）は動きません。<br>Safariでこちらを開いてください：<br><a href="https://sanpolab.github.io/jan/jewel/" target="_blank" rel="noopener" style="color:#ffe680;word-break:break-all">https://sanpolab.github.io/jan/jewel/</a></div>
-<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/12 11:28</small></h2>
+<h2>ギフト設定 <small id="verTag" style="font-size:.5em;font-weight:700;color:#9ab;margin-left:.6em">版 12/15 16:37</small></h2>
     <div id="missBox" hidden><h3 style="color:#ff9aa8">届いたけど、どの効果か分からなかったギフト</h3>
     <p>スマホ用のつなぎ先は、ギフトの名前を英語で送ってくることがあります。下で「どの効果のギフトか」を1回えらぶと、次からは自動で反応します（コイン数が同じ効果だけを出しています）。</p>
     <div id="missList"></div></div>
@@ -236,7 +236,7 @@ try{ if(!localStorage.getItem('jewel_mg1')){ localStorage.setItem('jewel_mg1','1
 try{ if(localStorage.getItem('jewel_gv')!=='7'){ localStorage.removeItem('jewel_gifts'); localStorage.removeItem('jewel_gdef'); localStorage.setItem('jewel_gv','7'); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1212-112830';
+const VER='1215-163705';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== 宝石クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -301,6 +301,8 @@ const holePos=(d,k)=>{ const a=k*TAU/d.nh; return [Math.cos(a)*d.rh,Math.sin(a)*
 const toScreen=(d,x,y)=>{ const a=ang(d.i), c=Math.cos(a), s=Math.sin(a); return [d.x+x*c-y*s,d.y+(x*s+y*c)*KY]; };
 /* 金の玉の大当たりは「1万分の1の抽選」（自分用の宝石クルーンだけ）。抽選であることは、金の玉が入った時の文字と、FINALの横の文字で画面に出す。
    外れの金の玉：手前の段は少し通りやすくしてFINALまで行くこともあるが、FINALの当たり穴では ふちをかすめて となりの穴へ落ちる。当たりの金の玉：そのまま当たり穴まで進む */
+/* 金の玉だけの当たりにくさ（2026-12-15）。GWK＝金の玉にとっての当たり穴の引きよせ範囲の倍率。5段で金の玉が およそ2500分の1 になるように合わせた（1段ずつ6〜7万個流して測った値：何もしないと縦で約2340分の1・横で約1980分の1。縦 .98、横 .94 で約2500分の1）。4段（&st=4）は変えていない。&gwk=数字 でためせる */
+const GWK=(()=>{ const m=/[?&]gwk=([0-9.]+)/.exec(location.search); return m?Math.max(.5,+m[1]):(ST4?1:(TATE?.98:.94)); })();
 const GLOT=false,   /* 2026-12-12：抽選はやめて、金の玉もふつうの玉と同じ動き・同じ確率に戻した（仕組みは残してあるが使っていない） */
    GLOT_N=10000, GLOT_PASS=(window.__gpass||.6);   /* GLOT_PASS＝外れの金の玉が、手前の段を1つ通る割合（0.6なら FINAL まで行くのは約13%） */
 /* 金の玉は、玉数2倍タイムの間に2個にするか（リモコンで切りかえ。この端末に保存）。自分用の宝石クルーンは 1個のままが最初の設定 */
@@ -328,7 +330,7 @@ function stepGem(q,dt){ const d=DISH[q.d]; q.age+=dt; if(q.rimT>0) q.rimT-=dt;
   let r=Math.hypot(q.x,q.y)||1e-6; const nx=q.x/r, ny=q.y/r, sp0=Math.hypot(q.vx,q.vy);
   /* 皿のかたむき：穴のならぶ輪がいちばん低い（外からは内へ、まん中からは外へ） */
   let ax=-nx*CFG.K*d.s*(r-d.rh)/d.Ri, ay=-ny*CFG.K*d.s*(r-d.rh)/d.Ri;
-  for(let k=0;k<d.nh;k++){ const [hx,hy]=holePos(d,k), dx=hx-q.x, dy=hy-q.y, dd=Math.hypot(dx,dy)||1e-6, G9=GLOT && q.t===9, wn=isWin(d,k), wr=wn?WK*(ST4?1:WKD[d.i])*(G9 && q.go?1.5:1):1; if(dd>d.hr*2.2*wr) continue;   /* 当たり穴は、玉を引きよせる範囲を wr 倍にして確率を合わせる（穴の見た目は同じ） */
+  for(let k=0;k<d.nh;k++){ const [hx,hy]=holePos(d,k), dx=hx-q.x, dy=hy-q.y, dd=Math.hypot(dx,dy)||1e-6, G9=GLOT && q.t===9, wn=isWin(d,k), wr=wn?WK*(ST4?1:WKD[d.i])*(G9 && q.go?1.5:1)*(q.t===9?GWK:1):1; if(dd>d.hr*2.2*wr) continue;   /* 当たり穴は、玉を引きよせる範囲を wr 倍にして確率を合わせる（穴の見た目は同じ） */
     const f=(dd<d.hr?(.35+.65*dd/d.hr):(2.2*wr*d.hr-dd)/((2.2*wr-1)*d.hr))*wr;
     if(G9 && !capped(d,k)){ if(!q.go && wn){ const R1=d.hr*1.35; if(dd<R1){ const tx=-dy/dd, ty=dx/dd, sg=(q.vx*tx+q.vy*ty)>=0?1:-1, w=1-dd/R1; ax-=dx/dd*CFG.A*d.s*1.5*w; ay-=dy/dd*CFG.A*d.s*1.5*w; ax+=tx*sg*CFG.A*d.s*.5*w; ay+=ty*sg*CFG.A*d.s*.5*w; } else { ax+=dx/dd*CFG.A*d.s*f*.75; ay+=dy/dd*CFG.A*d.s*f*.75; } continue; }   /* 外れ：当たり穴の近くまでは引きよせられ、ふちで それて回る */
       if(q.go && !wn && !capped(d,0)){ const R1=d.hr*1.3; if(dd<R1){ const w=1-dd/R1; ax-=dx/dd*CFG.A*d.s*1.2*w; ay-=dy/dd*CFG.A*d.s*1.2*w; } continue; } }   /* 当たり：ほかの穴には落ちない */
