@@ -236,7 +236,7 @@ try{ if(localStorage.getItem('kuro_m2') && !localStorage.getItem('kuro_m4')){ lo
 try{ if(localStorage.getItem('kuro_gv')!=='2'){ localStorage.removeItem('kuro_gifts'); localStorage.removeItem('kuro_gdef'); localStorage.setItem('kuro_gv','2'); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1214-203218';
+const VER='1215-161950';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -260,7 +260,7 @@ const NH5=[3,4,3,3,3], WKD=[.495,1,.77,1,1];
 /* 金の玉（コーギー）だけの当たりにくさ。GWK＝金の玉にとっての「当たり穴が玉を引きよせる強さ・落ちる範囲」の倍率（1より小さいほど当たりにくい。穴の見た目も、ふつうの玉の確率も変わらない）。
    ふつうは 1（金の玉もふつうの玉と同じ、約850分の1）。アドレスに &gold=1500 を付けて開いた端末だけ、金の玉が およそ1500分の1 になる（その端末に覚えるので、次からは付けなくてもそのまま。&gold=0 で元にもどる）。
    段ごとに金の玉を8万個ずつ流して測った値：倍率 .915 で約1535分の1、.918 で約1460分の1。その間の .9165 を使う。&gwk=数字 を付けると、ためしに変えられる */
-const GWK=(()=>{ const m=/[?&]gwk=([0-9.]+)/.exec(location.search); if(m) return Math.max(.5,+m[1]); let g=''; try{ const q=/[?&]gold=(\d+)/.exec(location.search); if(q){ g=q[1]; localStorage.setItem('kuro_gold',g); } else g=localStorage.getItem('kuro_gold')||''; }catch(e){} return g==='1500'?.9165:1; })();
+const GWK=(()=>{ const m=/[?&]gwk=([0-9.]+)/.exec(location.search); if(m) return Math.max(.5,+m[1]); let g=''; try{ const q=/[?&]gold=(\d+)/.exec(location.search); if(q){ g=q[1]; localStorage.setItem('kuro_gold',g); } else g=localStorage.getItem('kuro_gold')||''; }catch(e){} return (g==='1500'||g==='2500')?(TATE?.83:.74):1; })();   /* 2026-12-15：金の玉を およそ2500分の1 に変更（&gold=1500 で覚えていた端末もそのまま2500分の1になる。&gold=2500 でも同じ。&gold=0 で元にもどる）。縦 .83 で約2490分の1、横 .74 で約2470分の1（1段ずつ8万個流して測った値） */
 const DISH=(ST4?(TATE?[{x:812,y:790,R:146},{x:812,y:1020,R:146},{x:812,y:1250,R:146},{x:540,y:1652,R:452}]:[{x:960,y:140,R:176},{x:960,y:372,R:176},{x:960,y:604,R:176},{x:960,y:906,R:250}]):TATE?[{x:812,y:748,R:146},{x:812,y:932,R:146},{x:812,y:1116,R:146},{x:812,y:1300,R:146},{x:540,y:1652,R:452}]:[{x:960,y:118,R:176},{x:960,y:308,R:176},{x:960,y:498,R:176},{x:960,y:688,R:176},{x:960,y:906,R:250}]).map((d,i)=>{ const nh=(ST4?[4,7,6,5]:NH5)[i]; return Object.assign(d,{i,nh,Ri:d.R*.795,rh:d.R*(nh===7?.525:nh===6?.5:nh===5?.485:nh===4?.455:.43),hr:d.R*(nh===7?.114:nh===6?.128:nh===5?.142:nh===4?.158:.17),gr:15*Math.sqrt(d.R/255),s:d.R/255,w:(i%2?-1:1)*(.2+i*.04),a0:i*1.3}); });   /* nh＝穴の数（上から 5・4・4・3・3。当たりは1つずつなので 1/5・1/4・1/4・1/3・1/3） */
 const NAME=ST4?['1st','2nd','3rd','FINAL']:['1st','2nd','3rd','4th','FINAL'], LAST=DISH.length-1;
 /* 調整する数字。maxIn＝1つの皿に同時に入れる数、feed＝玉を出す間かく（秒）、vcap＝この速さより遅いと穴に落ちる、capSec＝フタの秒数、dblSec＝確変の秒数 */
