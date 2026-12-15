@@ -59,11 +59,11 @@ document.addEventListener('click',e=>{ const b=e.target.closest('button[data-a]'
    EXP の日時（日本時間）を過ぎると、画面に「お試し期間は終了しました」と出して、ギフトにもリモコンにも反応しなくなる。
    時刻は「この端末の時計」と「サーバーの時計（ver.txt を読んだ時の返事に付いてくる日時）」の進んでいる方で見る（端末の時計を戻しても動かないように）。
    期限をのばす・なくす時は、この EXP の日付を変えるか、この script をまるごと消す（remote.html にも同じものがある） */
-(function(){ const EXP=Date.parse('2026-12-18T00:00:00+09:00'); let srv=0, off=0, done=false;
+(function(){ const EXP=Date.parse('2026-12-20T00:00:00+09:00'); let srv=0, off=0, done=false;
   const now=()=>Math.max(Date.now(), srv?Date.now()+off:0);
   const stop=()=>{ if(done) return; done=true; window.__expired=true;
         const d=document.createElement('div'); d.id='expBox'; d.style.cssText='position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:rgba(6,4,5,.94);color:#f3ead2;font:700 5vmin/1.6 "Noto Serif JP",serif;text-align:center;padding:6vmin';
-    d.innerHTML='<div><div style="color:#e9c46a;font-size:7vmin">お試し期間は終了しました</div><div style="font-size:3.6vmin;opacity:.8;margin-top:2vmin">このクルーンは 12月17日まで のお試し版です</div></div>'; document.body.appendChild(d); };
+    d.innerHTML='<div><div style="color:#e9c46a;font-size:7vmin">お試し期間は終了しました</div><div style="font-size:3.6vmin;opacity:.8;margin-top:2vmin">このクルーンは 12月19日まで のお試し版です</div></div>'; document.body.appendChild(d); };
   const chk=()=>{ if(now()>=EXP){ stop(); return; } fetch('./ver.txt?e='+Date.now(),{cache:'no-store'}).then(r=>{ const h=r.headers.get('date'), t=h?Date.parse(h):NaN; if(t>0){ srv=t; off=t-Date.now(); } if(now()>=EXP) stop(); }).catch(()=>{}); };
   chk(); setInterval(chk,60000); })();
 </script>
