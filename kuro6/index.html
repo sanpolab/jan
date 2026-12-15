@@ -236,7 +236,7 @@ try{ if(localStorage.getItem('kuro6_m2') && !localStorage.getItem('kuro6_m4')){ 
 try{ if(localStorage.getItem('kuro6_gv')!=='3'){ localStorage.removeItem('kuro6_gifts'); localStorage.removeItem('kuro6_gdef'); localStorage.setItem('kuro6_gv','3'); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1215-151223';
+const VER='1215-151705';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -759,6 +759,22 @@ gemSync();
   if(ROOM){ const go=host=>{ try{ const es=new EventSource('https://'+host+'/kr6'+ROOM+'/sse'); let off=null; es.addEventListener('open',e=>{ try{ if(e && e.data){ const o=JSON.parse(e.data); if(o && o.time) off=o.time*1000-Date.now(); } }catch(_){} });   /* 中つぎの時計とこの端末の時計の差。古い知らせを捨てる判定は中つぎの時計どうしでくらべる（端末の時計がずれていてもリモコンが効くように） */ es.onmessage=e=>{ try{ const d=JSON.parse(e.data); if(d.event!=='message') return; const p=JSON.parse(d.message); const age=(off!=null && d.time)?(Date.now()+off-d.time*1000):0; if(!p||!p.t||SEEN.has(p.t)||age>120000||OKA.indexOf(p.a)<0) return; SEEN.add(p.t); const nm=String(p.n||'').slice(0,20)||'配信者'; tfLogAdd('リモコン：'+p.a); if(p.a==='xmason'||p.a==='xmasoff'||p.a==='shiroon'){ const on=p.a==='xmason', sw=p.a==='shiroon'; if(on!==XM || sw!==SW){ const u=new URL(location.href); u.searchParams.set('xmas',on?'1':'0'); if(sw) u.searchParams.set('skin','shiro'); else u.searchParams.delete('skin'); setTimeout(()=>location.replace(u.toString()),300); } return; }   /* 見た目の切りかえ：アドレスに xmas=1 を付け外しして読みこみ直す（皿の上の玉は消える） */ if(p.a==='dayclr'){ dayClear(); return; } if(p.a==='allclr'){ Game.reset(); dayClear(); try{ best=0; localStorage.removeItem('kuro6_total'); }catch(_){} return; }   /* 1回も回っていない状態にもどす：玉・大当たりの回数・確変などの残り時間・今日の大当たり・最高記録 */   /* 今日の大当たりの記録を消す */ runFx(()=>Game[p.a](nm)); }catch(_){} }; es.onerror=()=>{ try{ es.close(); }catch(_){} setTimeout(()=>go(host),5000+Math.random()*3000); }; window.__relay=es; }catch(_){} }; for(const h of ['ntfy.sh','ntfy.envs.net','ntfy.adminforge.de']) go(h);   /* 中つぎは3か所で待つ（1か所が回数の上限で止まっても動くように） */ } }
 window.JewelGame=Game; window.__dbg={ dayAdd, dayClear, gemSet, gemN, get S(){ return S; }, Game, DISH, CFG, JP, update, draw, reset, get best(){ return best; }, get TITLE(){ return TITLE; }, set TITLE(v){ TITLE=v; ttlUI(); }, get PAUSE(){ return PAUSE; }, setPause };
 Promise.all([document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()].concat(Object.values(IMG).map(im=>new Promise(r=>{ if(im.complete) r(); else { im.onload=r; im.onerror=r; } })))).then(()=>{ window.__ready=true; requestAnimationFrame(loop); });
+</script>
+<script>
+/* ===== お試し版の期限 =====
+   EXP の日時（日本時間）を過ぎると、画面に「お試し期間は終了しました」と出して、ギフトにもリモコンにも反応しなくなる。
+   時刻は「この端末の時計」と「サーバーの時計（ver.txt を読んだ時の返事に付いてくる日時）」の進んでいる方で見る（端末の時計を戻しても動かないように）。
+   期限をのばす・なくす時は、この EXP の日付を変えるか、この script をまるごと消す（remote.html にも同じものがある） */
+(function(){ const EXP=Date.parse('2026-12-18T00:00:00+09:00'); let srv=0, off=0, done=false;
+  const now=()=>Math.max(Date.now(), srv?Date.now()+off:0);
+  const stop=()=>{ if(done) return; done=true; window.__expired=true;
+    try{ window.tfGift=function(){}; window.tfEvent=function(){}; }catch(e){}
+    try{ for(const k in Game) if(typeof Game[k]==='function') Game[k]=function(){}; }catch(e){}
+    try{ S.q.length=0; S.gems.length=0; S.fly.length=0; }catch(e){}
+    const d=document.createElement('div'); d.id='expBox'; d.style.cssText='position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:rgba(6,4,5,.94);color:#f3ead2;font:700 5vmin/1.6 "Noto Serif JP",serif;text-align:center;padding:6vmin';
+    d.innerHTML='<div><div style="color:#e9c46a;font-size:7vmin">お試し期間は終了しました</div><div style="font-size:3.6vmin;opacity:.8;margin-top:2vmin">このクルーンは 12月17日まで のお試し版です</div></div>'; document.body.appendChild(d); };
+  const chk=()=>{ if(now()>=EXP){ stop(); return; } fetch('./ver.txt?e='+Date.now(),{cache:'no-store'}).then(r=>{ const h=r.headers.get('date'), t=h?Date.parse(h):NaN; if(t>0){ srv=t; off=t-Date.now(); } if(now()>=EXP) stop(); }).catch(()=>{}); };
+  chk(); setInterval(chk,60000); })();
 </script>
 </body>
 </html>
