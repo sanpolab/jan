@@ -241,7 +241,7 @@ try{ const D='{"gem1": {"id": null, "name": "アイスバー", "coins": 10, "ci"
 try{ if(localStorage.getItem('kurun_gv')!=='11'){ localStorage.removeItem('kurun_gifts'); localStorage.removeItem('kurun_gdef'); localStorage.setItem('kurun_gv','11'); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1215-212720';
+const VER='1215-214238';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -308,7 +308,7 @@ const toScreen=(d,x,y)=>{ const a=ang(d.i), c=Math.cos(a), s=Math.sin(a); return
    外れの金の玉：手前の段は少し通りやすくしてFINALまで行くこともあるが、FINALの当たり穴では ふちをかすめて となりの穴へ落ちる。当たりの金の玉：そのまま当たり穴まで進む */
 /* 金の玉だけの当たりにくさ（2026-12-14）。GWK＝金の玉にとっての「当たり穴が玉を引きよせる強さ・落ちる範囲」の倍率（1より小さいほど当たりにくい。穴の見た目も、ふつうの玉の確率も変わらない。ふちをかすめるような動きは入れていない）。
    金の玉1個が大当たりまで行く割合が およそ1500分の1 になるように合わせてある（段ごとに金の玉を8万個ずつ流して測った値：縦画面で約1505分の1、横画面で約1510分の1。ふつうの玉は約720分の1のまま）。アドレスに &gwk=数字 を付けると、ためしに変えられる */
-const GWK=(()=>{ const m=/[?&]gwk=([0-9.]+)/.exec(location.search); return m?Math.max(.5,+m[1]):.828; })();   /* 2026-12-15：およそ2500分の1に変更（.828。金の玉を1段ずつ8万個流して測った値：縦で約2490分の1、横で約2550分の1。前は .878） */
+const GWK=(()=>{ const m=/[?&]gwk=([0-9.]+)/.exec(location.search); return m?Math.max(.5,+m[1]):.73; })();   /* 2026-12-15：およそ5000分の1に変更（.73。金の玉を1段ずつ6万個流して測った値：.735で縦 約4890分の1・横 約4860分の1、.725で縦 約5260分の1・横 約5150分の1。その間。前は .828＝約2500分の1、その前は .878＝約1500分の1） */
 const GLOT=false,   /* 2026-12-12：抽選はやめて、金の玉もふつうの玉と同じ動き・同じ確率に戻した（仕組みは残してあるが使っていない） */
    GLOT_N=10000, GLOT_PASS=(window.__gpass||.6);   /* GLOT_PASS＝外れの金の玉が、手前の段を1つ通る割合（0.6なら FINAL まで行くのは約13%） */
 /* 金の玉は、玉数2倍タイムの間に2個にするか（リモコンで切りかえ。この端末に保存）。自分用のクルーンは 1個のままが最初の設定 */
