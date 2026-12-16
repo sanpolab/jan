@@ -42,6 +42,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:JS,'H
     <button data-a="tower" style="border-color:#ffd76a;color:#ffe9a8"><small>山場</small>メダルタワー</button>
     <button data-a="ball" style="border-color:#ffd76a;color:#ffe9a8"><small>山場</small>金の大玉</button>
     <button data-a="jp" style="border-color:#ffd76a;color:#ffe9a8"><small>テスト</small>ジャックポット</button>
+    <button data-a="rl" style="grid-column:1/4;border-color:#ffd76a;color:#ffe9a8"><small>テスト</small>ジャックポットチャンス（ルーレット）</button>
     <label class="cf">何枚に1回 当たるか <input id="cfRate" type="number" min="1" step="1" inputmode="numeric"></label>
     <label class="cf">罰ゲーム（1行に1つ。うしろに「：数字」で出やすさ）<textarea id="cfList"></textarea></label>
     <button class="s" data-a="save" style="grid-column:1/4">設定を保存</button>
@@ -185,6 +186,14 @@ function fill(){ /* 最初は少なめに敷く（50枚ほど）。台がたま�
   const sp=CR*2.08, nx=Math.floor((HX*2-.5)/sp), nz=Math.floor((Z_FRONT+.35-.3)/sp); for(let layer=0;layer<1;layer++) for(let iz=0;iz<nz;iz++) for(let ix=0;ix<nx;ix++){ if(Math.random()<.3) continue; const x=-(nx-1)*sp/2+ix*sp+(iz%2?sp*.25:-sp*.25)+rnd(-.04,.04), z=-.35+iz*sp+rnd(-.04,.04); if(z>Z_FRONT-.25) continue; spawn(pickColor(),x,.06+layer*.12,z,true); }
   for(let i=0;i<15;i++) spawn(pickColor(),rnd(-HX+.5,HX-.5),P_H+.06+i*.004,rnd(Z_BACK+.5,S.front-.45),true);
   for(let i=0;i<150;i++) world.step(); }
+/* ===== ジャックポットチャンス（ルーレット・2026-12-17）=====
+   金の大玉が手前に落ちたら、ルーレットが回る。穴は RL.length 個で、どの穴に止まるかは全部同じ割合（＝穴の数がそのまま確率）。
+   jp＝ジャックポット（貯まった枚数が全部降る）、tw＝メダルタワーが立つ、数字＝その枚数の金メダルが降る */
+const RL=['jp',30,100,30,'tw',30,100,30,'tw',30,100,30], RL_SPIN=7.2, RL_SHOW=3.2;
+function roulette(name){ if(S.rl){ S.rlQ=(S.rlQ||0)+1; return; } const idx=Math.floor(Math.random()*RL.length); S.rl={t:0,name:name||'',idx,done:false,rot0:Math.random()*6.283}; logAdd((name?name+'：':'')+'ジャックポットチャンス！','#ffd76a'); sfx('bell',.7); }
+function rlStep(dt){ const r=S.rl; if(!r){ if(S.rlQ>0 && !S.jpFx && !S.twB){ S.rlQ--; roulette(S.lastName); } return; } r.t+=dt;
+  if(!r.done && r.t>=RL_SPIN){ r.done=true; const v=RL[r.idx]; if(v==='jp'){ S.rl=null; jackpot(r.name); return; } if(v==='tw'){ tower(r.name); logAdd('ルーレット：メダルタワー'+(r.name?'（'+r.name+'）':''),'#ffd76a'); } else { for(let i=0;i<v;i++) S.q.push({kind:'gold',name:r.name}); logAdd('ルーレット：+'+v+'枚'+(r.name?'（'+r.name+'）':''),'#ffd76a'); sfx('bell',.6); } }
+  if(r.t>RL_SPIN+RL_SHOW) S.rl=null; }
 /* 山場の映像（くりんぐ）：黒い背景の動画を、立体の画面の上に「スクリーン」で重ねる（黒い所はすけて、メダルと光だけが乗る）。音は別に鳴らす */
 const fxv=document.getElementById('fxv'); let fxvT=0; const FXEXT=(fxv.canPlayType && fxv.canPlayType('video/mp4; codecs="avc1.42E01E"'))?'.mp4':'.webm';
 function fxPlay(k){ try{ fxv.src='./vid/'+k+FXEXT; fxv.currentTime=0; fxv.muted=true; const pr=fxv.play(); if(pr&&pr.catch) pr.catch(()=>{}); fxv.style.opacity=1; fxvT=4.6; }catch(e){} sfx('v_'+k,.9); if(window.__fxlog) window.__fxlog.push(k); }
@@ -194,7 +203,7 @@ const LOGO={}; for(const k of ['l_jackpot','l_tower']){ const im=new Image(); im
    ・金の大玉：台の上に1個だけ出る。重くて転がりにくい玉で、メダルに押されて少しずつ手前へ来る。
      手前に落ちたらジャックポット＝貯まった枚数の金メダルが上から全部降ってくる。数字は JP_BASE にもどる。横に落ちた時は、奥にもどす（なくならない）。
    ・タワーくずし（中当たり）：タワーのメダルの半分より多くが下に落ちたら「タワーくずし」。TW_BONUS 枚が降る。タワーのメダルでは罰ゲームの抽選はしない */
-const JP_BASE=+(QS('jpb')||100), JP_RATE=+(QS('jpr')||.2), TW_BONUS=+(QS('twb')||100), BALL_LD=+(QS('bld')||2.5), BALL_AD=+(QS('bad')||12), BALL_DEN=+(QS('bden')||5);
+const JP_BASE=+(QS('jpb')||100), JP_RATE=+(QS('jpr')||.2), TW_BONUS=+(QS('twb')||100), BALL_LD=+(QS('bld')||1.0), BALL_AD=+(QS('bad')||5), BALL_DEN=+(QS('bden')||3);   /* 大玉は落ちやすいほう（約700枚）にもどした。落ちた後にルーレットがあるため */
 try{ const v=parseFloat(localStorage.getItem('coin_jp')); S.jp=v>=JP_BASE?v:JP_BASE; }catch(e){ S.jp=JP_BASE; }
 let jpSaveT=0; function jpSave(){ try{ localStorage.setItem('coin_jp',String(Math.round(S.jp*10)/10)); }catch(e){} }
 function ballAlive(){ return S.coins.some(c=>c.kind==='bgold' && !c.dead); }
@@ -216,7 +225,7 @@ function tower(name,cx,cz){ const K=KIND.gold, R=K.r/Math.sin(Math.PI/TW_N)*1.03
   S.coins=S.coins.filter(c=>!c.dead); const id=++TW_ID;
   for(let L=0;L<TW_L;L++) for(let i=0;i<TW_N;i++){ const a=(i+(L%2?.5:0))*6.283185/TW_N, kind=(L%4===3)?'black':'gold'; const c=spawn(kind,cx+R*Math.cos(a),K.h/2+.003+L*(K.h+.0015),cz+R*Math.sin(a),true,name,{den:TW_DEN,fr:TW_FR}); c.tw=id; c.body.setLinearDamping(.6); c.body.setAngularDamping(1.2); }
   S.twFx={t:0,x:cx,z:cz}; logAdd((name?name+'：':'')+'メダルタワー！','#ffd76a'); sfx('fanfare',.5); return true; }
-function reset(){ for(const c of S.coins) kill(c); S.coins.length=0; S.q.length=0; S.draws=0; S.hits=0; S.out=0; S.fell=0; S.stopT=0; S.shakeT=0; S.log.length=0; S.rq.length=0; S.rv=null; S.last=''; S.twWait=0; S.twFx=null; S.jpFx=null; S.twB=null; S.twDead={}; S.twDone={}; S.ballBack=0; fill(); }
+function reset(){ for(const c of S.coins) kill(c); S.coins.length=0; S.q.length=0; S.draws=0; S.hits=0; S.out=0; S.fell=0; S.stopT=0; S.shakeT=0; S.log.length=0; S.rq.length=0; S.rv=null; S.last=''; S.twWait=0; S.twFx=null; S.jpFx=null; S.twB=null; S.twDead={}; S.twDone={}; S.ballBack=0; S.rl=null; S.rlQ=0; fill(); }
 
 /* ===== 進行 ===== */
 function coinsDrop(n,name){ S.jp+=n*JP_RATE; for(let i=0;i<n;i++) S.q.push({kind:pickColor(),name:name||''}); if(name){ S.lastName=name; logAdd(name+'：メダル ×'+n); } }
@@ -225,7 +234,7 @@ const V=new THREE.Vector3();
 function pop(p,t,col,big){ V.set(Math.max(-HX,Math.min(HX,p.x)),-1.2,Z_FRONT+.4).project(cam); S.pops.push({x:GX+(V.x+1)/2*GW,y:(1-V.y)/2*H-10,t,col,big,age:0}); }
 /* 下に落ちたメダル1枚につき1回抽選。CFG.rate 枚に1回の確率で当たり → 罰ゲームを一覧から選ぶ */
 function award(c,p){ S.fell++; S.draws++; if(Math.random()<1/CFG.rate){ S.rq.push({name:S.lastName||c.name}); pop(p,'あたり！','#ff8a8a',1); sfx('bell',.5); } }
-function reveal(dt){ if(S.jpFx||S.twB) return;   /* ジャックポット・タワーくずしの表示中は、罰ゲームの発表を待たせる */ if(!S.rv&&S.rq.length){ const h=S.rq.shift(); S.rv={t:0,name:h.name,idx:pickItem(),shown:false}; }
+function reveal(dt){ if(S.jpFx||S.twB||S.rl) return;   /* ジャックポット・タワーくずしの表示中は、罰ゲームの発表を待たせる */ if(!S.rv&&S.rq.length){ const h=S.rq.shift(); S.rv={t:0,name:h.name,idx:pickItem(),shown:false}; }
   const r=S.rv; if(!r) return; r.t+=dt; if(r.t>=RV_ROLL&&!r.shown){ r.shown=true; S.hits++; S.last=ITEMS[r.idx]; logAdd('罰ゲーム：'+ITEMS[r.idx]+(r.name?'（'+r.name+'）':''),'#ff9a9a'); sfx('jean',.6); } if(r.t>RV_ROLL+(S.rq.length?2.6:5)) S.rv=null; }
 const RV_ROLL=2.6;
 function step(dt){ S.t+=dt; if(S.twWait>0 && (S.twT=(S.twT||0)-dt)<=0){ S.twT=1; if(towerCount()<TW_MAX){ S.twWait--; tower(S.twName); } } if(S.twFx){ S.twFx.t+=dt; if(S.twFx.t>1.6) S.twFx=null; }
@@ -237,11 +246,11 @@ function step(dt){ S.t+=dt; if(S.twWait>0 && (S.twT=(S.twT||0)-dt)<=0){ S.twT=1;
   if(S.shakeT>0){ S.shakeT-=dt; const k=Math.cos(S.t*30)*.045; for(const c of S.coins){ const m=c.body.mass(); c.body.applyImpulse({x:k*m*(1+((c.body.handle*7)%5)*.2),y:0,z:0},true); } }
   world.step();
   let dead=false; for(const c of S.coins){ const p=c.body.translation(); if(p.y<-1.9){ const front=p.z>Z_FRONT-.2&&Math.abs(p.x)<HX+.9;
-      if(c.kind==='bgold'){ kill(c); dead=true; if(front) jackpot(S.lastName||c.name); else { S.ballBack=1.2; logAdd('金の大玉が横に落ちた → 奥にもどる','#bbb'); } continue; }
+      if(c.kind==='bgold'){ kill(c); dead=true; if(front) roulette(S.lastName||c.name); else { S.ballBack=1.2; logAdd('金の大玉が横に落ちた → 奥にもどる','#bbb'); } continue; }
       if(c.tw){ S.twDead[c.tw]=(S.twDead[c.tw]||0)+1; if(front) S.fell++; else S.out++; if(!S.twDone[c.tw] && S.twDead[c.tw]>TW_N*TW_L*.5){ S.twDone[c.tw]=1; towerBreak(S.lastName||c.name); } kill(c); dead=true; continue; }
       if(front) award(c,p); else S.out++; kill(c); dead=true; } }
   if(S.ballBack>0 && (S.ballBack-=dt)<=0){ S.ballBack=0; ball('__back'); }
-  if(fxvT>0 && (fxvT-=dt)<=0){ fxv.style.opacity=0; } if(S.jpFx && (S.jpFx.t+=dt)>6) S.jpFx=null; if(S.twB && (S.twB.t+=dt)>4.5) S.twB=null;
+  rlStep(dt); if(fxvT>0 && (fxvT-=dt)<=0){ fxv.style.opacity=0; } if(S.jpFx && (S.jpFx.t+=dt)>6) S.jpFx=null; if(S.twB && (S.twB.t+=dt)>4.5) S.twB=null;
   if((jpSaveT+=dt)>5){ jpSaveT=0; jpSave(); } if(signSet) signSet('JACKPOT  '+Math.round(S.jp)+'枚');
   if(dead) S.coins=S.coins.filter(c=>!c.dead);
   for(const p of S.pops) p.age+=dt; if(S.pops.length&&S.pops[0].age>1.3) S.pops=S.pops.filter(p=>p.age<=1.3); }
@@ -268,6 +277,19 @@ function drawHud(){ g.clearRect(0,0,W,H);
   g.restore();
   { V.set(0,-2.2,Z_FRONT+1.33).project(cam); txt('抽 選',GX+(V.x+1)/2*GW,(1-V.y)/2*H,44,'rgba(243,227,176,.8)','center',700); }
   for(const p of S.pops){ const u=p.age/1.3; g.globalAlpha=u<.75?1:1-(u-.75)/.25; const y=p.y-u*(p.big?90:60), px=p.big?56:34; g.font='700 '+px+'px '+FJ; g.textAlign='center'; g.textBaseline='middle'; g.lineWidth=p.big?7:5; g.strokeStyle='rgba(0,0,0,.85)'; g.strokeText(p.t,p.x,y); g.fillStyle=p.col; g.fillText(p.t,p.x,y); g.globalAlpha=1; }
+  /* ジャックポットチャンスのルーレット（仮の盤：絵が届いたら差しかえる） */
+  if(S.rl){ const r=S.rl, N=RL.length, cx=GX+GW/2, cy=560, R=330, al=Math.min(1,r.t/.3)*Math.min(1,(RL_SPIN+RL_SHOW-r.t)/.4), seg=6.283185/N;
+    const u=Math.min(1,r.t/RL_SPIN), ez=1-Math.pow(1-u,3), wrot=r.rot0+r.t*.35*(r.done?0:1)+(r.done?RL_SPIN*.35:0);   /* 盤はゆっくり回り、止まったら止まる */
+    const target=wrot+(r.idx+.5)*seg, turns=5, ba=r.done?target:(target-(1-ez)*(turns*6.283185)), br=r.done?R*.8:R*(.98-.18*Math.pow(u,6));
+    g.save(); g.globalAlpha=al*.8; g.fillStyle='#000'; g.fillRect(GX,0,GW,H); g.globalAlpha=al;
+    txt('JACKPOT CHANCE',cx,150,72,'#ffd24a','center',700); if(r.name) txt(r.name+' さんの ひと押し',cx,212,30,'#f3e3b0','center',600);
+    g.translate(cx,cy); g.beginPath(); g.arc(0,0,R+22,0,6.3); g.fillStyle='#b8862b'; g.fill(); g.beginPath(); g.arc(0,0,R+10,0,6.3); g.fillStyle='#0c0a07'; g.fill();
+    for(let i=0;i<N;i++){ const a0=wrot+i*seg, v=RL[i], hit=r.done&&i===r.idx; g.beginPath(); g.moveTo(0,0); g.arc(0,0,R,a0,a0+seg); g.closePath(); g.fillStyle=v==='jp'?(hit?'#fff2a8':'#e0aa2e'):v==='tw'?(hit?'#ff8a8a':'#8a1f2a'):v===100?(hit?'#9ad0ff':'#1d3f7a'):(hit?'#aaa':'#26262b'); g.fill(); g.lineWidth=3; g.strokeStyle='#d9b866'; g.stroke();
+      g.save(); g.rotate(a0+seg/2); g.translate(R*.74,0); g.rotate(Math.PI/2); txt(v==='jp'?'JP':v==='tw'?'塔':String(v),0,0,v==='jp'?54:44,v==='jp'?'#3a2600':'#fff6cf','center',700); g.restore(); }
+    g.beginPath(); g.arc(0,0,R*.5,0,6.3); g.fillStyle='#0c0a07'; g.fill(); g.lineWidth=4; g.strokeStyle='#d9b866'; g.stroke(); txt('JACKPOT',0,-22,40,'#ffd24a','center',700); txt(Math.round(S.jp)+'枚',0,34,46,'#fff6cf','center',700);
+    { const bx=Math.cos(ba)*br, by=Math.sin(ba)*br, rg=g.createRadialGradient(bx-8,by-9,3,bx,by,26); rg.addColorStop(0,'#fffbe0'); rg.addColorStop(.45,'#ffd24a'); rg.addColorStop(1,'#8a5f10'); g.beginPath(); g.arc(bx,by,26,0,6.3); g.fillStyle=rg; g.shadowColor='rgba(255,210,90,.9)'; g.shadowBlur=22; g.fill(); }
+    g.restore();
+    if(r.done){ const v=RL[r.idx]; g.save(); g.globalAlpha=al; const t=v==='tw'?'メダルタワー！':'+'+v+' 枚'; g.font='700 90px '+FJ; g.textAlign='center'; g.textBaseline='middle'; g.lineWidth=12; g.strokeStyle='rgba(0,0,0,.9)'; g.strokeText(t,cx,980); g.fillStyle='#ffd24a'; g.fillText(t,cx,980); g.restore(); } }
   /* ジャックポット・タワーくずしの表示 */
   for(const [fx,lk,dur] of [[S.twB,'l_tower',4.5],[S.jpFx,'l_jackpot',6]]){ if(!fx) continue; const t=fx.t, al=Math.min(1,t/.2)*Math.min(1,(dur-t)/.5), cx=GX+GW/2, big=lk==='l_jackpot', im=LOGO[lk], ok=im&&im.complete&&im.naturalWidth>0, lw=big?1000:900, lh=ok?lw*im.naturalHeight/im.naturalWidth:300, cy=big?400:420, e=Math.min(1,t/.38), sc=t<.38?2.2-1.2*(1-Math.pow(1-e,3)):1+.025*Math.sin(S.t*16);
     g.save(); g.globalAlpha=al*.55; const rg=g.createRadialGradient(cx,cy+60,40,cx,cy+60,620); rg.addColorStop(0,'rgba(0,0,0,.95)'); rg.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=rg; g.fillRect(GX,0,GW,H); g.restore();
@@ -275,7 +297,7 @@ function drawHud(){ g.clearRect(0,0,W,H);
     g.save(); g.globalAlpha=al*Math.min(1,Math.max(0,(t-.35)/.25)); const px=big?110:84, ty=cy+lh/2+(big?70:60), gr=g.createLinearGradient(0,ty-px/2,0,ty+px/2); gr.addColorStop(0,'#fffbe0'); gr.addColorStop(.5,'#ffd24a'); gr.addColorStop(1,'#b8862b'); g.font='700 '+px+'px '+FJ; g.textAlign='center'; g.textBaseline='middle'; g.lineWidth=10; g.strokeStyle='rgba(0,0,0,.85)'; g.strokeText('+'+fx.n+' 枚',cx,ty); g.fillStyle=gr; g.fillText('+'+fx.n+' 枚',cx,ty);
     if(fx.name){ g.font='600 36px '+FJ; g.lineWidth=7; g.strokeText(fx.name+' さんの ひと押し',cx,ty+px*.5+44); g.fillStyle='#fff6cf'; g.fillText(fx.name+' さんの ひと押し',cx,ty+px*.5+44); } g.restore(); }
   /* 当たった時：名前がパラパラ回って、罰ゲームが決まる */
-  if(S.rv && !S.jpFx && !S.twB){ const r=S.rv, al=r.t<.25?r.t/.25:1, cx=GX+GW/2, x=GX+30, w=GW-60, y=330, h=330; g.globalAlpha=al; g.beginPath(); g.roundRect(x,y,w,h,18); g.fillStyle='rgba(8,6,4,.93)'; g.fill(); g.lineWidth=2; g.strokeStyle=GOLD; g.stroke(); g.beginPath(); g.roundRect(x+8,y+8,w-16,h-16,13); g.lineWidth=.8; g.strokeStyle='rgba(217,184,102,.5)'; g.stroke();
+  if(S.rv && !S.jpFx && !S.twB && !S.rl){ const r=S.rv, al=r.t<.25?r.t/.25:1, cx=GX+GW/2, x=GX+30, w=GW-60, y=330, h=330; g.globalAlpha=al; g.beginPath(); g.roundRect(x,y,w,h,18); g.fillStyle='rgba(8,6,4,.93)'; g.fill(); g.lineWidth=2; g.strokeStyle=GOLD; g.stroke(); g.beginPath(); g.roundRect(x+8,y+8,w-16,h-16,13); g.lineWidth=.8; g.strokeStyle='rgba(217,184,102,.5)'; g.stroke();
     txt('罰 ゲ ー ム 抽 選',cx,y+56,34,GOLD,'center',600);
     let name; if(r.shown) name=ITEMS[r.idx]; else { const u=Math.min(1,r.t/RV_ROLL), TOT=26, k=Math.floor(TOT*(1-(1-u)*(1-u))), N=ITEMS.length; name=ITEMS[(((r.idx-(TOT-k))%N)+N)%N]; }
     { let px=r.shown?86:70; g.font='700 '+px+'px '+FJ; while(g.measureText(name).width>w-70&&px>30){ px-=4; g.font='700 '+px+'px '+FJ; } const sc=r.shown?1+Math.max(0,.25-(r.t-RV_ROLL))*.8:1; g.save(); g.translate(cx,y+172); g.scale(sc,sc); if(r.shown){ const gr=g.createLinearGradient(0,-50,0,50); gr.addColorStop(0,'#fff6cf'); gr.addColorStop(.5,'#ffd24a'); gr.addColorStop(1,'#b8862b'); g.fillStyle=gr; } else g.fillStyle='rgba(243,227,176,.75)'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(name,0,0); g.restore(); }
@@ -290,18 +312,18 @@ const NAMES=['もちこ','ぽんず','しらたま','くるみ','あずき','ゆ
 const Game={ coins:(n,name)=>coinsDrop(n,name),
   stop:name=>{ S.stopT=10; logAdd((name||'')+'：押し板ストップ 10秒','#ff8a8a'); sfx('bad',.5); },
   shake:name=>{ S.shakeT=4; logAdd((name||'')+'：ゆれ！','#ff8a8a'); sfx('bad',.5); },
-  hit:name=>{ S.rq.push({name:name||''}); }, tower:(name,x,z)=>tower(name,x,z), ball:(name,x)=>ball(name,x), jackpot:name=>jackpot(name), reset };
+  hit:name=>{ S.rq.push({name:name||''}); }, tower:(name,x,z)=>tower(name,x,z), ball:(name,x)=>ball(name,x), jackpot:name=>jackpot(name), roulette:name=>roulette(name), reset };
 window.Game=Game;
 document.getElementById('testBtn').onclick=()=>document.getElementById('tp').classList.toggle('on');
 document.getElementById('tp').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; const a=b.dataset.a, n=NAMES[Math.floor(Math.random()*NAMES.length)];
   if(a==='c1') Game.coins(1,n); else if(a==='c10') Game.coins(10,n); else if(a==='c50') Game.coins(50,n);
-  else if(a==='stop') Game.stop(n); else if(a==='shake') Game.shake(n); else if(a==='reset') Game.reset(); else if(a==='hit') Game.hit(n); else if(a==='tower') Game.tower(n); else if(a==='ball') Game.ball(n); else if(a==='jp') Game.jackpot(n);
+  else if(a==='stop') Game.stop(n); else if(a==='shake') Game.shake(n); else if(a==='reset') Game.reset(); else if(a==='hit') Game.hit(n); else if(a==='tower') Game.tower(n); else if(a==='ball') Game.ball(n); else if(a==='jp') Game.jackpot(n); else if(a==='rl') Game.roulette(n);
   else if(a==='save'){ CFG.rate=Math.max(1,parseInt(document.getElementById('cfRate').value,10)||20); const l=document.getElementById('cfList').value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,12); CFG.list=l.length?l:DEF_LIST.slice(); cfgSave(); parseList(); logAdd('設定を保存した','#bfe8b0'); } });
 document.getElementById('cfRate').value=CFG.rate; document.getElementById('cfList').value=CFG.list.join('\n');
 
 await RAPIER.init(); await buildKinds(); buildWorld(); fill();
 document.getElementById('load').remove();
-window.__dbg={S,KIND,step,render,cam,tower,towerCount,ball,jackpot,ballAlive,pause:v=>{ paused=v; },run:n=>{ for(let i=0;i<n;i++) step(1/60); }};
+window.__dbg={S,KIND,step,render,cam,tower,towerCount,ball,jackpot,ballAlive,roulette,RL,pause:v=>{ paused=v; },run:n=>{ for(let i=0;i<n;i++) step(1/60); }};
 last=performance.now(); requestAnimationFrame(loop);
 </script>
 </body>
