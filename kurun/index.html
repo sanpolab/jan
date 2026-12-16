@@ -239,7 +239,7 @@ try{ const D='{"gem1": {"id": null, "name": "アイスバー", "coins": 10, "ci"
 try{ if(localStorage.getItem('kurun_gv')!=='11'){ localStorage.removeItem('kurun_gifts'); localStorage.removeItem('kurun_gdef'); localStorage.setItem('kurun_gv','11'); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1217-031711';
+const VER='1217-032348';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -318,16 +318,17 @@ const isWin=(d,k)=>k===0 || (S.dblT>0 && k===(d.nh>>1) && (!S.kx || S.kx.step>d.
 const capped=(d,k)=>S.capT>0 && d.i===LAST && isWin(d,k);   /* フタは FINAL の当たり穴だけ */
 const countIn=i=>{ let n=0; for(const q of S.gems) if(q.d===i) n++; for(const f of S.fly) if(f.to===i) n++; return n; };
 /* 玉を皿のふちから入れる。fromX,fromY＝どこから飛んできたか（その方向のふちから、ふちに沿って転がり出す） */
-/* ざわ…ざわ…：玉が最終段（FINAL）に入った時に、画面いっぱいに「ざわ…」の文字を次々に出す（音は鳴らさない）。出ている間にもう1個入っても、出し直さない。
-   文字の絵は img/zawa.webp（自前で作ったもの。フォントは Reggae One）。ZP＝[横の位置, 縦の位置, 大きさ（画面の横はばに対する割合）, かたむき（度）, 出る時間（秒）] */
-const ZAWA={dur:2.9};
-const ZP=TATE?[[.31,.13,.60,-9,0],[.70,.27,.52,7,.26],[.30,.42,.50,-5,.52],[.69,.56,.58,9,.78],[.33,.72,.64,-10,1.04],[.69,.88,.54,6,1.30]]
-             :[[.19,.20,.31,-9,0],[.55,.13,.25,6,.26],[.84,.30,.29,-6,.52],[.17,.66,.28,7,.78],[.50,.84,.33,-8,1.04],[.83,.76,.28,9,1.30]];
+/* ざわ…ざわ…：玉が最終段（FINAL）に入った時に、画面を暗くして、あちこちに「ざわ…」の文字がふわっと出ては消える（音は鳴らさない）。出ている間にもう1個入っても、出し直さない。
+   文字の絵は img/zawa.webp（自前で作ったもの。フォントは Mochiy Pop One。黒い中身に白いふち線）。
+   ZP＝[横の位置, 縦の位置, 大きさ（画面の横はばに対する割合）, 明るさ, 出はじめ（秒）, 出ている長さ（秒）] */
+const ZAWA={dur:3.4};
+const ZP=TATE?[[.30,.12,.50,1,0,1.5],[.74,.21,.34,.55,.18,1.3],[.62,.33,.44,.9,.42,1.6],[.24,.40,.36,.5,.62,1.3],[.70,.50,.52,1,.85,1.6],[.27,.60,.42,.7,1.05,1.5],[.64,.70,.34,.5,1.25,1.3],[.33,.80,.56,1,1.45,1.7],[.76,.90,.38,.75,1.65,1.5],[.45,.24,.30,.4,1.9,1.2]]
+             :[[.17,.17,.26,1,0,1.5],[.50,.11,.17,.55,.18,1.3],[.82,.22,.22,.9,.42,1.6],[.33,.38,.18,.5,.62,1.3],[.66,.46,.26,1,.85,1.6],[.14,.60,.21,.7,1.05,1.5],[.86,.64,.17,.5,1.25,1.3],[.42,.80,.28,1,1.45,1.7],[.74,.86,.19,.75,1.65,1.5],[.58,.27,.15,.4,1.9,1.2]];
 function zawa(){ if(S.jp || (S.zw && S.zw.t<ZAWA.dur)) return; S.zw={t:0}; }
-function drawZawa(){ const z=S.zw; if(!z || z.t>=ZAWA.dur || !ok('zawa')) return; const im=IMG.zawa, fade=clamp((ZAWA.dur-z.t)/.4,0,1);
-  g.save(); g.fillStyle='rgba(8,5,6,'+(.26*clamp(z.t/.25,0,1)*fade).toFixed(3)+')'; g.fillRect(0,0,W,H); g.restore();   /* 画面を少しだけ暗くして、文字を引き立てる */
-  for(let n=0;n<ZP.length;n++){ const [fx,fy,fw,rot,t0]=ZP[n]; if(z.t<t0) continue; const u=z.t-t0, a=clamp(u/.06,0,1)*fade, pop=1+.38*Math.pow(Math.max(0,1-u/.16),2), w=W*fw, h=w*im.naturalHeight/im.naturalWidth, jx=Math.sin(T*47+n*2.1)*3, jy=Math.cos(T*53+n*1.3)*3;
-    g.save(); g.globalAlpha=a; g.translate(W*fx+jx,H*fy+jy); g.rotate(rot*Math.PI/180); g.scale(pop,pop); g.shadowColor='rgba(0,0,0,.4)'; g.shadowBlur=18; g.shadowOffsetY=6; g.drawImage(im,-w/2,-h/2,w,h); g.restore(); } }
+function drawZawa(){ const z=S.zw; if(!z || z.t>=ZAWA.dur || !ok('zawa')) return; const im=IMG.zawa, fade=clamp((ZAWA.dur-z.t)/.5,0,1);
+  g.save(); g.fillStyle='rgba(4,3,4,'+(.62*clamp(z.t/.3,0,1)*fade).toFixed(3)+')'; g.fillRect(0,0,W,H); g.restore();   /* 画面を暗くして、白いふち線の文字が見えるようにする */
+  for(const [fx,fy,fw,br,t0,life] of ZP){ const u=z.t-t0; if(u<0 || u>life) continue; const a=br*clamp(u/.28,0,1)*clamp((life-u)/.55,0,1)*Math.max(fade,.0), w=W*fw*(1+.04*u), h=w*im.naturalHeight/im.naturalWidth;
+    g.save(); g.globalAlpha=a; g.drawImage(im,W*fx-w/2,H*fy-h/2,w,h); g.restore(); } }
 function enter(i,type,by,fromX,fromY,fate,gw){ if(i===LAST) zawa(); const d=DISH[i], phi=Math.atan2((fromY-d.y)/KY,fromX-d.x)+rand(-.12,.12), a=phi-ang(i), r=d.Ri-d.gr-2, dir=i%2?-1:1, v=rand(600,800)*d.s, vin=rand(10,90)*d.s;
   S.gems.push({tag:!!by && (type===9 || i>=2 || Math.random()<.16),d:i,x:Math.cos(a)*r,y:Math.sin(a)*r,vx:-Math.sin(a)*v*dir-Math.cos(a)*vin,vy:Math.cos(a)*v*dir-Math.sin(a)*vin,t:type,xc:Math.floor(Math.random()*6),by:by||null,rot:rand(0,TAU),st:'roll',ft:0,hole:-1,age:0}); S.reach[i]++;
   /* 先に結果を決める仕組み（確変・玉数2倍の間は使わない）：
