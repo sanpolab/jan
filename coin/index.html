@@ -189,7 +189,8 @@ function fill(){ /* 最初は少なめに敷く（50枚ほど）。台がたま�
 /* ===== ジャックポットチャンス（ルーレット・2026-12-17）=====
    金の大玉が手前に落ちたら、ルーレットが回る。穴は RL.length 個で、どの穴に止まるかは全部同じ割合（＝穴の数がそのまま確率）。
    jp＝ジャックポット（貯まった枚数が全部降る）、tw＝メダルタワーが立つ、数字＝その枚数の金メダルが降る */
-const RL=['jp',30,100,30,'tw',30,100,30,'tw',30,100,30], RL_SPIN=7.2, RL_SHOW=3.2;
+const RL=['jp',30,100,30,'tw',30,100,30,'tw',30], RLP=[[-1.238,0.718],[-0.640,0.720],[-0.031,0.711],[0.587,0.701],[1.218,0.697],[1.932,0.699],[2.566,0.702],[-3.103,0.715],[-2.492,0.720],[-1.887,0.716]],   /* 盤の絵の穴は10個。RLP＝絵の中の穴の位置（角度・半径） */
+      RL_SPIN=7.2, RL_SHOW=3.2;
 function roulette(name){ if(S.rl){ S.rlQ=(S.rlQ||0)+1; return; } const idx=Math.floor(Math.random()*RL.length); S.rl={t:0,name:name||'',idx,done:false,rot0:Math.random()*6.283}; logAdd((name?name+'：':'')+'ジャックポットチャンス！','#ffd76a'); sfx('bell',.7); }
 function rlStep(dt){ const r=S.rl; if(!r){ if(S.rlQ>0 && !S.jpFx && !S.twB){ S.rlQ--; roulette(S.lastName); } return; } r.t+=dt;
   if(!r.done && r.t>=RL_SPIN){ r.done=true; const v=RL[r.idx]; if(v==='jp'){ S.rl=null; jackpot(r.name); return; } if(v==='tw'){ tower(r.name); logAdd('ルーレット：メダルタワー'+(r.name?'（'+r.name+'）':''),'#ffd76a'); } else { for(let i=0;i<v;i++) S.q.push({kind:'gold',name:r.name}); logAdd('ルーレット：+'+v+'枚'+(r.name?'（'+r.name+'）':''),'#ffd76a'); sfx('bell',.6); } }
@@ -278,22 +279,19 @@ function drawHud(){ g.clearRect(0,0,W,H);
   g.restore();
   { V.set(0,-2.2,Z_FRONT+1.33).project(cam); txt('抽 選',GX+(V.x+1)/2*GW,(1-V.y)/2*H,44,'rgba(243,227,176,.8)','center',700); }
   for(const p of S.pops){ const u=p.age/1.3; g.globalAlpha=u<.75?1:1-(u-.75)/.25; const y=p.y-u*(p.big?90:60), px=p.big?56:34; g.font='700 '+px+'px '+FJ; g.textAlign='center'; g.textBaseline='middle'; g.lineWidth=p.big?7:5; g.strokeStyle='rgba(0,0,0,.85)'; g.strokeText(p.t,p.x,y); g.fillStyle=p.col; g.fillText(p.t,p.x,y); g.globalAlpha=1; }
-  /* ジャックポットチャンスのルーレット（盤・バッジ・ロゴはチャッピーの絵。穴は12個で、絵の穴の位置に合わせてある） */
-  if(S.rl){ const r=S.rl, N=RL.length, cx=GX+GW/2, cy=610, R=395, al=Math.min(1,r.t/.3)*Math.min(1,(RL_SPIN+RL_SHOW-r.t)/.4), seg=6.283185/N, PR=R*.702, BD=R*.34;
+  /* ジャックポットチャンスのルーレット（盤・バッジ・ロゴはチャッピーの絵。穴は絵に合わせて10個） */
+  if(S.rl){ const r=S.rl, N=RL.length, cx=GX+GW/2, cy=610, R=395, al=Math.min(1,r.t/.3)*Math.min(1,(RL_SPIN+RL_SHOW-r.t)/.4), BD=R*.335;
     const u=Math.min(1,r.t/RL_SPIN), ez=1-Math.pow(1-u,3), wrot=r.rot0+(r.done?RL_SPIN:r.t)*.35;   /* 盤はゆっくり回り、止まったら止まる */
-    const target=wrot+(r.idx+.5)*seg, turns=5, ba=r.done?target:(target-(1-ez)*(turns*6.283185)), br=r.done?PR:R*.96-(R*.96-PR)*Math.pow(u,6);
+    const PR=RLP[r.idx][1]*R, target=wrot+RLP[r.idx][0], turns=5, ba=r.done?target:(target-(1-ez)*(turns*6.283185)), br=r.done?PR:R*.96-(R*.96-PR)*Math.pow(u,6);
     const ok=k=>RLI[k]&&RLI[k].complete&&RLI[k].naturalWidth>0;
     g.save(); g.globalAlpha=al*.82; g.fillStyle='#000'; g.fillRect(GX,0,GW,H); g.globalAlpha=al;
     g.translate(cx,cy);
-    if(ok('rl_wheel')){ g.save(); g.rotate(wrot+Math.PI/2); g.filter='brightness(.5) saturate(.8)'; g.drawImage(RLI.rl_wheel,-R,-R,R*2,R*2); g.restore(); }
-    for(let i=0;i<N;i++){ const a=wrot+(i+.5)*seg, v=RL[i], hit=r.done&&i===r.idx, k='rl_'+v, d=BD*(hit?1.25+.08*Math.sin(S.t*14):1), x=Math.cos(a)*PR, y=Math.sin(a)*PR;
-      if(r.done&&!hit) g.globalAlpha=al*.45; if(hit){ g.shadowColor='rgba(255,225,120,1)'; g.shadowBlur=40; }
-      if(ok(k)){ g.filter='brightness(.62)'; g.drawImage(RLI[k],x-d/2,y-d/2,d,d); g.filter='none'; } g.shadowBlur=0;
-      { const col=v==='jp'?'#ff4fd8':v==='tw'?'#ff5a4a':v===100?'#ffd21e':'#dfe8f5', t=v==='jp'?'JP':v==='tw'?'タワー':String(v), px=d*(v==='tw'?.3:v===100?.4:.5); g.beginPath(); g.arc(x,y,d*.49,0,6.3); g.lineWidth=d*.07; g.strokeStyle=col; g.stroke();
-        g.font='900 '+px+'px '+FJ; g.textAlign='center'; g.textBaseline='middle'; g.lineJoin='round'; g.lineWidth=px*.3; g.strokeStyle='#000'; g.strokeText(t,x,y+2); g.fillStyle=v==='jp'||v==='tw'||v===100?col:'#fff'; g.fillText(t,x,y+2); }
-      g.globalAlpha=al; }
-    if(!r.done){ const bx=Math.cos(ba)*br, by=Math.sin(ba)*br, d=78; g.shadowColor='rgba(255,220,110,1)'; g.shadowBlur=26; if(ok('rl_ball')) g.drawImage(RLI.rl_ball,bx-d/2,by-d/2,d,d); g.shadowBlur=0; }
-    if(r.done){ const k='rl_'+RL[r.idx], e=Math.min(1,(r.t-RL_SPIN)/.3), d=330*(1.6-.6*(1-Math.pow(1-e,3))); g.shadowColor='rgba(255,220,110,.9)'; g.shadowBlur=50; if(ok(k)) g.drawImage(RLI[k],-d/2,-d/2,d,d); g.shadowBlur=0; }
+    if(ok('rl_wheel')){ g.save(); g.rotate(wrot); g.drawImage(RLI.rl_wheel,-R,-R,R*2,R*2); g.restore(); }
+    for(let i=0;i<N;i++){ const a=wrot+RLP[i][0], v=RL[i], hit=r.done&&i===r.idx, k='rl_'+v, d=BD*(hit?1.2+.06*Math.sin(S.t*14):1), x=Math.cos(a)*RLP[i][1]*R, y=Math.sin(a)*RLP[i][1]*R;
+      if(r.done&&!hit) g.globalAlpha=al*.4; if(hit){ g.shadowColor='rgba(255,225,120,1)'; g.shadowBlur=40; }
+      if(ok(k)) g.drawImage(RLI[k],x-d/2,y-d/2,d,d); g.shadowBlur=0; g.globalAlpha=al; }
+    if(!r.done){ const bx=Math.cos(ba)*br, by=Math.sin(ba)*br, d=70; g.shadowColor='rgba(0,0,0,.8)'; g.shadowBlur=14; g.shadowOffsetY=5; if(ok('rl_ball')) g.drawImage(RLI.rl_ball,bx-d/2,by-d/2,d,d); g.shadowBlur=0; g.shadowOffsetY=0; }
+    if(r.done){ const k='rl_'+RL[r.idx], e=Math.min(1,(r.t-RL_SPIN)/.3), d=330*(1.6-.6*(1-Math.pow(1-e,3))); g.shadowColor='rgba(0,0,0,.9)'; g.shadowBlur=40; if(ok(k)) g.drawImage(RLI[k],-d/2,-d/2,d,d); g.shadowBlur=0; }
     g.restore(); g.save(); g.globalAlpha=al;
     if(ok('l_chance')){ const w=500, h=w*RLI.l_chance.naturalHeight/RLI.l_chance.naturalWidth, sc=1+.02*Math.sin(S.t*8); g.drawImage(RLI.l_chance,cx-w*sc/2,150-h*sc/2,w*sc,h*sc); }
     { const v=RL[r.idx], t=!r.done?('JACKPOT '+Math.round(S.jp)+'枚'+(r.name?'　'+r.name+' さん':'')):(v==='tw'?'メダルタワー！':'+'+v+' 枚'), px=r.done?74:34; g.font='700 '+px+'px '+FJ; g.textAlign='center'; g.textBaseline='middle'; g.lineWidth=r.done?12:7; g.strokeStyle='rgba(0,0,0,.9)'; g.strokeText(t,cx,1040); g.fillStyle=r.done?'#ffd24a':'#f3e3b0'; g.fillText(t,cx,1040); }
