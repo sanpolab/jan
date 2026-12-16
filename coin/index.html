@@ -217,12 +217,12 @@ function towerBreak(name){ S.twB={t:0,name:name||'',n:TW_BONUS}; for(let i=0;i<T
    メダルをレンガみたいに半分ずつずらして、輪っかに積んだ筒（中は空っぽ）。1段 TW_N 枚 × TW_L 段。
    下の段の、押し板のすぐ手前に立てる。立てる所にあったメダルはどけて、上からもう1回落とす（数は減らさない）。
    メダルは1枚ずつ本物として動くので、押されると少しずつくずれて、最後はまとめて手前に落ちる。同時に立てるのは TW_MAX 本まで */
-const TW_N=+(QS('twn')||10), TW_L=+(QS('twl')||22), TW_MAX=2, TW_DEN=+(QS('twd')||1.4), TW_FR=+(QS('twf')||.42);   /* タワーのメダルは重く（TW_DEN 倍）・すべりにくく（TW_FR）して、倒れにくく・押されにくくしてある */ let TW_ID=0;
+const TW_N=+(QS('twn')||10), TW_L=+(QS('twl')||22), TW_MAX=3, TW_DEN=+(QS('twd')||1.4), TW_FR=+(QS('twf')||.42);   /* タワーのメダルは重く（TW_DEN 倍）・すべりにくく（TW_FR）して、倒れにくく・押されにくくしてある */ let TW_ID=0;
 function towerCount(){ const ids=new Set(); for(const c of S.coins) if(c.tw && !c.dead){ const p=c.body.translation(); if(p.y>K_TOP(c)*1.5) ids.add(c.tw); } return ids.size; }
 const K_TOP=c=>c.k.h;
 function tower(name,cx,cz){ const K=KIND.gold, R=K.r/Math.sin(Math.PI/TW_N)*1.03, foot=R+K.r+.1;
   if(towerCount()>=TW_MAX){ S.twWait=(S.twWait||0)+1; S.twName=name||S.twName||''; return false; }
-  if(cz==null) cz=P_MAX+foot+.18; if(cx==null){ cx=rnd(-(HX-foot-.15),HX-foot-.15); for(let k=0;k<12;k++){ let ok=true; for(const c of S.coins) if(c.tw){ const p=c.body.translation(); if(p.y>.3 && Math.hypot(p.x-cx,p.z-cz)<foot*2){ ok=false; break; } } if(ok) break; cx=rnd(-(HX-foot-.15),HX-foot-.15); } }
+  if(cz==null) cz=P_MAX+foot+.18; if(cx==null){ /* 奥に横一列（左・中・右）の空いている場所へ。空きが無ければ、かぶらない所をさがす */ const used=x=>S.coins.some(c=>{ if(!c.tw||c.dead) return false; const p=c.body.translation(); return p.y>.3 && Math.hypot(p.x-x,p.z-cz)<foot+.15; }), sl=[0,-(HX-foot-.15),HX-foot-.15].filter(x=>!used(x)); cx=sl.length?sl[Math.floor(Math.random()*sl.length)]:rnd(-(HX-foot-.15),HX-foot-.15); for(let k=0;k<12&&!sl.length;k++){ let ok=true; for(const c of S.coins) if(c.tw){ const p=c.body.translation(); if(p.y>.3 && Math.hypot(p.x-cx,p.z-cz)<foot*2){ ok=false; break; } } if(ok) break; cx=rnd(-(HX-foot-.15),HX-foot-.15); } }
   for(const c of S.coins){ if(c.dead) continue; const p=c.body.translation(); if(p.y<P_H+.3 && p.z>P_MAX-.2 && Math.hypot(p.x-cx,p.z-cz)<foot){ S.q.push({kind:c.kind,name:c.name}); kill(c); } }
   S.coins=S.coins.filter(c=>!c.dead); const id=++TW_ID;
   for(let L=0;L<TW_L;L++) for(let i=0;i<TW_N;i++){ const a=(i+(L%2?.5:0))*6.283185/TW_N, kind=(L%4===3)?'black':'gold'; const c=spawn(kind,cx+R*Math.cos(a),K.h/2+.003+L*(K.h+.0015),cz+R*Math.sin(a),true,name,{den:TW_DEN,fr:TW_FR}); c.tw=id; c.body.setLinearDamping(.6); c.body.setAngularDamping(1.2); }
