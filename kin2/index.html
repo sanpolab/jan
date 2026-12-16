@@ -220,7 +220,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
     <h3>そのほか</h3>
     <button class="j" data-a="dbl">確変モード<br>当たり穴が2つ</button><button class="j" data-a="x2">玉数2倍タイム<br>玉が2倍</button><button class="j" data-a="shake">皿をゆらす</button><button class="h" data-a="cap">フタ<br>FINALの当たりをふさぐ</button><button class="h" data-a="wipe">全消し</button>
     <h3>無料（コメント・いいね・フォロー）</h3>
-    <button class="j" data-a="comment">コメント<br>玉1個</button><button class="j" data-a="like">いいね×1000<br>玉3個</button><button class="j" data-a="follow">フォロー<br>玉10個</button>
+    <button class="j" data-a="comment">コメント<br>玉1個</button><button class="j" data-a="like">いいね×1000<br>（3000で玉30個）</button><button class="j" data-a="follow">フォロー<br>玉10個</button>
     <h3>大当たりの時</h3>
     <div class="jpset"><label>出す文字 <input id="jpTx" maxlength="16" placeholder="例：罰ゲーム！"></label><label>Winカウンターに足す数 <input id="jpWin" type="number" step="1" placeholder="0"></label><label>見出しの文字 <input id="jpHead" maxlength="24" placeholder="例：5段目入ったら罰ゲーム" style="width:16em"></label><label><input type="checkbox" id="jpTick"> 今日の大当たり（当てた人と回数）を出す</label><button class="n" id="jpDayClr" type="button" style="font:inherit;padding:.3em .8em">今日の大当たりの記録を消す</button><label>当たりの穴の入りやすさ <input id="jpEase" type="number" min="5" max="100" step="5" style="width:5em"> %</label><small>入りやすさ：はじめは90（玉1個が大当たりまで行くのは、およそ1000個に1個）。小さくするほど、当たりの穴のふちではじかれて入りにくくなります（60でおよそ5000個に1個）。<br>Win：0なら何もしません。マイナスにすると減ります（オーバーレイのWinカウンターと同じ端末で開いている時）</small></div>
     <h3>音</h3>
@@ -236,7 +236,7 @@ try{ if(localStorage.getItem('kin2_m2') && !localStorage.getItem('kin2_m4')){ lo
 try{ if(localStorage.getItem('kin2_gv')!=='2'){ localStorage.removeItem('kin2_gifts'); localStorage.removeItem('kin2_gdef'); localStorage.setItem('kin2_gv','2'); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1216-213849';
+const VER='1216-214956';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -392,7 +392,7 @@ const Game={
   wipe(n){ for(const q of S.gems){ const d=DISH[q.d], [sx,sy]=toScreen(d,q.x,q.y); burst(sx,sy,'#8d8674',3,160); } S.gems=[]; S.fly=[]; S.q=[]; S.flash=Math.max(S.flash,.25); se('glass',.5,.3); banner('全消し…','#c9c2b0',(n||'だれか')+' さん'); logAdd((n||'だれか')+' が 玉をぜんぶ消した','#c9c2b0'); },
   /* 無料の反応。この版：いいね500回ごと＝玉1個、フォロー＝玉1個。コメントは最初からオフ（オンにすると玉1個・同じ人は30秒に1回）、シェア・サブスクは何も起きない */
   comment(n){ const now=performance.now(), k=String(n||''); if(CMT[k] && now-CMT[k]<30000) return; CMT[k]=now; addGems(1,0,n,true); },
-  like(c,n){ likeAcc+=Math.max(1,c|0); let k=0; while(likeAcc>=500 && k<3){ likeAcc-=500; k++; addGems(1,0,n,true); } if(likeAcc>=500) likeAcc=likeAcc%500; },   /* いいね500回ごとに玉1個（みんなのいいねの合計で数える） */
+  like(c,n){ likeAcc+=Math.max(1,c|0); let k=0; while(likeAcc>=3000 && k<3){ likeAcc-=3000; k++; addGems(30,0,n,true); } if(likeAcc>=3000) likeAcc=likeAcc%3000; },   /* としぴ用：タップ（いいね）3000回ごとに玉30個（みんなの合計で数える） */
   /* 金の玉：1個だけ入る特別な玉（玉数2倍タイムの間は2個）。大当たりに入ると「金の玉で大当たり」と出て、今日の大当たりにも（金の玉）と残る */
   /* この版：金の玉は2倍タイムの間も2倍にならない */
   gold1(n){ const k=(S.x2T>0 && (OPT.goldX2 || S.g2T>0))?2:1; S.q.push({n:k,t:9,by:n||null}); se('jean',.5,.3); banner(k>1?'金の玉 ×2！':'金の玉が入った！','#ffd76a',(n||'だれか')+' さん'); logAdd((n||'だれか')+' が 金の玉を入れた'+(k>1?'（2倍）':''),GOLD); },
@@ -562,9 +562,10 @@ setInterval(()=>{ if(!window.__ready) return; const now=performance.now(); if(no
 (function(){ if(VER.indexOf('__')===0) return; const chk=()=>{ try{ if(!TITLE && (S.gems.length||S.fly.length||S.q.length||S.kx||S.jp)) return; }catch(e){ return; } fetch('./ver.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{ t=(t||'').trim(); if(!/^[0-9-]{6,12}$/.test(t) || t===VER) return; let done=''; try{ done=sessionStorage.getItem('kin2_upd')||''; }catch(e){} if(done===t) return; try{ sessionStorage.setItem('kin2_upd',t); }catch(e){} { const u=new URLSearchParams(location.search); u.set('v',t); location.replace(location.pathname+'?'+u.toString()+location.hash); } }).catch(()=>{}); }; chk(); setInterval(chk,45000); })();
 
 /* ===== TikTokとの接続とギフトの割り当て（ほかのゲームと同じ仕組み）。キーはこの端末の中にだけ保存し、配るリンクや書き出しには入れない ===== */
-const OPT={chatOn:false,likeOn:false,followOn:true,coinOn:true,goldX2:false};   /* goldX2＝2倍タイムの間、金の玉も2倍にするか（リモコンの「金の玉も2倍：オン／オフ」で切りかえ。端末に覚える） */   /* この版：いいね500回ごとに玉1個、フォローで玉1個。コメントでは玉を出さない */ try{ Object.assign(OPT,JSON.parse(localStorage.getItem('kin2_opts')||'{}')); }catch(e){}
+const OPT={chatOn:false,likeOn:true,followOn:true,coinOn:true,goldX2:false};   /* goldX2＝2倍タイムの間、金の玉も2倍にするか（リモコンの「金の玉も2倍：オン／オフ」で切りかえ。端末に覚える） */   /* この版：いいね500回ごとに玉1個、フォローで玉1個。コメントでは玉を出さない */ try{ Object.assign(OPT,JSON.parse(localStorage.getItem('kin2_opts')||'{}')); }catch(e){}
 try{ if(!localStorage.getItem('kin2_o2')){ localStorage.setItem('kin2_o2','1'); OPT.likeOn=true; OPT.followOn=true; localStorage.setItem('kin2_opts',JSON.stringify(OPT)); } }catch(e){}   /* 前の版（いいね・フォローがオフ）で開いたことがある端末も、1回だけオンに直す */
 try{ if(!localStorage.getItem('kin2_o3')){ localStorage.setItem('kin2_o3','1'); OPT.chatOn=false; OPT.likeOn=false; OPT.followOn=true; localStorage.setItem('kin2_opts',JSON.stringify(OPT)); } }catch(e){}   /* 2026-12-15：前の設定が残っている端末も1回だけ「フォローだけオン・コメントといいねはオフ」に直す */
+try{ if(!localStorage.getItem('kin2_o4')){ localStorage.setItem('kin2_o4','1'); OPT.likeOn=true; localStorage.setItem('kin2_opts',JSON.stringify(OPT)); } }catch(e){}   /* 2026-12-16：タップ3000回ごとに玉30個をオンにする（前の設定が残っている端末も1回だけ直す） */
 function optSave(){ try{ localStorage.setItem('kin2_opts',JSON.stringify(OPT)); }catch(e){} }
 function runFx(fn){ if(TITLE){ tfLogAdd('タイトル画面なので何も起きません（スタートを押してください）'); return; } if(PAUSE){ PENDQ.push(fn); return; } fn(); }
 const FX_LIST=[
