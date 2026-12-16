@@ -14,20 +14,27 @@ input{font:inherit;font-size:16px;width:100%;box-sizing:border-box;padding:10px;
 code{display:block;word-break:break-all;background:#17100c;border:1px solid #5c4210;border-radius:10px;padding:10px;font-size:12px;color:#fff;margin:6px 0}
 summary{font-size:15px;color:#e9c46a;padding:12px 0;cursor:pointer}
 #msg{position:sticky;bottom:0;background:#070405;padding:10px 0;font-size:14px;color:#9fe6b0;min-height:1.4em;text-align:center}
-button small{display:block;font-size:11px;font-weight:400;opacity:.75;margin-top:2px}
+button small{display:block;font-size:11px;font-weight:400;opacity:.75;margin-top:3px}
+.g4{grid-template-columns:repeat(4,1fr);gap:8px}.g3{grid-template-columns:repeat(3,1fr);gap:8px}.g4 button,.g3 button{font-size:22px;padding:14px 2px}
+button.n{border-color:#6b6253;color:#cbbf9f;font-size:15px}details{margin-top:14px;border-top:1px solid #3a2a0c}details .g,details input{margin-bottom:8px}
+#msg{box-shadow:0 -8px 12px #070405}
 </style></head><body><div class="pg">
 <h1>クルーン リモコン</h1>
-<p id="st">押すと、配信の画面ですぐ動きます。</p>
-<input id="nm" maxlength="20" placeholder="名前（空なら「配信者」）">
-<div class="g" style="margin-top:10px">
-<button data-a="gem10" style="line-height:1.35"><small style="display:block;opacity:.75;font-size:11px">ローザ</small>玉10</button><button data-a="from2" style="line-height:1.35"><small style="display:block;opacity:.75;font-size:11px">ドーナツ</small>2段目から10個</button><button data-a="gem100" style="line-height:1.35"><small style="display:block;opacity:.75;font-size:11px">歌うキノコ</small>玉100</button><button data-a="from3" style="line-height:1.35"><small style="display:block;opacity:.75;font-size:11px">サングラス</small>3段目から10個</button>
-<button data-a="gold1" style="line-height:1.35;border-color:#ffd76a;color:#ffe08a"><small style="display:block;opacity:.75;font-size:11px">コーギー</small>金の玉1個</button><button class="b" data-a="x2" style="line-height:1.35"><small style="display:block;opacity:.75;font-size:11px">マネーガン</small>玉数2倍タイム（1分）</button><button data-a="gem1000" style="line-height:1.35"><small style="display:block;opacity:.75;font-size:11px">銀河</small>玉1000</button><button data-a="gold10" style="line-height:1.35;border-color:#ffd76a;color:#ffe08a"><small style="display:block;opacity:.75;font-size:11px">クジラのダイビング</small>金の玉10個</button>
-<button data-a="gold30" style="line-height:1.35;grid-column:1/-1;border-color:#ffd76a;color:#ffe08a"><small style="display:block;opacity:.75;font-size:11px">子猫のレオン</small>金の玉30個</button><button data-a="gem1">玉×1（ためし用）</button><button data-a="shake">皿をゆらす</button>
-<h2 style="grid-column:1/-1;margin:14px 0 0">消す・もどす</h2>
-<button data-a="wipe" style="grid-column:1/-1">全消し（皿の上と待ちの玉を消す）</button>
-<button class="n" data-a="allclr" style="grid-column:1/-1">ぜんぶリセット（1回も回っていない状態にもどす）</button>
-<button class="n" data-a="dayclr" style="grid-column:1/-1">今日の大当たりをリセット（上の「今日の大当たり」を空にする）</button>
-</div>
+<p id="st">押すと、配信の画面ですぐ動きます。上のわくは、ギフトをもらった時と同じ動きです。</p>
+<h2>銀の玉を入れる</h2>
+<div class="g g4"><button data-a="gem1">1<small>ためし用</small></button><button data-a="gem10">10<small>ローザ</small></button><button data-a="gem100">100<small>歌うキノコ</small></button><button data-a="gem1000">1000<small>銀河</small></button></div>
+<h2>金の玉を入れる</h2>
+<div class="g g3"><button data-a="gold1" style="border-color:#ffd76a;color:#ffe08a">1<small>コーギー</small></button><button data-a="gold10" style="border-color:#ffd76a;color:#ffe08a">10<small>クジラ</small></button><button data-a="gold30" style="border-color:#ffd76a;color:#ffe08a">30<small>レオン</small></button></div>
+<h2>途中の段から入れる</h2>
+<div class="g"><button data-a="from2">2段目から 10<small>ドーナツ</small></button><button data-a="from3">3段目から 10<small>サングラス</small></button></div>
+<h2>2倍タイム・皿</h2>
+<div class="g"><button class="b" data-a="x2">玉数2倍 1分<small>マネーガン</small></button><button data-a="shake">皿をゆらす<small>玉がつまった時</small></button></div>
+<details><summary>名前を付けて入れる（空なら「配信者」）</summary><input id="nm" maxlength="20" placeholder="名前"></details>
+<details><summary>消す・リセット（押すと確認が出ます）</summary><div class="g">
+<button data-a="wipe" style="grid-column:1/-1">全消し<small>皿の上と待ちの玉を消す</small></button>
+<button class="n" data-a="dayclr" style="grid-column:1/-1">今日の大当たりをリセット<small>上の「今日の大当たり」を空にする</small></button>
+<button class="n" data-a="allclr" style="grid-column:1/-1">ぜんぶリセット<small>1回も回っていない状態にもどす</small></button>
+</div></details>
 <details id="su"><summary>はじめの準備（1回だけ）</summary><h2>配信ソフトに貼るアドレス</h2>
 <p>下のアドレスを、配信ソフトのソースに貼ってください（合言葉が入っています。前に貼ったアドレスは、これに貼りかえてください）。</p>
 <code id="u"></code>
@@ -52,6 +59,6 @@ const copy=(t,b)=>{ (navigator.clipboard?navigator.clipboard.writeText(t):Promis
 const done=()=>{ try{ localStorage.setItem('kuro5_rdone','1'); }catch(e){} }; document.getElementById('cp').onclick=()=>{ copy(uT); done(); }; document.getElementById('cp2').onclick=()=>{ copy(uY); done(); }; document.getElementById('cpr').onclick=()=>copy(uR);
 try{ document.getElementById('rm').textContent='いまの合言葉の末尾：'+room.slice(-4)+'（配信ソフトに貼ったアドレスの room= の文字の終わりと同じなら、つながっています）'; }catch(e){} const nm=document.getElementById('nm'); try{ nm.value=localStorage.getItem('kuro5_rname')||''; }catch(e){} nm.oninput=()=>{ try{ localStorage.setItem('kuro5_rname',nm.value); }catch(e){} };
 let last=0;
-document.addEventListener('click',e=>{ const b=e.target.closest('button[data-a]'); if(!b) return; const now=Date.now(); if(now-last<400) return; last=now; if(b.dataset.a==='wipe' && !confirm('皿の上と待ちの玉をぜんぶ消します。よろしいですか？')) return;
-  say('送っています…'); { const body=JSON.stringify({a:b.dataset.a,n:nm.value.trim().slice(0,20),t:now}), H=['ntfy.sh','ntfy.envs.net','ntfy.adminforge.de'], s0=(+sessionStorage.getItem('rh')||0)%H.length; const tryH=i=>{ if(i>=H.length){ say('送れませんでした。少し待ってからもう一度',1); return; } const k=(s0+i)%H.length; fetch('https://'+H[k]+'/kr5'+room,{method:'POST',body}).then(r=>{ if(r.ok){ try{ sessionStorage.setItem('rh',k); }catch(e){} say('送りました：'+(b.firstChild&&b.firstChild.nodeType===3?b.firstChild.textContent:b.textContent)); } else tryH(i+1); }).catch(()=>tryH(i+1)); }; tryH(0); } });   /* 中つぎが回数の上限で止まったら、次の中つぎに自動で切りかえる */
+document.addEventListener('click',e=>{ const b=e.target.closest('button[data-a]'); if(!b) return; const now=Date.now(); if(now-last<400) return; last=now; { const ask={wipe:'皿の上と待ちの玉をぜんぶ消します。よろしいですか？',dayclr:'「今日の大当たり」を空にします。よろしいですか？',allclr:'大当たりの回数もふくめて、ぜんぶ最初の状態にもどします。よろしいですか？'}[b.dataset.a]; if(ask && !confirm(ask)) return; }
+  say('送っています…'); { const body=JSON.stringify({a:b.dataset.a,n:nm.value.trim().slice(0,20),t:now}), H=['ntfy.sh','ntfy.envs.net','ntfy.adminforge.de'], s0=(+sessionStorage.getItem('rh')||0)%H.length; const tryH=i=>{ if(i>=H.length){ say('送れませんでした。少し待ってからもう一度',1); return; } const k=(s0+i)%H.length; fetch('https://'+H[k]+'/kr5'+room,{method:'POST',body}).then(r=>{ if(r.ok){ try{ sessionStorage.setItem('rh',k); }catch(e){} say('送りました：'+({gem1:'玉1',gem10:'玉10',gem100:'玉100',gem1000:'玉1000',gold1:'金の玉1',gold10:'金の玉10',gold30:'金の玉30'}[b.dataset.a]||(b.firstChild&&b.firstChild.nodeType===3?b.firstChild.textContent:b.textContent))); try{ navigator.vibrate&&navigator.vibrate(20); }catch(e){} } else tryH(i+1); }).catch(()=>tryH(i+1)); }; tryH(0); } });   /* 中つぎが回数の上限で止まったら、次の中つぎに自動で切りかえる */
 </script></body></html>
