@@ -197,6 +197,7 @@ function rlStep(dt){ const r=S.rl; if(!r){ if(S.rlQ>0 && !S.jpFx && !S.twB){ S.r
 /* 山場の映像（くりんぐ）：黒い背景の動画を、立体の画面の上に「スクリーン」で重ねる（黒い所はすけて、メダルと光だけが乗る）。音は別に鳴らす */
 const fxv=document.getElementById('fxv'); let fxvT=0; const FXEXT=(fxv.canPlayType && fxv.canPlayType('video/mp4; codecs="avc1.42E01E"'))?'.mp4':'.webm';
 function fxPlay(k){ try{ fxv.src='./vid/'+k+FXEXT; fxv.currentTime=0; fxv.muted=true; const pr=fxv.play(); if(pr&&pr.catch) pr.catch(()=>{}); fxv.style.opacity=1; fxvT=4.6; }catch(e){} sfx('v_'+k,.9); if(window.__fxlog) window.__fxlog.push(k); }
+const RLI={}; for(const k of ['rl_wheel','rl_jp','rl_tw','rl_100','rl_30','rl_ball','l_chance']){ const im=new Image(); im.src='./img/'+k+'.webp'; RLI[k]=im; }
 const LOGO={}; for(const k of ['l_jackpot','l_tower']){ const im=new Image(); im.src='./img/'+k+'.webp'; LOGO[k]=im; }
 /* ===== ジャックポット（2026-12-17）=====
    ・貯まる数字：メダルが1枚入るたびに JP_RATE 枚ずつ増える（最初は JP_BASE 枚）。看板に「JACKPOT ○○枚」と出る。端末に覚える。
@@ -277,19 +278,23 @@ function drawHud(){ g.clearRect(0,0,W,H);
   g.restore();
   { V.set(0,-2.2,Z_FRONT+1.33).project(cam); txt('抽 選',GX+(V.x+1)/2*GW,(1-V.y)/2*H,44,'rgba(243,227,176,.8)','center',700); }
   for(const p of S.pops){ const u=p.age/1.3; g.globalAlpha=u<.75?1:1-(u-.75)/.25; const y=p.y-u*(p.big?90:60), px=p.big?56:34; g.font='700 '+px+'px '+FJ; g.textAlign='center'; g.textBaseline='middle'; g.lineWidth=p.big?7:5; g.strokeStyle='rgba(0,0,0,.85)'; g.strokeText(p.t,p.x,y); g.fillStyle=p.col; g.fillText(p.t,p.x,y); g.globalAlpha=1; }
-  /* ジャックポットチャンスのルーレット（仮の盤：絵が届いたら差しかえる） */
-  if(S.rl){ const r=S.rl, N=RL.length, cx=GX+GW/2, cy=560, R=330, al=Math.min(1,r.t/.3)*Math.min(1,(RL_SPIN+RL_SHOW-r.t)/.4), seg=6.283185/N;
-    const u=Math.min(1,r.t/RL_SPIN), ez=1-Math.pow(1-u,3), wrot=r.rot0+r.t*.35*(r.done?0:1)+(r.done?RL_SPIN*.35:0);   /* 盤はゆっくり回り、止まったら止まる */
-    const target=wrot+(r.idx+.5)*seg, turns=5, ba=r.done?target:(target-(1-ez)*(turns*6.283185)), br=r.done?R*.8:R*(.98-.18*Math.pow(u,6));
-    g.save(); g.globalAlpha=al*.8; g.fillStyle='#000'; g.fillRect(GX,0,GW,H); g.globalAlpha=al;
-    txt('JACKPOT CHANCE',cx,150,72,'#ffd24a','center',700); if(r.name) txt(r.name+' さんの ひと押し',cx,212,30,'#f3e3b0','center',600);
-    g.translate(cx,cy); g.beginPath(); g.arc(0,0,R+22,0,6.3); g.fillStyle='#b8862b'; g.fill(); g.beginPath(); g.arc(0,0,R+10,0,6.3); g.fillStyle='#0c0a07'; g.fill();
-    for(let i=0;i<N;i++){ const a0=wrot+i*seg, v=RL[i], hit=r.done&&i===r.idx; g.beginPath(); g.moveTo(0,0); g.arc(0,0,R,a0,a0+seg); g.closePath(); g.fillStyle=v==='jp'?(hit?'#fff2a8':'#e0aa2e'):v==='tw'?(hit?'#ff8a8a':'#8a1f2a'):v===100?(hit?'#9ad0ff':'#1d3f7a'):(hit?'#aaa':'#26262b'); g.fill(); g.lineWidth=3; g.strokeStyle='#d9b866'; g.stroke();
-      g.save(); g.rotate(a0+seg/2); g.translate(R*.74,0); g.rotate(Math.PI/2); txt(v==='jp'?'JP':v==='tw'?'塔':String(v),0,0,v==='jp'?54:44,v==='jp'?'#3a2600':'#fff6cf','center',700); g.restore(); }
-    g.beginPath(); g.arc(0,0,R*.5,0,6.3); g.fillStyle='#0c0a07'; g.fill(); g.lineWidth=4; g.strokeStyle='#d9b866'; g.stroke(); txt('JACKPOT',0,-22,40,'#ffd24a','center',700); txt(Math.round(S.jp)+'枚',0,34,46,'#fff6cf','center',700);
-    { const bx=Math.cos(ba)*br, by=Math.sin(ba)*br, rg=g.createRadialGradient(bx-8,by-9,3,bx,by,26); rg.addColorStop(0,'#fffbe0'); rg.addColorStop(.45,'#ffd24a'); rg.addColorStop(1,'#8a5f10'); g.beginPath(); g.arc(bx,by,26,0,6.3); g.fillStyle=rg; g.shadowColor='rgba(255,210,90,.9)'; g.shadowBlur=22; g.fill(); }
-    g.restore();
-    if(r.done){ const v=RL[r.idx]; g.save(); g.globalAlpha=al; const t=v==='tw'?'メダルタワー！':'+'+v+' 枚'; g.font='700 90px '+FJ; g.textAlign='center'; g.textBaseline='middle'; g.lineWidth=12; g.strokeStyle='rgba(0,0,0,.9)'; g.strokeText(t,cx,980); g.fillStyle='#ffd24a'; g.fillText(t,cx,980); g.restore(); } }
+  /* ジャックポットチャンスのルーレット（盤・バッジ・ロゴはチャッピーの絵。穴は12個で、絵の穴の位置に合わせてある） */
+  if(S.rl){ const r=S.rl, N=RL.length, cx=GX+GW/2, cy=610, R=395, al=Math.min(1,r.t/.3)*Math.min(1,(RL_SPIN+RL_SHOW-r.t)/.4), seg=6.283185/N, PR=R*.702, BD=R*.31;
+    const u=Math.min(1,r.t/RL_SPIN), ez=1-Math.pow(1-u,3), wrot=r.rot0+(r.done?RL_SPIN:r.t)*.35;   /* 盤はゆっくり回り、止まったら止まる */
+    const target=wrot+(r.idx+.5)*seg, turns=5, ba=r.done?target:(target-(1-ez)*(turns*6.283185)), br=r.done?PR:R*.96-(R*.96-PR)*Math.pow(u,6);
+    const ok=k=>RLI[k]&&RLI[k].complete&&RLI[k].naturalWidth>0;
+    g.save(); g.globalAlpha=al*.82; g.fillStyle='#000'; g.fillRect(GX,0,GW,H); g.globalAlpha=al;
+    g.translate(cx,cy);
+    if(ok('rl_wheel')){ g.save(); g.rotate(wrot+Math.PI/2); g.drawImage(RLI.rl_wheel,-R,-R,R*2,R*2); g.restore(); }
+    for(let i=0;i<N;i++){ const a=wrot+(i+.5)*seg, v=RL[i], hit=r.done&&i===r.idx, k='rl_'+v, d=BD*(hit?1.25+.08*Math.sin(S.t*14):1), x=Math.cos(a)*PR, y=Math.sin(a)*PR;
+      if(r.done&&!hit) g.globalAlpha=al*.45; if(hit){ g.shadowColor='rgba(255,225,120,1)'; g.shadowBlur=40; }
+      if(ok(k)) g.drawImage(RLI[k],x-d/2,y-d/2,d,d); g.shadowBlur=0; g.globalAlpha=al; }
+    if(!r.done){ const bx=Math.cos(ba)*br, by=Math.sin(ba)*br, d=78; g.shadowColor='rgba(255,220,110,1)'; g.shadowBlur=26; if(ok('rl_ball')) g.drawImage(RLI.rl_ball,bx-d/2,by-d/2,d,d); g.shadowBlur=0; }
+    if(r.done){ const k='rl_'+RL[r.idx], e=Math.min(1,(r.t-RL_SPIN)/.3), d=330*(1.6-.6*(1-Math.pow(1-e,3))); g.shadowColor='rgba(255,220,110,.9)'; g.shadowBlur=50; if(ok(k)) g.drawImage(RLI[k],-d/2,-d/2,d,d); g.shadowBlur=0; }
+    g.restore(); g.save(); g.globalAlpha=al;
+    if(ok('l_chance')){ const w=500, h=w*RLI.l_chance.naturalHeight/RLI.l_chance.naturalWidth, sc=1+.02*Math.sin(S.t*8); g.drawImage(RLI.l_chance,cx-w*sc/2,150-h*sc/2,w*sc,h*sc); }
+    { const v=RL[r.idx], t=!r.done?('JACKPOT '+Math.round(S.jp)+'枚'+(r.name?'　'+r.name+' さん':'')):(v==='tw'?'メダルタワー！':'+'+v+' 枚'), px=r.done?74:34; g.font='700 '+px+'px '+FJ; g.textAlign='center'; g.textBaseline='middle'; g.lineWidth=r.done?12:7; g.strokeStyle='rgba(0,0,0,.9)'; g.strokeText(t,cx,1040); g.fillStyle=r.done?'#ffd24a':'#f3e3b0'; g.fillText(t,cx,1040); }
+    g.restore(); }
   /* ジャックポット・タワーくずしの表示 */
   for(const [fx,lk,dur] of [[S.twB,'l_tower',4.5],[S.jpFx,'l_jackpot',6]]){ if(!fx) continue; const t=fx.t, al=Math.min(1,t/.2)*Math.min(1,(dur-t)/.5), cx=GX+GW/2, big=lk==='l_jackpot', im=LOGO[lk], ok=im&&im.complete&&im.naturalWidth>0, lw=big?1000:900, lh=ok?lw*im.naturalHeight/im.naturalWidth:300, cy=big?400:420, e=Math.min(1,t/.38), sc=t<.38?2.2-1.2*(1-Math.pow(1-e,3)):1+.025*Math.sin(S.t*16);
     g.save(); g.globalAlpha=al*.55; const rg=g.createRadialGradient(cx,cy+60,40,cx,cy+60,620); rg.addColorStop(0,'rgba(0,0,0,.95)'); rg.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=rg; g.fillRect(GX,0,GW,H); g.restore();
