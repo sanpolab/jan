@@ -69,10 +69,13 @@ const P_H=.55, P_LEN=4.2;       // 押し板の高さ・奥行き
 const P_MIN=-2.2, P_MAX=-.3, P_T=6; // 押し板の前の面が動く範囲と1往復の秒数
 const WALL_Z=1.2;               // 横のカベはここまで（ここより手前は横があいている）
 
+/* メダルの大きさ（2026-12-17）：台を広く使えるように、メダルを少し小さくした（半径 .3→.25）。台に乗る枚数がおよそ1.4倍になる。アドレスに ?cr=数字 でためせる */
+const QS=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
+const CR=+(QS('cr')||.25), CH=CR*.085/.3;
 const KIND={
-  silver:{img:'c_silver',r:.3,h:.085,name:'銀メダル',side:0xc9ccd2},
-  gold:{img:'c_gold',r:.3,h:.085,name:'金メダル',side:0xe0aa2e},
-  black:{img:'c_black',r:.3,h:.085,name:'黒金メダル',side:0xd9a93a}
+  silver:{img:'c_silver',r:CR,h:CH,name:'銀メダル',side:0xc9ccd2},
+  gold:{img:'c_gold',r:CR,h:CH,name:'金メダル',side:0xe0aa2e},
+  black:{img:'c_black',r:CR,h:CH,name:'黒金メダル',side:0xd9a93a}
 };
 const COLORS=['silver','silver','silver','gold','gold','black'];
 const pickColor=()=>COLORS[Math.floor(Math.random()*COLORS.length)];
@@ -163,25 +166,25 @@ function buildWorld(){ world=new RAPIER.World({x:0,y:-26,z:0}); world.timestep=1
   for(const sx of [-1,1]) fixed(.6,5,WALL_Z-(Z_BACK-1),sx*(HX+.3),2,(WALL_Z+Z_BACK-1)/2,.1); // 横のカベ
   pBody=world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0,P_H/2,S.front-P_LEN/2));
   world.createCollider(RAPIER.ColliderDesc.cuboid(HX-.01,P_H/2,P_LEN/2).setFriction(.5).setRestitution(.02),pBody); }
-function spawn(kind,x,y,z,flat,name){ const K=KIND[kind];
+function spawn(kind,x,y,z,flat,name,opt){ const K=KIND[kind];
   const bd=RAPIER.RigidBodyDesc.dynamic().setTranslation(x,y,z).setLinearDamping(.25).setAngularDamping(.7);
   if(!flat&&!K.ball){ const a=rnd(0,6.283), t=rnd(-.25,.25), q=new THREE.Quaternion().setFromEuler(new THREE.Euler(t,a,rnd(-.25,.25))); bd.setRotation({x:q.x,y:q.y,z:q.z,w:q.w}); }
   const body=world.createRigidBody(bd);
-  const cd=(K.ball?RAPIER.ColliderDesc.ball(K.r):RAPIER.ColliderDesc.cylinder(K.h/2,K.r)).setFriction(K.ball?.3:.38).setRestitution(K.ball?.25:.06).setDensity(K.ball?1.6:K.gem?1.4:1);
+  const cd=(K.ball?RAPIER.ColliderDesc.ball(K.r):RAPIER.ColliderDesc.cylinder(K.h/2,K.r)).setFriction(opt&&opt.fr!=null?opt.fr:K.ball?.3:.38).setRestitution(K.ball?.25:.06).setDensity(opt&&opt.den!=null?opt.den:K.ball?1.6:K.gem?1.4:1);
   world.createCollider(cd,body);
   const mesh=new THREE.Mesh(GEO[kind],MAT[kind]); mesh.castShadow=true; mesh.receiveShadow=true; scene.add(mesh);
   const c={kind,k:K,body,mesh,name:name||''}; S.coins.push(c); return c; }
 function dropOne(o){ const K=KIND[o.kind]; spawn(o.kind,rnd(-HX+K.r+.15,HX-K.r-.15),rnd(3.2,4.4),rnd(Z_BACK+K.r+.25,-1.0),false,o.name); }
 function kill(c){ world.removeRigidBody(c.body); scene.remove(c.mesh); c.dead=true; }
 function fill(){ /* 最初は少なめに敷く（50枚ほど）。台がたまるまでは落ちにくい */
-  for(let layer=0;layer<1;layer++) for(let iz=0;iz<6;iz++) for(let ix=0;ix<10;ix++){ if(Math.random()<.3) continue; const x=-2.8+ix*.622+(iz%2?.15:-.15)+rnd(-.05,.05), z=(layer?-.2:-.35)+iz*.6+rnd(-.05,.05); if(z>Z_FRONT-.25) continue; spawn(pickColor(),x,.06+layer*.12,z,true); }
-  for(let i=0;i<8;i++) spawn(pickColor(),rnd(-2.8,2.8),P_H+.06+i*.004,rnd(Z_BACK+.5,S.front-.45),true);
+  const sp=CR*2.08, nx=Math.floor((HX*2-.5)/sp), nz=Math.floor(3.6/sp); for(let layer=0;layer<1;layer++) for(let iz=0;iz<nz;iz++) for(let ix=0;ix<nx;ix++){ if(Math.random()<.3) continue; const x=-(nx-1)*sp/2+ix*sp+(iz%2?sp*.25:-sp*.25)+rnd(-.04,.04), z=-.35+iz*sp+rnd(-.04,.04); if(z>Z_FRONT-.25) continue; spawn(pickColor(),x,.06+layer*.12,z,true); }
+  for(let i=0;i<11;i++) spawn(pickColor(),rnd(-2.8,2.8),P_H+.06+i*.004,rnd(Z_BACK+.5,S.front-.45),true);
   for(let i=0;i<150;i++) world.step(); }
 /* ===== メダルタワー（2026-12-17）=====
    メダルをレンガみたいに半分ずつずらして、輪っかに積んだ筒（中は空っぽ）。1段 TW_N 枚 × TW_L 段。
    下の段の、押し板のすぐ手前に立てる。立てる所にあったメダルはどけて、上からもう1回落とす（数は減らさない）。
    メダルは1枚ずつ本物として動くので、押されると少しずつくずれて、最後はまとめて手前に落ちる。同時に立てるのは TW_MAX 本まで */
-const TW_N=8, TW_L=18, TW_MAX=2; let TW_ID=0;
+const TW_N=+(QS('twn')||10), TW_L=+(QS('twl')||22), TW_MAX=2, TW_DEN=+(QS('twd')||2.2), TW_FR=+(QS('twf')||.5);   /* タワーのメダルは重く（TW_DEN 倍）・すべりにくく（TW_FR）して、倒れにくく・押されにくくしてある */ let TW_ID=0;
 function towerCount(){ const ids=new Set(); for(const c of S.coins) if(c.tw && !c.dead){ const p=c.body.translation(); if(p.y>K_TOP(c)*1.5) ids.add(c.tw); } return ids.size; }
 const K_TOP=c=>c.k.h;
 function tower(name,cx,cz){ const K=KIND.gold, R=K.r/Math.sin(Math.PI/TW_N)*1.03, foot=R+K.r+.1;
@@ -189,7 +192,7 @@ function tower(name,cx,cz){ const K=KIND.gold, R=K.r/Math.sin(Math.PI/TW_N)*1.03
   if(cz==null) cz=P_MAX+foot+.18; if(cx==null){ cx=rnd(-(HX-foot-.15),HX-foot-.15); for(let k=0;k<12;k++){ let ok=true; for(const c of S.coins) if(c.tw){ const p=c.body.translation(); if(p.y>.3 && Math.hypot(p.x-cx,p.z-cz)<foot*2){ ok=false; break; } } if(ok) break; cx=rnd(-(HX-foot-.15),HX-foot-.15); } }
   for(const c of S.coins){ if(c.dead) continue; const p=c.body.translation(); if(p.y<P_H+.3 && p.z>P_MAX-.2 && Math.hypot(p.x-cx,p.z-cz)<foot){ S.q.push({kind:c.kind,name:c.name}); kill(c); } }
   S.coins=S.coins.filter(c=>!c.dead); const id=++TW_ID;
-  for(let L=0;L<TW_L;L++) for(let i=0;i<TW_N;i++){ const a=(i+(L%2?.5:0))*6.283185/TW_N, kind=(L%4===3)?'black':'gold'; const c=spawn(kind,cx+R*Math.cos(a),K.h/2+.003+L*(K.h+.0015),cz+R*Math.sin(a),true,name); c.tw=id; c.body.setLinearDamping(.6); c.body.setAngularDamping(1.2); }
+  for(let L=0;L<TW_L;L++) for(let i=0;i<TW_N;i++){ const a=(i+(L%2?.5:0))*6.283185/TW_N, kind=(L%4===3)?'black':'gold'; const c=spawn(kind,cx+R*Math.cos(a),K.h/2+.003+L*(K.h+.0015),cz+R*Math.sin(a),true,name,{den:TW_DEN,fr:TW_FR}); c.tw=id; c.body.setLinearDamping(.6); c.body.setAngularDamping(1.2); }
   S.twFx={t:0,x:cx,z:cz}; logAdd((name?name+'：':'')+'メダルタワー！','#ffd76a'); sfx('fanfare',.5); return true; }
 function reset(){ for(const c of S.coins) kill(c); S.coins.length=0; S.q.length=0; S.draws=0; S.hits=0; S.out=0; S.fell=0; S.stopT=0; S.shakeT=0; S.log.length=0; S.rq.length=0; S.rv=null; S.last=''; S.twWait=0; S.twFx=null; fill(); }
 
