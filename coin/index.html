@@ -250,7 +250,7 @@ function step(dt){ S.t+=dt; if(S.twWait>0 && (S.twT=(S.twT||0)-dt)<=0){ S.twT=1;
   world.step();
   let dead=false; for(const c of S.coins){ const p=c.body.translation(); if(p.y<-1.9){ const front=p.z>Z_FRONT-.2&&Math.abs(p.x)<HX+.9;
       if(c.kind==='bgold'){ kill(c); dead=true; if(front) roulette(S.lastName||c.name); else { S.ballBack=1.2; logAdd('金の大玉が横に落ちた → 奥にもどる','#bbb'); } continue; }
-      if(c.tw){ S.twDead[c.tw]=(S.twDead[c.tw]||0)+1; if(front) S.fell++; else S.out++; if(!S.twDone[c.tw] && S.twDead[c.tw]>TW_N*TW_L*.5){ S.twDone[c.tw]=1; towerBreak(S.lastName||c.name); } kill(c); dead=true; continue; }
+      if(c.tw){ S.twDead[c.tw]=(S.twDead[c.tw]||0)+1; if(front) award(c,p); else S.out++;   /* タワーのメダルも、手前に落ちたら ふつうに抽選する */ if(!S.twDone[c.tw] && S.twDead[c.tw]>TW_N*TW_L*.5){ S.twDone[c.tw]=1; towerBreak(S.lastName||c.name); } kill(c); dead=true; continue; }
       if(front) award(c,p); else S.out++; kill(c); dead=true; } }
   if(S.ballBack>0 && (S.ballBack-=dt)<=0){ S.ballBack=0; ball('__back'); }
   /* 金の大玉は いつも台に1個。ルーレットが終わったら、次の玉が奥に出る（?ball=0 で止める） */
