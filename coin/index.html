@@ -208,9 +208,10 @@ const LOGO={}; for(const k of ['l_jackpot','l_tower']){ const im=new Image(); im
 const JP_BASE=+(QS('jpb')||100), JP_RATE=+(QS('jpr')||.2), TW_BONUS=+(QS('twb')||100), BALL_LD=+(QS('bld')||1.0), BALL_AD=+(QS('bad')||5), BALL_DEN=+(QS('bden')||3);   /* 大玉は落ちやすいほう（約700枚）にもどした。落ちた後にルーレットがあるため */
 try{ const v=parseFloat(localStorage.getItem('coin_jp')); S.jp=v>=JP_BASE?v:JP_BASE; }catch(e){ S.jp=JP_BASE; }
 let jpSaveT=0; function jpSave(){ try{ localStorage.setItem('coin_jp',String(Math.round(S.jp*10)/10)); }catch(e){} }
+const BALL_AUTO=QS('ball')!=='0';
 function ballAlive(){ return S.coins.some(c=>c.kind==='bgold' && !c.dead); }
 function ball(name,x){ if(ballAlive()){ logAdd('金の大玉は もう台の上にある','#bbb'); return false; } const K=KIND.bgold; if(x==null) x=rnd(-(HX-1.3),HX-1.3);
-  const c=spawn('bgold',x,K.r+1.4,P_MAX+K.r+.25,true,name,{den:BALL_DEN,fr:.6}); c.body.setLinearDamping(BALL_LD); c.body.setAngularDamping(BALL_AD); if(name!=='__back') { logAdd((name?name+'：':'')+'金の大玉！','#ffd76a'); sfx('bell',.6); } return true; }
+  const c=spawn('bgold',x,K.r+1.4,P_MAX+K.r+.25,true,name==='__back'?'':name,{den:BALL_DEN,fr:.6}); c.body.setLinearDamping(BALL_LD); c.body.setAngularDamping(BALL_AD); if(name!=='__back') { logAdd((name?name+'：':'')+'金の大玉！','#ffd76a'); sfx('bell',.6); } return true; }
 function jackpot(name){ const n=Math.max(1,Math.round(S.jp)); S.jpFx={t:0,n,name:name||''}; for(let i=0;i<n;i++) S.q.push({kind:'gold',name:name||''}); S.jp=JP_BASE; jpSave(); logAdd('JACKPOT！ '+n+'枚'+(name?'（'+name+'）':''),'#ffd76a'); sfx('fanfare',.7); fxPlay('jp'); }
 function towerBreak(name){ S.twB={t:0,name:name||'',n:TW_BONUS}; for(let i=0;i<TW_BONUS;i++) S.q.push({kind:'gold',name:name||''}); logAdd('タワーくずし！ +'+TW_BONUS+'枚'+(name?'（'+name+'）':''),'#ffd76a'); sfx('fanfare',.55); fxPlay('tw'); }
 /* ===== メダルタワー（2026-12-17）=====
@@ -252,6 +253,8 @@ function step(dt){ S.t+=dt; if(S.twWait>0 && (S.twT=(S.twT||0)-dt)<=0){ S.twT=1;
       if(c.tw){ S.twDead[c.tw]=(S.twDead[c.tw]||0)+1; if(front) S.fell++; else S.out++; if(!S.twDone[c.tw] && S.twDead[c.tw]>TW_N*TW_L*.5){ S.twDone[c.tw]=1; towerBreak(S.lastName||c.name); } kill(c); dead=true; continue; }
       if(front) award(c,p); else S.out++; kill(c); dead=true; } }
   if(S.ballBack>0 && (S.ballBack-=dt)<=0){ S.ballBack=0; ball('__back'); }
+  /* 金の大玉は いつも台に1個。ルーレットが終わったら、次の玉が奥に出る（?ball=0 で止める） */
+  if(BALL_AUTO && (S.ballCk=(S.ballCk||0)-dt)<=0){ S.ballCk=.5; if(!S.rl && !S.jpFx && !(S.ballBack>0) && !ballAlive()) S.ballBack=1.5; }
   rlStep(dt); if(fxvT>0 && (fxvT-=dt)<=0){ fxv.style.opacity=0; } if(S.jpFx && (S.jpFx.t+=dt)>6) S.jpFx=null; if(S.twB && (S.twB.t+=dt)>4.5) S.twB=null;
   if((jpSaveT+=dt)>5){ jpSaveT=0; jpSave(); } if(signSet) signSet('JACKPOT  '+Math.round(S.jp)+'枚');
   if(dead) S.coins=S.coins.filter(c=>!c.dead);
