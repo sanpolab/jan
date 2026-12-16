@@ -38,6 +38,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:JS,'H
     <button class="j" data-a="shake"><small>妨害</small>ゆれ</button>
     <button class="s" data-a="reset"><small>管理</small>リセット</button>
     <button class="s" data-a="hit"><small>テスト</small>当たりを出す</button>
+    <button data-a="tower" style="grid-column:1/4;border-color:#ffd76a;color:#ffe9a8"><small>山場</small>メダルタワーを立てる</button>
     <label class="cf">何枚に1回 当たるか <input id="cfRate" type="number" min="1" step="1" inputmode="numeric"></label>
     <label class="cf">罰ゲーム（1行に1つ。うしろに「：数字」で出やすさ）<textarea id="cfList"></textarea></label>
     <button class="s" data-a="save" style="grid-column:1/4">設定を保存</button>
@@ -176,7 +177,21 @@ function fill(){ /* 最初は少なめに敷く（50枚ほど）。台がたま�
   for(let layer=0;layer<1;layer++) for(let iz=0;iz<6;iz++) for(let ix=0;ix<10;ix++){ if(Math.random()<.3) continue; const x=-2.8+ix*.622+(iz%2?.15:-.15)+rnd(-.05,.05), z=(layer?-.2:-.35)+iz*.6+rnd(-.05,.05); if(z>Z_FRONT-.25) continue; spawn(pickColor(),x,.06+layer*.12,z,true); }
   for(let i=0;i<8;i++) spawn(pickColor(),rnd(-2.8,2.8),P_H+.06+i*.004,rnd(Z_BACK+.5,S.front-.45),true);
   for(let i=0;i<150;i++) world.step(); }
-function reset(){ for(const c of S.coins) kill(c); S.coins.length=0; S.q.length=0; S.draws=0; S.hits=0; S.out=0; S.fell=0; S.stopT=0; S.shakeT=0; S.log.length=0; S.rq.length=0; S.rv=null; S.last=''; fill(); }
+/* ===== メダルタワー（2026-12-17）=====
+   メダルをレンガみたいに半分ずつずらして、輪っかに積んだ筒（中は空っぽ）。1段 TW_N 枚 × TW_L 段。
+   下の段の、押し板のすぐ手前に立てる。立てる所にあったメダルはどけて、上からもう1回落とす（数は減らさない）。
+   メダルは1枚ずつ本物として動くので、押されると少しずつくずれて、最後はまとめて手前に落ちる。同時に立てるのは TW_MAX 本まで */
+const TW_N=8, TW_L=18, TW_MAX=2; let TW_ID=0;
+function towerCount(){ const ids=new Set(); for(const c of S.coins) if(c.tw && !c.dead){ const p=c.body.translation(); if(p.y>K_TOP(c)*1.5) ids.add(c.tw); } return ids.size; }
+const K_TOP=c=>c.k.h;
+function tower(name,cx,cz){ const K=KIND.gold, R=K.r/Math.sin(Math.PI/TW_N)*1.03, foot=R+K.r+.1;
+  if(towerCount()>=TW_MAX){ S.twWait=(S.twWait||0)+1; S.twName=name||S.twName||''; return false; }
+  if(cz==null) cz=P_MAX+foot+.18; if(cx==null){ cx=rnd(-(HX-foot-.15),HX-foot-.15); for(let k=0;k<12;k++){ let ok=true; for(const c of S.coins) if(c.tw){ const p=c.body.translation(); if(p.y>.3 && Math.hypot(p.x-cx,p.z-cz)<foot*2){ ok=false; break; } } if(ok) break; cx=rnd(-(HX-foot-.15),HX-foot-.15); } }
+  for(const c of S.coins){ if(c.dead) continue; const p=c.body.translation(); if(p.y<P_H+.3 && p.z>P_MAX-.2 && Math.hypot(p.x-cx,p.z-cz)<foot){ S.q.push({kind:c.kind,name:c.name}); kill(c); } }
+  S.coins=S.coins.filter(c=>!c.dead); const id=++TW_ID;
+  for(let L=0;L<TW_L;L++) for(let i=0;i<TW_N;i++){ const a=(i+(L%2?.5:0))*6.283185/TW_N, kind=(L%4===3)?'black':'gold'; const c=spawn(kind,cx+R*Math.cos(a),K.h/2+.003+L*(K.h+.0015),cz+R*Math.sin(a),true,name); c.tw=id; c.body.setLinearDamping(.6); c.body.setAngularDamping(1.2); }
+  S.twFx={t:0,x:cx,z:cz}; logAdd((name?name+'：':'')+'メダルタワー！','#ffd76a'); sfx('fanfare',.5); return true; }
+function reset(){ for(const c of S.coins) kill(c); S.coins.length=0; S.q.length=0; S.draws=0; S.hits=0; S.out=0; S.fell=0; S.stopT=0; S.shakeT=0; S.log.length=0; S.rq.length=0; S.rv=null; S.last=''; S.twWait=0; S.twFx=null; fill(); }
 
 /* ===== 進行 ===== */
 function coinsDrop(n,name){ for(let i=0;i<n;i++) S.q.push({kind:pickColor(),name:name||''}); if(name){ S.lastName=name; logAdd(name+'：メダル ×'+n); } }
@@ -188,7 +203,7 @@ function award(c,p){ S.fell++; S.draws++; if(Math.random()<1/CFG.rate){ S.rq.pus
 function reveal(dt){ if(!S.rv&&S.rq.length){ const h=S.rq.shift(); S.rv={t:0,name:h.name,idx:pickItem(),shown:false}; }
   const r=S.rv; if(!r) return; r.t+=dt; if(r.t>=RV_ROLL&&!r.shown){ r.shown=true; S.hits++; S.last=ITEMS[r.idx]; logAdd('罰ゲーム：'+ITEMS[r.idx]+(r.name?'（'+r.name+'）':''),'#ff9a9a'); sfx('jean',.6); } if(r.t>RV_ROLL+(S.rq.length?2.6:5)) S.rv=null; }
 const RV_ROLL=2.6;
-function step(dt){ S.t+=dt;
+function step(dt){ S.t+=dt; if(S.twWait>0 && (S.twT=(S.twT||0)-dt)<=0){ S.twT=1; if(towerCount()<TW_MAX){ S.twWait--; tower(S.twName); } } if(S.twFx){ S.twFx.t+=dt; if(S.twFx.t>1.6) S.twFx=null; }
   reveal(dt);
   if(S.stopT>0) S.stopT-=dt; else S.ph+=dt*6.283/P_T;
   S.front=(P_MIN+P_MAX)/2-(P_MAX-P_MIN)/2*Math.cos(S.ph);
@@ -235,18 +250,18 @@ const NAMES=['もちこ','ぽんず','しらたま','くるみ','あずき','ゆ
 const Game={ coins:(n,name)=>coinsDrop(n,name),
   stop:name=>{ S.stopT=10; logAdd((name||'')+'：押し板ストップ 10秒','#ff8a8a'); sfx('bad',.5); },
   shake:name=>{ S.shakeT=4; logAdd((name||'')+'：ゆれ！','#ff8a8a'); sfx('bad',.5); },
-  hit:name=>{ S.rq.push({name:name||''}); }, reset };
+  hit:name=>{ S.rq.push({name:name||''}); }, tower:(name,x,z)=>tower(name,x,z), reset };
 window.Game=Game;
 document.getElementById('testBtn').onclick=()=>document.getElementById('tp').classList.toggle('on');
 document.getElementById('tp').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; const a=b.dataset.a, n=NAMES[Math.floor(Math.random()*NAMES.length)];
   if(a==='c1') Game.coins(1,n); else if(a==='c10') Game.coins(10,n); else if(a==='c50') Game.coins(50,n);
-  else if(a==='stop') Game.stop(n); else if(a==='shake') Game.shake(n); else if(a==='reset') Game.reset(); else if(a==='hit') Game.hit(n);
+  else if(a==='stop') Game.stop(n); else if(a==='shake') Game.shake(n); else if(a==='reset') Game.reset(); else if(a==='hit') Game.hit(n); else if(a==='tower') Game.tower(n);
   else if(a==='save'){ CFG.rate=Math.max(1,parseInt(document.getElementById('cfRate').value,10)||20); const l=document.getElementById('cfList').value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,12); CFG.list=l.length?l:DEF_LIST.slice(); cfgSave(); parseList(); logAdd('設定を保存した','#bfe8b0'); } });
 document.getElementById('cfRate').value=CFG.rate; document.getElementById('cfList').value=CFG.list.join('\n');
 
 await RAPIER.init(); await buildKinds(); buildWorld(); fill();
 document.getElementById('load').remove();
-window.__dbg={S,KIND,step,render,cam,pause:v=>{ paused=v; },run:n=>{ for(let i=0;i<n;i++) step(1/60); }};
+window.__dbg={S,KIND,step,render,cam,tower,towerCount,pause:v=>{ paused=v; },run:n=>{ for(let i=0;i<n;i++) step(1/60); }};
 last=performance.now(); requestAnimationFrame(loop);
 </script>
 </body>
