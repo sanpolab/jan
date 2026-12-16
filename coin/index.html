@@ -86,8 +86,8 @@ const COLORS=['silver','silver','silver','gold','gold','black'];
 const pickColor=()=>COLORS[Math.floor(Math.random()*COLORS.length)];
 /* ---- 設定：何枚に1回当たるか、罰ゲームの一覧（名前のうしろに「：数字」で出やすさ） ---- */
 const DEF_LIST=['変顔：20','モノマネ：18','早口言葉：15','一発ギャグ：12','赤ちゃん言葉で1分：10','ぶりっこ自己紹介：8','語尾に「にゃん」5分：7','愛の告白ゼリフ：5','スクワット10回：3','黒歴史を1つ話す：2'];
-const CFG={rate:20,list:DEF_LIST.slice()};
-try{ const o=JSON.parse(localStorage.getItem('coin_cfg')||'null'); if(o){ if(o.rate>=1) CFG.rate=+o.rate; if(Array.isArray(o.list)&&o.list.length) CFG.list=o.list.map(String); } }catch(e){}
+const CFG={rate:500,list:DEF_LIST.slice()};   /* 500枚に1回 ＝ 10コインで1枚なら 約5000コインに1回 */
+try{ const o=JSON.parse(localStorage.getItem('coin_cfg')||'null'); if(o){ if(o.rate>=1) CFG.rate=+o.rate; if(CFG.rate===20 && !localStorage.getItem('coin_r500')) CFG.rate=500;   /* 前の初期値(20)のままなら、1回だけ500に直す */ if(Array.isArray(o.list)&&o.list.length) CFG.list=o.list.map(String); } }catch(e){}
 const cfgSave=()=>{ try{ localStorage.setItem('coin_cfg',JSON.stringify(CFG)); }catch(e){} };
 let ITEMS=[], WTS=[], WSUM=1;
 function parseList(){ ITEMS=[]; WTS=[]; for(const t of CFG.list){ const m=/^(.*?)[\s　]*[*＊:：][\s　]*([0-9０-９]+(?:[.．][0-9０-９]+)?)[\s　]*$/.exec(t); const nm=(m?m[1]:t).trim(); if(!nm) continue; ITEMS.push(nm); WTS.push(m?Math.max(0,parseFloat(m[2].normalize('NFKC'))||0):1); } if(!ITEMS.length){ ITEMS=['罰ゲーム']; WTS=[1]; } WSUM=WTS.reduce((a,b)=>a+b,0); if(!(WSUM>0)){ WTS=WTS.map(()=>1); WSUM=WTS.length; } }
@@ -327,8 +327,8 @@ document.getElementById('testBtn').onclick=()=>document.getElementById('tp').cla
 document.getElementById('tp').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; const a=b.dataset.a, n=NAMES[Math.floor(Math.random()*NAMES.length)];
   if(a==='c1') Game.coins(1,n); else if(a==='c10') Game.coins(10,n); else if(a==='c50') Game.coins(50,n);
   else if(a==='stop') Game.stop(n); else if(a==='shake') Game.shake(n); else if(a==='reset') Game.reset(); else if(a==='hit') Game.hit(n); else if(a==='tower') Game.tower(n); else if(a==='ball') Game.ball(n); else if(a==='jp') Game.jackpot(n); else if(a==='rl') Game.roulette(n);
-  else if(a==='save'){ CFG.rate=Math.max(1,parseInt(document.getElementById('cfRate').value,10)||20); const l=document.getElementById('cfList').value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,12); CFG.list=l.length?l:DEF_LIST.slice(); cfgSave(); parseList(); logAdd('設定を保存した','#bfe8b0'); } });
-document.getElementById('cfRate').value=CFG.rate; document.getElementById('cfList').value=CFG.list.join('\n');
+  else if(a==='save'){ CFG.rate=Math.max(1,parseInt(document.getElementById('cfRate').value,10)||500); const l=document.getElementById('cfList').value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,12); CFG.list=l.length?l:DEF_LIST.slice(); cfgSave(); parseList(); logAdd('設定を保存した','#bfe8b0'); } });
+try{ localStorage.setItem('coin_r500','1'); }catch(e){} document.getElementById('cfRate').value=CFG.rate; document.getElementById('cfList').value=CFG.list.join('\n');
 
 await RAPIER.init(); await buildKinds(); buildWorld(); fill();
 document.getElementById('load').remove();
