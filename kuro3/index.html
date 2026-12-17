@@ -231,12 +231,12 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
 </div>
 <div id="below"><div id="binfo"><div id="viewers"><small>視聴</small><span id="viewN">–</span></div><div id="memo"></div></div><div id="frow"><div id="feed"><div class="ln hint">ここにコメント・ギフト・フォローが流れます</div></div><div id="photo"></div></div><iframe id="gtbl" title="ギフト表"></iframe></div>
 <script>
-try{ const D='{"gem10": {"id": null, "name": "ローザ", "coins": 10, "ci": 37, "pic": null, "alt": ["Rosa"]}, "from2": {"id": null, "name": "ドーナッツ", "coins": 30, "ci": 58, "pic": null, "alt": ["ドーナツ", "Doughnut", "Donut"]}, "gem100": {"id": null, "name": "歌うキノコ", "coins": 99, "ci": 63, "pic": null, "alt": ["Singing Mushroom", "Singing Mushrooms"]}, "from3": {"id": null, "name": "サングラス", "coins": 199, "ci": null, "pic": "./img/gift_sunglasses.png", "alt": ["Sunglasses"]}, "gold1": {"id": null, "name": "コーギー", "coins": 299, "ci": 155, "pic": null, "alt": ["Corgi"]}, "x2": {"id": null, "name": "マネーガン", "coins": 500, "ci": 357, "pic": null, "alt": ["Money Gun"]}, "gem1500": {"id": null, "name": "銀河", "coins": 1000, "ci": 347, "pic": null, "alt": ["Galaxy"]}, "gold10": {"id": null, "name": "クジラのダイビング", "coins": 2150, "ci": 389, "pic": null, "alt": ["Whale Diving", "Whale diving"]}, "gold30": {"id": null, "name": "子猫のレオン", "coins": 4999, "ci": 413, "pic": null, "alt": ["Leon the Kitten", "Leon the kitten"]}}', has=()=>{ try{ const m=JSON.parse(localStorage.getItem('kuro3_gifts')||'null'); return !!m && Object.keys(m).some(k=>m[k] && m[k].name); }catch(e){ return false; } }; if(!localStorage.getItem('kuro3_mg2')){ localStorage.setItem('kuro3_mg2','1'); localStorage.setItem('kuro3_mg1','1'); localStorage.setItem('kuro3_mg3','1'); localStorage.setItem('kuro3_gifts',D); } else if(!localStorage.getItem('kuro3_mg3')){ localStorage.setItem('kuro3_mg3','1'); if(!has()) localStorage.setItem('kuro3_gifts',D); } if(!has()) localStorage.setItem('kuro3_gifts',D); }catch(e){}
+try{ const D='{"gem10": {"id": null, "name": "ローザ", "coins": 10, "ci": 37, "pic": null, "alt": ["Rosa"]}, "from2": {"id": null, "name": "ドーナッツ", "coins": 30, "ci": 58, "pic": null, "alt": ["ドーナツ", "Doughnut", "Donut"]}, "gem100": {"id": null, "name": "歌うキノコ", "coins": 99, "ci": 63, "pic": null, "alt": ["Singing Mushroom", "Singing Mushrooms"]}, "from3": {"id": null, "name": "恋のメガネ", "coins": 149, "ci": 90, "pic": null, "alt": ["Love Glasses", "Heart Glasses"]}, "gold1": {"id": null, "name": "コーギー", "coins": 299, "ci": 155, "pic": null, "alt": ["Corgi"]}, "x2": {"id": null, "name": "マネーガン", "coins": 500, "ci": 357, "pic": null, "alt": ["Money Gun"]}, "gem1500": {"id": null, "name": "銀河", "coins": 1000, "ci": 347, "pic": null, "alt": ["Galaxy"]}, "gold10": {"id": null, "name": "クジラのダイビング", "coins": 2150, "ci": 389, "pic": null, "alt": ["Whale Diving", "Whale diving"]}, "gold30": {"id": null, "name": "子猫のレオン", "coins": 4999, "ci": 413, "pic": null, "alt": ["Leon the Kitten", "Leon the kitten"]}}', has=()=>{ try{ const m=JSON.parse(localStorage.getItem('kuro3_gifts')||'null'); return !!m && Object.keys(m).some(k=>m[k] && m[k].name); }catch(e){ return false; } }; if(!localStorage.getItem('kuro3_mg2')){ localStorage.setItem('kuro3_mg2','1'); localStorage.setItem('kuro3_mg1','1'); localStorage.setItem('kuro3_mg3','1'); localStorage.setItem('kuro3_gifts',D); } else if(!localStorage.getItem('kuro3_mg3')){ localStorage.setItem('kuro3_mg3','1'); if(!has()) localStorage.setItem('kuro3_gifts',D); } if(!has()) localStorage.setItem('kuro3_gifts',D); }catch(e){}
 /* ギフトの初期割り当てを作り直した時は番号を上げる（古い保存を捨てて、新しい初期値にする） */
-try{ if(localStorage.getItem('kuro3_gv')!=='21'){ localStorage.removeItem('kuro3_gifts'); localStorage.removeItem('kuro3_gdef'); localStorage.setItem('kuro3_gv','21'); } }catch(e){}
+try{ if(localStorage.getItem('kuro3_gv')!=='22'){ localStorage.removeItem('kuro3_gifts'); localStorage.removeItem('kuro3_gdef'); localStorage.setItem('kuro3_gv','22'); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1216-015130';
+const VER='1218-011653';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -254,7 +254,7 @@ const TAU=Math.PI*2, GOLD='#e9c46a', GOLDD='#a9812f', RUBY='#ff3b5c';
 /* ななめ上から見た形にするため、たて方向を KY 倍につぶして描く（計算はまん丸の皿のまま） */
 const KY=.5;
 /* ?st=4 を付けると4段版（穴は各段6個・当たり1個）。付けなければ今までの5段版 */
-const ST4=true, WK=(()=>{ const m=/[?&]wk=([0-9.]+)/.exec(location.search); return m?Math.max(.5,+m[1]):.871; })();
+const ST4=false, WK=(()=>{ const m=/[?&]wk=([0-9.]+)/.exec(location.search); return m?Math.max(.5,+m[1]):.937; })();   /* メダルスター用（2026-12-18）：5段・穴は上から 5・4・4・3・3（かりねこの白クルーンと同じ形）。銀の玉は今までどおり およそ1000分の1（WK .937。4万個ずつ測って 縦 約1000分の1・横 約1016分の1）、金の玉は およそ5000分の1（GWK .78。.782で5〜6万個測って 縦 約4927分の1・横 約4902分の1）。前は 4段・穴4・7・6・3で 銀 約1000分の1・金 約1500分の1 */
 /* この版：4段・穴は上から 4・7・6・3。WK＝当たり穴が玉を引きよせる強さ・落ちる範囲の倍率（1より小さいほど当たりにくい。穴の見た目は同じ）。1段目から入れた銀の玉が大当たりまで行く割合を およそ1000分の1、金の玉は GWK をさらに掛けて およそ1500分の1 に合わせてある（たて画面で6万個ずつ試して 銀およそ1017分の1・金およそ1471分の1）。アドレスに &wk=数字 &gwk=数字 を付けると、ためしに変えられる */
 /* 5段版の穴の数（上から）と、段ごとの当たり穴の入りやすさ。WKD は「当たり穴が玉を引きよせる強さ・落ちる範囲」の倍率で、穴の数を変えても通る割合が前と同じになるように合わせてある（見た目は同じ） */
 const NH5=[5,4,4,3,3], WKD=[1,1,1,1,1];
@@ -304,7 +304,7 @@ const toScreen=(d,x,y)=>{ const a=ang(d.i), c=Math.cos(a), s=Math.sin(a); return
    外れの金の玉：手前の段は少し通りやすくしてFINALまで行くこともあるが、FINALの当たり穴では ふちをかすめて となりの穴へ落ちる。当たりの金の玉：そのまま当たり穴まで進む */
 /* 金の玉だけの当たりにくさ（2026-12-14）。GWK＝金の玉にとっての「当たり穴が玉を引きよせる強さ・落ちる範囲」の倍率（1より小さいほど当たりにくい。穴の見た目も、ふつうの玉の確率も変わらない。ふちをかすめるような動きは入れていない）。
    金の玉1個が大当たりまで行く割合が およそ1500分の1 になるように合わせてある（段ごとに金の玉を8万個ずつ流して測った値：縦画面で約1505分の1、横画面で約1510分の1。ふつうの玉は約720分の1のまま）。アドレスに &gwk=数字 を付けると、ためしに変えられる */
-const GWK=(()=>{ const m=/[?&]gwk=([0-9.]+)/.exec(location.search); return m?Math.max(.5,+m[1]):.932; })();
+const GWK=(()=>{ const m=/[?&]gwk=([0-9.]+)/.exec(location.search); return m?Math.max(.5,+m[1]):.78; })();
 const GLOT=false,   /* 2026-12-12：抽選はやめて、金の玉もふつうの玉と同じ動き・同じ確率に戻した（仕組みは残してあるが使っていない） */
    GLOT_N=10000, GLOT_PASS=(window.__gpass||.6);   /* GLOT_PASS＝外れの金の玉が、手前の段を1つ通る割合（0.6なら FINAL まで行くのは約13%） */
 /* 金の玉は、玉数2倍タイムの間に2個にするか（リモコンで切りかえ。この端末に保存）。自分用のクルーンは 1個のままが最初の設定 */
@@ -602,8 +602,8 @@ const FX_LIST=[
  ['gold30','jam','金の玉×30','金の玉が30個入る',n=>Game.gold30(n)],
  ['from2','jam','2段目から×10','玉10個を、2段目から始める',n=>Game.from2(n)],
  ['from3','jam','3段目から×10','玉10個を、3段目から始める',n=>Game.from3(n)],
- ['from4','jam','FINALから×10','玉10個を、最後の段から始める',n=>Game.from4(n)],
- ['from5','jam','FINALから×10（同じ）','玉10個を、最後の段から始める',n=>Game.from5(n)],
+ ['from4','jam','4段目から×10','玉10個を、4段目から始める',n=>Game.from4(n)],
+ ['from5','jam','FINALから×10','玉10個を、最後の段から始める',n=>Game.from5(n)],
  ['dbl','jam','確変モード','30秒のあいだ、当たりの穴が2つになる',n=>Game.dbl(n)],
  ['x2','jam','玉数2倍タイム','60秒のあいだ、入る玉がぜんぶ2倍になる',n=>Game.x2(n)],
  ['shake','jam','皿をゆらす','皿の上の玉をぜんぶはじく',n=>Game.shake(n)],
@@ -619,7 +619,7 @@ const TF={raw:[],kinds:{},tries:0,lna:null,urls:['ws://localhost:21213/','ws://1
 try{ TF.map=JSON.parse(localStorage.getItem('kuro3_gifts')||'{}')||{}; }catch(e){ TF.map={}; }
 const tfNorm=t=>String(t||'').trim().toLowerCase().replace(/\s+/g,'').replace(/！/g,'!').replace(/？/g,'?').replace(/[〜～]/g,'~').replace(/[．。]/g,'.');
 /* はじめて開いた時だけ、ギフトの割り当てのたたき台を入れる（あとから自由に変えられる） */
-if(!localStorage.getItem('kuro3_gdef')){ try{ localStorage.setItem('kuro3_gdef','1'); }catch(e){} if(!Object.keys(TF.map).some(k=>TF.map[k] && TF.map[k].name)){ TF.map={"gem10": {"id": null, "name": "ローザ", "coins": 10, "ci": 37, "pic": null, "alt": ["Rosa"]}, "from2": {"id": null, "name": "ドーナッツ", "coins": 30, "ci": 58, "pic": null, "alt": ["ドーナツ", "Doughnut", "Donut"]}, "gem100": {"id": null, "name": "歌うキノコ", "coins": 99, "ci": 63, "pic": null, "alt": ["Singing Mushroom", "Singing Mushrooms"]}, "from3": {"id": null, "name": "サングラス", "coins": 199, "ci": null, "pic": "./img/gift_sunglasses.png", "alt": ["Sunglasses"]}, "gold1": {"id": null, "name": "コーギー", "coins": 299, "ci": 155, "pic": null, "alt": ["Corgi"]}, "x2": {"id": null, "name": "マネーガン", "coins": 500, "ci": 357, "pic": null, "alt": ["Money Gun"]}, "gem1500": {"id": null, "name": "銀河", "coins": 1000, "ci": 347, "pic": null, "alt": ["Galaxy"]}, "gold10": {"id": null, "name": "クジラのダイビング", "coins": 2150, "ci": 389, "pic": null, "alt": ["Whale Diving", "Whale diving"]}, "gold30": {"id": null, "name": "子猫のレオン", "coins": 4999, "ci": 413, "pic": null, "alt": ["Leon the Kitten", "Leon the kitten"]}}; try{ localStorage.setItem('kuro3_gifts',JSON.stringify(TF.map)); }catch(e){} } }
+if(!localStorage.getItem('kuro3_gdef')){ try{ localStorage.setItem('kuro3_gdef','1'); }catch(e){} if(!Object.keys(TF.map).some(k=>TF.map[k] && TF.map[k].name)){ TF.map={"gem10": {"id": null, "name": "ローザ", "coins": 10, "ci": 37, "pic": null, "alt": ["Rosa"]}, "from2": {"id": null, "name": "ドーナッツ", "coins": 30, "ci": 58, "pic": null, "alt": ["ドーナツ", "Doughnut", "Donut"]}, "gem100": {"id": null, "name": "歌うキノコ", "coins": 99, "ci": 63, "pic": null, "alt": ["Singing Mushroom", "Singing Mushrooms"]}, "from3": {"id": null, "name": "恋のメガネ", "coins": 149, "ci": 90, "pic": null, "alt": ["Love Glasses", "Heart Glasses"]}, "gold1": {"id": null, "name": "コーギー", "coins": 299, "ci": 155, "pic": null, "alt": ["Corgi"]}, "x2": {"id": null, "name": "マネーガン", "coins": 500, "ci": 357, "pic": null, "alt": ["Money Gun"]}, "gem1500": {"id": null, "name": "銀河", "coins": 1000, "ci": 347, "pic": null, "alt": ["Galaxy"]}, "gold10": {"id": null, "name": "クジラのダイビング", "coins": 2150, "ci": 389, "pic": null, "alt": ["Whale Diving", "Whale diving"]}, "gold30": {"id": null, "name": "子猫のレオン", "coins": 4999, "ci": 413, "pic": null, "alt": ["Leon the Kitten", "Leon the kitten"]}}; try{ localStorage.setItem('kuro3_gifts',JSON.stringify(TF.map)); }catch(e){} } }
 function tfSave(){ try{ localStorage.setItem('kuro3_gifts',JSON.stringify(TF.map)); }catch(e){} }
 // 名前が合わずに「割り当てなし」になったギフトを覚えておき、設定画面で「どの効果か」を1回えらべば、届いた名前とIDをその効果に結びつける
 let MISS=[]; try{ MISS=JSON.parse(localStorage.getItem('kuro3_miss')||'[]')||[]; }catch(e){}
