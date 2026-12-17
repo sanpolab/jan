@@ -239,7 +239,7 @@ try{ const D='{"gem1": {"id": null, "name": "アイスバー", "coins": 10, "ci"
 try{ if(localStorage.getItem('kurun_gv')!=='11'){ localStorage.removeItem('kurun_gifts'); localStorage.removeItem('kurun_gdef'); localStorage.setItem('kurun_gv','11'); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1217-032348';
+const VER='1218-013925';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -308,6 +308,10 @@ const toScreen=(d,x,y)=>{ const a=ang(d.i), c=Math.cos(a), s=Math.sin(a); return
    金の玉1個が大当たりまで行く割合が およそ1500分の1 になるように合わせてある（段ごとに金の玉を8万個ずつ流して測った値：縦画面で約1505分の1、横画面で約1510分の1。ふつうの玉は約720分の1のまま）。アドレスに &gwk=数字 を付けると、ためしに変えられる */
 const GWK=(()=>{ const m=/[?&]gwk=([0-9.]+)/.exec(location.search); return m?Math.max(.5,+m[1]):.73; })();   /* 2026-12-15：およそ5000分の1に変更（.73。金の玉を1段ずつ6万個流して測った値：.735で縦 約4890分の1・横 約4860分の1、.725で縦 約5260分の1・横 約5150分の1。その間。前は .828＝約2500分の1、その前は .878＝約1500分の1） */
 /* 銀の玉（ふつうの玉）の「前半だけ甘くする」切りかえ（2026-12-16）。EZON が入っている間だけ、ふつうの玉にとっての当たり穴の引きよせ範囲を EZK 倍にして、およそ500分の1 にする（金の玉は変わらない）。リモコンの「銀の玉：500分の1／元の確率」で切りかえ。やり方：外れ穴が玉を引きよせる範囲を EZL 倍（.925）にする（当たり穴を広げる EZK は、1.1 をこえると逆に当たりにくくなったので 1 のまま）。1段ずつ7万個流して測った値：.92 で縦 約496分の1・横 約462分の1・玉が多い時 約451分の1、.95 で約574分の1、何もしないと約732分の1。端末に覚える（kurun_ez）。アドレスに &ezk=数字 でためせる */
+/* 金の玉の「期間かぎりの大サービス」（2026-12-18）。GS が入っている間だけ、金の玉を およそ200分の1 にする（銀の玉は変わらない）。やり方は銀の玉の切りかえと同じで、金の玉にとっての外れ穴の引きよせ範囲を GEL 倍にする（当たり穴は広げない）。GEL .783 で4万個ずつ測って 縦 約196分の1・横 約194分の1。
+   G200_UNTIL を過ぎると自動でふだんの確率（GWK＝およそ5000分の1）に戻る。アドレスに &g200=1／0 でためしに入／切、&gel=数字 で倍率を変えられる */
+const G200_UNTIL=Date.parse('2026-12-19T05:00:00+09:00'), G200_F=(()=>{ const m=/[?&]g200=([01])/.exec(location.search); return m?m[1]:''; })(), GEL=(()=>{ const m=/[?&]gel=([0-9.]+)/.exec(location.search); return m?Math.min(1,Math.max(.4,+m[1])):.783; })();
+let GS=false; function gsCheck(){ GS=G200_F?G200_F==='1':Date.now()<G200_UNTIL; } gsCheck();
 const EZK=(()=>{ const m=/[?&]ezk=([0-9.]+)/.exec(location.search); return m?Math.min(2,Math.max(.5,+m[1])):1; })(); const EZL=(()=>{ const m=/[?&]ezl=([0-9.]+)/.exec(location.search); return m?Math.min(1,Math.max(.5,+m[1])):.925; })(); let EZON=(()=>{ try{ const v=localStorage.getItem('kurun_ez'); if(v===null){ localStorage.setItem('kurun_ez','1'); return true; } return v==='1'; }catch(e){ return true; } })(); function ezSet(on){ EZON=!!on; try{ localStorage.setItem('kurun_ez',on?'1':'0'); }catch(e){} }
 const GLOT=false,   /* 2026-12-12：抽選はやめて、金の玉もふつうの玉と同じ動き・同じ確率に戻した（仕組みは残してあるが使っていない） */
    GLOT_N=10000, GLOT_PASS=(window.__gpass||.6);   /* GLOT_PASS＝外れの金の玉が、手前の段を1つ通る割合（0.6なら FINAL まで行くのは約13%） */
@@ -347,7 +351,7 @@ function stepGem(q,dt){ const d=DISH[q.d]; q.age+=dt; if(q.rimT>0) q.rimT-=dt;
   let r=Math.hypot(q.x,q.y)||1e-6; const nx=q.x/r, ny=q.y/r, sp0=Math.hypot(q.vx,q.vy);
   /* 皿のかたむき：穴のならぶ輪がいちばん低い（外からは内へ、まん中からは外へ） */
   let ax=-nx*CFG.K*d.s*(r-d.rh)/d.Ri, ay=-ny*CFG.K*d.s*(r-d.rh)/d.Ri;
-  for(let k=0;k<d.nh;k++){ const [hx,hy]=holePos(d,k), dx=hx-q.x, dy=hy-q.y, dd=Math.hypot(dx,dy)||1e-6, G9=GLOT && q.t===9, wn=isWin(d,k), wr=wn?WK*(ST4?1:WKD[d.i])*(G9 && q.go?1.5:1)*(q.t===9?GWK:(EZON?EZK:1)):((EZON && q.t!==9)?EZL:1); if(dd>d.hr*2.2*wr) continue;   /* 当たり穴は、玉を引きよせる範囲を wr 倍にして確率を合わせる（穴の見た目は同じ） */
+  for(let k=0;k<d.nh;k++){ const [hx,hy]=holePos(d,k), dx=hx-q.x, dy=hy-q.y, dd=Math.hypot(dx,dy)||1e-6, G9=GLOT && q.t===9, wn=isWin(d,k), wr=wn?WK*(ST4?1:WKD[d.i])*(G9 && q.go?1.5:1)*(q.t===9?(GS?1:GWK):(EZON?EZK:1)):(q.t===9?(GS?GEL:1):(EZON?EZL:1)); if(dd>d.hr*2.2*wr) continue;   /* 当たり穴は、玉を引きよせる範囲を wr 倍にして確率を合わせる（穴の見た目は同じ） */
     const f=(dd<d.hr?(.35+.65*dd/d.hr):(2.2*wr*d.hr-dd)/((2.2*wr-1)*d.hr))*wr;
     if(G9 && !capped(d,k)){ if(!q.go && wn){ const R1=d.hr*1.35; if(dd<R1){ const tx=-dy/dd, ty=dx/dd, sg=(q.vx*tx+q.vy*ty)>=0?1:-1, w=1-dd/R1; ax-=dx/dd*CFG.A*d.s*1.5*w; ay-=dy/dd*CFG.A*d.s*1.5*w; ax+=tx*sg*CFG.A*d.s*.5*w; ay+=ty*sg*CFG.A*d.s*.5*w; } else { ax+=dx/dd*CFG.A*d.s*f*.75; ay+=dy/dd*CFG.A*d.s*f*.75; } continue; }   /* 外れ：当たり穴の近くまでは引きよせられ、ふちで それて回る */
       if(q.go && !wn && !capped(d,0)){ const R1=d.hr*1.3; if(dd<R1){ const w=1-dd/R1; ax-=dx/dd*CFG.A*d.s*1.2*w; ay-=dy/dd*CFG.A*d.s*1.2*w; } continue; } }   /* 当たり：ほかの穴には落ちない */
@@ -429,7 +433,7 @@ function gemSync(){ for(const k in GEMS){ const n=gemN(k), nm='玉×'+n; try{ co
 for(const k in GEMS) Game[k]=n=>addGems(gemN(k),GEMS[k][1],n);
 
 /* ===== 進める ===== */
-function update(dt){ T+=dt; if(S.zw) S.zw.t+=dt; if(AG.src && !S.jp && !S.gems.some(q=>q.fate>0 || (q.st==='fall' && q.win && q.d===LAST)) && !S.fly.some(f=>f.fate>0)) agStop(1.5); if(S.shake>0) S.shake=Math.max(0,S.shake-dt); if(S.flash>0) S.flash=Math.max(0,S.flash-dt); if(S.ban){ S.ban.t-=dt; if(S.ban.t<=0) S.ban=null; } if(S.jp){ S.jp.t-=dt; if(S.jp.t<=0) S.jp=null; }
+function update(dt){ T+=dt; gsCheck(); if(S.zw) S.zw.t+=dt; if(AG.src && !S.jp && !S.gems.some(q=>q.fate>0 || (q.st==='fall' && q.win && q.d===LAST)) && !S.fly.some(f=>f.fate>0)) agStop(1.5); if(S.shake>0) S.shake=Math.max(0,S.shake-dt); if(S.flash>0) S.flash=Math.max(0,S.flash-dt); if(S.ban){ S.ban.t-=dt; if(S.ban.t<=0) S.ban=null; } if(S.jp){ S.jp.t-=dt; if(S.jp.t<=0) S.jp=null; }
   if(S.capT>0) S.capT=Math.max(0,S.capT-dt); if(S.dblT>0){ S.dblT=Math.max(0,S.dblT-dt); if(S.dblT<=0) logAdd('確変モード おわり','#b9b2a3'); } if(S.x2T>0){ S.x2T=Math.max(0,S.x2T-dt); if(S.x2T<=0) logAdd('玉数2倍タイム おわり','#b9b2a3'); } if(S.g2T>0){ S.g2T=Math.max(0,S.g2T-dt); if(S.x2T<=0) S.g2T=0; if(S.g2T<=0) logAdd('金の玉の2倍 おわり','#b9b2a3'); }
   /* 確変に入った時の演出：①帯が走る ②「確変」がドンと出る ③上の段から順に、2つ目の当たり穴に火がつく */
   if(S.kx){ const k=S.kx, t0=k.t; k.t+=dt; if(t0<.28 && k.t>=.28){ S.flash=.7; S.shake=.8; play('rush',.85); play('jajean',.7); play('cheer',.6);   /* 確変・2倍に入った瞬間の気持ちいい音 */ burst(W/2,H/2,k.kind==='x2'?'#4aa3ff':RUBY,140,1300); }
