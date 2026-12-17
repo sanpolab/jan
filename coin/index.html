@@ -86,8 +86,8 @@ const COLORS=['silver','silver','silver','gold','gold','black'];
 const pickColor=()=>COLORS[Math.floor(Math.random()*COLORS.length)];
 /* ---- 設定：何枚に1回当たるか、罰ゲームの一覧（名前のうしろに「：数字」で出やすさ） ---- */
 const DEF_LIST=['変顔：20','モノマネ：18','早口言葉：15','一発ギャグ：12','赤ちゃん言葉で1分：10','ぶりっこ自己紹介：8','語尾に「にゃん」5分：7','愛の告白ゼリフ：5','スクワット10回：3','黒歴史を1つ話す：2'];
-const CFG={rate:100,list:DEF_LIST.slice()};   /* 500枚に1回 ＝ 10コインで1枚なら 約5000コインに1回 */
-try{ const o=JSON.parse(localStorage.getItem('coin_cfg')||'null'); if(o){ if(o.rate>=1) CFG.rate=+o.rate; if((CFG.rate===20||CFG.rate===500) && !localStorage.getItem('coin_r100')) CFG.rate=100;   /* 前の初期値(20)のままなら、1回だけ500に直す */ if(Array.isArray(o.list)&&o.list.length) CFG.list=o.list.map(String); } }catch(e){}
+const CFG={rate:140,list:DEF_LIST.slice()};   /* 500枚に1回 ＝ 10コインで1枚なら 約5000コインに1回 */
+try{ const o=JSON.parse(localStorage.getItem('coin_cfg')||'null'); if(o){ if(o.rate>=1) CFG.rate=+o.rate; if((CFG.rate===20||CFG.rate===500||CFG.rate===100||CFG.rate===150) && !localStorage.getItem('coin_r140')) CFG.rate=140;   /* 前の初期値(20)のままなら、1回だけ500に直す */ if(Array.isArray(o.list)&&o.list.length) CFG.list=o.list.map(String); } }catch(e){}
 const cfgSave=()=>{ try{ localStorage.setItem('coin_cfg',JSON.stringify(CFG)); }catch(e){} };
 let ITEMS=[], WTS=[], WSUM=1;
 function parseList(){ ITEMS=[]; WTS=[]; for(const t of CFG.list){ const m=/^(.*?)[\s　]*[*＊:：][\s　]*([0-9０-９]+(?:[.．][0-9０-９]+)?)[\s　]*$/.exec(t); const nm=(m?m[1]:t).trim(); if(!nm) continue; ITEMS.push(nm); WTS.push(m?Math.max(0,parseFloat(m[2].normalize('NFKC'))||0):1); } if(!ITEMS.length){ ITEMS=['罰ゲーム']; WTS=[1]; } WSUM=WTS.reduce((a,b)=>a+b,0); if(!(WSUM>0)){ WTS=WTS.map(()=>1); WSUM=WTS.length; } }
@@ -191,10 +191,16 @@ function fill(){ /* 最初は少なめに敷く（50枚ほど）。台がたま�
    jp＝ジャックポット（貯まった枚数が全部降る）、tw＝メダルタワーが立つ、数字＝その枚数の金メダルが降る */
 const RL=['jp',30,100,30,'tw',30,100,30,'tw',30], RLP=[[-1.238,0.718],[-0.640,0.720],[-0.031,0.711],[0.587,0.701],[1.218,0.697],[1.932,0.699],[2.566,0.702],[-3.103,0.715],[-2.492,0.720],[-1.887,0.716]],   /* 盤の絵の穴は10個。RLP＝絵の中の穴の位置（角度・半径） */
       RL_SPIN=7.2, RL_SHOW=3.2;
-function roulette(name){ if(S.rl){ S.rlQ=(S.rlQ||0)+1; return; } const idx=Math.floor(Math.random()*RL.length); S.rl={t:0,name:name||'',idx,done:false,rot0:Math.random()*6.283}; logAdd((name?name+'：':'')+'ジャックポットチャンス！','#ffd76a'); sfx('bell',.7); }
-function rlStep(dt){ const r=S.rl; if(!r){ if(S.rlQ>0 && !S.jpFx && !S.twB){ S.rlQ--; roulette(S.lastName); } return; } r.t+=dt;
-  if(!r.done && r.t>=RL_SPIN){ r.done=true; const v=RL[r.idx]; if(v==='jp'){ S.rl=null; jackpot(r.name); return; } if(v==='tw'){ tower(r.name); logAdd('ルーレット：メダルタワー'+(r.name?'（'+r.name+'）':''),'#ffd76a'); } else { for(let i=0;i<v;i++) S.q.push({kind:'gold',name:r.name}); logAdd('ルーレット：+'+v+'枚'+(r.name?'（'+r.name+'）':''),'#ffd76a'); sfx('bell',.6); } }
-  if(r.t>RL_SPIN+RL_SHOW) S.rl=null; }
+/* JPチャレンジ：レベル0〜3を先に抽選（RL_LVP）。レベルが上がるほど JP の穴が本当に増える（1→3→5→9個／10個）。止まる穴は10個から同じ確率で1つ。
+   成功率 ＝ .4×.1＋.3×.3＋.2×.5＋.1×.9 ＝ 32% */
+const RL_LVP=[.4,.3,.2,.1], RL_ADD=[[],[3,7],[1,5],[9,2,6,4]], RL_LVT=.85;
+function rlWheel(lv){ const w=RL.slice(); for(let k=1;k<=lv;k++) for(const i of RL_ADD[k]) w[i]='jp'; return w; }
+function roulette(name,lv,idx){ if(S.rl){ (S.rlW=S.rlW||[]).push(name||''); return; } if(lv==null){ const u=Math.random(); lv=u<RL_LVP[0]?0:u<RL_LVP[0]+RL_LVP[1]?1:u<1-RL_LVP[3]?2:3; } if(idx==null) idx=Math.floor(Math.random()*RL.length);
+  S.rl={t:0,name:name||'',idx,lv,wheel:rlWheel(lv),pre:.8+lv*RL_LVT,lvS:0,done:false,rot0:Math.random()*6.283}; logAdd((name?name+'：':'')+'JPチャレンジ！','#ffd76a'); sfx('bell',.7); }
+function rlStep(dt){ const r=S.rl; if(!r){ if(S.rlW&&S.rlW.length && !S.jpFx && !S.twB && !S.rv){ roulette(S.rlW.shift()); } return; } r.t+=dt; const ts=r.t-r.pre;
+  { const k=Math.min(r.lv,Math.floor((r.t-.5)/RL_LVT)+1); if(r.t>.5 && k>r.lvS){ r.lvS=k; r.lvT=r.t; sfx('bell',.8); } }
+  if(!r.done && ts>=RL_SPIN){ r.done=true; const v=r.wheel[r.idx]; if(v==='jp'){ S.rl=null; jackpot(r.name); S.rq.push({name:r.name}); return; } if(v==='tw'){ tower(r.name); logAdd('JPチャレンジ：メダルタワー'+(r.name?'（'+r.name+'）':''),'#ffd76a'); } else { for(let i=0;i<v;i++) S.q.push({kind:'gold',name:r.name}); logAdd('JPチャレンジ：+'+v+'枚'+(r.name?'（'+r.name+'）':''),'#ffd76a'); sfx('bell',.6); } }
+  if(ts>RL_SPIN+RL_SHOW) S.rl=null; }
 /* 山場の映像（くりんぐ）：黒い背景の動画を、立体の画面の上に「スクリーン」で重ねる（黒い所はすけて、メダルと光だけが乗る）。音は別に鳴らす */
 const fxv=document.getElementById('fxv'); let fxvT=0; const FXEXT=(fxv.canPlayType && fxv.canPlayType('video/mp4; codecs="avc1.42E01E"'))?'.mp4':'.webm';
 function fxPlay(k){ try{ fxv.src='./vid/'+k+FXEXT; fxv.currentTime=0; fxv.muted=true; const pr=fxv.play(); if(pr&&pr.catch) pr.catch(()=>{}); fxv.style.opacity=1; fxvT=4.6; }catch(e){} sfx('v_'+k,.9); if(window.__fxlog) window.__fxlog.push(k); }
@@ -205,10 +211,10 @@ const LOGO={}; for(const k of ['l_jackpot','l_tower']){ const im=new Image(); im
    ・金の大玉：台の上に1個だけ出る。重くて転がりにくい玉で、メダルに押されて少しずつ手前へ来る。
      手前に落ちたらジャックポット＝貯まった枚数の金メダルが上から全部降ってくる。数字は JP_BASE にもどる。横に落ちた時は、奥にもどす（なくならない）。
    ・タワーくずし（中当たり）：タワーのメダルの半分より多くが下に落ちたら「タワーくずし」。TW_BONUS 枚が降る。タワーのメダルでは罰ゲームの抽選はしない */
-const JP_BASE=+(QS('jpb')||100), JP_RATE=+(QS('jpr')||.2), TW_BONUS=+(QS('twb')||100), BALL_LD=+(QS('bld')||1.0), BALL_AD=+(QS('bad')||5), BALL_DEN=+(QS('bden')||3);   /* 大玉は落ちやすいほう（約700枚）にもどした。落ちた後にルーレットがあるため */
+const JP_BASE=+(QS('jpb')||300), JP_RATE=+(QS('jpr')||.04), TW_BONUS=+(QS('twb')||100), BALL_LD=+(QS('bld')||1.0), BALL_AD=+(QS('bad')||5), BALL_DEN=+(QS('bden')||3);   /* 大玉は落ちやすいほう（約700枚）にもどした。落ちた後にルーレットがあるため */
 try{ const v=parseFloat(localStorage.getItem('coin_jp')); S.jp=v>=JP_BASE?v:JP_BASE; }catch(e){ S.jp=JP_BASE; }
 let jpSaveT=0; function jpSave(){ try{ localStorage.setItem('coin_jp',String(Math.round(S.jp*10)/10)); }catch(e){} }
-const BALL_AUTO=QS('ball')!=='0';
+const BALL_AUTO=QS('ball')==='1';   /* 抽選式にしたので、金の大玉は ふだんは出さない（?ball=1 で出す） */
 function ballAlive(){ return S.coins.some(c=>c.kind==='bgold' && !c.dead); }
 function ball(name,x){ if(ballAlive()){ logAdd('金の大玉は もう台の上にある','#bbb'); return false; } const K=KIND.bgold; if(x==null) x=rnd(-(HX-1.3),HX-1.3);
   const c=spawn('bgold',x,K.r+1.4,P_MAX+K.r+.25,true,name==='__back'?'':name,{den:BALL_DEN,fr:.6}); c.body.setLinearDamping(BALL_LD); c.body.setAngularDamping(BALL_AD); if(name!=='__back') { logAdd((name?name+'：':'')+'金の大玉！','#ffd76a'); sfx('bell',.6); } return true; }
@@ -228,7 +234,7 @@ function tower(name,cx,cz){ const K=KIND.gold, R=K.r/Math.sin(Math.PI/TW_N)*1.03
   S.coins=S.coins.filter(c=>!c.dead); const id=++TW_ID;
   for(let L=0;L<TW_L;L++) for(let i=0;i<TW_N;i++){ const a=(i+(L%2?.5:0))*6.283185/TW_N, kind=(L%4===3)?'black':'gold'; const c=spawn(kind,cx+R*Math.cos(a),K.h/2+.003+L*(K.h+.0015),cz+R*Math.sin(a),true,name,{den:TW_DEN,fr:TW_FR}); c.tw=id; c.body.setLinearDamping(.6); c.body.setAngularDamping(1.2); }
   S.twFx={t:0,x:cx,z:cz}; logAdd((name?name+'：':'')+'メダルタワー！','#ffd76a'); sfx('fanfare',.5); return true; }
-function reset(){ for(const c of S.coins) kill(c); S.coins.length=0; S.q.length=0; S.draws=0; S.hits=0; S.out=0; S.fell=0; S.stopT=0; S.shakeT=0; S.log.length=0; S.rq.length=0; S.rv=null; S.last=''; S.twWait=0; S.twFx=null; S.jpFx=null; S.twB=null; S.twDead={}; S.twDone={}; S.ballBack=0; S.rl=null; S.rlQ=0; fill(); }
+function reset(){ for(const c of S.coins) kill(c); S.coins.length=0; S.q.length=0; S.draws=0; S.hits=0; S.out=0; S.fell=0; S.stopT=0; S.shakeT=0; S.log.length=0; S.rq.length=0; S.rv=null; S.last=''; S.twWait=0; S.twFx=null; S.jpFx=null; S.twB=null; S.twDead={}; S.twDone={}; S.ballBack=0; S.rl=null; S.rlQ=0; S.rlW=[]; fill(); }
 
 /* ===== 進行 ===== */
 function coinsDrop(n,name){ S.jp+=n*JP_RATE; for(let i=0;i<n;i++) S.q.push({kind:pickColor(),name:name||''}); if(name){ S.lastName=name; logAdd(name+'：メダル ×'+n); } }
@@ -236,10 +242,19 @@ function logAdd(t,col){ S.log.unshift({t,col:col||'#f3e3b0'}); if(S.log.length>9
 const V=new THREE.Vector3();
 function pop(p,t,col,big){ V.set(Math.max(-HX,Math.min(HX,p.x)),-1.2,Z_FRONT+.4).project(cam); S.pops.push({x:GX+(V.x+1)/2*GW,y:(1-V.y)/2*H-10,t,col,big,age:0}); }
 /* 下に落ちたメダル1枚につき1回抽選。CFG.rate 枚に1回の確率で当たり → 罰ゲームを一覧から選ぶ */
-function award(c,p){ S.fell++; S.draws++; if(Math.random()<1/CFG.rate){ S.rq.push({name:S.lastName||c.name}); pop(p,'カード！','#ffd76a',1); } }
-/* 罰ゲームのカード：5枚くばって1枚えらぶ。罰ゲームは5枚のうち1枚だけ（pos）、えらばれる1枚（pick）も ほんとうにランダム。細工なし */
-function reveal(dt){ if(S.jpFx||S.twB||S.rl) return;   /* ジャックポット・タワーくずしの表示中は、発表を待たせる */ if(!S.rv&&S.rq.length){ const h=S.rq.shift(); S.rv={t:0,name:h.name,idx:pickItem(),pos:h.pos!=null?h.pos:Math.floor(Math.random()*5),pick:h.pick!=null?h.pick:Math.floor(Math.random()*5),shown:false}; S.cards=(S.cards||0)+1; sfx('bell',.4); }
-  const r=S.rv; if(!r) return; r.t+=dt; if(r.t>=RV_ROLL&&!r.shown){ r.shown=true; if(r.pick===r.pos){ S.hits++; S.last=ITEMS[r.idx]; logAdd('罰ゲーム：'+ITEMS[r.idx]+(r.name?'（'+r.name+'）':''),'#ff9a9a'); sfx('jean',.6); } else { logAdd('カード：ハズレ'+(r.name?'（'+r.name+'）':''),'#bbb'); } } if(r.t>RV_ROLL+(S.rq.length?3.2:5.5)) S.rv=null; }
+/* 抽選式：手前に落ちたメダル1枚ごとに CFG.rate 分の1 で「スタートチャッカー入賞」。入賞したら その場で抽選（確率は CH_P のとおり。細工なし）。
+   当たりの人＝そのメダルを入れた人（メダルに名前が付いている。払い出しのメダルにも当てた人の名前が付く） */
+const CH_P={small:.70,big:.08,jpc:.06};   /* のこり .16 はハズレ。小当たり10〜99枚 / 大当たり100〜500枚 / JPチャレンジ */
+function chucker(name,p){ S.draws++; const u=Math.random(); name=name||'';
+  if(u<CH_P.jpc){ S.jpc=(S.jpc||0)+1; if(p) pop(p,'JPチャレンジ！','#ff8ae0',1); roulette(name); }
+  else if(u<CH_P.jpc+CH_P.big){ const n=100+Math.floor(Math.random()*401); for(let i=0;i<n;i++) S.q.push({kind:'gold',name}); if(p) pop(p,'大当たり +'+n+'枚','#ffd24a',1); logAdd('大当たり +'+n+'枚'+(name?'（'+name+'）':''),'#ffd76a'); sfx('fanfare',.5); }
+  else if(u<CH_P.jpc+CH_P.big+CH_P.small){ const n=10+Math.floor(Math.random()*90); for(let i=0;i<n;i++) S.q.push({kind:'gold',name}); if(p) pop(p,'小当たり +'+n+'枚','#ffe9a8',1); logAdd('小当たり +'+n+'枚'+(name?'（'+name+'）':''),'#e8d9a8'); sfx('bell',.5); }
+  else { if(p) pop(p,'ハズレ','#aaa',0); } }
+function award(c,p){ S.fell++; if(Math.random()<1/CFG.rate) chucker(c.name||S.lastName,p); }
+/* 罰ゲームのカード（JP獲得のごほうび）：5枚ぜんぶに罰ゲームが入っている（一覧から割合どおりに5つ。なるべく別々）。えらばれる1枚（pick）は ほんとうにランダム */
+function reveal(dt){ if(S.jpFx||S.twB||S.rl) return;   /* ジャックポット・タワーくずし・ルーレットの表示中は、発表を待たせる */ if(!S.rv&&S.rq.length){ const h=S.rq.shift(), items=[]; for(let i=0;i<5;i++){ let k=pickItem(); for(let n=0;n<30&&items.includes(k)&&ITEMS.length>=5;n++) k=pickItem(); items.push(k); }
+    const pick=h.pick!=null?h.pick:Math.floor(Math.random()*5); S.rv={t:0,name:h.name,items,pick,pos:pick,idx:items[pick],shown:false}; sfx('bell',.4); }
+  const r=S.rv; if(!r) return; r.t+=dt; if(r.t>=RV_ROLL&&!r.shown){ r.shown=true; S.hits++; S.last=ITEMS[r.idx]; logAdd('罰ゲーム：'+ITEMS[r.idx]+(r.name?'（'+r.name+'）':''),'#ff9a9a'); sfx('jean',.6); } if(r.t>RV_ROLL+(S.rq.length?3.2:5.5)) S.rv=null; }
 const RV_ROLL=3.0;
 function step(dt){ S.t+=dt; if(S.twWait>0 && (S.twT=(S.twT||0)-dt)<=0){ S.twT=1; if(towerCount()<TW_MAX){ S.twWait--; tower(S.twName); } } if(S.twFx){ S.twFx.t+=dt; if(S.twFx.t>1.6) S.twFx=null; }
   reveal(dt);
@@ -272,8 +287,8 @@ function drawHud(){ g.clearRect(0,0,W,H);
   g.save(); g.translate(26,60); g.scale(.74,.74); g.translate(-40,-60);
   frame(40,60,480,300,14); txt('罰 ゲ ー ム',280,112,32,GOLD,'center',600);
   { const s=String(S.hits), px=s.length>4?110:150; const gr=g.createLinearGradient(0,150,0,300); gr.addColorStop(0,'#fff6cf'); gr.addColorStop(.5,'#e8c45a'); gr.addColorStop(1,'#9a7420'); g.font='700 '+px+'px '+FJ; g.textAlign='center'; g.textBaseline='middle'; g.fillStyle=gr; g.fillText(s,262,222); txt('回',262+g.measureText(s).width/2+34,246,40,GOLD,'center',600); }
-  { let t=S.last?'さいご：'+S.last:CFG.rate+'枚に1回 カード抽選'; g.font='600 24px '+FJ; while(g.measureText(t).width>430&&t.length>6) t=t.slice(0,-2); txt(t,280,322,24,S.last?'#ff9a9a':'#f3e3b0','center',600); }
-  frame(40,384,480,244,14); txt('抽選した回数',76,430,28,'#f3e3b0'); txt(S.draws+' 回',484,430,30,'#fff6cf','right',700); txt('カードが出る',76,484,28,'#f3e3b0'); txt(CFG.rate+'枚に1回',484,484,28,'#fff6cf','right',700); txt('横に落ちた（OUT）',76,538,28,'#c9a0a0'); txt(S.out+' 枚',484,538,30,'#e0b0b0','right',700); txt('台の上',76,592,28,'#f3e3b0'); txt(S.coins.length+' 枚',484,592,30,'#fff6cf','right',700);
+  { let t=S.last?'さいご：'+S.last:'JP獲得で 罰ゲーム'; g.font='600 24px '+FJ; while(g.measureText(t).width>430&&t.length>6) t=t.slice(0,-2); txt(t,280,322,24,S.last?'#ff9a9a':'#f3e3b0','center',600); }
+  frame(40,384,480,244,14); txt('チャッカー入賞',76,430,28,'#f3e3b0'); txt(S.draws+' 回',484,430,30,'#fff6cf','right',700); txt('入賞の確率',76,484,28,'#f3e3b0'); txt(CFG.rate+'枚に1回',484,484,28,'#fff6cf','right',700); txt('横に落ちた（OUT）',76,538,28,'#c9a0a0'); txt(S.out+' 枚',484,538,30,'#e0b0b0','right',700); txt('台の上',76,592,28,'#f3e3b0'); txt(S.coins.length+' 枚',484,592,30,'#fff6cf','right',700);
   { const n=Math.min(ITEMS.length,12), rh=Math.min(40,330/n), y0=652, hh=58+n*rh+20; frame(40,y0,480,hh,14); txt('当たったら この中から',280,y0+38,25,GOLD,'center',600);
     for(let i=0;i<n;i++){ const y=y0+72+i*rh+rh/2-6, fs=Math.min(25,rh*.68); g.font='600 '+fs+'px '+FJ; let t=ITEMS[i]; while(g.measureText(t).width>320&&t.length>3) t=t.slice(0,-2); txt(t,76,y,fs,'#f3e3b0','left',600); const pc=WTS[i]/WSUM*100; txt((pc>=10?Math.round(pc):pc.toFixed(1))+'%',484,y,fs,'#fff6cf','right',700); } }
   g.restore(); g.save(); g.translate(1894,60); g.scale(.74,.74); g.translate(-1880,-60);
@@ -284,21 +299,21 @@ function drawHud(){ g.clearRect(0,0,W,H);
   { V.set(0,-2.2,Z_FRONT+1.33).project(cam); txt('抽 選',GX+(V.x+1)/2*GW,(1-V.y)/2*H,44,'rgba(243,227,176,.8)','center',700); }
   for(const p of S.pops){ const u=p.age/1.3; g.globalAlpha=u<.75?1:1-(u-.75)/.25; const y=p.y-u*(p.big?90:60), px=p.big?56:34; g.font='700 '+px+'px '+FJ; g.textAlign='center'; g.textBaseline='middle'; g.lineWidth=p.big?7:5; g.strokeStyle='rgba(0,0,0,.85)'; g.strokeText(p.t,p.x,y); g.fillStyle=p.col; g.fillText(p.t,p.x,y); g.globalAlpha=1; }
   /* ジャックポットチャンスのルーレット（盤・バッジ・ロゴはチャッピーの絵。穴は絵に合わせて10個） */
-  if(S.rl){ const r=S.rl, N=RL.length, cx=GX+GW/2, cy=610, R=395, al=Math.min(1,r.t/.3)*Math.min(1,(RL_SPIN+RL_SHOW-r.t)/.4), BD=R*.335;
-    const u=Math.min(1,r.t/RL_SPIN), ez=1-Math.pow(1-u,3), wrot=r.rot0+(r.done?RL_SPIN:r.t)*.35;   /* 盤はゆっくり回り、止まったら止まる */
+  if(S.rl){ const r=S.rl, N=RL.length, cx=GX+GW/2, cy=610, R=395, ts=Math.max(0,r.t-r.pre), WH=rlWheel(r.lvS), al=Math.min(1,r.t/.3)*Math.min(1,(RL_SPIN+RL_SHOW-ts)/.4), BD=R*.335;
+    const u=Math.min(1,ts/RL_SPIN), ez=1-Math.pow(1-u,3), wrot=r.rot0+(r.done?RL_SPIN:ts)*.35;   /* 盤はゆっくり回り、止まったら止まる */
     const PR=RLP[r.idx][1]*R, target=wrot+RLP[r.idx][0], turns=5, ba=r.done?target:(target-(1-ez)*(turns*6.283185)), br=r.done?PR:R*.96-(R*.96-PR)*Math.pow(u,6);
     const ok=k=>RLI[k]&&RLI[k].complete&&RLI[k].naturalWidth>0;
     g.save(); g.globalAlpha=al*.82; g.fillStyle='#000'; g.fillRect(GX,0,GW,H); g.globalAlpha=al;
     g.translate(cx,cy);
     if(ok('rl_wheel')){ g.save(); g.rotate(wrot); g.drawImage(RLI.rl_wheel,-R,-R,R*2,R*2); g.restore(); }
-    for(let i=0;i<N;i++){ const a=wrot+RLP[i][0], v=RL[i], hit=r.done&&i===r.idx, k='rl_'+v, d=BD*(hit?1.2+.06*Math.sin(S.t*14):1), x=Math.cos(a)*RLP[i][1]*R, y=Math.sin(a)*RLP[i][1]*R;
-      if(r.done&&!hit) g.globalAlpha=al*.4; if(hit){ g.shadowColor='rgba(255,225,120,1)'; g.shadowBlur=40; }
+    for(let i=0;i<N;i++){ const a=wrot+RLP[i][0], v=WH[i], hit=r.done&&i===r.idx, k='rl_'+v, nw=v==='jp'&&RL[i]!=='jp'&&r.lvT!=null&&RL_ADD[r.lvS].includes(i)?Math.max(0,1-(r.t-r.lvT)/.5):0, d=BD*(hit?1.2+.06*Math.sin(S.t*14):1+nw*.55), x=Math.cos(a)*RLP[i][1]*R, y=Math.sin(a)*RLP[i][1]*R;
+      if(r.done&&!hit) g.globalAlpha=al*.4; if(hit||nw>0){ g.shadowColor='rgba(255,225,120,1)'; g.shadowBlur=40; }
       if(ok(k)) g.drawImage(RLI[k],x-d/2,y-d/2,d,d); g.shadowBlur=0; g.globalAlpha=al; }
-    if(!r.done){ const bx=Math.cos(ba)*br, by=Math.sin(ba)*br, d=70; g.shadowColor='rgba(0,0,0,.8)'; g.shadowBlur=14; g.shadowOffsetY=5; if(ok('rl_ball')) g.drawImage(RLI.rl_ball,bx-d/2,by-d/2,d,d); g.shadowBlur=0; g.shadowOffsetY=0; }
-    if(r.done){ const k='rl_'+RL[r.idx], e=Math.min(1,(r.t-RL_SPIN)/.3), d=330*(1.6-.6*(1-Math.pow(1-e,3))); g.shadowColor='rgba(0,0,0,.9)'; g.shadowBlur=40; if(ok(k)) g.drawImage(RLI[k],-d/2,-d/2,d,d); g.shadowBlur=0; }
+    if(!r.done && r.t>=r.pre){ const bx=Math.cos(ba)*br, by=Math.sin(ba)*br, d=70; g.shadowColor='rgba(0,0,0,.8)'; g.shadowBlur=14; g.shadowOffsetY=5; if(ok('rl_ball')) g.drawImage(RLI.rl_ball,bx-d/2,by-d/2,d,d); g.shadowBlur=0; g.shadowOffsetY=0; }
+    if(r.done){ const k='rl_'+WH[r.idx], e=Math.min(1,(ts-RL_SPIN)/.3), d=330*(1.6-.6*(1-Math.pow(1-e,3))); g.shadowColor='rgba(0,0,0,.9)'; g.shadowBlur=40; if(ok(k)) g.drawImage(RLI[k],-d/2,-d/2,d,d); g.shadowBlur=0; }
     g.restore(); g.save(); g.globalAlpha=al;
     if(ok('l_chance')){ const w=500, h=w*RLI.l_chance.naturalHeight/RLI.l_chance.naturalWidth, sc=1+.02*Math.sin(S.t*8); g.drawImage(RLI.l_chance,cx-w*sc/2,150-h*sc/2,w*sc,h*sc); }
-    { const v=RL[r.idx], t=!r.done?('JACKPOT '+Math.round(S.jp)+'枚'+(r.name?'　'+r.name+' さん':'')):(v==='tw'?'メダルタワー！':'+'+v+' 枚'), px=r.done?74:34; g.font='700 '+px+'px '+FJ; g.textAlign='center'; g.textBaseline='middle'; g.lineWidth=r.done?12:7; g.strokeStyle='rgba(0,0,0,.9)'; g.strokeText(t,cx,1040); g.fillStyle=r.done?'#ffd24a':'#f3e3b0'; g.fillText(t,cx,1040); }
+    { const v=WH[r.idx], nj=WH.filter(x=>x==='jp').length, t=!r.done?((r.lvS>0?'LEVEL '+r.lvS+'　':'')+'JPの穴 '+nj+'／10　JACKPOT '+Math.round(S.jp)+'枚'+(r.name?'　'+r.name+' さん':'')):(v==='tw'?'メダルタワー！':'+'+v+' 枚'), px=r.done?74:34; g.font='700 '+px+'px '+FJ; g.textAlign='center'; g.textBaseline='middle'; g.lineWidth=r.done?12:7; g.strokeStyle='rgba(0,0,0,.9)'; g.strokeText(t,cx,1040); g.fillStyle=r.done?'#ffd24a':'#f3e3b0'; g.fillText(t,cx,1040); }
     g.restore(); }
   /* ジャックポット・タワーくずしの表示 */
   for(const [fx,lk,dur] of [[S.twB,'l_tower',4.5],[S.jpFx,'l_jackpot',6]]){ if(!fx) continue; const t=fx.t, al=Math.min(1,t/.2)*Math.min(1,(dur-t)/.5), cx=GX+GW/2, big=lk==='l_jackpot', im=LOGO[lk], ok=im&&im.complete&&im.naturalWidth>0, lw=big?1000:900, lh=ok?lw*im.naturalHeight/im.naturalWidth:300, cy=big?400:420, e=Math.min(1,t/.38), sc=t<.38?2.2-1.2*(1-Math.pow(1-e,3)):1+.025*Math.sin(S.t*16);
@@ -311,8 +326,8 @@ function drawHud(){ g.clearRect(0,0,W,H);
   if(S.rv && !S.jpFx && !S.twB && !S.rl){ const r=S.rv, al=Math.min(1,r.t/.25), cx=GX+GW/2, ok=k=>RLI[k]&&RLI[k].complete&&RLI[k].naturalWidth>0;
     const cl=u=>Math.max(0,Math.min(1,u)), e3=u=>1-Math.pow(1-cl(u),3), AR=ok('cd_back')?RLI.cd_back.naturalWidth/RLI.cd_back.naturalHeight:.645;
     const RY0=560, RH0=470, GAP0=316, RY=292, RH=236, GAPX=250, BY=722, BH=610, HOP0=1.25, HOP1=RV_ROLL-.45, F0=RV_ROLL-.28, F1=RV_ROLL+.28, hit=r.pick===r.pos;
-    const face=(w,h,isHit)=>{ /* 表：罰ゲーム（赤）か ハズレ（灰色）。黒い空欄に文字 */ if(!ok('cd_front')) return; if(!isHit) g.filter='grayscale(1) brightness(.75)'; g.drawImage(RLI.cd_front,-w/2,-h/2,w,h); g.filter='none';
-      const bw=w*.879*.9, bh=h*.263*.84, by=-h/2+h*(.324+.263/2), name=isHit?ITEMS[r.idx]:'ハズレ'; let lines=[name], px=Math.round(h*.13); const fit=()=>{ g.font='800 '+px+'px '+FJ; return Math.max(...lines.map(t=>g.measureText(t).width))<=bw && px*1.18*lines.length<=bh; };
+    const face=(w,h,isHit,ci)=>{ /* 表：罰ゲーム（赤）か ハズレ（灰色）。黒い空欄に文字 */ if(!ok('cd_front')) return; if(!isHit) g.filter='brightness(.6)'; g.drawImage(RLI.cd_front,-w/2,-h/2,w,h); g.filter='none';
+      const bw=w*.879*.9, bh=h*.263*.84, by=-h/2+h*(.324+.263/2), name=ITEMS[r.items[ci]]; let lines=[name], px=Math.round(h*.13); const fit=()=>{ g.font='800 '+px+'px '+FJ; return Math.max(...lines.map(t=>g.measureText(t).width))<=bw && px*1.18*lines.length<=bh; };
       while(!fit()&&px>h*.085) px-=2; if(!fit()&&name.length>4){ let cut=Math.ceil(name.length/2), bd=9; for(let i=1,q=0;i<name.length-1;i++){ if(name[i]==='「') q=1; if(name[i]==='」') q=0; if(i===1&&name[0]==='「') q=1; if(!q && name[i+1]!=='「' && ' 　」、でにをのは'.includes(name[i])){ const d=Math.abs(i+1-name.length/2); if(d<bd&&d<=name.length*.3){ bd=d; cut=i+1; } } } lines=[name.slice(0,cut).trim(),name.slice(cut).trim()]; px=Math.round(h*.13); while(!fit()&&px>8) px-=1; }
       if(isHit){ const gr=g.createLinearGradient(0,by-bh/2,0,by+bh/2); gr.addColorStop(0,'#fff3c4'); gr.addColorStop(.55,'#e9bd55'); gr.addColorStop(1,'#a87a28'); g.fillStyle=gr; } else g.fillStyle='#b9b9b9'; g.textAlign='center'; g.textBaseline='middle'; lines.forEach((t,i)=>g.fillText(t,0,by+(i-(lines.length-1)/2)*px*1.18+px*.04)); };
     g.save(); g.globalAlpha=al*.88; g.fillStyle='#000'; g.fillRect(0,0,1920,H); g.globalAlpha=al;   /* カードを大きく見せるので、画面ぜんぶを暗くする */
@@ -330,11 +345,11 @@ function drawHud(){ g.clearRect(0,0,W,H);
       const w=h*AR, front=fu>.5, sx=Math.max(.02,Math.abs(Math.cos(fu*Math.PI)));
       g.save(); g.globalAlpha=al*a2; g.translate(x,y); g.rotate(rot); g.scale(sx,1);
       if(glow){ g.shadowColor=front?(i===r.pos?'rgba(255,60,40,.85)':'rgba(190,200,220,.6)'):'rgba(255,215,120,1)'; g.shadowBlur=isPick&&r.t>F0-.25?55:38; } 
-      if(front) face(w,h,i===r.pos); else if(ok('cd_back')) g.drawImage(RLI.cd_back,-w/2,-h/2,w,h);
+      if(front) face(w,h,i===r.pos,i); else if(ok('cd_back')) g.drawImage(RLI.cd_back,-w/2,-h/2,w,h);
       g.shadowBlur=0; if(glow&&!front&&!(isPick&&r.t>F0-.25)){ g.globalAlpha=al*.9; g.lineWidth=6; g.strokeStyle='#ffd76a'; g.beginPath(); g.roundRect(-w/2-5,-h/2-5,w+10,h+10,16); g.stroke(); }
       g.restore(); }
     if(r.shown && ok('cd_plate')){ const u=e3((r.t-RV_ROLL-.15)/.3), w=540, h=w*RLI.cd_plate.naturalHeight/RLI.cd_plate.naturalWidth, py=1034+(1-u)*30; g.globalAlpha=al*u; g.drawImage(RLI.cd_plate,cx-w/2,py-h/2,w,h);
-      let t=(r.name?r.name+' さん':'みんなの ひと押し')+(hit?'':'　セーフ！'), px=40; g.font='700 '+px+'px '+FJ; while(g.measureText(t).width>w*.7&&px>20){ px-=2; g.font='700 '+px+'px '+FJ; } g.fillStyle=hit?'#ffd76a':'#f3e3b0'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(t,cx,py+2); g.globalAlpha=al; }
+      let t=(r.name?r.name+' さん':'みんなの ひと押し'), px=40; g.font='700 '+px+'px '+FJ; while(g.measureText(t).width>w*.7&&px>20){ px-=2; g.font='700 '+px+'px '+FJ; } g.fillStyle=hit?'#ffd76a':'#f3e3b0'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(t,cx,py+2); g.globalAlpha=al; }
     if(S.rq.length){ g.font='600 26px '+FJ; g.fillStyle='#ff9a9a'; g.textAlign='right'; g.textBaseline='middle'; g.fillText('あと '+S.rq.length+' 回',GX+GW-30,40); }
     g.restore(); g.globalAlpha=1; } }
 
@@ -347,18 +362,18 @@ const NAMES=['もちこ','ぽんず','しらたま','くるみ','あずき','ゆ
 const Game={ coins:(n,name)=>coinsDrop(n,name),
   stop:name=>{ S.stopT=10; logAdd((name||'')+'：押し板ストップ 10秒','#ff8a8a'); sfx('bad',.5); },
   shake:name=>{ S.shakeT=4; logAdd((name||'')+'：ゆれ！','#ff8a8a'); sfx('bad',.5); },
-  hit:(name,pos,pick)=>{ S.rq.push({name:name||'',pos,pick}); }, tower:(name,x,z)=>tower(name,x,z), ball:(name,x)=>ball(name,x), jackpot:name=>jackpot(name), roulette:name=>roulette(name), reset };
+  hit:(name,pick)=>{ S.rq.push({name:name||'',pick}); }, chucker:name=>chucker(name||'',null), tower:(name,x,z)=>tower(name,x,z), ball:(name,x)=>ball(name,x), jackpot:name=>jackpot(name), roulette:name=>roulette(name), reset };
 window.Game=Game;
 document.getElementById('testBtn').onclick=()=>document.getElementById('tp').classList.toggle('on');
 document.getElementById('tp').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; const a=b.dataset.a, n=NAMES[Math.floor(Math.random()*NAMES.length)];
   if(a==='c1') Game.coins(1,n); else if(a==='c10') Game.coins(10,n); else if(a==='c50') Game.coins(50,n);
   else if(a==='stop') Game.stop(n); else if(a==='shake') Game.shake(n); else if(a==='reset') Game.reset(); else if(a==='hit') Game.hit(n); else if(a==='tower') Game.tower(n); else if(a==='ball') Game.ball(n); else if(a==='jp') Game.jackpot(n); else if(a==='rl') Game.roulette(n);
-  else if(a==='save'){ CFG.rate=Math.max(1,parseInt(document.getElementById('cfRate').value,10)||100); const l=document.getElementById('cfList').value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,12); CFG.list=l.length?l:DEF_LIST.slice(); cfgSave(); parseList(); logAdd('設定を保存した','#bfe8b0'); } });
-try{ localStorage.setItem('coin_r100','1'); }catch(e){} document.getElementById('cfRate').value=CFG.rate; document.getElementById('cfList').value=CFG.list.join('\n');
+  else if(a==='save'){ CFG.rate=Math.max(1,parseInt(document.getElementById('cfRate').value,10)||140); const l=document.getElementById('cfList').value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,12); CFG.list=l.length?l:DEF_LIST.slice(); cfgSave(); parseList(); logAdd('設定を保存した','#bfe8b0'); } });
+try{ localStorage.setItem('coin_r140','1'); }catch(e){} document.getElementById('cfRate').value=CFG.rate; document.getElementById('cfList').value=CFG.list.join('\n');
 
 await RAPIER.init(); await buildKinds(); buildWorld(); fill();
 document.getElementById('load').remove();
-window.__dbg={S,KIND,step,render,cam,tower,towerCount,ball,jackpot,ballAlive,roulette,RL,pause:v=>{ paused=v; },run:n=>{ for(let i=0;i<n;i++) step(1/60); }};
+window.__dbg={S,KIND,step,render,cam,tower,towerCount,ball,jackpot,ballAlive,roulette,RL,chucker,CFG,rlWheel,pause:v=>{ paused=v; },run:n=>{ for(let i=0;i<n;i++) step(1/60); }};
 last=performance.now(); requestAnimationFrame(loop);
 </script>
 </body>
