@@ -236,7 +236,7 @@ try{ const D='{"gem1": {"id": null, "name": "アイスバー", "coins": 10, "ci"
 try{ if(localStorage.getItem('kurun2_gv')!=='13'){ localStorage.removeItem('kurun2_gifts'); localStorage.removeItem('kurun2_gdef'); localStorage.setItem('kurun2_gv','13'); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1215-042306';
+const VER='1217-163039';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -303,6 +303,8 @@ const toScreen=(d,x,y)=>{ const a=ang(d.i), c=Math.cos(a), s=Math.sin(a); return
    外れの金の玉：手前の段は少し通りやすくしてFINALまで行くこともあるが、FINALの当たり穴では ふちをかすめて となりの穴へ落ちる。当たりの金の玉：そのまま当たり穴まで進む */
 /* 金の玉だけの当たりにくさ（2026-12-14）。GWK＝金の玉にとっての「当たり穴が玉を引きよせる強さ・落ちる範囲」の倍率（1より小さいほど当たりにくい。穴の見た目も、ふつうの玉の確率も変わらない。ふちをかすめるような動きは入れていない）。
    金の玉1個が大当たりまで行く割合が およそ1500分の1 になるように合わせてある（段ごとに金の玉を8万個ずつ流して測った値：縦画面で約1505分の1、横画面で約1510分の1。ふつうの玉は約720分の1のまま）。アドレスに &gwk=数字 を付けると、ためしに変えられる */
+/* F3K＝「3段目から入れた玉」（恋のメガネなど）だけに掛ける倍率。その玉が3・4・5段目を通って大当たりまで行く割合を およそ50分の1 にする（2026-12-17。6万個ずつ測って 縦 約49分の1・横 約50分の1。前は調整なしで約36分の1）。1段目から来た玉・2段目から入れた玉・金の玉には掛けないので、そちらの確率は変わらない。アドレスに &f3k=数字 でためしに変えられる */
+const F3K=(()=>{ const m=/[?&]f3k=([0-9.]+)/.exec(location.search); return m?Math.max(.5,+m[1]):.902; })();
 const GWK=(()=>{ const m=/[?&]gwk=([0-9.]+)/.exec(location.search); return m?Math.max(.5,+m[1]):.878; })();
 const GLOT=false,   /* 2026-12-12：抽選はやめて、金の玉もふつうの玉と同じ動き・同じ確率に戻した（仕組みは残してあるが使っていない） */
    GLOT_N=10000, GLOT_PASS=(window.__gpass||.6);   /* GLOT_PASS＝外れの金の玉が、手前の段を1つ通る割合（0.6なら FINAL まで行くのは約13%） */
@@ -313,8 +315,8 @@ const isWin=(d,k)=>k===0 || (S.dblT>0 && k===(d.nh>>1) && (!S.kx || S.kx.step>d.
 const capped=(d,k)=>S.capT>0 && d.i===LAST && isWin(d,k);   /* フタは FINAL の当たり穴だけ */
 const countIn=i=>{ let n=0; for(const q of S.gems) if(q.d===i) n++; for(const f of S.fly) if(f.to===i) n++; return n; };
 /* 玉を皿のふちから入れる。fromX,fromY＝どこから飛んできたか（その方向のふちから、ふちに沿って転がり出す） */
-function enter(i,type,by,fromX,fromY,fate,gw){ const d=DISH[i], phi=Math.atan2((fromY-d.y)/KY,fromX-d.x)+rand(-.12,.12), a=phi-ang(i), r=d.Ri-d.gr-2, dir=i%2?-1:1, v=rand(600,800)*d.s, vin=rand(10,90)*d.s;
-  S.gems.push({tag:!!by && (type===9 || i>=2 || Math.random()<.16),d:i,x:Math.cos(a)*r,y:Math.sin(a)*r,vx:-Math.sin(a)*v*dir-Math.cos(a)*vin,vy:Math.cos(a)*v*dir-Math.sin(a)*vin,t:type,xc:Math.floor(Math.random()*6),by:by||null,rot:rand(0,TAU),st:'roll',ft:0,hole:-1,age:0}); S.reach[i]++;
+function enter(i,type,by,fromX,fromY,fate,gw,fs){ const d=DISH[i], phi=Math.atan2((fromY-d.y)/KY,fromX-d.x)+rand(-.12,.12), a=phi-ang(i), r=d.Ri-d.gr-2, dir=i%2?-1:1, v=rand(600,800)*d.s, vin=rand(10,90)*d.s;
+  S.gems.push({tag:!!by && (type===9 || i>=2 || Math.random()<.16),d:i,x:Math.cos(a)*r,y:Math.sin(a)*r,vx:-Math.sin(a)*v*dir-Math.cos(a)*vin,vy:Math.cos(a)*v*dir-Math.sin(a)*vin,t:type,xc:Math.floor(Math.random()*6),by:by||null,rot:rand(0,TAU),st:'roll',ft:0,hole:-1,age:0,fs:fs||0}); S.reach[i]++;
   /* 先に結果を決める仕組み（確変・玉数2倍の間は使わない）：
      4段目に届いた時に「この玉は大当たりまで行くか」を決めて、行く玉の時だけアメイジング・グレイスが流れる（＝流れたら必ず入る）。
      当たる割合は今までと同じになるよう、4段目とFINALの通る率（P4・P5）から計算している。4段目を通らずFINALへ直接来た玉は、FINALに届いた時に決める */
@@ -325,13 +327,13 @@ function enter(i,type,by,fromX,fromY,fate,gw){ const d=DISH[i], phi=Math.atan2((
 const AG={src:null,gn:null};
 function agStart(){ if(AG.src) return; try{ if(!actx || !sndBuf.grace || !OPTS.se) return; const sc=actx.createBufferSource(), gn=actx.createGain(); sc.buffer=sndBuf.grace; gn.gain.value=.55; sc.connect(gn); gn.connect(seGain); sc.start(); AG.src=sc; AG.gn=gn; sc.onended=()=>{ if(AG.src===sc) AG.src=null; }; }catch(e){} }
 function agStop(fade){ const sc=AG.src, gn=AG.gn; if(!sc) return; AG.src=null; try{ gn.gain.setTargetAtTime(0,actx.currentTime,fade/3); sc.stop(actx.currentTime+fade); }catch(e){} }
-function flyTo(i,type,by,x0,y0,dur){ const d=DISH[i], a=Math.atan2((y0-d.y)/KY,x0-d.x), r=d.Ri-d.gr; S.fly.push({x0,y0,x1:d.x+Math.cos(a)*r,y1:d.y+Math.sin(a)*r*KY,t:0,dur:dur||.5,type,by:by||null,to:i}); }
+function flyTo(i,type,by,x0,y0,dur,fs){ const d=DISH[i], a=Math.atan2((y0-d.y)/KY,x0-d.x), r=d.Ri-d.gr; S.fly.push({x0,y0,x1:d.x+Math.cos(a)*r,y1:d.y+Math.sin(a)*r*KY,t:0,dur:dur||.5,type,by:by||null,to:i,fs:fs||0}); }
 function stepGem(q,dt){ const d=DISH[q.d]; q.age+=dt; if(q.rimT>0) q.rimT-=dt;
   if(q.st==='fall'){ q.ft+=dt; const [hx,hy]=holePos(d,q.hole); q.x=lerp(q.x,hx,Math.min(1,dt*14)); q.y=lerp(q.y,hy,Math.min(1,dt*14)); if(q.ft>=.34) landed(q); return; }
   let r=Math.hypot(q.x,q.y)||1e-6; const nx=q.x/r, ny=q.y/r, sp0=Math.hypot(q.vx,q.vy);
   /* 皿のかたむき：穴のならぶ輪がいちばん低い（外からは内へ、まん中からは外へ） */
   let ax=-nx*CFG.K*d.s*(r-d.rh)/d.Ri, ay=-ny*CFG.K*d.s*(r-d.rh)/d.Ri;
-  for(let k=0;k<d.nh;k++){ const [hx,hy]=holePos(d,k), dx=hx-q.x, dy=hy-q.y, dd=Math.hypot(dx,dy)||1e-6, G9=GLOT && q.t===9, wn=isWin(d,k), wr=wn?WK*(ST4?1:WKD[d.i])*(G9 && q.go?1.5:1)*(q.t===9?GWK:1):1; if(dd>d.hr*2.2*wr) continue;   /* 当たり穴は、玉を引きよせる範囲を wr 倍にして確率を合わせる（穴の見た目は同じ） */
+  for(let k=0;k<d.nh;k++){ const [hx,hy]=holePos(d,k), dx=hx-q.x, dy=hy-q.y, dd=Math.hypot(dx,dy)||1e-6, G9=GLOT && q.t===9, wn=isWin(d,k), wr=wn?WK*(ST4?1:WKD[d.i])*(G9 && q.go?1.5:1)*(q.t===9?GWK:1)*(q.fs===3?F3K:1):1; if(dd>d.hr*2.2*wr) continue;   /* 当たり穴は、玉を引きよせる範囲を wr 倍にして確率を合わせる（穴の見た目は同じ） */
     const f=(dd<d.hr?(.35+.65*dd/d.hr):(2.2*wr*d.hr-dd)/((2.2*wr-1)*d.hr))*wr;
     if(G9 && !capped(d,k)){ if(!q.go && wn){ const R1=d.hr*1.35; if(dd<R1){ const tx=-dy/dd, ty=dx/dd, sg=(q.vx*tx+q.vy*ty)>=0?1:-1, w=1-dd/R1; ax-=dx/dd*CFG.A*d.s*1.5*w; ay-=dy/dd*CFG.A*d.s*1.5*w; ax+=tx*sg*CFG.A*d.s*.5*w; ay+=ty*sg*CFG.A*d.s*.5*w; } else { ax+=dx/dd*CFG.A*d.s*f*.75; ay+=dy/dd*CFG.A*d.s*f*.75; } continue; }   /* 外れ：当たり穴の近くまでは引きよせられ、ふちで それて回る */
       if(q.go && !wn && !capped(d,0)){ const R1=d.hr*1.3; if(dd<R1){ const w=1-dd/R1; ax-=dx/dd*CFG.A*d.s*1.2*w; ay-=dy/dd*CFG.A*d.s*1.2*w; } continue; } }   /* 当たり：ほかの穴には落ちない */
@@ -354,7 +356,7 @@ function collide(){ const g=S.gems; for(let i=0;i<g.length;i++){ const a=g[i]; i
 function landed(q){ const d=DISH[q.d], [hx,hy]=holePos(d,q.hole), [sx,sy]=toScreen(d,hx,hy); q.dead=true;
   if(!q.win){ for(let i=0;i<4;i++) S.parts.push({x:sx,y:sy,vx:rand(-40,40),vy:rand(-70,-10),t:rand(.3,.6),s:rand(3,6),c:'#6b6252'}); if(q.d===LAST){ se('bad',.35,.6); logAdd((q.by?q.by+' の玉':'玉')+'：FINAL ではずれ…','#b9b2a3'); } return; }
   burst(sx,sy,RUBY,8+q.d*4,180+q.d*40);
-  if(q.d<LAST){ const n=q.d+1; flyTo(n,q.t,q.by,sx,sy,.55); if(q.fate) S.fly[S.fly.length-1].fate=q.fate; if(q.gw!=null) S.fly[S.fly.length-1].gw=q.gw; if(n===LAST){ se('jean',.5,.5); banner('FINAL に入った！',RUBY,q.by?q.by+' の玉':''); logAdd((q.by?q.by+' の玉':'玉')+' が FINAL へ',RUBY); } else se('bell',.22+q.d*.08,.14); return; }
+  if(q.d<LAST){ const n=q.d+1; flyTo(n,q.t,q.by,sx,sy,.55,q.fs); if(q.fate) S.fly[S.fly.length-1].fate=q.fate; if(q.gw!=null) S.fly[S.fly.length-1].gw=q.gw; if(n===LAST){ se('jean',.5,.5); banner('FINAL に入った！',RUBY,q.by?q.by+' の玉':''); logAdd((q.by?q.by+' の玉':'玉')+' が FINAL へ',RUBY); } else se('bell',.22+q.d*.08,.14); return; }
   jackpot(q); }
 function jackpot(q){ const GJ=q.t===9; dayAdd(GJ?(q.by||'だれか')+'（金の玉）':q.by); S.jpN++; best++; try{ localStorage.setItem('kurun2_total',String(best)); }catch(e){} S.jp={t:6,by:q.by,type:q.t}; S.flash=.6; S.shake=.7; const d=DISH[LAST]; burst(d.x,d.y,GOLD,90,900); burst(W/2,H/2,GOLD,120,1100);
   play('fanfare',.8); play('cheer',.75); play('clap',.6); logAdd((q.by?q.by+' さん ':'')+(GJ?'金の玉で 大当たり！':'大当たり！'),GOLD);
@@ -378,7 +380,7 @@ const GEMS={gem1:[1,0],gem1b:[1,0],gem5:[5,1],gem10:[10,2],gem30:[30,5],gem40:[4
 function qLeft(){ let n=0; for(const b of S.q) n+=b.n; return n; }
 function addGems(n,type,by,quiet){ const x2=S.x2T>0; if(x2) n*=2; const room=CFG.qMax-qLeft(); n=Math.min(n,room); if(n<=0){ logAdd((by||'だれか')+' の玉（いっぱいで入らなかった）','#9a927f'); return; } S.q.push({n,t:type,by:by||null});
   if(!quiet){ logAdd((by||'だれか')+' が 玉 ×'+n+(x2?'（2倍）':''),x2?'#8fc7ff':GOLD); if(n>=100){ banner('玉 ×'+n+'！',GOLD,(by||'だれか')+' さん'); se('cheer',.5,1); S.flash=Math.max(S.flash,.15); } else if(n>=10) se('swing',.3,.3); } }
-function fromStage(i,by){ i=Math.min(i,LAST); const d=DISH[i]; flyTo(i,4,by,d.x+pick([-1,1])*rand(380,460),d.y-rand(150,220),.6); if(S.x2T>0) flyTo(i,4,by,d.x+pick([-1,1])*rand(380,460),d.y-rand(150,220),.75); logAdd((by||'だれか')+' が '+NAME[i]+' に玉を直接入れた','#9fe7ff'); banner(NAME[i]+' から スタート！','#9fe7ff',(by||'だれか')+' さん'); se('swing',.4,.2); if(i===LAST) se('jean',.5,.5); }
+function fromStage(i,by){ i=Math.min(i,LAST); const d=DISH[i], fs=i===2?3:0; flyTo(i,4,by,d.x+pick([-1,1])*rand(380,460),d.y-rand(150,220),.6,fs); if(S.x2T>0) flyTo(i,4,by,d.x+pick([-1,1])*rand(380,460),d.y-rand(150,220),.75,fs); logAdd((by||'だれか')+' が '+NAME[i]+' に玉を直接入れた','#9fe7ff'); banner(NAME[i]+' から スタート！','#9fe7ff',(by||'だれか')+' さん'); se('swing',.4,.2); if(i===LAST) se('jean',.5,.5); }
 const Game={
   start(){ audioInit(); play('bell',.4); reset(); TITLE=false; ttlUI(); },
   title(){ setPause(false,true); reset(); TITLE=true; ttlUI(); },
@@ -431,7 +433,7 @@ function update(dt){ T+=dt; if(AG.src && !S.jp && !S.gems.some(q=>q.fate>0 || (q
     else if(G.length && !S.kx){ let n=0; for(const w of G){ n+=w.n; if(w.d<=0) S.q.push({n:w.n,t:9,by:w.by}); else for(let i=0;i<w.n;i++){ const d=DISH[w.d]; flyTo(w.d,9,w.by,d.x+rand(-60,60),d.y-d.R*KY-160,.5); } } G.length=0; banner('金の玉 再開！','#ffd76a',''); logAdd('金の玉 ×'+n+' を再開','#ffd76a'); se('jean',.5,.3); } }
   /* 待っている玉を、左上から1段目へ順に出す */
   if(S.q.length){ S.qT-=dt; let guard=0; while(S.q.length && S.qT<=0 && countIn(0)<((false && qLeft()>40)?96:CFG.maxIn[0]) /* 待ちが多い時は、1段目に同時に入れる数を64→96に（通る割合が変わらないことは試し回しで確認ずみ） */ && guard++<10){ /* 出す順番：3回に2回は「残りが一番少ない人」、1回は「一番先に並んだ人」。大量の玉の後ろで、1個や5個のギフトが長く待たされないように */ let bi=0; if(S.q.length>1 && (S.qi=(S.qi||0)+1)%3){ for(let i=1;i<S.q.length;i++) if(S.q[i].n<S.q[bi].n) bi=i; } const b=S.q[bi]; flyTo(0,b.t===9?9:3,b.by,DISH[0].x+rand(-1,1)*(TATE?120:230),TATE?560:-40,.2); b.mix=1; if(--b.n<=0) S.q.splice(bi,1); S.qT+=qLeft()>60?CFG.feedFast:CFG.feed; } if(S.qT<-.5) S.qT=0; }
-  for(const f of S.fly){ f.t+=dt; if(f.t>=f.dur){ f.done=true; enter(f.to,f.type,f.by,f.x0,f.y0,f.fate,f.gw); } } S.fly=S.fly.filter(f=>!f.done);
+  for(const f of S.fly){ f.t+=dt; if(f.t>=f.dur){ f.done=true; enter(f.to,f.type,f.by,f.x0,f.y0,f.fate,f.gw,f.fs); } } S.fly=S.fly.filter(f=>!f.done);
   for(const q of S.gems) stepGem(q,dt); collide(); S.gems=S.gems.filter(q=>!q.dead); }
 
 /* ===== 描く ===== */
