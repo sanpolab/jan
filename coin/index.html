@@ -46,6 +46,11 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:JS,'H
     <label class="cf">何枚に1回 当たるか <input id="cfRate" type="number" min="1" step="1" inputmode="numeric"></label>
     <label class="cf">罰ゲーム（1行に1つ。うしろに「：数字」で出やすさ）<textarea id="cfList"></textarea></label>
     <button class="s" data-a="save" style="grid-column:1/4">設定を保存</button>
+    <div id="gSt" style="grid-column:1/4;white-space:pre-line;font-size:13px;line-height:1.5;color:#ffb0b0;padding:6px 2px">ギフト：つながっていません</div>
+    <button class="s" id="gRe" style="grid-column:1/4">ギフトをつなぎ直す</button>
+    <label class="cf">スマホだけで配信する時：TikTokのユーザー名（@のあと）<input id="gUser" type="text" autocomplete="off" autocapitalize="off"></label>
+    <label class="cf">APIキー（この端末の中にだけ保存）<input id="gKey" type="password" autocomplete="off"></label>
+    <button class="s" id="gOn" style="grid-column:1/4">つなぐ</button>
   </div>
 </div>
 <script type="module">
@@ -241,7 +246,7 @@ function tower(name,cx,cz){ const K=KIND.gold, R=K.r/Math.sin(Math.PI/TW_N)*1.03
 function reset(){ for(const c of S.coins) kill(c); S.coins.length=0; S.q.length=0; S.draws=0; S.hits=0; S.out=0; S.fell=0; S.stopT=0; S.shakeT=0; S.log.length=0; S.rq.length=0; S.rv=null; S.last=''; S.twWait=0; S.twFx=null; S.jpFx=null; S.twB=null; S.bigFx=null; S.twDead={}; S.twDone={}; S.ballBack=0; S.rl=null; S.rlQ=0; S.rlW=[]; fill(); }
 
 /* ===== 進行 ===== */
-function coinsDrop(n,name){ S.jp+=n*JP_RATE; for(let i=0;i<n;i++) S.q.push({kind:pickColor(),name:name||''}); if(name){ S.lastName=name; logAdd(name+'：メダル ×'+n); } }
+function coinsDrop(n,name,quiet){ S.jp+=n*JP_RATE; for(let i=0;i<n;i++) S.q.push({kind:pickColor(),name:name||''}); if(name){ S.lastName=name; if(!quiet) logAdd(name+'：メダル ×'+n); } }
 function logAdd(t,col){ S.log.unshift({t,col:col||'#f3e3b0'}); if(S.log.length>9) S.log.length=9; }
 const V=new THREE.Vector3();
 /* 数字の絵（チャッピーの金の数字）。DG＝1文字ごとの [x, 幅]（高さ160） */
@@ -390,6 +395,33 @@ try{ localStorage.setItem('coin_r140','1'); }catch(e){} document.getElementById(
 
 await RAPIER.init(); await buildKinds(); buildWorld(); fill();
 document.getElementById('load').remove();
+/* ===== TikTokのギフトとつなぐ =====
+   パソコン：TikFinity（ws://localhost:21213）。スマホだけ：ユーザー名とAPIキーを設定に入れる（キーは この端末の localStorage にだけ置く。アドレスやコードには入れない）。
+   ギフトは 1コイン＝メダル1枚（送った人の名前がメダルに付く）。いいねは みんなの合計100回でメダル1枚。 */
+let CLOUD={on:false,user:'',key:''}; try{ Object.assign(CLOUD,JSON.parse(localStorage.getItem('coin_cloud')||'{}')); }catch(e){}
+if(!CLOUD.key){ for(const src of ['pachi_cloud','kurun_cloud','jewe'+'l_cloud','rocket_cloud','tsumi_cloud','bike_cloud','trap_cloud','gmerge_cloud','neko_cloud']){ try{ const t=JSON.parse(localStorage.getItem(src)||'{}'); if(t && t.key && t.user){ CLOUD={on:!!t.on,user:String(t.user),key:String(t.key)}; localStorage.setItem('coin_cloud',JSON.stringify(CLOUD)); break; } }catch(e){} } }   /* ほかのゲームに入れたキーとユーザー名を引きつぐ */
+const cloudOn=()=>!!(CLOUD.on && CLOUD.user && CLOUD.key), srcName=()=>cloudOn()?'スマホ用のつなぎ先':'TikFinity';
+const TF={tries:0,urls:['ws://localhost:21213/','ws://127.0.0.1:21213/'],ws:null,ok:false,wait:3000,timer:null,streak:{},n:0,ng:0,why:'',offline:false}, LIKE={n:0,per:100};
+function gUI(){ const st=document.getElementById('gSt'); if(st){ st.textContent='ギフト：'+srcName()+(TF.ok?'につながっています':(cloudOn()&&TF.offline?'：配信が始まるのを待っています':'につながっていません'))+(TF.why?'\n'+TF.why:'')+'\n届いた知らせ '+TF.n+' 件（うちギフト '+TF.ng+' 件）'; st.style.color=TF.ok?'#7dffa0':'#ffb0b0'; }
+  const tb=document.getElementById('testBtn'); if(tb) tb.style.borderColor=TF.ok?'#3ddc5a':'';
+  const cu=document.getElementById('gUser'), ck=document.getElementById('gKey'), cb=document.getElementById('gOn'); if(cb){ if(document.activeElement!==cu) cu.value=CLOUD.user; if(document.activeElement!==ck) ck.value=CLOUD.key; cb.textContent=CLOUD.on?'やめる（TikFinityに戻す）':'つなぐ'; } }
+function gConnect(){ clearTimeout(TF.timer); try{ if(TF.ws){ TF.ws.onclose=null; TF.ws.close(); } }catch(e){}
+  TF.tries++; const url=cloudOn()?'wss://api.tik.tools?uniqueId='+encodeURIComponent(CLOUD.user.replace(/^@/,''))+'&apiKey='+encodeURIComponent(CLOUD.key):TF.urls[TF.tries%2]; let ws; try{ ws=new WebSocket(url); }catch(e){ TF.ok=false; gUI(); TF.wait=Math.min(20000,TF.wait*1.5); TF.timer=setTimeout(gConnect,TF.wait); return; }
+  TF.ws=ws; ws.onopen=()=>{ TF.ok=true; TF.tries=0; TF.why=''; TF.wait=3000; gUI(); logAdd(srcName()+'につながった','#bfe8b0'); };
+  ws.onclose=ev=>{ if(TF.ws!==ws) return; const was=TF.ok; TF.ok=false; if(cloudOn() && ev){ const c=ev.code, r=String(ev.reason||''), q=r.toLowerCase(); TF.why=/not currently live|not live|offline/.test(q)?'いまは配信していないようです。配信を始めてから「つなぎ直す」を押してください':/expired|evaluation|trial/.test(q)?'APIキーの期限が切れています':/limit|too many|concurrent|quota|rate/.test(q)||c===1013||c===4429?'同時につなげる数か回数の上限に当たっています':/key|unauthor|forbidden|auth|invalid/.test(q)||c===4401||c===4403?'APIキーがちがうようです':/not found|no such|user|unique/.test(q)?'ユーザー名がちがうようです（@のあとの英数字）':c===1006&&!r?'つなぎ先に届いていません':''; if(/not currently live|not live|offline/.test(q)) TF.offline=true; const mm=/retry after (\d+)\s*s/i.exec(r); if(mm) TF.wait=Math.min(600,(+mm[1])+3)*1000/1.5; }
+    if(was) logAdd(srcName()+'との接続が切れた','#ffb0b0'); TF.wait=Math.min(cloudOn()&&TF.offline?60000:20000,TF.wait*1.5); TF.timer=setTimeout(gConnect,TF.wait); gUI(); };
+  ws.onerror=()=>{}; ws.onmessage=e=>{ let m=null; TF.n++; try{ m=JSON.parse(e.data); }catch(_){ return; } const kk=String(m.event||m.type||'').toLowerCase(); if(kk==='streamend') TF.offline=true; else if(kk && kk!=='roominfo') TF.offline=false; try{ gEvent(m); }catch(err){} if(kk==='gift' || TF.n%20===1) gUI(); }; }
+function gEvent(m){ const ev=String(m.event||m.type||'').toLowerCase(), d=m.data||m||{}, u=d.user||{}, name=d.nickname||u.nickname||d.uniqueId||u.uniqueId||'だれか';
+  if(ev==='like'){ let n=Number(d.likeCount!=null?d.likeCount:(d.count!=null?d.count:1)); if(!(n>0)) n=1; LIKE.n+=Math.min(n,100000); const b=Math.floor(LIKE.n/LIKE.per); if(b>0){ LIKE.n-=b*LIKE.per; coinsDrop(Math.min(b,50),name,true); logAdd(name+'：いいね'+LIKE.per+'回たまった → メダル'+Math.min(b,50)+'枚','#bfe0ff'); } return; }
+  if(ev!=='gift') return; TF.ng++;
+  const gd=d.giftDetails||d.extendedGiftInfo||d.gift||{}, id=d.giftId!=null?d.giftId:(gd.id!=null?gd.id:gd.giftId), gname=d.giftName||gd.giftName||gd.name||('ID'+id), coins=d.diamondCount!=null?d.diamondCount:(gd.diamondCount!=null?gd.diamondCount:gd.diamond_count), gtype=d.giftType!=null?d.giftType:gd.giftType, rc=Math.max(1,parseInt(d.repeatCount,10)||1), end=!!d.repeatEnd;
+  let n=rc; if(gtype===1){ const k=(d.uniqueId||u.uniqueId||name)+'|'+id, now=Date.now(), st=TF.streak[k], dup=!!(st && st.end && end && rc===st.c && now-st.t<800), last=(st && !st.end && now-st.t<7000)?st.c:0; n=dup?0:(rc>last?rc-last:(rc<last?rc:((!end && st && now-st.t>1500)?rc:0))); TF.streak[k]={c:rc,t:now,end}; }   /* 連続ギフト：前の続きなら増えた分だけ数える（クルーンと同じ数え方） */
+  if(n<=0) return; const c1=coins!=null?Number(coins):null; if(!(c1>0)){ logAdd('★コイン数が届かなかったギフト：'+gname+'（'+name+'）','#ffb0b0'); return; }
+  const tot=Math.min(5000,Math.round(c1*Math.min(n,5000))); coinsDrop(tot,name,true); logAdd(name+'：'+gname+(n>1?' ×'+n:'')+' → メダル'+tot+'枚','#ffe9a8'); }
+window.__g={TF,event:gEvent,cloud:()=>({on:CLOUD.on,user:!!CLOUD.user,key:!!CLOUD.key})};
+setTimeout(()=>{ const cu=document.getElementById('gUser'), ck=document.getElementById('gKey'), cb=document.getElementById('gOn'), rb=document.getElementById('gRe'); if(!cb) return;
+  cb.addEventListener('click',ev=>{ ev.stopPropagation(); if(CLOUD.on){ CLOUD.on=false; } else { CLOUD.user=cu.value.trim().replace(/^@/,''); CLOUD.key=ck.value.trim(); if(!CLOUD.user || !CLOUD.key){ TF.why='ユーザー名とAPIキーを両方入れてください'; gUI(); return; } CLOUD.on=true; } TF.why=''; TF.offline=false; try{ localStorage.setItem('coin_cloud',JSON.stringify(CLOUD)); }catch(e){} TF.wait=3000; gConnect(); gUI(); });
+  rb.addEventListener('click',ev=>{ ev.stopPropagation(); TF.wait=3000; TF.why=''; gConnect(); gUI(); }); gUI(); if(QS('demo')!=='1') gConnect(); },0);
 window.__dbg={S,KIND,step,render,cam,tower,towerCount,ball,jackpot,ballAlive,roulette,RL,chucker,CFG,rlWheel,pause:v=>{ paused=v; },run:n=>{ for(let i=0;i<n;i++) step(1/60); }};
 last=performance.now(); requestAnimationFrame(loop);
 </script>
