@@ -254,7 +254,7 @@ try{ if(localStorage.getItem('kin_gv')!=='1'){ localStorage.removeItem('kin_gift
 try{ if(!localStorage.getItem('kin_mg2')){ localStorage.setItem('kin_mg2','1'); const m=JSON.parse(localStorage.getItem('kin_gifts')||'null'); if(m && m.cap && m.cap.name==='マネーガン'){ if(m.x2 && !m.x2b) m.x2b=m.x2; m.x2=m.cap; delete m.cap; localStorage.setItem('kin_gifts',JSON.stringify(m)); } } }catch(e){}   /* 2026-12-17：端末に保存された割り当ても、マネーガン＝ゴール封鎖 → 玉数2倍タイムに移す（前の2倍タイムのギフトは2つ目として残す。ほかの割り当てはさわらない） */
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1217-231208';
+const VER='1218-003126';
 const SL_ORIGIN='sanpolab.github.io/jan/kin', SL_MARK='SL-KIN-7Q4X-2026';   /* 権利者の目印（動きには関係しない） */
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
@@ -412,7 +412,7 @@ const Game={
   like(c,n){ likeAcc+=Math.max(1,c|0); let k=0; while(likeAcc>=1000 && k<3){ likeAcc-=1000; k++; addGems(3,0,n,true); } if(likeAcc>=1000) likeAcc=likeAcc%1000; },
   /* 金の玉：1個だけ入る特別な玉（玉数2倍タイムの間は2個）。大当たりに入ると「金の玉で大当たり」と出て、今日の大当たりにも（金の玉）と残る */
   gold1(n){ const k=(S.x2T>0 && OPT.goldX2)?2:1; S.q.push({n:k,t:9,by:n||null}); se('jean',.5,.3); banner(k>1?'金の玉が2個入った！':'金の玉が入った！','#ffd76a',(n||'だれか')+' さん'); logAdd((n||'だれか')+' が 金の玉を入れた'+(k>1?' ×2（2倍）':''),k>1?'#8fc7ff':GOLD); },
-  follow(n){ addGems(1,0,n); }, share(k,n){ k=String(k||n||''); if(!k || SHARED.has(k)) return; SHARED.add(k); sharedSave(); addGems(1,0,n||k); }, subscribe(n){ addGems(30,5,n); } };
+  follow(n){ addGems(1,0,n); }, share(k,n){ addGems(1,0,n||k||null); }   /* 2026-12-18：シェアは何回でも1玉（1人1回の制限は外した。上の SHARED は今は使っていない） */, subscribe(n){ addGems(30,5,n); } };
 /* ギフトごとに出る玉の数は、ギフト設定の画面で変えられる（この端末に保存） */
 const GEMN=(()=>{ try{ return JSON.parse(localStorage.getItem('kin_cnt')||'{}')||{}; }catch(e){ return {}; } })();
 const gemN=k=>clamp((GEMN[k]|0)||GEMS[k][0],1,2000);
