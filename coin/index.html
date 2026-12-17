@@ -62,9 +62,12 @@ const W=1920, H=1080, GX=400, GW=1120;   /* 2026-12-17：台を横にも奥に�
 function fit(){ const s=Math.min(innerWidth/W,innerHeight/H); stage.style.transform='scale('+s+') translate(-50%,-50%)'; }
 addEventListener('resize',fit); fit();
 
-const SND={}; for(const k of ['bell','fanfare','bad','jean','v_jp','v_tw','v_cd','v_big','v_lv']){ const a=new Audio('./snd/'+k+'.mp3'); a.preload='auto'; SND[k]=a; }
+const SND={}; for(const k of ['bell','fanfare','bad','jean','v_jp','v_tw','v_cd','v_big','v_lv','m_in','m_out','m_rain','s_small','s_miss','s_jpc','s_don','s_lvup','s_spin','s_roll','s_chan','s_doon','s_card']){ const a=new Audio('./snd/'+k+'.mp3'); a.preload='auto'; SND[k]=a; }
 let audioOK=false; addEventListener('pointerdown',()=>{ audioOK=true; },{once:true});
 const sfx=(k,v)=>{ if(!audioOK) return; try{ const a=SND[k].cloneNode(); a.volume=v||.5; a.play().catch(()=>{}); }catch(e){} };
+/* 効果音（効果音ラボの音）。sfxT＝たくさん鳴る音用：gap ミリ秒より近い時は鳴らさない・高さを少しばらつかせる。sfxAt＝とちゅうから鳴らす */
+const SFXL={}; const sfxT=(k,v,gap)=>{ const n=performance.now(); if(n-(SFXL[k]||0)<gap) return; SFXL[k]=n; if(window.__slog) window.__slog.push(k); if(!audioOK) return; try{ const a=SND[k].cloneNode(); a.volume=v; a.playbackRate=.88+Math.random()*.26; a.play().catch(()=>{}); }catch(e){} };
+const sfxAt=(k,v,at)=>{ if(window.__slog) window.__slog.push(k); if(!audioOK) return; try{ const a=SND[k].cloneNode(); a.volume=v; a.currentTime=Math.max(0,at||0); a.play().catch(()=>{}); }catch(e){} };
 
 /* ---- 台の寸法 ---- */
 const HX=4.45;                  // 台の横幅の半分（2026-12-17：3.3→4.45）
@@ -180,7 +183,7 @@ function spawn(kind,x,y,z,flat,name,opt){ const K=KIND[kind];
   world.createCollider(cd,body);
   const mesh=new THREE.Mesh(GEO[kind],MAT[kind]); mesh.castShadow=true; mesh.receiveShadow=true; scene.add(mesh);
   const c={kind,k:K,body,mesh,name:name||''}; S.coins.push(c); return c; }
-function dropOne(o){ const K=KIND[o.kind]; spawn(o.kind,rnd(-HX+K.r+.15,HX-K.r-.15),rnd(3.2,4.4),rnd(Z_BACK+K.r+.25,-1.0),false,o.name); }
+function dropOne(o){ setTimeout(()=>sfxT('m_in',.2,70),430); const K=KIND[o.kind]; spawn(o.kind,rnd(-HX+K.r+.15,HX-K.r-.15),rnd(3.2,4.4),rnd(Z_BACK+K.r+.25,-1.0),false,o.name); }
 function kill(c){ world.removeRigidBody(c.body); scene.remove(c.mesh); c.dead=true; }
 function fill(){ /* 最初は少なめに敷く（50枚ほど）。台がたまるまでは落ちにくい */
   const sp=CR*2.08, nx=Math.floor((HX*2-.5)/sp), nz=Math.floor((Z_FRONT+.35-.3)/sp); for(let layer=0;layer<1;layer++) for(let iz=0;iz<nz;iz++) for(let ix=0;ix<nx;ix++){ if(Math.random()<.3) continue; const x=-(nx-1)*sp/2+ix*sp+(iz%2?sp*.25:-sp*.25)+rnd(-.04,.04), z=-.35+iz*sp+rnd(-.04,.04); if(z>Z_FRONT-.25) continue; spawn(pickColor(),x,.06+layer*.12,z,true); }
@@ -196,10 +199,11 @@ const RL=['jp',30,100,30,'tw',30,100,30,'tw',30], RLP=[[-1.238,0.718],[-0.640,0.
 const RL_LVP=[.4,.3,.2,.1], RL_ADD=[[],[3,7],[1,5],[9,2,6,4]], RL_LVT=.85;
 function rlWheel(lv){ const w=RL.slice(); for(let k=1;k<=lv;k++) for(const i of RL_ADD[k]) w[i]='jp'; return w; }
 function roulette(name,lv,idx){ if(S.rl){ (S.rlW=S.rlW||[]).push(name||''); return; } if(lv==null){ const u=Math.random(); lv=u<RL_LVP[0]?0:u<RL_LVP[0]+RL_LVP[1]?1:u<1-RL_LVP[3]?2:3; } if(idx==null) idx=Math.floor(Math.random()*RL.length);
-  S.rl={t:0,name:name||'',idx,lv,wheel:rlWheel(lv),pre:.8+lv*RL_LVT,lvS:0,done:false,rot0:Math.random()*6.283}; logAdd((name?name+'：':'')+'JPチャレンジ！','#ffd76a'); sfx('bell',.7); }
+  S.rl={t:0,name:name||'',idx,lv,wheel:rlWheel(lv),pre:.8+lv*RL_LVT,lvS:0,done:false,rot0:Math.random()*6.283}; logAdd((name?name+'：':'')+'JPチャレンジ！','#ffd76a'); sfx('s_don',.8); }
 function rlStep(dt){ const r=S.rl; if(!r){ if(S.rlW&&S.rlW.length && !S.jpFx && !S.twB && !S.rv){ roulette(S.rlW.shift()); } return; } r.t+=dt; const ts=r.t-r.pre;
-  { const k=Math.min(r.lv,Math.floor((r.t-.5)/RL_LVT)+1); if(r.t>.5 && k>r.lvS){ if(r.lvS===0) fxPlay('lv',r.pre-r.t+.4); r.lvS=k; r.lvT=r.t; sfx('bell',.8); } }
-  if(!r.done && ts>=RL_SPIN){ r.done=true; const v=r.wheel[r.idx]; if(v==='jp'){ S.rl=null; jackpot(r.name); S.rq.push({name:r.name}); return; } if(v==='tw'){ tower(r.name); logAdd('JPチャレンジ：メダルタワー'+(r.name?'（'+r.name+'）':''),'#ffd76a'); } else { for(let i=0;i<v;i++) S.q.push({kind:'gold',name:r.name}); logAdd('JPチャレンジ：+'+v+'枚'+(r.name?'（'+r.name+'）':''),'#ffd76a'); sfx('bell',.6); } }
+  { const k=Math.min(r.lv,Math.floor((r.t-.5)/RL_LVT)+1); if(r.t>.5 && k>r.lvS){ if(r.lvS===0) fxPlay('lv',r.pre-r.t+.4); r.lvS=k; r.lvT=r.t; sfx('s_lvup',.7); } }
+  if(ts>=0 && !r.s1){ r.s1=1; sfx('s_spin',.5); } if(ts>=3.5 && !r.s2){ r.s2=1; sfx('s_spin',.4); } if(ts>=RL_SPIN-4.5 && !r.s3){ r.s3=1; sfx('s_roll',.6); }   /* 回る音 → 止まる前はドラムロール */
+  if(!r.done && ts>=RL_SPIN){ r.done=true; const v=r.wheel[r.idx]; if(v==='jp'){ S.rl=null; jackpot(r.name); S.rq.push({name:r.name}); return; } if(v==='tw'){ tower(r.name); logAdd('JPチャレンジ：メダルタワー'+(r.name?'（'+r.name+'）':''),'#ffd76a'); sfx('s_doon',.6); } else { for(let i=0;i<v;i++) S.q.push({kind:'gold',name:r.name}); logAdd('JPチャレンジ：+'+v+'枚'+(r.name?'（'+r.name+'）':''),'#ffd76a'); sfx('s_chan',.6); } }
   if(ts>RL_SPIN+RL_SHOW) S.rl=null; }
 /* 山場の映像（くりんぐ）：黒い背景の動画を、立体の画面の上に「スクリーン」で重ねる（黒い所はすけて、メダルと光だけが乗る）。音は別に鳴らす */
 const fxv=document.getElementById('fxv'); let fxvT=0; const FXEXT=(fxv.canPlayType && fxv.canPlayType('video/mp4; codecs="avc1.42E01E"'))?'.mp4':'.webm';
@@ -218,8 +222,8 @@ const BALL_AUTO=QS('ball')==='1';   /* 抽選式にしたので、金の大玉�
 function ballAlive(){ return S.coins.some(c=>c.kind==='bgold' && !c.dead); }
 function ball(name,x){ if(ballAlive()){ logAdd('金の大玉は もう台の上にある','#bbb'); return false; } const K=KIND.bgold; if(x==null) x=rnd(-(HX-1.3),HX-1.3);
   const c=spawn('bgold',x,K.r+1.4,P_MAX+K.r+.25,true,name==='__back'?'':name,{den:BALL_DEN,fr:.6}); c.body.setLinearDamping(BALL_LD); c.body.setAngularDamping(BALL_AD); if(name!=='__back') { logAdd((name?name+'：':'')+'金の大玉！','#ffd76a'); sfx('bell',.6); } return true; }
-function jackpot(name){ const n=Math.max(1,Math.round(S.jp)); S.jpFx={t:0,n,name:name||''}; for(let i=0;i<n;i++) S.q.push({kind:'gold',name:name||''}); S.jp=JP_BASE; jpSave(); logAdd('JACKPOT！ '+n+'枚'+(name?'（'+name+'）':''),'#ffd76a'); sfx('fanfare',.7); fxPlay('jp'); }
-function towerBreak(name){ S.twB={t:0,name:name||'',n:TW_BONUS}; for(let i=0;i<TW_BONUS;i++) S.q.push({kind:'gold',name:name||''}); logAdd('タワーくずし！ +'+TW_BONUS+'枚'+(name?'（'+name+'）':''),'#ffd76a'); sfx('fanfare',.55); fxPlay('tw'); }
+function jackpot(name){ const n=Math.max(1,Math.round(S.jp)); S.jpFx={t:0,n,name:name||''}; for(let i=0;i<n;i++) S.q.push({kind:'gold',name:name||''}); S.jp=JP_BASE; jpSave(); logAdd('JACKPOT！ '+n+'枚'+(name?'（'+name+'）':''),'#ffd76a'); sfx('fanfare',.7); sfx('m_rain',.55); fxPlay('jp'); }
+function towerBreak(name){ S.twB={t:0,name:name||'',n:TW_BONUS}; for(let i=0;i<TW_BONUS;i++) S.q.push({kind:'gold',name:name||''}); logAdd('タワーくずし！ +'+TW_BONUS+'枚'+(name?'（'+name+'）':''),'#ffd76a'); sfx('fanfare',.55); sfx('m_rain',.4); fxPlay('tw'); }
 /* ===== メダルタワー（2026-12-17）=====
    メダルをレンガみたいに半分ずつずらして、輪っかに積んだ筒（中は空っぽ）。1段 TW_N 枚 × TW_L 段。
    下の段の、押し板のすぐ手前に立てる。立てる所にあったメダルはどけて、上からもう1回落とす（数は減らさない）。
@@ -250,15 +254,17 @@ function pop(p,t,col,big,img,num){ if(img){ V.set(Math.max(-HX+1.2,Math.min(HX-1
    当たりの人＝そのメダルを入れた人（メダルに名前が付いている。払い出しのメダルにも当てた人の名前が付く） */
 const CH_P={small:.70,big:.08,jpc:.06};   /* のこり .16 はハズレ。小当たり10〜99枚 / 大当たり100〜500枚 / JPチャレンジ */
 function chucker(name,p,fu){ S.draws++; const u=fu!=null?fu:Math.random(); name=name||'';
-  if(u<CH_P.jpc){ S.jpc=(S.jpc||0)+1; if(p) pop(p,'','',1,'l_jpc'); roulette(name); }
-  else if(u<CH_P.jpc+CH_P.big){ const n=100+Math.floor(Math.random()*401); for(let i=0;i<n;i++) S.q.push({kind:'gold',name}); S.bigFx={t:0,n,name}; fxPlay('big',4.0); logAdd('大当たり +'+n+'枚'+(name?'（'+name+'）':''),'#ffd76a'); sfx('fanfare',.5); }
-  else if(u<CH_P.jpc+CH_P.big+CH_P.small){ const n=10+Math.floor(Math.random()*90); for(let i=0;i<n;i++) S.q.push({kind:'gold',name}); if(p) pop(p,'','',1,'l_small','+'+n+'枚'); logAdd('小当たり +'+n+'枚'+(name?'（'+name+'）':''),'#e8d9a8'); sfx('bell',.5); }
-  else { if(p) pop(p,'','',0,'l_miss'); } }
-function award(c,p){ S.fell++; if(Math.random()<1/CFG.rate) chucker(c.name||S.lastName,p); }
+  if(u<CH_P.jpc){ S.jpc=(S.jpc||0)+1; if(p) pop(p,'','',1,'l_jpc'); sfx('s_jpc',.7); roulette(name); }
+  else if(u<CH_P.jpc+CH_P.big){ const n=100+Math.floor(Math.random()*401); for(let i=0;i<n;i++) S.q.push({kind:'gold',name}); S.bigFx={t:0,n,name}; fxPlay('big',4.0); logAdd('大当たり +'+n+'枚'+(name?'（'+name+'）':''),'#ffd76a'); sfx('fanfare',.5); sfx('m_rain',.5); }
+  else if(u<CH_P.jpc+CH_P.big+CH_P.small){ const n=10+Math.floor(Math.random()*90); for(let i=0;i<n;i++) S.q.push({kind:'gold',name}); if(p) pop(p,'','',1,'l_small','+'+n+'枚'); logAdd('小当たり +'+n+'枚'+(name?'（'+name+'）':''),'#e8d9a8'); sfx('s_small',.6); }
+  else { if(p) pop(p,'','',0,'l_miss'); sfx('s_miss',.35); } }
+function award(c,p){ S.fell++; sfxT('m_out',.28,90); if(Math.random()<1/CFG.rate) chucker(c.name||S.lastName,p); }
 /* 罰ゲームのカード（JP獲得のごほうび）：5枚ぜんぶに罰ゲームが入っている（一覧から割合どおりに5つ。なるべく別々）。えらばれる1枚（pick）は ほんとうにランダム */
 function reveal(dt){ if(S.jpFx||S.twB||S.rl) return;   /* ジャックポット・タワーくずし・ルーレットの表示中は、発表を待たせる */ if(!S.rv&&S.rq.length){ const h=S.rq.shift(), items=[]; for(let i=0;i<5;i++){ let k=pickItem(); for(let n=0;n<30&&items.includes(k)&&ITEMS.length>=5;n++) k=pickItem(); items.push(k); }
-    const pick=h.pick!=null?h.pick:Math.floor(Math.random()*5); S.rv={t:0,name:h.name,items,pick,pos:pick,idx:items[pick],shown:false}; fxPlay('cd',2.3); }
-  const r=S.rv; if(!r) return; r.t+=dt; if(r.t>=RV_ROLL&&!r.shown){ r.shown=true; S.hits++; S.last=ITEMS[r.idx]; logAdd('罰ゲーム：'+ITEMS[r.idx]+(r.name?'（'+r.name+'）':''),'#ff9a9a'); sfx('jean',.6); } if(r.t>RV_ROLL+(S.rq.length?3.2:5.5)) S.rv=null; }
+    const pick=h.pick!=null?h.pick:Math.floor(Math.random()*5); S.rv={t:0,name:h.name,items,pick,pos:pick,idx:items[pick],shown:false,sd:0}; fxPlay('cd',2.3); sfx('s_don',.8); }
+  const r=S.rv; if(!r) return; r.t+=dt;
+  while(r.sd<5 && r.t>=.3+r.sd*.1){ r.sd++; sfx('s_card',.55); }   /* くばる音 */ if(r.t>=1.25 && !r.s1){ r.s1=1; sfxAt('s_roll',.55,4.5-(RV_ROLL-1.25)); } if(r.t>=RV_ROLL-.28 && !r.s2){ r.s2=1; sfx('s_card',.75); } if(r.t>=RV_ROLL+.9 && !r.s3){ r.s3=1; sfx('s_card',.5); }
+  if(r.t>=RV_ROLL&&!r.shown){ r.shown=true; S.hits++; S.last=ITEMS[r.idx]; logAdd('罰ゲーム：'+ITEMS[r.idx]+(r.name?'（'+r.name+'）':''),'#ff9a9a'); sfx('jean',.6); } if(r.t>RV_ROLL+(S.rq.length?3.2:5.5)) S.rv=null; }
 const RV_ROLL=3.0;
 function step(dt){ S.t+=dt; if(S.twWait>0 && (S.twT=(S.twT||0)-dt)<=0){ S.twT=1; if(towerCount()<TW_MAX){ S.twWait--; tower(S.twName); } } if(S.twFx){ S.twFx.t+=dt; if(S.twFx.t>1.6) S.twFx=null; }
   reveal(dt);
