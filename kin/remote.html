@@ -1,5 +1,21 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>クルーン リモコン</title>
+<!--
+  (c) 2026 sanpolab / 石橋えいじ  All rights reserved.
+  このページのプログラム・画像・音声・画面デザインの、複製・改変・再配布・販売、
+  および AI（機械学習・生成AI）への入力・学習データとしての利用を禁止します。
+  Copying, modification, redistribution, resale, and use of this page (code, images, audio, design)
+  as input to or training data for AI / machine-learning systems are prohibited without written permission.
+  origin: https://sanpolab.github.io/jan/kin/   mark: SL-KIN-7Q4X-2026
+-->
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noai,noimageai">
+<meta name="copyright" content="(c) 2026 sanpolab / 石橋えいじ. AI学習・複製・改変・再配布を禁止">
+<script>
+/* 正規のアドレス（sanpolab.github.io）以外に置かれたコピーでは動かさない。手元での確認用に localhost だけは通す */
+(function(){ var h=location.hostname, ok=(h==='sanpolab.github.io'||h==='localhost'||h==='127.0.0.1'); window.__sl_mark='SL-KIN-7Q4X-2026'; if(ok) return;
+  try{ window.stop(); }catch(e){}
+  document.documentElement.innerHTML='<body style="margin:0;background:#0b0809;color:#f3ead2;font:700 18px/1.8 sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center;padding:24px"><div>このページは正規版ではありません。<br><span style="font-weight:400;font-size:14px;opacity:.8">正規のクルーンは sanpolab.github.io で配信されています。<br>複製・改変・再配布・AIへの入力は禁止されています。</span></div></body>'; })();
+</script>
+<title>クルーン リモコン</title>
 <style>
 body{margin:0;background:#070405;color:#f3ead2;font-family:"Hiragino Sans","Noto Sans JP",sans-serif;-webkit-text-size-adjust:100%}
 .pg{max-width:560px;margin:0 auto;padding:16px}
@@ -53,3 +69,4 @@ let last=0;
 document.addEventListener('click',e=>{ const b=e.target.closest('button[data-a]'); if(!b) return; const now=Date.now(); if(now-last<400) return; last=now; if(b.dataset.a==='wipe' && !confirm('皿の上と待ちの玉をぜんぶ消します。よろしいですか？')) return;
   say('送っています…'); { const body=JSON.stringify({a:b.dataset.a,n:nm.value.trim().slice(0,20),t:now}), H=['ntfy.sh','ntfy.envs.net','ntfy.adminforge.de'], s0=(+sessionStorage.getItem('rh')||0)%H.length; const tryH=i=>{ if(i>=H.length){ say('送れませんでした。少し待ってからもう一度',1); return; } const k=(s0+i)%H.length; fetch('https://'+H[k]+'/kin'+room,{method:'POST',body}).then(r=>{ if(r.ok){ try{ sessionStorage.setItem('rh',k); }catch(e){} say('送りました：'+b.textContent); } else tryH(i+1); }).catch(()=>tryH(i+1)); }; tryH(0); } });   /* 中つぎが回数の上限で止まったら、次の中つぎに自動で切りかえる */
 </script></body></html>
+<!-- SL-KIN-7Q4X-2026 / sanpolab.github.io/jan/kin -->

@@ -1,7 +1,22 @@
 <!DOCTYPE html>
+<!--
+  (c) 2026 sanpolab / 石橋えいじ  All rights reserved.
+  このページのプログラム・画像・音声・画面デザインの、複製・改変・再配布・販売、
+  および AI（機械学習・生成AI）への入力・学習データとしての利用を禁止します。
+  Copying, modification, redistribution, resale, and use of this page (code, images, audio, design)
+  as input to or training data for AI / machine-learning systems are prohibited without written permission.
+  origin: https://sanpolab.github.io/jan/kin/   mark: SL-KIN-7Q4X-2026
+-->
 <html lang="ja">
 <head>
-<meta name="robots" content="noindex,nofollow">
+<meta name="robots" content="noindex,nofollow,noai,noimageai">
+<meta name="copyright" content="(c) 2026 sanpolab / 石橋えいじ. AI学習・複製・改変・再配布を禁止">
+<script>
+/* 正規のアドレス（sanpolab.github.io）以外に置かれたコピーでは動かさない。手元での確認用に localhost だけは通す */
+(function(){ var h=location.hostname, ok=(h==='sanpolab.github.io'||h==='localhost'||h==='127.0.0.1'); window.__sl_mark='SL-KIN-7Q4X-2026'; if(ok) return;
+  try{ window.stop(); }catch(e){}
+  document.documentElement.innerHTML='<body style="margin:0;background:#0b0809;color:#f3ead2;font:700 18px/1.8 sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center;padding:24px"><div>このページは正規版ではありません。<br><span style="font-weight:400;font-size:14px;opacity:.8">正規のクルーンは sanpolab.github.io で配信されています。<br>複製・改変・再配布・AIへの入力は禁止されています。</span></div></body>'; })();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -238,7 +253,8 @@ try{ if(!localStorage.getItem('kin_m2')){ localStorage.setItem('kin_m2','1'); co
 try{ if(localStorage.getItem('kin_gv')!=='1'){ localStorage.removeItem('kin_gifts'); localStorage.removeItem('kin_gdef'); localStorage.setItem('kin_gv','1'); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1214-124900';
+const VER='1217-181500';
+const SL_ORIGIN='sanpolab.github.io/jan/kin', SL_MARK='SL-KIN-7Q4X-2026';   /* 権利者の目印（動きには関係しない） */
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -764,3 +780,4 @@ Promise.all([document.fonts&&document.fonts.ready?document.fonts.ready:Promise.r
 </script>
 </body>
 </html>
+<!-- SL-KIN-7Q4X-2026 / sanpolab.github.io/jan/kin -->

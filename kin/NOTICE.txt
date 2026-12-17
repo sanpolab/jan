@@ -1,0 +1,8 @@
+(c) 2026 sanpolab / 石橋えいじ  All rights reserved.
+
+このフォルダのプログラム・画像・音声・画面デザインについて、権利者の書面による許可なく次のことを禁止します。
+・複製、改変、再配布、販売
+・AI（機械学習・生成AI）への入力、学習データとしての利用
+・正規のアドレス（https://sanpolab.github.io/jan/kin/）以外への設置
+
+Copying, modification, redistribution, resale, hosting elsewhere, and use as input to or training data for AI / machine-learning systems are prohibited without written permission.
