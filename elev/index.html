@@ -19,7 +19,7 @@ canvas{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:bl
    ・ギフトの受け取りは TikFinity（このパソコンの中の ws://localhost:21213）。APIキーは使わない
    ・ためし用のキー：0＝人 1＝誰か 2＝追われる人 3＝テケテケ 4＝くねくね 5＝人だったもの 6＝八尺様 7＝殺人鬼 8＝巨体 9＝黄金の紳士 M＝人だったもの Q＝ピエロ W＝口裂け女 E＝溶接マスクの大男 R＝Tレックス A＝一つ目の手 S＝能面グモ D＝三つ面 F＝鳥かご頭 G＝大口 H＝人形首 J＝花面
    ・絵は img フォルダ：frame＝内装（扉の所は透明）、c_＊＝扉の外の景色、door_l / door_r＝扉、h1〜h6＝人、m1〜m6＝人に化けたもの、ほかは名前のとおり */
-const VER='1219-043000';
+const VER='1219-044500';
 const Q=new URLSearchParams(location.search), num=(k,d)=>Q.get(k)!=null?+Q.get(k):d;
 const W=1080, H=1920, AUTO=Q.get('auto')!=='0', MAXP=15, TOP=num('top',50);
 const SQ=Q.get('tall')!=='1', CY0=SQ?140:0, VH=SQ?1380:H;   /* ?tall=1 で前の縦長にもどせる */
@@ -114,7 +114,7 @@ function tier(n){ const deep=1-S.floor/TOP; return pick(TIER[n][Math.random()<de
 /* ---- ギフト → 来るもの（コイン数で分ける。あとで自由に変えられる） ---- */
 /* 決まったギフト：名前で見分ける（名前が届かない時はコイン数で見分ける） */
 const GIFT=[['megane',149,['恋のメガネ','loveglasses','heartglasses','glassesoflove']],['pose',100,['ハートポーズ','heartpose','heartgesture','handhearts','handheart']],['kinoko',0,['歌うキノコ','singingmushroom','singingmushrooms']],['mash',0,['帽子と口ひげ','hatandmustache','hat&mustache','hatmustache','mustachehat']],['donut',30,['ドーナッツ','ドーナツ','doughnut','donut']],
-  ['fast',0,['ローズハンド','rosehand','handrose']],['slow',0,['愛してる','iloveyou','loveyou']],['winm',0,['マネーガン','moneygun']],['winp',0,['だいすき','daisuki','loveyousomuch']],['heartme',1,['ハートミー','ハトミ','heartme','heartme!']]];   /* 2つ目の数＝名前が届かなかった時に、このコイン数ならこれ（0＝コイン数では決めない） */
+  ['fast',0,['ローズハンド','rosehand','handrose']],['slow',0,['愛してる','iloveyou','loveyou']],['winm',0,['マネーガン','moneygun']],['winp',0,['だいすき','daisuki','loveyousomuch']],['dark',0,['キャップ','cap']],['off',0,['風船ガム','bubblegum','gum']],['fuda',0,['香水','perfume']],['peek',0,['大爆笑','lol','rofl','laughing']],['heartme',1,['ハートミー','ハトミ','heartme','heartme!']]];   /* 2つ目の数＝名前が届かなかった時に、このコイン数ならこれ（0＝コイン数では決めない） */
 const nrm=x=>String(x||'').toLowerCase().replace(/[\s　_\-]/g,'');
 function giftKind(name,coins){ const k=nrm(name); if(k) for(const q of GIFT) if(q[2].some(a=>nrm(a)===k)) return q[0]; if(!k) for(const q of GIFT) if(q[1]&&q[1]===coins) return q[0]; if(coins===199) return 'speed'; return null; }
 function addFloors(n,who){ S.floor=Math.min(99,S.floor+n); msg((who?cut(who,8)+'さん：':'')+'＋'+n+'階　遠くなった','#ff9a8a'); S.bump=1; se('thud',.4); }
@@ -127,6 +127,10 @@ function applyGift(name,coins,who,n){ const k=giftKind(name,coins); n=Math.min(n
   if(k==='mash'){ addQueue('mash',who,n); return; }                                      /* 帽子と口ひげ：連打しないといけない相手 */
   if(k==='fast'){ setSpeed(2,who); return; } if(k==='slow'){ setSpeed(.5,who); return; }    /* ローズハンド＝2倍、愛してる＝0.5倍 */
   if(k==='winm'||k==='winp'){ const dn=(k==='winp'?1:-1)*n; S.win+=dn; save(); S.flash=.5; msg((who?cut(who,8)+'さん：':'')+'WIN '+(dn>0?'＋':'−')+Math.abs(dn),dn>0?'#ffd86a':'#ff6a5a'); se(dn>0?'gold':'thud',.5); return; }   /* マネーガン＝WIN−1、だいすき＝WIN＋1 */
+  if(k==='dark'){ S.dark=10*Math.min(n,6); msg((who?cut(who,8)+'さん：':'')+'停電','#ff9a8a'); se('thud',.5); return; }                 /* キャップ：10秒 停電 */
+  if(k==='off'){ let t=0; for(let i=0;i<Math.min(n,10);i++) t+=1+Math.floor(Math.random()*3); t=Math.min(t,S.pass); S.pass-=t; msg((who?cut(who,8)+'さん：':'')+'乗客が '+t+'人 降りた','#ff9a8a'); se('open',.5); return; }   /* 風船ガム：乗せた人が1〜3人へる */
+  if(k==='fuda'){ S.fuda=Math.min(9,(S.fuda||0)+n); msg((who?cut(who,8)+'さん：':'')+'お札 ＋'+n,'#bfe8c8'); se('ok',.5); return; }      /* 香水：お札（人ではないものを1回ふせぐ） */
+  if(k==='peek'){ S.peek=10*Math.min(n,6); msg((who?cut(who,8)+'さん：':'')+'10秒 正体が見える','#bfe8c8'); se('ok',.5); return; }        /* 大爆笑：のぞき窓 */
   if(k==='speed'){ setSpeed(Math.random()<.5?2:.5,who); return; }                          /* 199コイン：1分間 2倍か0.5倍（どのギフトがどちらかは、名前が決まったら分ける） */
   addQueue(k==='heartme'?'nm0':'nm',who,n); }                                   /* ハートミーと、そのほかのギフト：人ではないもの */
 function giftToItems(coins){ return [coins>=500?'t2':coins>=99?'t1':'t0']; }
@@ -165,16 +169,18 @@ const sc=p=>1/(1+(1-p)*KD);
 const shown=v=>v.T.kind==='mon'&&v.type!=='fake'&&!(v.T.morph&&!v.mo);   /* ひと目で化け物と分かる状態か */
 function enter(v){ stop(v.snd); if(v.T.kind==='human'){ v.state='in'; v.it=0; if(S.pass<MAXP){ S.pass++; msg('乗せた　＋1人','#bfe8c8'); } else msg('満員','#ccc'); se('ok',.45); }
   else if(v.T.kind==='gold'){ v.state='in'; v.it=0; const add=Math.min(3,MAXP-S.pass); S.pass+=add; S.flash=.8; S.gold=1; msg('黄金の紳士が乗った　＋'+add+'人','#ffd86a'); se('gold',.6); se('ok',.5); }
+  else if(S.fuda>0){ S.fuda--; v.state='gone'; S.flash=.7; S.shake=.5; msg('お札が 守ってくれた','#ffd86a'); se('bang',.6); }   /* お札：1回だけ無かったことにする */
   else gameOver(v); }
 /* 締め出されたものは、扉のガラスの向こうに張りつく */
 function shutOut(v){ stop(v.snd); v.state='glass'; v.gj=1; S.lastHit=S.st==='hold'?S.t:0; if(v.T.kind==='mon'){ se('bang',.75); S.shake=Math.max(S.shake,.5); msg((v.owner?cut(v.owner,8)+'さんの ':'')+NH+' を締め出した','#ff9a8a'); } else { se('bang',.4); S.shake=Math.max(S.shake,.2); if(v.T.kind==='human'){ S.lost++; msg('置いていった…','#9aa3b5'); } else msg('黄金の紳士を置いていった…','#c9b36a'); } }
 function gameOver(v){ for(const o of S.vis) stop(o.snd); loopOff('motor'); S.st='over'; S.t=0; S.over=v; S.shake=1; S.flash=1; S.few=false; countOver(); se('smash',.5); }
 const GON=10; function countOver(){ S.go++; S.pen=false; if(S.go>=GON){ S.go=0; S.win-=1; S.pen=true; } save(); }   /* ゲームオーバー10回ごとに WIN −1 */   /* 乗せてしまった時の音楽（ジャーンという音）は鳴らさない */
-function resetRun(){ for(const o of S.vis) stop(o.snd); S.floor=TOP; S.pass=0; S.vis=[]; S.over=null; S.few=false; S.G=0; S.gold=0; S.msgs=[]; S.broken=[false,false]; S.parts=[]; S.holes=[]; startMove(); S.ghost=[]; }
+function resetRun(){ for(const o of S.vis) stop(o.snd); S.floor=TOP; S.pass=0; S.vis=[]; S.over=null; S.few=false; S.dark=0; S.peek=0; S.G=0; S.gold=0; S.msgs=[]; S.broken=[false,false]; S.parts=[]; S.holes=[]; startMove(); S.ghost=[]; }
 
 function burst(x,y,n,kind,k){ k=k||1; for(let i=0;i<n;i++){ const a=Math.random()*6.28, sp=rnd(120,620); S.parts.push(kind==='glass'?{x:x+rnd(-90,90),y:y+rnd(-240,240),vx:Math.cos(a)*sp*.9,vy:Math.sin(a)*sp*.6-260,g:1700,life:rnd(.7,1.4),sz:rnd(18,52),im:'shards',i:Math.floor(Math.random()*12),top:1,r:Math.random()*6,vr:rnd(-9,9)}:{x:x+rnd(-70,70)*k,y:y+rnd(-20,20)*k,vx:Math.cos(a)*sp*.55*k,vy:(kind==='up'?-rnd(300,900):rnd(0,300))*k,g:1900*k,life:rnd(.6,1.2),sz:rnd(16,46)*k,im:'rubble',i:Math.floor(Math.random()*12),top:0,r:Math.random()*6,vr:rnd(-7,7)}); } }
 function drawPart(q){ if(!ok(q.im)) return; g.save(); g.translate(q.x,q.y); g.rotate(q.r); g.globalAlpha=Math.min(1,q.life*3); g.drawImage(IMG[q.im],(q.i%6)*128,Math.floor(q.i/6)*128,128,128,-q.sz,-q.sz,q.sz*2,q.sz*2); g.restore(); }
 function update(dt){ S.t+=dt; for(const q of S.parts){ q.vy+=q.g*dt; q.x+=q.vx*dt; q.y+=q.vy*dt; q.life-=dt; q.r+=dt*(q.vr||6); } if(S.parts.length) S.parts=S.parts.filter(q=>q.life>0); S.shake=Math.max(0,S.shake-dt*1.4); S.flash=Math.max(0,S.flash-dt*1.8); S.press=Math.max(0,S.press-dt*5); S.bump=Math.max(0,S.bump-dt*4); S.gold=Math.max(0,(S.gold||0)-dt*.5);
+  S.dark=Math.max(0,(S.dark||0)-dt); S.peek=Math.max(0,(S.peek||0)-dt);
   for(const m of S.msgs) m.t+=dt; S.msgs=S.msgs.filter(m=>m.t<3.2);
   /* 明かりのちらつき。化け物が近いほど、よく消える */
   const hot=S.vis.some(v=>v.state==='come'&&v.t>0&&shown(v)&&vp(v)>.3);
@@ -224,7 +230,7 @@ function drawOne(v,dyx,corr){ if(v.state!=='come'&&v.state!=='in'&&v.state!=='gl
   if(v.state==='glass'){ s=1.03; jx=(Math.random()-.5)*26*v.gj; jy=(Math.random()-.5)*18*v.gj; dk=.18; if(v.h<.7) dy-=OH*.2; }
   else if(v.state==='in'){ const q=v.it/.4; s=1+q*.7; al=1-q; dy+=v.it*500; dk=0; }
   else { const p=vp(v); let pe=p; if(wk&&wk.lurch) pe=clamp(p+wk.lurch*Math.sin(v.at*w)/(w*v.dur),0,1); s=sc(pe); if(p>.86&&v.T.kind==='mon'&&S.D<.6&&!(v.T.morph&&!v.mo)) s*=1+Math.pow((p-.86)/.14,2)*.38; dk=clamp((.47-s)/.3,0,1)*.9; }
-  const hh=OH*v.h*s*o.hk, chd=hh/o.bh, cwd=chd*o.sw/o.sh, am=AMB[corr||S.corr]; let ecl=0; if(v.state==='come'&&v.et!=null&&v.et<.6){ const e=v.et/.6; if(v.ent==='rise'){ ecl=1; dy+=(1-e)*(1-e)*hh*1.05; } else { dy-=(1-e*e)*OH*.85; } }
+  const hh=OH*v.h*s*o.hk, chd=hh/o.bh, cwd=chd*o.sw/o.sh, am=(S.peek>0&&v.T.kind==='mon')?['255,25,25',.62,.1]:AMB[corr||S.corr]; let ecl=0; if(v.state==='come'&&v.et!=null&&v.et<.6){ const e=v.et/.6; if(v.ent==='rise'){ ecl=1; dy+=(1-e)*(1-e)*hh*1.05; } else { dy-=(1-e*e)*OH*.85; } }
   const VYc=vyc(corr||S.corr); let x=VX+v.lane*s+jx, y=VYc+(FEET-VYc)*s+dy+jy, rot=0;
   if(wk&&v.state==='come'){ x+=Math.sin(ph)*wk.sway*s; y-=Math.abs(Math.sin(ph))*wk.bob*s; rot=Math.sin(ph)*wk.rot; }
   if(v.mo&&v.state==='come'){ x+=(Math.random()-.5)*14*s; y+=(Math.random()-.5)*8*s; }
@@ -255,6 +261,7 @@ function draw(){ const tt=performance.now()/1000; g.save(); g.fillStyle='#000'; 
     for(const q of S.parts) if(!q.top) drawPart(q);
     if(S.st==='pry'&&S.pmode!=='win'&&S.t>=S.pryWait&&ok('giant')){ const im=IMG.giant, hh=OH*1.5, ww=hh*im.naturalWidth/im.naturalHeight; g.drawImage(im,VX-ww/2+(Math.random()-.5)*14,FEET+60-hh+(Math.random()-.5)*10,ww,hh); }
     if(S.blk>0){ g.fillStyle='rgba(0,0,0,.78)'; g.fillRect(OX,OY,OW,OH); }
+    if(S.dark>0){ const k=Math.min(1,S.dark*2), dg=g.createLinearGradient(0,OY,0,OY+OH); dg.addColorStop(0,`rgba(0,0,0,${.98*k})`); dg.addColorStop(.6,`rgba(0,0,0,${.96*k})`); dg.addColorStop(1,`rgba(0,0,0,${.62*k})`); g.fillStyle=dg; g.fillRect(OX,OY,OW,OH); }   /* 停電：足もと近くまで来ないと見えない */
     if(S.gold>0){ g.fillStyle=`rgba(255,214,110,${S.gold*.35})`; g.fillRect(OX,OY,OW,OH); } }
   /* 扉（ガラス窓つき） */
   if(S.D>0){ const off=DW*(1-S.D); const dl=S.broken[0]&&ok('door_lb')?'door_lb':'door_l', dr=S.broken[1]&&ok('door_rb')?'door_rb':'door_r'; if(ok(dl)) g.drawImage(IMG[dl],IMG[dl].naturalWidth-DW,0,DW,OH,OX-off,OY,DW,OH); else { g.fillStyle='#3a3d3c'; g.fillRect(OX-off,OY,DW,OH); }
@@ -279,6 +286,7 @@ function draw(){ const tt=performance.now()/1000; g.save(); g.fillStyle='#000'; 
   text('乗せた人',150,HY,F(38),'#d8d2c4','center',DK,8); text(S.pass+' / '+MAXP,150,HY+68,F(68,'Dela'),S.pass>=MAXP?'#ffd86a':'#fff','center',DK,12);
   text('WIN',W-150,HY,F(38),'#d8d2c4','center',DK,8); text(String(S.win),W-150,HY+68,F(72,'Dela'),S.win<0?'#ff6a5a':'#ffd86a','center',DK,12);
   if(S.spdT>0) text('スピード ×'+S.spd+'　あと'+Math.ceil(S.spdT)+'秒',W/2,zy(372),F(40),S.spd>1?'#ff8a6a':'#8ad0ff','center',DK,8);
+  if(S.fuda>0) text('お札 ×'+S.fuda,W-150,SQ?HY-52:1892,F(34),'#ffd86a','center',DK,7);
   if(S.queue.length) text('外で待っている '+S.queue.length,150,SQ?HY-52:1892,F(30),'#c9c2b0','center',DK,7);
   /* 「閉」ボタン */
   const lit=S.press>0||S.st==='closing'||(S.st==='pry'&&Math.floor(tt*8)%2===0), bk=lit?'btn1':'btn0', bs=BR*2*(1-S.press*.06);
@@ -311,7 +319,7 @@ let last=performance.now(); function loop(now){ const dt=Math.min(.05,(now-last)
 function pt(e){ const r=out.getBoundingClientRect(); return [(e.clientX-r.left)/r.width*W,CY0+(e.clientY-r.top)/r.height*VH]; }
 out.addEventListener('pointerdown',e=>{ e.preventDefault(); wake(); const [x,y]=pt(e); if(Math.hypot(x-BX,y-BY)<BR+70 || y>(SQ?CY0+1150:1640)) pressClose(); });
 addEventListener('keydown',e=>{ if(e.repeat) return; if(e.code==='Space'||e.code==='Enter'){ e.preventDefault(); wake(); pressClose(); return; }
-  const m={Digit0:'human',Digit1:'rand',Digit2:'chase',Digit3:'teke',Digit4:'kune',Digit5:'morph',Digit6:'hachi',Digit7:'killer',Digit8:'giant',KeyM:'morph',KeyQ:'clown',KeyW:'kuchi',KeyE:'welder',KeyR:'trex',KeyA:'hand',KeyS:'spider',KeyD:'masks',KeyF:'cage',KeyG:'mouth',KeyH:'dolls',KeyJ:'flower'}[e.code]; if(m) addQueue(m,'ためし',1); const gk={KeyZ:['恋のメガネ',149],KeyX:['ハートポーズ',100],KeyC:['歌うキノコ',99],KeyN:['帽子と口ひげ',99],KeyK:['ドーナッツ',30],KeyO:['マネーガン',500],KeyP:['だいすき',500],KeyL:['ハートミー',1]}[e.code]; if(gk) applyGift(gk[0],gk[1],'ためし',1); if(e.code==='KeyV') applyGift('ローズハンド',199,'ためし',1); if(e.code==='KeyB') applyGift('愛してる',199,'ためし',1); });
+  const m={Digit0:'human',Digit1:'rand',Digit2:'chase',Digit3:'teke',Digit4:'kune',Digit5:'morph',Digit6:'hachi',Digit7:'killer',Digit8:'giant',KeyM:'morph',KeyQ:'clown',KeyW:'kuchi',KeyE:'welder',KeyR:'trex',KeyA:'hand',KeyS:'spider',KeyD:'masks',KeyF:'cage',KeyG:'mouth',KeyH:'dolls',KeyJ:'flower'}[e.code]; if(m) addQueue(m,'ためし',1); const gk={KeyZ:['恋のメガネ',149],KeyX:['ハートポーズ',100],KeyC:['歌うキノコ',99],KeyN:['帽子と口ひげ',99],KeyK:['ドーナッツ',30],KeyO:['マネーガン',500],KeyP:['だいすき',500],KeyL:['ハートミー',1],KeyT:['キャップ',99],KeyY:['風船ガム',99],KeyU:['香水',20],KeyI:['大爆笑',20]}[e.code]; if(gk) applyGift(gk[0],gk[1],'ためし',1); if(e.code==='KeyV') applyGift('ローズハンド',199,'ためし',1); if(e.code==='KeyB') applyGift('愛してる',199,'ためし',1); });
 
 /* ---- TikTokの知らせを受け取る（TikFinity） ---- */
 const TF={ws:null,ok:false,wait:3000,tries:0,streak:{},urls:['ws://localhost:21213/','ws://127.0.0.1:21213/']};
@@ -320,7 +328,8 @@ function tfEvent(m){ const ev=String(m.event||m.type||'').toLowerCase(), d=m.dat
   if(ev==='gift'){ const gd=d.giftDetails||d.extendedGiftInfo||d.gift||{}, id=d.giftId!=null?d.giftId:(gd.id!=null?gd.id:gd.giftId), coins=d.diamondCount!=null?d.diamondCount:(gd.diamondCount!=null?gd.diamondCount:gd.diamond_count), gname=d.giftName||gd.giftName||gd.name||'', gtype=d.giftType!=null?d.giftType:gd.giftType, rc=Math.max(1,parseInt(d.repeatCount,10)||1), end=!!d.repeatEnd;
     let n=rc; if(gtype===1){ const k=key+'|'+id, now=Date.now(), st=TF.streak[k], dup=!!(st && st.end && end && rc===st.c && now-st.t<800), lastC=(st && !st.end && now-st.t<7000)?st.c:0; n=dup?0:(rc>lastC?rc-lastC:(rc<lastC?rc:((!end && st && now-st.t>1500)?rc:0))); TF.streak[k]={c:rc,t:now,end}; }   /* 連続ギフトは、増えた分だけ数える */
     if(n>0) tfGift({id,coins,gname},name,Math.min(n,5000)); }
-  else if(ev==='follow'){ addQueue('nm0',name,1); } }   /* フォロー：人ではないもの */
+  else if(ev==='follow'){ addQueue('nm0',name,1); }
+  else if(ev==='like'){ TF.likes=(TF.likes||0)+Math.max(1,parseInt(d.likeCount,10)||1); while(TF.likes>=1000){ TF.likes-=1000; addQueue('nm0','みんな',1); } } }   /* フォロー：人ではないもの */
 function tfConnect(){ let ws; TF.tries++; try{ ws=new WebSocket(TF.urls[TF.tries%2]); }catch(e){ setTimeout(tfConnect,TF.wait); return; } TF.ws=ws; ws.onopen=()=>{ TF.ok=true; TF.wait=3000; }; ws.onclose=()=>{ TF.ok=false; TF.wait=Math.min(20000,TF.wait*1.5); setTimeout(tfConnect,TF.wait); }; ws.onerror=()=>{}; ws.onmessage=e=>{ try{ tfEvent(JSON.parse(e.data)); }catch(_){} }; }
 if(Q.get('notf')!=='1') tfConnect();
 let RELOAD=false; setInterval(()=>{ fetch('ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{ t=t.trim(); if(/^\d{4}-\d{6}$/.test(t) && t!==VER) RELOAD=true; }).catch(()=>{}); },45000);
