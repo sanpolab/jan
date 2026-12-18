@@ -14,10 +14,10 @@ canvas{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:bl
    ・スコアは記録だけ（お返し・景品はなし）。着陸できるか・何を拾うかは毎回ランダムで、ギフトの額では変わらない
    ・2026-12-18：はじめの版（コメント「降りる」で脱出する形）から、この形に作りかえた
    ・ギフトの受け取りは TikFinity（このパソコンの中の ws://localhost:21213）。APIキーは使わない */
-const VER='1218-164027';
+const VER='1218-164851';
 const Q=new URLSearchParams(location.search);
 const TATE=Q.get('view')?Q.get('view')==='tate':innerHeight>innerWidth;
-const W=TATE?1080:1920, H=TATE?1920:1080;
+const W=TATE?1080:1920, H=TATE?1920:600;   /* 横は、細長い帯の形（1920×600）。名前の一覧などの板は出さない */
 const WAIT=Math.max(3,+(Q.get('wait')||15)), RESULT=8, PLAND=.5, SPD=560;
 const cv=document.getElementById('c'), g=cv.getContext('2d'); cv.width=W; cv.height=H;
 function fit(){ const k=Math.min(innerWidth/W,innerHeight/H); cv.style.width=W*k+'px'; cv.style.height=H*k+'px'; } addEventListener('resize',fit); fit();
@@ -35,14 +35,14 @@ function find(list,key){ return list.find(r=>r.key===key); }
 function board(key,name,coins){ coins=Math.max(1,Math.floor(coins||1)); const list=S.ph==='wait'?S.riders:S.next; let r=find(list,key); if(r){ r.stake+=coins; r.pop=1; } else { r={key,name:cut(name,9),stake:coins,score:0,pop:1}; list.push(r); }
   toast((S.ph==='wait'?'搭乗！ ':'次の便を予約 ')+cut(name,9)+'　'+coins.toLocaleString()+'コイン',tier(r.stake).c2); se('coins',.45); }
 function toast(text,col){ S.toast.unshift({text,col,t:0}); if(S.toast.length>4) S.toast.length=4; }
-const SEA=H*(TATE?.8:.78), PX=W*(TATE?.3:.27), YT=H*(TATE?.34:.53), YB=H*(TATE?.6:.64);
+const SEA=TATE?H*.8:470, PX=W*(TATE?.3:.22), YT=TATE?H*.34:215, YB=TATE?H*.6:335;
 const pick=a=>{ let r=Math.random()*a.reduce((s,x)=>s+x[0],0); for(const x of a){ r-=x[0]; if(r<=0) return x[1]; } return a[0][1]; };
 /* 1回の飛行で出てくる物を決める。＋の玉・×の玉・爆弾（半分）。着陸できるかどうかも、ここで決まる */
 function plan(){ const fix=Q.get('plan'); const n=7+Math.floor(Math.random()*5), ev=[]; let t=1.6;
   for(let i=0;i<n;i++){ const k=pick([[52,'add'],[16,'mul'],[32,'bomb']]), v=k==='add'?pick([[30,.5],[35,1],[22,2],[10,5],[3,10]]):k==='mul'?pick([[80,2],[15,3],[5,5]]):.5; ev.push({t,k,v,y:YT+Math.random()*(YB-YT),hit:false}); t+=1.25+Math.random()*.7; }
   if(fix){ ev.length=0; t=1.6; for(const c of fix.split(',')){ const k=c[0]==='b'?'bomb':c[0]==='x'?'mul':'add'; ev.push({t,k,v:k==='bomb'?.5:+c.slice(1),y:YT+Math.random()*(YB-YT),hit:false}); t+=1.4; } }
   S.ev=ev; S.tEnd=t+.4; S.land=Q.get('land')?Q.get('land')==='1':Math.random()<PLAND; }
-function hit(e){ e.hit=true; const p={x:PX+120,y:S.py-40,t:0}; if(e.k==='add'){ S.m+=e.v; p.s='+'+e.v; p.c='#ffe27a'; se('coins',.5); } else if(e.k==='mul'){ S.m*=e.v; p.s='×'+e.v; p.c='#e7a6ff'; se('boost',.6); S.flash=.35; } else { S.m=Math.max(.1,S.m*e.v); p.s='半分…'; p.c='#ff6a5a'; se('boom',.6); S.shake=.8; S.fx={x:PX+90,y:S.py,t:0}; } S.pops.push(p); S.mPop=1; }
+function hit(e){ e.hit=true; const p={x:PX+(TATE?120:210),y:S.py-(TATE?40:10),t:0}; if(e.k==='add'){ S.m+=e.v; p.s='+'+e.v; p.c='#ffe27a'; se('coins',.5); } else if(e.k==='mul'){ S.m*=e.v; p.s='×'+e.v; p.c='#e7a6ff'; se('boost',.6); S.flash=.35; } else { S.m=Math.max(.1,S.m*e.v); p.s='半分…'; p.c='#ff6a5a'; se('boom',.6); S.shake=.8; S.fx={x:PX+90,y:S.py,t:0}; } S.pops.push(p); S.mPop=1; }
 function update(dt){ S.T+=dt; S.t+=dt; S.shake=Math.max(0,S.shake-dt*2); S.flash=Math.max(0,S.flash-dt*1.6); S.mPop=Math.max(0,(S.mPop||0)-dt*3); for(const r of S.riders) r.pop=Math.max(0,r.pop-dt*3); for(const o of S.toast) o.t+=dt; S.toast=S.toast.filter(o=>o.t<4.5); for(const p of S.pops) p.t+=dt; S.pops=S.pops.filter(p=>p.t<1.3); if(S.fx){ S.fx.t+=dt; if(S.fx.t>.8) S.fx=null; }
   if(S.ph==='wait'){ S.py+=((YT+YB)/2-S.py)*Math.min(1,dt*3); const left=WAIT-S.t; if(left<=3 && Math.ceil(left)!==S.cd){ S.cd=Math.ceil(left); if(S.cd>0) se('count',.5); } if(S.t>=WAIT){ S.ph='fly'; S.t=0; S.m=1; S.cd=0; plan(); se('don',.5); } }
   else if(S.ph==='fly'){ const nx=S.ev.find(e=>!e.hit), ty=nx?nx.y:(YT+YB)/2; S.py+=(ty-S.py)*Math.min(1,dt*2.6); for(const e of S.ev){ if(!e.hit && S.t>=e.t) hit(e); } if(S.t>=S.tEnd){ S.ph='land'; S.t=0; S.py0=S.py; S.splash=false; S.done=false; } }
@@ -64,30 +64,39 @@ let seaX=0; function sea(){ seaX+=(moving()?SPD:50)*(1/60); const gr=g.createLin
   g.fillStyle='rgba(255,255,255,.55)'; g.fillRect(0,SEA-1,W,3);
   for(let r=0;r<7;r++){ const y=SEA+14+r*r*5+r*16, len=70+r*26, gap=len*2.4, off=(seaX*(.5+r*.16)+r*137)%gap; g.strokeStyle=`rgba(255,255,255,${.34-r*.035})`; g.lineWidth=3+r*.6; g.lineCap='round'; for(let x=-off;x<W+gap;x+=gap){ g.beginPath(); g.moveTo(x,y+Math.sin(S.T*2+r+x*.01)*3); g.quadraticCurveTo(x+len/2,y-5-r,x+len,y+Math.sin(S.T*2+r+x*.01)*3); g.stroke(); } } }
 /* 空母（横から見た形）。x＝甲板の左はし、甲板の高さは DECK */
-const SHIPW=TATE?640:820, DECK=SEA-74;
+const SHIPW=TATE?640:700, DECK=SEA-(TATE?74:56);
 function ship(x){ const w=SHIPW, d=DECK, bob=Math.sin(S.T*1.6)*3; g.save(); g.translate(x,bob);
   g.beginPath(); g.moveTo(-30,d+12); g.lineTo(w+46,d+12); g.lineTo(w-10,SEA+26); g.lineTo(34,SEA+26); g.closePath(); let gr=g.createLinearGradient(0,d,0,SEA+26); gr.addColorStop(0,'#7d8794'); gr.addColorStop(.55,'#4d5663'); gr.addColorStop(1,'#2b313b'); g.fillStyle=gr; g.fill();
   g.fillStyle='#a7281f'; g.beginPath(); g.moveTo(22,SEA+8); g.lineTo(w+4,SEA+8); g.lineTo(w-10,SEA+26); g.lineTo(34,SEA+26); g.closePath(); g.fill();
   rr(-44,d-6,w+104,22,8); gr=g.createLinearGradient(0,d-6,0,d+16); gr.addColorStop(0,'#c9d0d9'); gr.addColorStop(1,'#6b7480'); g.fillStyle=gr; g.fill();
   g.fillStyle='#ffe27a'; for(let i=0;i<9;i++){ g.fillRect(20+i*(w/9),d-3,w/9*.5,5); }
-  const tx=w*.66; rr(tx,d-118,118,114,8); gr=g.createLinearGradient(tx,0,tx+118,0); gr.addColorStop(0,'#9aa4b1'); gr.addColorStop(1,'#5b6470'); g.fillStyle=gr; g.fill(); rr(tx+14,d-158,70,44,6); g.fill(); g.fillStyle='#bfe9ff'; for(let i=0;i<4;i++){ g.fillRect(tx+14+i*24,d-100,16,12); } for(let i=0;i<3;i++){ g.fillRect(tx+22+i*20,d-146,12,10); }
+  const tx=w*.7; rr(tx,d-118,118,114,8); gr=g.createLinearGradient(tx,0,tx+118,0); gr.addColorStop(0,'#9aa4b1'); gr.addColorStop(1,'#5b6470'); g.fillStyle=gr; g.fill(); rr(tx+14,d-158,70,44,6); g.fill(); g.fillStyle='#bfe9ff'; for(let i=0;i<4;i++){ g.fillRect(tx+14+i*24,d-100,16,12); } for(let i=0;i<3;i++){ g.fillRect(tx+22+i*20,d-146,12,10); }
   g.strokeStyle='#5b6470'; g.lineWidth=6; g.beginPath(); g.moveTo(tx+48,d-158); g.lineTo(tx+48,d-222); g.stroke(); g.fillStyle='#ff4b3a'; g.beginPath(); g.arc(tx+48,d-226,7+Math.sin(S.T*6)*2,0,7); g.fill();
   g.fillStyle='rgba(255,255,255,.8)'; for(let i=0;i<6;i++){ g.beginPath(); g.ellipse(-20-i*34,SEA+16+Math.sin(S.T*3+i)*3,26-i*3,8-i,0,0,7); g.fill(); } g.restore(); }
-function orb(e,x){ const y=e.y+Math.sin(S.T*3+e.t)*8, R=TATE?54:60; g.save(); g.translate(x,y);
+function orb(e,x){ const y=e.y+Math.sin(S.T*3+e.t)*8, R=TATE?54:44; g.save(); g.translate(x,y);
   if(e.k==='bomb'){ g.shadowColor='rgba(255,60,30,.8)'; g.shadowBlur=30; let gr=g.createRadialGradient(-R*.3,-R*.35,R*.1,0,0,R); gr.addColorStop(0,'#6a7078'); gr.addColorStop(.5,'#22262d'); gr.addColorStop(1,'#07080b'); g.fillStyle=gr; g.beginPath(); g.arc(0,6,R*.86,0,7); g.fill(); g.shadowBlur=0; g.fillStyle='#3a3f47'; rr(-13,-R*.86-8,26,20,5); g.fill(); g.strokeStyle='#c9a36a'; g.lineWidth=6; g.lineCap='round'; g.beginPath(); g.moveTo(0,-R*.86-6); g.quadraticCurveTo(16,-R*1.2,30,-R*1.05); g.stroke();
     const f=10+Math.sin(S.T*18)*4; gr=g.createRadialGradient(30,-R*1.05,1,30,-R*1.05,f*2); gr.addColorStop(0,'#fff'); gr.addColorStop(.4,'#ffd24a'); gr.addColorStop(1,'rgba(255,90,20,0)'); g.fillStyle=gr; g.beginPath(); g.arc(30,-R*1.05,f*2,0,7); g.fill(); text('÷2',0,10,F(R*.62,'Dela'),'#ff6a5a','center','#1a0300',8); }
   else { const mul=e.k==='mul', c1=mul?'#f6d6ff':'#fff6c8', c2=mul?'#a43be0':'#f5a400', c3=mul?'#4a0f78':'#8a4b00'; g.shadowColor=c2; g.shadowBlur=34; let gr=g.createRadialGradient(-R*.3,-R*.35,R*.08,0,0,R); gr.addColorStop(0,c1); gr.addColorStop(.55,c2); gr.addColorStop(1,c3); g.fillStyle=gr; g.beginPath(); g.arc(0,0,R,0,7); g.fill(); g.shadowBlur=0; g.strokeStyle='rgba(255,255,255,.75)'; g.lineWidth=4; g.beginPath(); g.arc(0,0,R-5,0,7); g.stroke(); g.fillStyle='rgba(255,255,255,.5)'; g.beginPath(); g.ellipse(-R*.3,-R*.42,R*.32,R*.17,-.5,0,7); g.fill(); text((mul?'×':'+')+e.v,0,4,F(R*(String(e.v).length>1?.62:.8),'Dela'),'#fff','center',c3,9); }
   g.restore(); }
 function items(){ if(S.ph!=='fly') return; for(const e of S.ev){ if(e.hit) continue; const x=PX+150+(e.t-S.t)*SPD; if(x<W+120) orb(e,x); } }
-function plane(){ const pw=TATE?400:440, ph=pw*322/520, bob=Math.sin(S.T*3)*7; let x=PX, y=S.py+bob, rot=S.ph==='fly'?-.06:0, al=1, sx=W+500;
+function plane(){ const pw=TATE?400:300, ph=pw*322/520, bob=Math.sin(S.T*3)*7; let x=PX, y=S.py+bob, rot=S.ph==='fly'?-.06:0, al=1, sx=W+500;
   if(S.ph==='land'||S.ph==='result'){ const t=S.ph==='land'?S.t:9, e=k=>1-Math.pow(1-Math.min(1,Math.max(0,k)),3), sT=W*(TATE?.3:.5); sx=W+420+(sT-(W+420))*e(t/2.4);
     if(S.land){ const k=e(t/3.1), ty=DECK-ph*.33; x=PX+(sT+SHIPW*.2-PX)*k+Math.min(1,Math.max(0,(t-3.1)/1.2))*SHIPW*.22; y=S.py0+(ty-S.py0)*k+(t<3.1?bob*(1-k):Math.sin(S.T*1.6)*3); rot=t<3.1?.16*Math.sin(Math.min(1,t/3.1)*Math.PI):0; }
     else { const k=Math.min(1,t/2.3), wy=SEA-10; x=PX+k*W*.12; y=S.py0+(wy-S.py0)*k*k; rot=.1+k*.42; if(t>2.3){ y=wy+(t-2.3)*60; al=Math.max(0,1-(t-2.3)/1.4); } } }
-  if(S.ph==='land'||S.ph==='result') ship(sx);
+  S.pxN=x; S.pyN=y; if(S.ph==='land'||S.ph==='result') ship(sx);
   if(al>0 && ok('d_plane')){ g.save(); g.translate(x,y); g.rotate(rot); g.globalAlpha=al; g.shadowColor='rgba(0,0,0,.3)'; g.shadowBlur=22; g.shadowOffsetY=14; g.drawImage(IMG.d_plane,-pw*.5,-ph*.5,pw,ph); g.restore(); }
   if(S.ph==='land' && !S.land && S.t>2.3){ const k=(S.t-2.3)/1.6; if(k<1){ g.fillStyle=`rgba(255,255,255,${.9*(1-k)})`; for(let i=0;i<14;i++){ const a=-Math.PI*(.1+.8*i/13), r=60+k*260*(.6+((i*37)%10)/14); g.beginPath(); g.arc(x+Math.cos(a)*r*.9,SEA-10+Math.sin(a)*r+k*k*120,16*(1-k)+5,0,7); g.fill(); } } }
   if(S.fx && ok('boom')){ const k=S.fx.t/.8, z=360*(.5+k); g.save(); g.globalCompositeOperation='lighter'; g.globalAlpha=1-k; g.drawImage(IMG.boom,S.fx.x-z/2,S.fx.y-z/2,z,z); g.restore(); }
-  for(const p of S.pops){ const k=p.t/1.3; g.globalAlpha=1-k*k; text(p.s,p.x,p.y-k*130,F((TATE?84:96)*(1+.3*Math.max(0,1-p.t*5)),'Dela'),p.c,'center','rgba(6,20,50,.85)',14); } g.globalAlpha=1; }
+  for(const p of S.pops){ const k=p.t/1.3; g.globalAlpha=1-k*k; text(p.s,p.x,p.y-k*130,F((TATE?84:64)*(1+.3*Math.max(0,1-p.t*5)),'Dela'),p.c,'center','rgba(6,20,50,.85)',12); } g.globalAlpha=1; }
+function bigSlim(){ const cx=W/2, lost=(S.ph==='land'&&!S.land&&S.t>2.3)||(S.ph==='result'&&!S.land), won=(S.ph==='land'&&S.land&&S.t>3.1)||(S.ph==='result'&&S.land), DK='rgba(6,20,50,.85)';
+  if(S.ph==='wait'){ const left=Math.max(0,WAIT-S.t); text('搭乗受付中　あと '+Math.ceil(left)+' 秒',cx,62,F(62,'Dela'),'#fff','center',DK,14); text('ギフトで搭乗 → 空母に着陸できたら「コイン × 倍率」がスコア',cx,128,F(32),'#fff','center',DK,9);
+    const bw=640, bx=cx-bw/2; rr(bx,160,bw,12,6); g.fillStyle='rgba(6,20,50,.5)'; g.fill(); rr(bx,160,Math.max(12,bw*(left/WAIT)),12,6); g.fillStyle='#ffd24a'; g.fill();
+    const o=S.toast[0]; if(o){ g.globalAlpha=Math.min(1,o.t*5)*Math.min(1,(4.5-o.t)*2); text(o.text,cx,H-48,F(36,'Dela'),'#fff','center',DK,10); g.globalAlpha=1; } return; }
+  /* 倍率は、飛行機のすぐ上に付いて動く */
+  const x=(S.pxN||PX)+10, y=Math.max(70,(S.pyN||S.py)-128), sz=(S.m>=100?70:84)*(1+.16*(S.mPop||0)); if(!(lost&&S.ph==='land'&&S.t>3.4) && !(lost&&S.ph==='result')){ text('×'+S.m.toFixed(2),x,y,F(sz,'Dela'),lost?'#aab3c2':won?'#ffe27a':'#fff','center',lost?'#1c2330':won?'#6a3a00':DK,16); }
+  if(lost) text('着陸できず… ハズレ（×'+S.m.toFixed(2)+' は なし）',cx,70,F(64,'Dela'),'#ff6a5a','center','#2a0400',16);
+  else if(won){ text('着陸成功！',cx,70,F(72,'Dela'),'#ffe27a','center','#6a3a00',16); const r=S.res[0]; if(S.ph==='result'&&r) text('1位　'+r.name+'　'+r.score.toLocaleString()+'点'+(S.res.length>1?'　（ほか '+(S.res.length-1)+'人も成功）':''),cx,H-48,F(40,'Dela'),'#9dffc8','center',DK,12); }
+  else if(S.ph==='land') text('空母が見えた！ 着陸できるか…',cx,66,F(50,'Dela'),'#fff','center',DK,12); }
 function big(){ const cx=TATE?W/2:930, cy=H*(TATE?.15:.17);
   if(S.ph==='wait'){ const left=Math.max(0,WAIT-S.t); text('搭乗受付中',cx,cy-(TATE?92:84),F(TATE?76:70,'Dela'),'#fff','center','rgba(6,20,50,.75)',14);
     const bw=TATE?760:700, bx=cx-bw/2, by=cy-12; rr(bx,by,bw,26,13); g.fillStyle='rgba(6,20,50,.55)'; g.fill(); rr(bx,by,Math.max(26,bw*(left/WAIT)),26,13); const gr=g.createLinearGradient(bx,0,bx+bw,0); gr.addColorStop(0,'#ffd24a'); gr.addColorStop(1,'#ff8a2a'); g.fillStyle=gr; g.fill();
@@ -113,7 +122,7 @@ function result(){ if(S.ph!=='result'||!S.riders.length||!S.land) return; const 
   text('この便の結果　×'+S.m.toFixed(2),cx,y+66,F(42,'Dela'),'#ffe27a','center');
   S.res.slice(0,3).forEach((r,i)=>{ const cy=y+140+i*92+46; text(['1位','2位','3位'][i],x+40,cy,F(40,'Dela'),['#ffd24a','#dfe6f0','#e6a26a'][i]); const bw=badge(x+150,cy,r.stake,1); text(r.name,x+150+bw+16,cy+1,F(36),'#fff'); text(r.score.toLocaleString()+'点',x+w-40,cy+1,F(40,'Dela'),'#5ff0a0','right'); }); g.globalAlpha=1; }
 function toasts(){ if(S.ph!=='wait') return; const x=TATE?W/2:930, y0=H*(TATE?.27:.4); S.toast.forEach((o,i)=>{ const a=Math.min(1,o.t*5)*Math.min(1,(4.5-o.t)*2), y=y0+i*60; g.globalAlpha=a*(1-i*.2); g.font=F(34); const w=g.measureText(o.text).width+70; rr(x-w/2,y-27,w,54,27); g.fillStyle='rgba(8,14,32,.82)'; g.fill(); g.strokeStyle=o.col; g.lineWidth=3; g.stroke(); text(o.text,x,y+1,F(34),'#fff','center'); }); g.globalAlpha=1; }
-function draw(){ g.save(); if(S.shake>0){ g.translate((Math.random()-.5)*30*S.shake,(Math.random()-.5)*30*S.shake); } sky(); sea(); items(); plane(); hist(); best(); riders(); big(); toasts(); result(); if(S.flash>0){ g.fillStyle=`rgba(255,240,200,${S.flash*.7})`; g.fillRect(-40,-40,W+80,H+80); } g.restore(); }
+function draw(){ g.save(); if(S.shake>0){ g.translate((Math.random()-.5)*30*S.shake,(Math.random()-.5)*30*S.shake); } sky(); sea(); items(); plane(); if(TATE){ hist(); best(); riders(); big(); toasts(); result(); } else bigSlim(); if(S.flash>0){ g.fillStyle=`rgba(255,240,200,${S.flash*.7})`; g.fillRect(-40,-40,W+80,H+80); } g.restore(); }
 S.py=(YT+YB)/2;
 let last=performance.now(); function loop(now){ const dt=Math.min(.05,(now-last)/1000); last=now; if(!window.__frozen){ update(dt); draw(); } requestAnimationFrame(loop); } requestAnimationFrame(loop);
 
