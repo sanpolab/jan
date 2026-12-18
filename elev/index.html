@@ -17,14 +17,18 @@ canvas{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:bl
    ・ギフトの受け取りは TikFinity（このパソコンの中の ws://localhost:21213）。APIキーは使わない
    ・ためし用のキー：0＝人 1＝誰か 2＝追われる人 3＝テケテケ 4＝くねくね 5＝百目 6＝八尺様 7＝殺人鬼 8＝巨体 9＝黄金の紳士 M＝人だったもの
    ・絵は img フォルダ：frame＝内装（扉の所は透明）、c_＊＝扉の外の景色、door_l / door_r＝扉、h1〜h6＝人、m1〜m6＝人に化けたもの、ほかは名前のとおり */
-const VER='1218-224500';
+const VER='1218-230200';
 const Q=new URLSearchParams(location.search), num=(k,d)=>Q.get(k)!=null?+Q.get(k):d;
 const W=1080, H=1920, AUTO=Q.get('auto')!=='0', MAXP=15, TOP=num('top',50);
 const cv=document.getElementById('c'), g=cv.getContext('2d'); cv.width=W; cv.height=H;
 let FITK=1; function fit(){ FITK=Math.min(innerWidth/W,innerHeight/H); cv.style.width=W*FITK+'px'; cv.style.height=H*FITK+'px'; } addEventListener('resize',fit); fit();
 /* 扉の開いている所（OX,OY,OW,OH）と、廊下のいちばん奥の点（VX,VY） */
 const OX=201, OY=390, OW=660, OH=1139, VX=OX+OW*.487, VY=OY+OH*.393, FEET=OY+OH+44, DW=334, KD=5;
-const BX=W/2, BY=1752, BR=132;   /* 「閉」ボタンの場所と半径 */
+const BX=W/2, BY=1752, BR=132;
+/* 荒い画面（?px=3 など。0で切る）：小さく描いてから大きく戻す＋色を減らす＋ざらつき */
+const PX=num('px',4), LW=PX?Math.round(W/PX):0, LH=PX?Math.round(H/PX):0, LC=document.createElement('canvas'), LG=LC.getContext('2d',{willReadFrequently:true}); if(PX){ LC.width=LW; LC.height=LH; }
+const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5], QS=255/(num('lv',14)-1);
+function pix(){ if(!PX) return; LG.imageSmoothingEnabled=true; LG.drawImage(cv,0,0,LW,LH); const d=LG.getImageData(0,0,LW,LH), a=d.data; let i=0; for(let y=0;y<LH;y++) for(let x=0;x<LW;x++,i+=4){ const t=(BAY[(y&3)*4+(x&3)]/16-.5)*QS+(Math.random()-.5)*14; a[i]=Math.round((a[i]+t)/QS)*QS; a[i+1]=Math.round((a[i+1]+t)/QS)*QS; a[i+2]=Math.round((a[i+2]+t)/QS)*QS; } LG.putImageData(d,0,0); g.save(); g.setTransform(1,0,0,1,0,0); g.imageSmoothingEnabled=false; g.drawImage(LC,0,0,W,H); g.imageSmoothingEnabled=true; g.restore(); }   /* 「閉」ボタンの場所と半径 */
 
 /* ---- 絵 ---- */
 const NAMES=['frame','door_l','door_r','btn0','btn1','c_old','c_hosp','c_office','c_park','c_school','c_water','c_red','h1','h2','h3','h4','h5','h6','m1','m2','m3','m4','m5','m6','gold','teke','kune','hachi','eyes','giant','killer','x1','x2','x3','x4','x5','x6'];
@@ -143,6 +147,7 @@ function draw(){ const tt=performance.now()/1000; g.save(); g.fillStyle='#000'; 
   g.restore();
   if(ok('frame')) g.drawImage(IMG.frame,0,0,W,H);
   if(S.st==='goal'){ const k=clamp(S.t/1.5,0,1)*(1-S.D); g.fillStyle=`rgba(255,244,205,${k*.22})`; g.fillRect(0,0,W,H); }
+  pix();
   /* 階の表示（扉の上） */
   const DK='rgba(0,0,0,.88)', led=String(S.floor);
   g.save(); g.shadowColor='#ff8a1e'; g.shadowBlur=26; text(led,W/2+8,274,F(104,'Dela'),'#ffb347','center','#1a0900',10); g.restore();
@@ -167,6 +172,7 @@ function draw(){ const tt=performance.now()/1000; g.save(); g.fillStyle='#000'; 
   /* つかまった時 */
   if(S.st==='over'&&S.over){ const v=S.over, xo='x'+v.img.slice(1), im=(v.T.morph&&ok(xo))?IMG[xo]:IMG[v.img], t=S.t; if(t<2.6&&ok(v.img)){ const k=clamp(t/.3,0,1), e=1-(1-k)*(1-k), s=1+e*1.9, hh=OH*v.h*s*(v.type==='teke'?1.6:1), ww=hh*im.naturalWidth/im.naturalHeight, jx=(Math.random()-.5)*40*S.shake, jy=(Math.random()-.5)*40*S.shake, top=H*.5-hh*(v.type==='teke'?.45:v.type==='giant'?.12:.2);
       g.fillStyle=`rgba(0,0,0,${e*.8})`; g.fillRect(0,0,W,H); g.drawImage(im,W/2-ww/2+jx,top-(1-e)*200+jy,ww,hh); g.fillStyle=`rgba(150,0,0,${.28+.12*Math.sin(t*40)})`; g.fillRect(0,0,W,H); }
+    pix();
     const bl=clamp((t-1.7)/.7,0,1); if(bl>0){ g.fillStyle=`rgba(0,0,0,${bl})`; g.fillRect(0,0,W,H); }
     if(t>2.5){ const k=clamp((t-2.5)/.5,0,1)*clamp((5.2-t)/.4,0,1); g.globalAlpha=k; text('化け物を',W/2,H*.36,F(132),'#c8261c','center','#000',10); text('乗せてしまった',W/2,H*.36+150,F(132),'#c8261c','center','#000',10); text((v.owner?cut(v.owner,9)+' さんの ':'')+v.T.name,W/2,H*.36+320,F(72),'#e9dfcf','center','#000',8); text('WIN −1　　'+TOP+'階から やり直し',W/2,H*.36+440,F(52),'#9a948a','center','#000',8); g.globalAlpha=1; } }
   if(S.st==='goal'){ const k=clamp((S.t-.9)/.5,0,1)*clamp((6-S.t)/.5,0,1); g.globalAlpha=k; text('脱出成功',W/2,OY+OH*.32,F(150),'#fff6d8','center','#3a2a05',18); text(S.pass>=MAXP?'全員 助けた！':S.pass+'人を 助けた',W/2,OY+OH*.32+170,F(80),'#fff','center','#3a2a05',14); text('WIN ＋1',W/2,OY+OH*.32+290,F(72,'Dela'),'#ffd86a','center','#3a2a05',14); g.globalAlpha=1; }
