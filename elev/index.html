@@ -19,7 +19,7 @@ canvas{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:bl
    ・ギフトの受け取りは TikFinity（このパソコンの中の ws://localhost:21213）。APIキーは使わない
    ・ためし用のキー：0＝人 1＝誰か 2＝追われる人 3＝テケテケ 4＝くねくね 5＝人だったもの 6＝八尺様 7＝殺人鬼 8＝巨体 9＝黄金の紳士 M＝人だったもの Q＝ピエロ W＝口裂け女 E＝溶接マスクの大男 R＝Tレックス A＝一つ目の手 S＝能面グモ D＝三つ面 F＝鳥かご頭 G＝大口 H＝人形首 J＝花面
    ・絵は img フォルダ：frame＝内装（扉の所は透明）、c_＊＝扉の外の景色、door_l / door_r＝扉、h1〜h6＝人、m1〜m6＝人に化けたもの、ほかは名前のとおり */
-const VER='1219-023000';
+const VER='1219-024000';
 const Q=new URLSearchParams(location.search), num=(k,d)=>Q.get(k)!=null?+Q.get(k):d;
 const W=1080, H=1920, AUTO=Q.get('auto')!=='0', MAXP=15, TOP=num('top',50);
 const cv=document.getElementById('c'), g=cv.getContext('2d'); cv.width=W; cv.height=H;
@@ -138,7 +138,7 @@ function enter(v){ stop(v.snd); if(v.T.kind==='human'){ v.state='in'; v.it=0; if
   else gameOver(v); }
 /* 締め出されたものは、扉のガラスの向こうに張りつく */
 function shutOut(v){ stop(v.snd); v.state='glass'; v.gj=1; S.lastHit=S.st==='hold'?S.t:0; if(v.T.kind==='mon'){ se('bang',.75); S.shake=Math.max(S.shake,.5); msg((v.owner?cut(v.owner,8)+'さんの ':'')+NH+' を締め出した','#ff9a8a'); } else { se('bang',.4); S.shake=Math.max(S.shake,.2); if(v.T.kind==='human'){ S.lost++; msg('置いていった…','#9aa3b5'); } else msg('黄金の紳士を置いていった…','#c9b36a'); } }
-function gameOver(v){ for(const o of S.vis) stop(o.snd); loopOff('motor'); S.st='over'; S.t=0; S.over=v; S.shake=1; S.flash=1; S.win-=1; save(); se('scare',.9); se('zombie',.8); se('smash',.7); setTimeout(()=>se('over',.7),1900); }
+function gameOver(v){ for(const o of S.vis) stop(o.snd); loopOff('motor'); S.st='over'; S.t=0; S.over=v; S.shake=1; S.flash=1; S.win-=1; save(); se('smash',.5); }   /* 乗せてしまった時の音楽（ジャーンという音）は鳴らさない */
 function resetRun(){ for(const o of S.vis) stop(o.snd); S.floor=TOP; S.pass=0; S.vis=[]; S.over=null; S.G=0; S.gold=0; S.msgs=[]; S.broken=[false,false]; S.parts=[]; S.holes=[]; startMove(); S.ghost=[]; }
 
 function burst(x,y,n,kind){ for(let i=0;i<n;i++){ const a=Math.random()*6.28, sp=rnd(120,620); S.parts.push(kind==='glass'?{x:x+rnd(-90,90),y:y+rnd(-200,200),vx:Math.cos(a)*sp*.8,vy:Math.sin(a)*sp*.6-200,g:1700,life:rnd(.6,1.3),sz:rnd(8,26),col:pick(['#cfe3e0','#9fb8b5','#e9f4f2']),top:1,r:Math.random()*6}:{x:x+rnd(-60,60),y:y+rnd(-20,20),vx:Math.cos(a)*sp*.5,vy:kind==='up'?-rnd(300,900):rnd(0,300),g:1900,life:rnd(.5,1.1),sz:rnd(6,22),col:pick(['#0d0f10','#1c1f20','#2a2c2b']),top:0,r:Math.random()*6}); } }
@@ -158,7 +158,7 @@ function update(dt){ S.t+=dt; for(const q of S.parts){ q.vy+=q.g*dt; q.x+=q.vx*d
       if(gi){ for(const v of left) if(v!==gi){ stop(v.snd); v.state='gone'; } stop(gi.snd); S.st='pry'; S.pmode=''; S.t=0; S.G=0; S.pryT=0; S.pryWait=clamp((1-vp(gi))*2.2,.25,1.3); S.pv=gi; }
       else { S.st='hold'; S.t=0; S.lastHit=S.vis.some(v=>v.state==='glass')?0:-9; } } }
   else if(S.st==='hold'){ moveVis(dt*2.2); if(S.st!=='hold') return;
-    for(const v of S.vis) if(v.state==='glass'){ v.gt+=dt; if(v.T.smash&&!v.sm&&v.gt>.75&&!S.broken[v.side]){ v.sm=true; S.broken[v.side]=true; se('glassb',.9); se('scare',.5); S.shake=.9; S.flash=.35; burst(OX+(v.side?OW-170:170),OY+390,34,'glass'); S.st='pry'; S.pmode='win'; S.t=0; S.G=.3; S.pryT=0; S.pryWait=0; S.pv=v; return; } }
+    for(const v of S.vis) if(v.state==='glass'){ v.gt+=dt; if(v.T.smash&&!v.sm&&v.gt>.75&&!S.broken[v.side]){ v.sm=true; S.broken[v.side]=true; se('glassb',.9); S.shake=.9; S.flash=.35; burst(OX+(v.side?OW-170:170),OY+390,34,'glass'); S.st='pry'; S.pmode='win'; S.t=0; S.G=.3; S.pryT=0; S.pryWait=0; S.pv=v; return; } }
     const left=S.vis.some(v=>v.state==='come'); if((!left&&S.t>.45&&S.t-S.lastHit>.95)||S.t>3.2){ for(const v of S.vis) if(v.state==='come'){ stop(v.snd); v.state='gone'; } startMove(); } }
   else if(S.st==='pry'){ const v=S.pv; if(S.t<S.pryWait){ v.stompT-=dt; if(v.stompT<=0){ v.stompT=.55; se('giant',.7); S.shake=.3; } return; }
     const win=S.pmode==='win'; S.pryT+=dt; S.G=Math.min(1,S.G+dt*(win?.36:.3)); if(!win) S.D=1-S.G*.42; v.stompT-=dt; v.at+=dt; if(v.stompT<=0){ v.stompT=.5; se(win?'thud':'kick',.7); S.shake=.5; if(Math.random()<.4) se('growl',.6); }
