@@ -19,7 +19,7 @@ canvas{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:bl
    ・ギフトの受け取りは TikFinity（このパソコンの中の ws://localhost:21213）。APIキーは使わない
    ・ためし用のキー：0＝人 1＝誰か 2＝追われる人 3＝テケテケ 4＝くねくね 5＝人だったもの 6＝八尺様 7＝殺人鬼 8＝巨体 9＝黄金の紳士 M＝人だったもの Q＝ピエロ W＝口裂け女 E＝溶接マスクの大男 R＝Tレックス A＝一つ目の手 S＝能面グモ D＝三つ面 F＝鳥かご頭 G＝大口 H＝人形首 J＝花面
    ・絵は img フォルダ：frame＝内装（扉の所は透明）、c_＊＝扉の外の景色、door_l / door_r＝扉、h1〜h6＝人、m1〜m6＝人に化けたもの、ほかは名前のとおり */
-const VER='1219-051000';
+const VER='1219-052500';
 const Q=new URLSearchParams(location.search), num=(k,d)=>Q.get(k)!=null?+Q.get(k):d;
 const W=1080, H=1920, AUTO=Q.get('auto')!=='0', MAXP0=15, TOP=num('top',50);
 const SQ=Q.get('tall')!=='1', CY0=SQ?140:0, VH=SQ?1380:H;   /* ?tall=1 で前の縦長にもどせる */
@@ -113,7 +113,7 @@ const TIER=[[['teke','kune','clown','kuchi'],['hand','spider','masks']],[['hachi
 function tier(n){ const deep=1-S.floor/TOP; return pick(TIER[n][Math.random()<deep*.9?1:0]); }
 /* ---- ギフト → 来るもの（コイン数で分ける。あとで自由に変えられる） ---- */
 /* 決まったギフト：名前で見分ける（名前が届かない時はコイン数で見分ける） */
-const GIFT=[['megane',149,['恋のメガネ','loveglasses','heartglasses','glassesoflove']],['pose',100,['ハートポーズ','heartpose','heartgesture','handhearts','handheart']],['kinoko',0,['歌うキノコ','singingmushroom','singingmushrooms']],['mash',0,['帽子と口ひげ','hatandmustache','hat&mustache','hatmustache','mustachehat']],['donut',30,['ドーナッツ','ドーナツ','doughnut','donut']],
+const GIFT=[['megane',149,['恋のメガネ','loveglasses','heartglasses','glassesoflove']],['mash',0,['帽子と口ひげ','hatandmustache','hat&mustache','hatmustache','mustachehat']],['donut',30,['ドーナッツ','ドーナツ','doughnut','donut']],
   ['fast',0,['ローズハンド','rosehand','handrose']],['slow',0,['愛してる','iloveyou','loveyou']],['winm',0,['マネーガン','moneygun']],['winp',0,['だいすき','daisuki','loveyousomuch']],['dark',0,['キャップ','cap']],['off',0,['風船ガム','bubblegum','gum']],['fuda',50,['天才','genius','youreagenius','talent']],['peek',0,['大爆笑','lol','rofl','laughing']],['jamd',0,['香水','perfume']],['fastm',0,['ローザ','rosa']],['needp',0,['小さな王冠','littlecrown','crown']],['back',0,['進む？戻る？','進む?戻る?']],['group',0,['コーギー','corgi']],['guard',0,['花冠','flowercrown','garlandheadpiece']],['express',0,['きゅんジェット']],['needm',0,['ハートタッチ','hearttouch']],['heartme',1,['ハートミー','ハトミ','heartme','heartme!']]];   /* 2つ目の数＝名前が届かなかった時に、このコイン数ならこれ（0＝コイン数では決めない） */
 const nrm=x=>String(x||'').toLowerCase().replace(/[\s　_\-]/g,'');
 function giftKind(name,coins){ const k=nrm(name); if(k) for(const q of GIFT) if(q[2].some(a=>nrm(a)===k)) return q[0]; if(!k) for(const q of GIFT) if(q[1]&&q[1]===coins) return q[0]; if(coins===199) return 'speed'; return null; }
@@ -122,8 +122,6 @@ function cutFloors(n,who){ S.floor=Math.max(1,S.floor-n); if(S.st==='move'&&S.ta
 function setSpeed(x,who){ S.spd=x; S.spdT=60; msg((who?cut(who,8)+'さん：':'')+'1分間 スピード×'+x,x>1?'#ff8a6a':'#8ad0ff'); se('bang',.4); }
 function applyGift(name,coins,who,n){ const k=giftKind(name,coins); n=Math.min(n,30);
   if(k==='megane'){ addQueue('human',who,n); return; }                                    /* 恋のメガネ：乗せる人を1人追加 */
-  if(k==='pose'){ for(let i=0;i<Math.min(n,10);i++) addFloors(1+Math.floor(Math.random()*5),who); return; }   /* ハートポーズ：1〜5階ふえる */
-  if(k==='kinoko'){ for(let i=0;i<Math.min(n,10);i++) cutFloors(1+Math.floor(Math.random()*5),who); return; } /* 歌うキノコ：1〜5階へる */
   if(k==='mash'){ addQueue('mash',who,n); return; }                                      /* 帽子と口ひげ：連打しないといけない相手 */
   if(k==='fast'){ setSpeed(2,who); return; } if(k==='slow'){ setSpeed(.5,who); return; }    /* ローズハンド＝2倍、愛してる＝0.5倍 */
   if(k==='winm'||k==='winp'){ const dn=(k==='winp'?1:-1)*n; S.win+=dn; save(); S.flash=.5; msg((who?cut(who,8)+'さん：':'')+'WIN '+(dn>0?'＋':'−')+Math.abs(dn),dn>0?'#ffd86a':'#ff6a5a'); se(dn>0?'gold':'thud',.5); return; }   /* マネーガン＝WIN−1、だいすき＝WIN＋1 */
@@ -328,7 +326,7 @@ let last=performance.now(); function loop(now){ const dt=Math.min(.05,(now-last)
 function pt(e){ const r=out.getBoundingClientRect(); return [(e.clientX-r.left)/r.width*W,CY0+(e.clientY-r.top)/r.height*VH]; }
 out.addEventListener('pointerdown',e=>{ e.preventDefault(); wake(); const [x,y]=pt(e); if(Math.hypot(x-BX,y-BY)<BR+70 || y>(SQ?CY0+1150:1640)) pressClose(); });
 addEventListener('keydown',e=>{ if(e.repeat) return; if(e.code==='Space'||e.code==='Enter'){ e.preventDefault(); wake(); pressClose(); return; }
-  const m={Digit0:'human',Digit1:'rand',Digit2:'chase',Digit3:'teke',Digit4:'kune',Digit5:'morph',Digit6:'hachi',Digit7:'killer',Digit8:'giant',KeyM:'morph',KeyQ:'clown',KeyW:'kuchi',KeyE:'welder',KeyR:'trex',KeyA:'hand',KeyS:'spider',KeyD:'masks',KeyF:'cage',KeyG:'mouth',KeyH:'dolls',KeyJ:'flower'}[e.code]; if(m) addQueue(m,'ためし',1); const gk={KeyZ:['恋のメガネ',149],KeyX:['ハートポーズ',100],KeyC:['歌うキノコ',99],KeyN:['帽子と口ひげ',99],KeyK:['ドーナッツ',30],KeyO:['マネーガン',500],KeyP:['だいすき',500],KeyL:['ハートミー',1],KeyT:['キャップ',99],KeyY:['風船ガム',99],KeyU:['天才',50],KeyI:['大爆笑',20]}[e.code]; if(gk) applyGift(gk[0],gk[1],'ためし',1); if(e.code==='KeyV') applyGift('ローズハンド',199,'ためし',1); if(e.code==='KeyB') applyGift('愛してる',199,'ためし',1); });
+  const m={Digit0:'human',Digit1:'rand',Digit2:'chase',Digit3:'teke',Digit4:'kune',Digit5:'morph',Digit6:'hachi',Digit7:'killer',Digit8:'giant',KeyM:'morph',KeyQ:'clown',KeyW:'kuchi',KeyE:'welder',KeyR:'trex',KeyA:'hand',KeyS:'spider',KeyD:'masks',KeyF:'cage',KeyG:'mouth',KeyH:'dolls',KeyJ:'flower'}[e.code]; if(m) addQueue(m,'ためし',1); const gk={KeyZ:['恋のメガネ',149],KeyN:['帽子と口ひげ',99],KeyK:['ドーナッツ',30],KeyO:['マネーガン',500],KeyP:['だいすき',500],KeyL:['ハートミー',1],KeyT:['キャップ',99],KeyY:['風船ガム',99],KeyU:['天才',50],KeyI:['大爆笑',20]}[e.code]; if(gk) applyGift(gk[0],gk[1],'ためし',1); if(e.code==='KeyV') applyGift('ローズハンド',199,'ためし',1); if(e.code==='KeyB') applyGift('愛してる',199,'ためし',1); });
 
 /* ---- TikTokの知らせを受け取る（TikFinity） ---- */
 const KW=Q.get('kw')||'あけて';   /* この言葉のコメントが20回で、人ではないもの1体（?kw=◯◯ で変えられる） */
