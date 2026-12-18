@@ -19,7 +19,7 @@ canvas{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:bl
    ・ギフトの受け取りは TikFinity（このパソコンの中の ws://localhost:21213）。APIキーは使わない
    ・ためし用のキー：0＝人 1＝誰か 2＝追われる人 3＝テケテケ 4＝くねくね 5＝人だったもの 6＝八尺様 7＝殺人鬼 8＝巨体 9＝黄金の紳士 M＝人だったもの Q＝ピエロ W＝口裂け女 E＝溶接マスクの大男 R＝Tレックス A＝一つ目の手 S＝能面グモ D＝三つ面 F＝鳥かご頭 G＝大口 H＝人形首 J＝花面
    ・絵は img フォルダ：frame＝内装（扉の所は透明）、c_＊＝扉の外の景色、door_l / door_r＝扉、h1〜h6＝人、m1〜m6＝人に化けたもの、ほかは名前のとおり */
-const VER='1219-025000';
+const VER='1219-030500';
 const Q=new URLSearchParams(location.search), num=(k,d)=>Q.get(k)!=null?+Q.get(k):d;
 const W=1080, H=1920, AUTO=Q.get('auto')!=='0', MAXP=15, TOP=num('top',50);
 const cv=document.getElementById('c'), g=cv.getContext('2d'); cv.width=W; cv.height=H;
@@ -53,16 +53,26 @@ const AMB={c_old:['70,95,70',.24,.10],c_hosp:['40,90,130',.28,.22],c_office:['35
 const TMP=document.createElement('canvas'), TG=TMP.getContext('2d');
 function prep(im,sx,sy,sw,sh,dk,amb,o2){ TMP.width=sw; TMP.height=sh; TG.drawImage(im,sx,sy,sw,sh,0,0,sw,sh); if(o2&&o2.w2>0){ TG.globalAlpha=o2.w2; TG.drawImage(im,o2.sx2,o2.sy2,sw,sh,0,0,sw,sh); TG.globalAlpha=1; } TG.globalCompositeOperation='source-atop'; if(amb){ TG.fillStyle=`rgba(${amb[0]},${amb[1]})`; TG.fillRect(0,0,sw,sh); } if(dk>0){ TG.fillStyle=`rgba(2,3,4,${dk})`; TG.fillRect(0,0,sw,sh); } TG.globalCompositeOperation='source-over'; return TMP; }
 /* 足が動いていない絵・動画を「歩いている」ように見せる動き：hz＝歩数/秒、bob＝上下、sway＝左右、rot＝かたむき、lurch＝一歩ごとの進み、legs＝腰の高さ（左右の足を交互に上げる） */
-const KS={teke:1,kune:1,killer:1,hachi:1,giant:1,h1:1,h2:1,h3:1,h4:1,h5:1,clown:1,kuchi:1,welder:1,trex:1,cage:1,hand:1,spider:1,flower:1,masks:1,dolls:1,mouth:1,x3:1,x6:1};   /* クリングの動画に付いていた音（snd/k_＊）があるもの */
+const KS={teke:1,kune:1,hachi:1,giant:1,h1:1,h2:1,h3:1,h4:1,h5:1,clown:1,welder:1,trex:1,cage:1,hand:1,spider:1,flower:1,masks:1,dolls:1,mouth:1,x3:1,x6:1};   /* クリングの動画に付いていた音（snd/k_＊）があるもの */
 const WK={teke:{hz:2.6,bob:6,sway:5,rot:.02,lurch:.8},kune:{hz:.9,bob:0,sway:28,rot:.1,lurch:.2},
   fake:{hz:1.6,bob:7,sway:5,rot:.012,lurch:.3,legs:.55},gold:{hz:1.2,bob:4,sway:4,rot:.01,lurch:.2,legs:.55},xmo:{hz:3,bob:14,sway:4,rot:.02,lurch:.4,legs:.55}};
 
 /* ---- 音（効果音ラボ） ---- */
-const SND={}; function au(n){ return SND[n]||(SND[n]=new Audio('snd/'+n+'.mp3')); }
-function se(n,v){ if(window.__mute) return null; try{ const a=au(n).cloneNode(); a.volume=clamp(v==null?.6:v,0,1); a.play().catch(()=>{}); return a; }catch(e){ return null; } }
-function loopSnd(n,rate){ if(window.__mute) return null; try{ const a=au(n).cloneNode(); a.loop=true; a.volume=0; a.playbackRate=rate||1; a.play().catch(()=>{}); return a; }catch(e){ return null; } }
-const LOOP={}; function loopOn(n,v){ if(window.__mute||LOOP[n]) return; try{ const a=au(n).cloneNode(); a.loop=true; a.volume=v; a.play().catch(()=>{}); LOOP[n]=a; }catch(e){} }
-function loopOff(n){ const a=LOOP[n]; if(a){ try{ a.pause(); }catch(e){} delete LOOP[n]; } }
+/* 音は Web Audio で鳴らす（iPhone では audio の音量指定が効かず、全部が最大音量で鳴ってしまうため）。
+   出口に「高い音を削るフィルター」と「音量をならす仕組み」を入れて、耳に痛い音が出ないようにしてある */
+const AC=new (window.AudioContext||window.webkitAudioContext)(), MASTER=AC.createGain(), LPF=AC.createBiquadFilter(), CMP=AC.createDynamicsCompressor();
+MASTER.gain.value=num('vol',.7); LPF.type='lowpass'; LPF.frequency.value=num('lpf',3200); LPF.Q.value=.4; CMP.threshold.value=-20; CMP.ratio.value=6; MASTER.connect(LPF); LPF.connect(CMP); CMP.connect(AC.destination);
+const BUF={}, SLIST=["bang", "bare", "barefoot", "btn", "crack", "creak", "dash", "drag", "ghost", "giant", "glassb", "goal", "gold", "growl", "heart", "k_cage", "k_clown", "k_dolls", "k_flower", "k_giant", "k_h1", "k_h2", "k_h3", "k_h4", "k_h5", "k_hachi", "k_hand", "k_kune", "k_masks", "k_mouth", "k_spider", "k_teke", "k_trex", "k_welder", "k_x3", "k_x6", "kick", "morph", "motor", "near", "ok", "open", "over", "peta", "rockb", "rubble", "run", "run2", "scare", "scut", "shoes", "shut", "slip", "smash", "thud", "tremor", "voices", "walk", "walk_l", "walk_s", "wet", "zombie"];
+function loadSnd(n){ if(BUF[n]!==undefined) return; BUF[n]=null; fetch('snd/'+n+'.mp3').then(r=>r.arrayBuffer()).then(a=>new Promise((res,rej)=>AC.decodeAudioData(a,res,rej))).then(b=>{ BUF[n]=b; }).catch(()=>{}); }
+for(const n of SLIST) loadSnd(n);
+function wake(){ if(AC.state!=='running') AC.resume().catch(()=>{}); }
+setInterval(wake,1500);   /* 配信ソフトの中など、タップなしでも鳴らせる所では自動で鳴りはじめる */
+function play(n,v,loop,rate){ if(window.__mute||AC.state!=='running') return null; const b=BUF[n]; if(!b){ loadSnd(n); return null; } try{ const src=AC.createBufferSource(), gn=AC.createGain(); src.buffer=b; src.loop=!!loop; src.playbackRate.value=rate||1; gn.gain.value=clamp(v,0,1); src.connect(gn); gn.connect(MASTER); src.start();
+    return {set volume(x){ gn.gain.value=clamp(x,0,1); }, set playbackRate(r){ src.playbackRate.value=r; }, pause(){ try{ src.stop(); }catch(e){} }}; }catch(e){ return null; } }
+function se(n,v){ return play(n,v==null?.6:v,false,1); }
+function loopSnd(n,rate){ return play(n,0,true,rate||1); }
+const LOOP={}; function loopOn(n,v){ if(LOOP[n]) return; const a=play(n,v,true,1); if(a) LOOP[n]=a; }
+function loopOff(n){ const a=LOOP[n]; if(a){ a.pause(); delete LOOP[n]; } }
 function stop(a){ if(a){ try{ a.pause(); }catch(e){} } }
 
 /* ---- 文字 ---- */
@@ -128,7 +138,7 @@ function pushKind(out,kind,owner,delay){
   const v=mk(kind,owner,delay); if(v.ent) v.t-=rnd(.8,1.4); out.push(v); return delay+rnd(1.2,2.4); }
 
 function startMove(){ S.ghost=S.vis.filter(v=>v.state==='glass'); S.gcorr=S.corr; for(const v of S.vis) stop(v.snd); S.st='move'; S.t=0; S.ft=0; S.vis=[]; S.pre=false; S.D=1; const step=S.queue.length?1:(AUTO?2+Math.floor(Math.random()*3):1); S.target=Math.max(1,S.floor-step); S.idle=!S.queue.length&&!AUTO; if(!S.idle) loopOn('motor',.10); }
-function arrive(){ loopOff('motor'); S.bump=1; se('chime',.2); S.ghost=[]; if(S.floor<=1){ S.st='goal'; S.t=0; S.win+=1; save(); se('goal',.7); se('open',.9); return; } if(!S.pre) planStop(); S.st='opening'; S.t=0; se('open',.9); S.lost=0; }
+function arrive(){ loopOff('motor'); S.bump=1; S.ghost=[]; if(S.floor<=1){ S.st='goal'; S.t=0; S.win+=1; save(); se('goal',.7); se('open',.9); return; } if(!S.pre) planStop(); S.st='opening'; S.t=0; se('open',.9); S.lost=0; }
 function pressClose(){ S.press=1; se('btn',.8); if(S.st==='wait'||S.st==='opening'){ S.st='closing'; S.t=0; } else if(S.st==='pry'){ S.G=Math.max(0,S.G-.085); S.shake=Math.max(S.shake,.15); } }
 function vp(v){ let p=clamp(v.t/v.dur,0,1); if(v.T.step){ const q=p*5, f=Math.floor(q), e=clamp((q-f-.86)/.14,0,1); p=Math.min(1,(f+e*e*(3-2*e))/5); } if(v.T.rush){ p=p<.5?p*.4:.2+(p-.5)/.5*.8; } return p; }
 const sc=p=>1/(1+(1-p)*KD);
@@ -159,7 +169,7 @@ function update(dt){ S.t+=dt; for(const q of S.parts){ q.vy+=q.g*dt; q.x+=q.vx*d
       if(gi){ for(const v of left) if(v!==gi){ stop(v.snd); v.state='gone'; } stop(gi.snd); S.st='pry'; S.pmode=''; S.t=0; S.G=0; S.pryT=0; S.pryWait=clamp((1-vp(gi))*2.2,.25,1.3); S.pv=gi; }
       else { S.st='hold'; S.t=0; S.lastHit=S.vis.some(v=>v.state==='glass')?0:-9; } } }
   else if(S.st==='hold'){ moveVis(dt*2.2); if(S.st!=='hold') return;
-    for(const v of S.vis) if(v.state==='glass'){ v.gt+=dt; if(v.T.smash&&!v.sm&&v.gt>.75&&!S.broken[v.side]){ v.sm=true; S.broken[v.side]=true; se('glassb',.9); S.shake=.9; S.flash=.35; burst(OX+(v.side?OW-170:170),OY+390,30,'glass'); S.st='pry'; S.pmode='win'; S.t=0; S.G=.3; S.pryT=0; S.pryWait=0; S.pv=v; return; } }
+    for(const v of S.vis) if(v.state==='glass'){ v.gt+=dt; if(v.T.smash&&!v.sm&&v.gt>.75&&!S.broken[v.side]){ v.sm=true; S.broken[v.side]=true; se('glassb',.6); S.shake=.9; S.flash=.35; burst(OX+(v.side?OW-170:170),OY+390,30,'glass'); S.st='pry'; S.pmode='win'; S.t=0; S.G=.3; S.pryT=0; S.pryWait=0; S.pv=v; return; } }
     const left=S.vis.some(v=>v.state==='come'); if((!left&&S.t>.45&&S.t-S.lastHit>.95)||S.t>3.2){ for(const v of S.vis) if(v.state==='come'){ stop(v.snd); v.state='gone'; } startMove(); } }
   else if(S.st==='pry'){ const v=S.pv; if(S.t<S.pryWait){ v.stompT-=dt; if(v.stompT<=0){ v.stompT=.55; se('giant',.7); S.shake=.3; } return; }
     const win=S.pmode==='win'; S.pryT+=dt; S.G=Math.min(1,S.G+dt*(win?.36:.3)); if(!win) S.D=1-S.G*.42; v.stompT-=dt; v.at+=dt; if(v.stompT<=0){ v.stompT=.5; se(win?'thud':'kick',.7); S.shake=.5; if(Math.random()<.4) se('growl',.6); }
@@ -274,8 +284,8 @@ let last=performance.now(); function loop(now){ const dt=Math.min(.05,(now-last)
 
 /* ---- 操作 ---- */
 function pt(e){ const r=cv.getBoundingClientRect(); return [(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]; }
-cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(!S.amb){ S.amb=true; loopOn('fear',.06); } const [x,y]=pt(e); if(Math.hypot(x-BX,y-BY)<BR+70 || y>1640) pressClose(); });
-addEventListener('keydown',e=>{ if(e.repeat) return; if(e.code==='Space'||e.code==='Enter'){ e.preventDefault(); if(!S.amb){ S.amb=true; loopOn('fear',.06); } pressClose(); return; }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); wake(); const [x,y]=pt(e); if(Math.hypot(x-BX,y-BY)<BR+70 || y>1640) pressClose(); });
+addEventListener('keydown',e=>{ if(e.repeat) return; if(e.code==='Space'||e.code==='Enter'){ e.preventDefault(); wake(); pressClose(); return; }
   const m={Digit0:'human',Digit1:'rand',Digit2:'chase',Digit3:'teke',Digit4:'kune',Digit5:'morph',Digit6:'hachi',Digit7:'killer',Digit8:'giant',Digit9:'gold',KeyM:'morph',KeyQ:'clown',KeyW:'kuchi',KeyE:'welder',KeyR:'trex',KeyA:'hand',KeyS:'spider',KeyD:'masks',KeyF:'cage',KeyG:'mouth',KeyH:'dolls',KeyJ:'flower'}[e.code]; if(m) addQueue(m,'ためし',1); });
 
 /* ---- TikTokの知らせを受け取る（TikFinity） ---- */
