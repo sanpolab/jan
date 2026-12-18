@@ -19,7 +19,7 @@ canvas{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:bl
    ・ギフトの受け取りは TikFinity（このパソコンの中の ws://localhost:21213）。APIキーは使わない
    ・ためし用のキー：0＝人 1＝誰か 2＝追われる人 3＝テケテケ 4＝くねくね 5＝人だったもの 6＝八尺様 7＝殺人鬼 8＝巨体 9＝黄金の紳士 M＝人だったもの Q＝ピエロ W＝口裂け女 E＝溶接マスクの大男 R＝Tレックス A＝一つ目の手 S＝能面グモ D＝三つ面 F＝鳥かご頭 G＝大口 H＝人形首 J＝花面
    ・絵は img フォルダ：frame＝内装（扉の所は透明）、c_＊＝扉の外の景色、door_l / door_r＝扉、h1〜h6＝人、m1〜m6＝人に化けたもの、ほかは名前のとおり */
-const VER='1219-031500';
+const VER='1219-032500';
 const Q=new URLSearchParams(location.search), num=(k,d)=>Q.get(k)!=null?+Q.get(k):d;
 const W=1080, H=1920, AUTO=Q.get('auto')!=='0', MAXP=15, TOP=num('top',50);
 const cv=document.getElementById('c'), g=cv.getContext('2d'); cv.width=W; cv.height=H;
@@ -37,7 +37,7 @@ function pix(){ if(!PX) return; LG.imageSmoothingEnabled=true; LG.drawImage(cv,0
   if(PX<3){ /* 鮮明な設定：色は減らさず、ざらつきだけ軽く乗せる（軽い処理） */ LG.save(); LG.globalAlpha=.09; LG.globalCompositeOperation='overlay'; LG.fillStyle=LG.createPattern(NZ[Math.floor(Math.random()*3)],'repeat'); LG.translate(-Math.random()*128,-Math.random()*128); LG.fillRect(0,0,LW+128,LH+128); LG.restore(); g.save(); g.setTransform(1,0,0,1,0,0); g.imageSmoothingEnabled=false; g.drawImage(LC,0,0,W,H); g.imageSmoothingEnabled=true; g.restore(); return; } const d=LG.getImageData(0,0,LW,LH), a=d.data; let i=0; for(let y=0;y<LH;y++) for(let x=0;x<LW;x++,i+=4){ const t=(BAY[(y&3)*4+(x&3)]/16-.5)*QS+(Math.random()-.5)*14; a[i]=Math.round((a[i]+t)/QS)*QS; a[i+1]=Math.round((a[i+1]+t)/QS)*QS; a[i+2]=Math.round((a[i+2]+t)/QS)*QS; } LG.putImageData(d,0,0); g.save(); g.setTransform(1,0,0,1,0,0); g.imageSmoothingEnabled=false; g.drawImage(LC,0,0,W,H); g.imageSmoothingEnabled=true; g.restore(); }   /* 「閉」ボタンの場所と半径 */
 
 /* ---- 絵 ---- */
-const NAMES=['frame','door_l','door_r','door_lb','door_rb','shards','rubble','btn0','btn1','c_old','c_hosp','c_office','c_park','c_school','c_water','c_red','m1','m2','m3','m4','m5','m6','gold','giant','x3','x6'];
+const NAMES=['frame','door_l','door_r','door_lb','door_rb','shards','rubble','btn0','btn1','c_old','c_hosp','c_office','c_park','c_school','c_water','c_red','giant','x3','x6'];
 const IMG={};
 function need(k){ if(!IMG[k]){ const im=new Image(); im.src='img/'+k+'.webp'; IMG[k]=im; } }   /* 動きのコマ絵（v_＊、l_＊）は大きいので、出番が来た時に読みこむ */
 for(const k of NAMES) need(k);
@@ -55,7 +55,7 @@ function prep(im,sx,sy,sw,sh,dk,amb,o2){ TMP.width=sw; TMP.height=sh; TG.drawIma
 /* 足が動いていない絵・動画を「歩いている」ように見せる動き：hz＝歩数/秒、bob＝上下、sway＝左右、rot＝かたむき、lurch＝一歩ごとの進み、legs＝腰の高さ（左右の足を交互に上げる） */
 const KS={teke:1,kune:1,hachi:1,giant:1,h1:1,h2:1,h3:1,h4:1,h5:1,clown:1,welder:1,trex:1,cage:1,hand:1,spider:1,flower:1,masks:1,dolls:1,mouth:1,x3:1,x6:1};   /* クリングの動画に付いていた音（snd/k_＊）があるもの */
 const WK={teke:{hz:2.6,bob:6,sway:5,rot:.02,lurch:.8},kune:{hz:.9,bob:0,sway:28,rot:.1,lurch:.2},
-  fake:{hz:1.6,bob:7,sway:5,rot:.012,lurch:.3,legs:.55},gold:{hz:1.2,bob:4,sway:4,rot:.01,lurch:.2,legs:.55},xmo:{hz:3,bob:14,sway:4,rot:.02,lurch:.4,legs:.55}};
+  xmo:{hz:3,bob:14,sway:4,rot:.02,lurch:.4,legs:.55}};
 
 /* ---- 音（効果音ラボ） ---- */
 /* 音は Web Audio で鳴らす（iPhone では audio の音量指定が効かず、全部が最大音量で鳴ってしまうため）。
@@ -85,7 +85,6 @@ const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.floor(Math.random()*a.len
    fs＝足音［音, 音量, 速さ］（近づくほど大きくなる）、stp＝一歩ごとの音［音, 歩数/秒, 音量, ゆれ］、fz＝つかまった時に画面の真ん中に来る所（絵の上からの割合） */
 const TYPE={
   human:{name:'人',kind:'human',imgs:['h1','h2','h3','h4','h5','h6'],hs:[.78,.73,.66,.78,.75,.77],dur:[4.2,5.0],fs:['run2',.9,1]},
-  fake:{name:'人に化けたもの',kind:'mon',imgs:['m1','m2','m3','m4','m5','m6'],hs:[.84,.74,.77,.78,.78,.80],dur:[4.4,5.2],fs:['walk_s',1,1]},
   morph:{name:'人だったもの',kind:'mon',imgs:['h3','h6'],hs:[.66,.77],dur:[4.2,5.0],fs:['run2',.9,1],morph:1,fz:.2},   /* 途中まで普通の人（おばあさん・配達員）。急に正体を出して速くなる。絵は x3・x6 */
   teke:{name:'テケテケ',kind:'mon',imgs:['teke'],hs:[.44],dur:[1.9,2.3],fs:['scut',.8,1.2],cry:'growl',corr:'c_school',fz:.45},
   kune:{name:'くねくね',kind:'mon',imgs:['kune'],hs:[.86],dur:[3.8,4.4],fs:['bare',.7,1],cry:'ghost',cv:.3},
@@ -102,8 +101,7 @@ const TYPE={
   cage:{name:'鳥かご頭',kind:'mon',imgs:['cage'],hs:[.78],dur:[4.6,5.2],fs:['drag',.7,1],fz:.42,abyss:1},
   mouth:{name:'大口',kind:'mon',imgs:['mouth'],hs:[.95],dur:[3.6,4.2],fs:['peta',.9,1],fz:.38,abyss:1},
   dolls:{name:'人形首',kind:'mon',imgs:['dolls'],hs:[.80],dur:[4.2,4.8],fs:['voices',.4,1],float:1,fz:.42,abyss:1},
-  flower:{smash:1,name:'花面',kind:'mon',imgs:['flower'],hs:[1.25],dur:[4.8,5.4],stp:['creak',1.2,.7,.2],fz:.33,abyss:1},
-  gold:{name:'黄金の紳士',kind:'gold',imgs:['gold'],hs:[.86],dur:[4.6,5.0],cry:'gold',cv:.5}
+  flower:{smash:1,name:'花面',kind:'mon',imgs:['flower'],hs:[1.25],dur:[4.8,5.4],stp:['creak',1.2,.7,.2],fz:.33,abyss:1}
 };
 /* ---- 強さの段：上の階はふつうの化け物、下の階ほど異形が出やすい ---- */
 const ENT={teke:['rise'],hand:['rise','drop'],cage:['rise'],mouth:['rise'],kuchi:['rise'],flower:['rise'],spider:['drop'],kune:['drop'],clown:['drop','rise'],masks:['drop'],dolls:['drop']};   /* 床から出る（rise）・天井から落ちてくる（drop） */
@@ -286,7 +284,7 @@ let last=performance.now(); function loop(now){ const dt=Math.min(.05,(now-last)
 function pt(e){ const r=cv.getBoundingClientRect(); return [(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]; }
 cv.addEventListener('pointerdown',e=>{ e.preventDefault(); wake(); const [x,y]=pt(e); if(Math.hypot(x-BX,y-BY)<BR+70 || y>1640) pressClose(); });
 addEventListener('keydown',e=>{ if(e.repeat) return; if(e.code==='Space'||e.code==='Enter'){ e.preventDefault(); wake(); pressClose(); return; }
-  const m={Digit0:'human',Digit1:'rand',Digit2:'chase',Digit3:'teke',Digit4:'kune',Digit5:'morph',Digit6:'hachi',Digit7:'killer',Digit8:'giant',Digit9:'gold',KeyM:'morph',KeyQ:'clown',KeyW:'kuchi',KeyE:'welder',KeyR:'trex',KeyA:'hand',KeyS:'spider',KeyD:'masks',KeyF:'cage',KeyG:'mouth',KeyH:'dolls',KeyJ:'flower'}[e.code]; if(m) addQueue(m,'ためし',1); });
+  const m={Digit0:'human',Digit1:'rand',Digit2:'chase',Digit3:'teke',Digit4:'kune',Digit5:'morph',Digit6:'hachi',Digit7:'killer',Digit8:'giant',KeyM:'morph',KeyQ:'clown',KeyW:'kuchi',KeyE:'welder',KeyR:'trex',KeyA:'hand',KeyS:'spider',KeyD:'masks',KeyF:'cage',KeyG:'mouth',KeyH:'dolls',KeyJ:'flower'}[e.code]; if(m) addQueue(m,'ためし',1); });
 
 /* ---- TikTokの知らせを受け取る（TikFinity） ---- */
 const TF={ws:null,ok:false,wait:3000,tries:0,streak:{},urls:['ws://localhost:21213/','ws://127.0.0.1:21213/']};
