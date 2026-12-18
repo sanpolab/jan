@@ -15,7 +15,7 @@ canvas{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:bl
    ・当たりは画面で知らせるだけ（お返し・景品の仕組みは入っていない）
    ・ギフトの受け取りは TikFinity（このパソコンの中の ws://localhost:21213）。APIキーは使わない
    ・絵は img フォルダに置けば差しかわる（無ければコードで描いた仮の絵）：bg.webp＝台の背景、bowl.webp＝どんぶり（真上から・まわり透明）、d1.webp〜d6.webp＝サイコロの面 */
-const VER='1218-180016';
+const VER='1218-180928';
 const Q=new URLSearchParams(location.search), num=(k,d)=>Q.get(k)?+Q.get(k):d;
 const TATE=Q.get('view')?Q.get('view')==='tate':innerHeight>innerWidth;
 const W=TATE?1080:1920, H=TATE?1920:1080, COIN=num('coin',10);
@@ -40,20 +40,20 @@ function judge(a){ const s=a.slice().sort((x,y)=>x-y), k=s.join('');
   if(s[0]===s[1]) return {id:'me',big:s[2]+' の目',sub:'',col:'#fff',lv:0}; if(s[1]===s[2]) return {id:'me',big:s[0]+' の目',sub:'',col:'#fff',lv:0};
   return {id:'nashi',big:'目なし',sub:'',col:'#9aa3b5',lv:0}; }
 
-const CX=W/2, CY=TATE?H*.47:H*.52, RB=TATE?400:360, RIN=RB*.74, DS=TATE?150:138;
+const CX=W/2, CY=TATE?H*.47:H*.52, RB=TATE?430:390, BH=RB*2.158, RIN=RB*.655, CYF=CY+RB*.05, DS=TATE?138:126;   /* RB＝どんぶりの外の半径、BH＝どんぶりの絵の高さ、RIN＝底の平らな所の半径、CYF＝底の中心の高さ（絵に合わせてある） */
 const S={q:[],dice:[],st:'idle',t:0,owner:null,res:null,fast:1,flash:0,shake:0,ban:null,stats:{roll:0,pin:0,zoro:0},recent:[]};
 try{ const o=JSON.parse(localStorage.getItem('dice_stats')||'null'); if(o&&o.d===day()) Object.assign(S.stats,o.s); }catch(e){}
 function save(){ try{ localStorage.setItem('dice_stats',JSON.stringify({d:day(),s:S.stats})); }catch(e){} }
 function addRolls(name,n){ n=Math.floor(n); if(n<=0) return; const last=S.q[S.q.length-1]; if(last&&last.name===name) last.n+=n; else S.q.push({name,n}); }
 function banner(big,small,col,dur){ S.ban={big,small,col,t:0,dur:dur||5}; }
 function throwDice(){ const o=S.q[0]; if(!o) return; o.n--; S.owner=o.name; if(o.n<=0) S.q.shift(); const left=S.q.reduce((s,x)=>s+x.n,0); S.fast=left>60?3.2:left>15?2:1; S.st='roll'; S.t=0; S.res=null; S.final=[d6(),d6(),d6()]; if(Q.get('fix')){ S.final=Q.get('fix').split('').map(Number); }
-  S.dice=[0,1,2].map(i=>{ const a=-Math.PI*.25+(Math.random()-.5)*.5, sp=1500+Math.random()*500; return {x:CX+RIN*.75+i*30,y:CY-RIN*.75-i*30,vx:-Math.cos(a)*sp*(.8+Math.random()*.3),vy:Math.sin(-a)*sp*(.6+Math.random()*.5),ang:Math.random()*6.28,va:(Math.random()<.5?-1:1)*(14+Math.random()*10),face:d6(),ft:0,z:1}; }); se('don',.35); }
+  S.dice=[0,1,2].map(i=>{ const a=-Math.PI*.25+(Math.random()-.5)*.5, sp=1500+Math.random()*500; return {x:CX+RIN*.6+i*24,y:CYF-RIN*.6-i*24,vx:-Math.cos(a)*sp*(.8+Math.random()*.3),vy:Math.sin(-a)*sp*(.6+Math.random()*.5),ang:Math.random()*6.28,va:(Math.random()<.5?-1:1)*(14+Math.random()*10),face:d6(),ft:0,z:1}; }); se('don',.35); }
 function settle(){ S.st='show'; S.t=0; S.dice.forEach((d,i)=>{ d.face=S.final[i]; d.va=0; d.vx=d.vy=0; d.z=0; }); const r=judge(S.final); S.res=r; S.stats.roll++; S.recent.unshift({f:S.final.slice(),lv:r.lv}); if(S.recent.length>8) S.recent.length=8; S.hold=(r.lv>=3?6:r.lv===2?3:r.lv===1?1.4:.7)/(r.lv>=2?1:S.fast);
   if(r.id==='pin'){ S.stats.pin++; S.flash=1; S.shake=1; se('fanfare',.8); se('cheer',.6); banner('ピンゾロ！！ 大当たり',cut(S.owner,9)+' さん','#ffd24a',6); save(); } else if(r.id==='zoro'){ S.stats.zoro++; S.flash=.6; S.shake=.4; se('jajean',.7); banner(r.big+' 当たり',cut(S.owner,9)+' さん','#ff7ad1',3); save(); } else if(r.id==='shigoro'){ se('bell',.5); S.flash=.25; } else se('glass',.18); if(S.stats.roll%20===0) save(); }
 function update(dt){ S.flash=Math.max(0,S.flash-dt*1.6); S.shake=Math.max(0,S.shake-dt*2); if(S.ban){ S.ban.t+=dt; if(S.ban.t>S.ban.dur) S.ban=null; } S.t+=dt;
   if(S.st==='idle'){ if(S.q.length) throwDice(); }
   else if(S.st==='roll'){ const h=dt*S.fast, R=RIN-DS*.5; let moving=false;
-    for(const d of S.dice){ d.x+=d.vx*h; d.y+=d.vy*h; d.ang+=d.va*h; const k=Math.pow(.12,h); d.vx*=k; d.vy*=k; d.va*=Math.pow(.2,h); const dx=d.x-CX, dy=d.y-CY, r=Math.hypot(dx,dy); if(r>R){ const nx=dx/r, ny=dy/r, vn=d.vx*nx+d.vy*ny; d.x=CX+nx*R; d.y=CY+ny*R; if(vn>0){ d.vx-=1.7*vn*nx; d.vy-=1.7*vn*ny; d.va=-d.va*.8; if(vn>200) se('glass',.12); } }
+    for(const d of S.dice){ d.x+=d.vx*h; d.y+=d.vy*h; d.ang+=d.va*h; const k=Math.pow(.12,h); d.vx*=k; d.vy*=k; d.va*=Math.pow(.2,h); const dx=d.x-CX, dy=d.y-CYF, r=Math.hypot(dx,dy); if(r>R){ const nx=dx/r, ny=dy/r, vn=d.vx*nx+d.vy*ny; d.x=CX+nx*R; d.y=CYF+ny*R; if(vn>0){ d.vx-=1.7*vn*nx; d.vy-=1.7*vn*ny; d.va=-d.va*.8; if(vn>200) se('glass',.12); } }
       const sp=Math.hypot(d.vx,d.vy); d.z=Math.min(1,sp/500); if(sp>90){ moving=true; d.ft-=h; if(d.ft<=0){ d.face=d6(); d.ft=.07; } } }
     for(let i=0;i<3;i++) for(let j=i+1;j<3;j++){ const a=S.dice[i], b=S.dice[j], dx=b.x-a.x, dy=b.y-a.y, r=Math.hypot(dx,dy)||1, min=DS*.98; if(r<min){ const nx=dx/r, ny=dy/r, p=(min-r)/2; a.x-=nx*p; a.y-=ny*p; b.x+=nx*p; b.y+=ny*p; const rv=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny; if(rv<0){ a.vx+=rv*nx*.9; a.vy+=rv*ny*.9; b.vx-=rv*nx*.9; b.vy-=rv*ny*.9; } } }
     if(!moving || S.t*S.fast>2.2) settle(); }
@@ -65,25 +65,25 @@ function die(x,y,s,face,ang,z){ g.save(); g.translate(x,y); const lift=z*22; g.f
   if(ok('d'+face)){ g.drawImage(IMG['d'+face],-s/2,-s/2,s,s); g.restore(); return; }
   rr(-s/2,-s/2,s,s,s*.2); let gr=g.createLinearGradient(-s/2,-s/2,s/2,s/2); gr.addColorStop(0,'#ffffff'); gr.addColorStop(.6,'#f1ede4'); gr.addColorStop(1,'#cfc7b6'); g.fillStyle=gr; g.fill(); g.strokeStyle='rgba(120,105,80,.55)'; g.lineWidth=2; g.stroke(); rr(-s/2+5,-s/2+5,s-10,s-10,s*.16); g.strokeStyle='rgba(255,255,255,.7)'; g.lineWidth=2; g.stroke();
   for(const [a,b] of PIP[face]){ const one=face===1, r=one?s*.17:s*.085, px=a*s*.26, py=b*s*.26; gr=g.createRadialGradient(px-r*.3,py-r*.3,r*.1,px,py,r); if(one){ gr.addColorStop(0,'#ff8a8a'); gr.addColorStop(1,'#c40018'); } else { gr.addColorStop(0,'#555'); gr.addColorStop(1,'#0c0c0c'); } g.fillStyle=gr; g.beginPath(); g.arc(px,py,r,0,7); g.fill(); } g.restore(); }
-function bowl(){ if(ok('bowl')){ const z=RB*2.16; g.drawImage(IMG.bowl,CX-z/2,CY-z/2,z,z); return; }
+function bowl(){ if(ok('bowl')){ g.save(); g.shadowColor='rgba(0,0,0,.6)'; g.shadowBlur=50; g.shadowOffsetY=22; g.drawImage(IMG.bowl,CX-RB,CY-BH/2,RB*2,BH); g.restore(); return; }
   g.save(); g.shadowColor='rgba(0,0,0,.6)'; g.shadowBlur=50; g.shadowOffsetY=24; g.beginPath(); g.arc(CX,CY,RB,0,7); let gr=g.createRadialGradient(CX-RB*.3,CY-RB*.4,RB*.2,CX,CY,RB); gr.addColorStop(0,'#3a2a22'); gr.addColorStop(1,'#120b08'); g.fillStyle=gr; g.fill(); g.restore();
   g.beginPath(); g.arc(CX,CY,RB-6,0,7); g.strokeStyle='#c9a24a'; g.lineWidth=8; g.stroke(); g.beginPath(); g.arc(CX,CY,RB-22,0,7); g.strokeStyle='rgba(255,220,140,.25)'; g.lineWidth=2; g.stroke();
-  g.beginPath(); g.arc(CX,CY,RIN,0,7); gr=g.createRadialGradient(CX,CY-RIN*.2,RIN*.1,CX,CY,RIN); gr.addColorStop(0,'#a3231c'); gr.addColorStop(.75,'#6c100e'); gr.addColorStop(1,'#2e0606'); g.fillStyle=gr; g.fill(); g.strokeStyle='rgba(0,0,0,.5)'; g.lineWidth=10; g.stroke();
+  g.beginPath(); g.arc(CX,CYF,RIN,0,7); gr=g.createRadialGradient(CX,CYF-RIN*.2,RIN*.1,CX,CYF,RIN); gr.addColorStop(0,'#a3231c'); gr.addColorStop(.75,'#6c100e'); gr.addColorStop(1,'#2e0606'); g.fillStyle=gr; g.fill(); g.strokeStyle='rgba(0,0,0,.5)'; g.lineWidth=10; g.stroke();
   g.beginPath(); g.ellipse(CX-RIN*.25,CY-RIN*.45,RIN*.5,RIN*.16,-.35,0,7); g.fillStyle='rgba(255,255,255,.06)'; g.fill(); }
 function mini(f,x,y,s,dim){ g.globalAlpha=dim?.55:1; f.forEach((v,i)=>die(x+i*(s+6),y,s,v,0,0)); g.globalAlpha=1; }
 function draw(){ g.save(); if(S.shake>0) g.translate((Math.random()-.5)*26*S.shake,(Math.random()-.5)*26*S.shake);
   if(ok('bg')){ const im=IMG.bg, k=Math.max((W+80)/im.naturalWidth,(H+80)/im.naturalHeight); g.drawImage(im,W/2-im.naturalWidth*k/2,H/2-im.naturalHeight*k/2,im.naturalWidth*k,im.naturalHeight*k); }
   else { let gr=g.createRadialGradient(CX,CY,100,CX,CY,Math.max(W,H)*.75); gr.addColorStop(0,'#1f5a3a'); gr.addColorStop(.55,'#0f3322'); gr.addColorStop(1,'#04130c'); g.fillStyle=gr; g.fillRect(-40,-40,W+80,H+80); }
   bowl(); for(const d of S.dice) die(d.x,d.y,DS,d.face,d.ang,d.z);
-  const DK='rgba(0,0,0,.75)', left=S.q.reduce((s,x)=>s+x.n,0), top=CY-RB-(TATE?150:70);
+  const DK='rgba(0,0,0,.75)', left=S.q.reduce((s,x)=>s+x.n,0), top=CY-BH/2-(TATE?110:48);
   /* だれの番か／結果 */
-  if(S.owner && S.st!=='idle'){ text(cut(S.owner,9)+' さん',CX,top,F(TATE?56:50,'Dela'),'#fff','center',DK,12); }
+  if(S.owner && S.st!=='idle'){ text(cut(S.owner,9)+' さん',CX,top,F(TATE?56:46,'Dela'),'#fff','center',DK,12); }
   else if(!left){ text('ギフトで サイコロを振る',CX,top,F(TATE?52:46,'Dela'),'#fff','center',DK,12); }
-  if(S.res && S.st==='show'){ const k=Math.min(1,S.t*6), y=CY+RB+(TATE?120:64); g.globalAlpha=k; text(S.res.big+(S.res.sub?'　'+S.res.sub:''),CX,y,F((TATE?84:78)*(1+.25*(1-k)),'Dela'),S.res.col,'center',DK,16); g.globalAlpha=1; }
+  if(S.res && S.st==='show'){ const k=Math.min(1,S.t*6), y=CY+BH/2+(TATE?100:46); g.globalAlpha=k; text(S.res.big+(S.res.sub?'　'+S.res.sub:''),CX,y,F((TATE?84:68)*(1+.25*(1-k)),'Dela'),S.res.col,'center',DK,16); g.globalAlpha=1; }
   /* 役の一覧（右）と、これまで（左） */
   const rows=[['1・1・1','ピンゾロ 大当たり','#ffd24a'],['ゾロ目','当たり','#ff7ad1'],['4・5・6','シゴロ','#7fe0ff'],['同じ目2つ','のこり1つが目','#fff'],['1・2・3','ヒフミ','#9aa3b5']];
   if(TATE){ const y0=H-330; rows.slice(0,3).forEach((r,i)=>{ text(r[0],CX-250,y0+i*62,F(40,'Dela'),r[2],'left',DK,8); text(r[1],CX+270,y0+i*62,F(36),'#fff','right',DK,8); }); text('今日 '+S.stats.roll.toLocaleString()+'回　ピンゾロ '+S.stats.pin+'　ゾロ目 '+S.stats.zoro+(left?'　／　待ち '+left.toLocaleString():''),CX,H-110,F(34,'Dela'),'#ffe27a','center',DK,8); }
-  else { const x0=CX+RB+110, y0=CY-190; text('役',x0,y0-66,F(40,'Dela'),'#ffe27a','left',DK,8); rows.forEach((r,i)=>{ text(r[0],x0,y0+i*84,F(40,'Dela'),r[2],'left',DK,8); text(r[1],x0,y0+i*84+40,F(28),'rgba(255,255,255,.9)','left',DK,6); });
+  else { const x0=CX+RB+130, y0=CY-190; text('役',x0,y0-66,F(40,'Dela'),'#ffe27a','left',DK,8); rows.forEach((r,i)=>{ text(r[0],x0,y0+i*84,F(40,'Dela'),r[2],'left',DK,8); text(r[1],x0,y0+i*84+40,F(28),'rgba(255,255,255,.9)','left',DK,6); });
     const lx=110; text('サイコロ三つ',lx,150,F(64,'Dela'),'#fff','left',DK,12); text('今日 '+S.stats.roll.toLocaleString()+'回',lx,240,F(36,'Dela'),'#ffe27a','left',DK,8); text('ピンゾロ '+S.stats.pin+'回　ゾロ目 '+S.stats.zoro+'回',lx,292,F(32),'#fff','left',DK,8); if(left) text('待ち '+left.toLocaleString()+'回',lx,344,F(32),'rgba(255,255,255,.85)','left',DK,8);
     text('これまで',lx,440,F(30),'rgba(255,255,255,.8)','left',DK,6); S.recent.slice(0,6).forEach((r,i)=>mini(r.f,lx+34,500+i*76,56,r.lv===0)); }
   const b=S.ban; if(b){ const k=Math.min(1,b.t*4)*Math.min(1,(b.dur-b.t)*3), cy=TATE?H*.17:124, hh=TATE?130:108; g.globalAlpha=k; g.fillStyle='rgba(0,0,0,.86)'; g.fillRect(-40,cy-hh,W+80,hh*2); g.fillStyle=b.col; g.fillRect(-40,cy-hh,W+80,6); g.fillRect(-40,cy+hh-6,W+80,6); text(b.big,W/2,cy-26,F((TATE?84:100)*(1+.05*Math.sin(performance.now()/100)),'Dela'),b.col,'center','#000',18); text(b.small,W/2,cy+62,F(TATE?48:50,'Dela'),'#fff','center','#000',12); g.globalAlpha=1; }
