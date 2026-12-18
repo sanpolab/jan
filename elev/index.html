@@ -19,16 +19,18 @@ canvas{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:bl
    ・ギフトの受け取りは TikFinity（このパソコンの中の ws://localhost:21213）。APIキーは使わない
    ・ためし用のキー：0＝人 1＝誰か 2＝追われる人 3＝テケテケ 4＝くねくね 5＝人だったもの 6＝八尺様 7＝殺人鬼 8＝巨体 9＝黄金の紳士 M＝人だったもの Q＝ピエロ W＝口裂け女 E＝溶接マスクの大男 R＝Tレックス A＝一つ目の手 S＝能面グモ D＝三つ面 F＝鳥かご頭 G＝大口 H＝人形首 J＝花面
    ・絵は img フォルダ：frame＝内装（扉の所は透明）、c_＊＝扉の外の景色、door_l / door_r＝扉、h1〜h6＝人、m1〜m6＝人に化けたもの、ほかは名前のとおり */
-const VER='1219-034500';
+const VER='1219-041500';
 const Q=new URLSearchParams(location.search), num=(k,d)=>Q.get(k)!=null?+Q.get(k):d;
 const W=1080, H=1920, AUTO=Q.get('auto')!=='0', MAXP=15, TOP=num('top',50);
-const cv=document.getElementById('c'), g=cv.getContext('2d'); cv.width=W; cv.height=H;
-let FITK=1; function fit(){ FITK=Math.min(innerWidth/W,innerHeight/H); cv.style.width=W*FITK+'px'; cv.style.height=H*FITK+'px'; } addEventListener('resize',fit); fit();
+const SQ=Q.get('tall')!=='1', CY0=SQ?140:0, VH=SQ?1380:H;   /* ?tall=1 で前の縦長にもどせる */
+const out=document.getElementById('c'), OG=out.getContext('2d'); out.width=W; out.height=VH;
+const cv=document.createElement('canvas'); let g=cv.getContext('2d'); const G0=g; cv.width=W; cv.height=H;
+let FITK=1; function fit(){ FITK=Math.min(innerWidth/W,innerHeight/VH); out.style.width=W*FITK+'px'; out.style.height=VH*FITK+'px'; } addEventListener('resize',fit); fit();
 /* 扉の開いている所（OX,OY,OW,OH）と、廊下のいちばん奥の点（VX,VY） */
 const OX=201, OY=390, OW=660, OH=1139, VX=OX+OW*.487, VY=OY+OH*.393, FEET=OY+OH+44, DW=334, KD=num('kd',7);
 /* 見える範囲を広げる：エレベーターの内側ごと拡大して、扉口を画面いっぱい近くにする（Z＝拡大率、ZPX・ZPY＝拡大の中心） */
 const Z=num('z',1.12), ZW=num('zw',1.06), ZPX=540, ZPY=900, zy=y=>ZPY+(y-ZPY)*Z;   /* ZW＝横だけさらに広げる倍率 */
-const BX=W/2, BY=1786, BR=118;
+const BX=W/2, BY=SQ?CY0+1292:1786, BR=SQ?84:118, HY=SQ?CY0+1262:1722, MY=SQ?CY0+1160:1632;   /* HY＝人数・WINの高さ、MY＝お知らせの文字の高さ */
 /* 荒い画面（?px=3 など。0で切る）：小さく描いてから大きく戻す＋色を減らす＋ざらつき */
 const PX=num('px',2), LW=PX?Math.round(W/PX):0, LH=PX?Math.round(H/PX):0, LC=document.createElement('canvas'), LG=LC.getContext('2d',{willReadFrequently:true}); if(PX){ LC.width=LW; LC.height=LH; }
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5], QS=255/(num('lv',14)-1);
@@ -179,14 +181,14 @@ function update(dt){ S.t+=dt; for(const q of S.parts){ q.vy+=q.g*dt; q.x+=q.vx*d
   else if(S.st==='wait'){ moveVis(dt); if(S.st!=='wait') return;   /* 自分で「閉」を押すまで、扉は開いたまま */
     const act=S.vis.filter(v=>v.state==='come').length; if(act<3){ if(S.queue.length){ const q=S.queue.shift(); spawnNow(q.kind,q.owner); } else if(AUTO){ S.nextSp-=dt; if(S.nextSp<=0){ S.extra++; S.nextSp=rnd(2.2,4.0); spawnNow(rollKind(S.extra),null); } } } }
   else if(S.st==='closing'){ S.D=Math.min(1,S.t/.42); moveVis(dt); if(S.st!=='closing') return; if(S.D>=1){ se('shut',.6); S.shake=Math.max(S.shake,.2); const left=S.vis.filter(v=>v.state==='come'), gi=left.find(v=>v.T.pry);
-      if(gi){ for(const v of left) if(v!==gi){ stop(v.snd); v.state='gone'; } stop(gi.snd); S.st='pry'; S.pmode=''; S.t=0; S.G=0; S.pryT=0; S.pryWait=clamp((1-vp(gi))*2.2,.25,1.3); S.pv=gi; }
+      if(gi){ for(const v of left) if(v!==gi){ stop(v.snd); v.state='gone'; } stop(gi.snd); S.pn=left.filter(v=>v.T.pry).length; S.st='pry'; S.pmode=''; S.t=0; S.G=0; S.pryT=0; S.pryWait=clamp((1-vp(gi))*2.2,.25,1.3); S.pv=gi; }
       else { S.st='hold'; S.t=0; S.lastHit=S.vis.some(v=>v.state==='glass')?0:-9; } } }
   else if(S.st==='hold'){ moveVis(dt*2.2); if(S.st!=='hold') return;
-    for(const v of S.vis) if(v.state==='glass'){ v.gt+=dt; if(v.T.smash&&!v.sm&&v.gt>.75&&!S.broken[v.side]){ v.sm=true; S.broken[v.side]=true; se('glassb',.6); S.shake=.9; S.flash=.35; burst(OX+(v.side?OW-170:170),OY+390,30,'glass'); S.st='pry'; S.pmode='win'; S.t=0; S.G=.3; S.pryT=0; S.pryWait=0; S.pv=v; return; } }
+    for(const v of S.vis) if(v.state==='glass'){ v.gt+=dt; if(v.T.smash&&!v.sm&&v.gt>.75&&!S.broken[v.side]){ v.sm=true; S.broken[v.side]=true; se('glassb',.6); S.shake=.9; S.flash=.35; burst(OX+(v.side?OW-170:170),OY+390,30,'glass'); S.pn=1+S.vis.filter(o=>o!==v&&o.T.smash&&(o.state==='glass'||o.state==='come')).length; S.st='pry'; S.pmode='win'; S.t=0; S.G=.3; S.pryT=0; S.pryWait=0; S.pv=v; for(const o of S.vis) if(o!==v&&o.T.smash&&(o.state==='glass'||o.state==='come')){ stop(o.snd); o.state='gone'; } return; } }
     const left=S.vis.some(v=>v.state==='come'); if((!left&&S.t>.45&&S.t-S.lastHit>.95)||S.t>3.2){ for(const v of S.vis) if(v.state==='come'){ stop(v.snd); v.state='gone'; } startMove(); } }
   else if(S.st==='pry'){ const v=S.pv; if(S.t<S.pryWait){ v.stompT-=dt; if(v.stompT<=0){ v.stompT=.55; se('giant',.7); S.shake=.3; } return; }
-    const win=S.pmode==='win'; S.pryT+=dt; S.G=Math.min(1,S.G+dt*(win?.36:.3)); if(!win) S.D=1-S.G*.42; v.stompT-=dt; v.at+=dt; if(v.stompT<=0){ v.stompT=.5; se(win?'thud':'kick',.7); S.shake=.5; if(Math.random()<.4) se('growl',.6); }
-    if(S.G>=1){ if(!win) S.D=.5; gameOver(v); } else if(S.pryT>=(win?3.0:3.6)){ S.D=1; v.state='gone'; if(!win) se('shut',.6); msg((v.owner?cut(v.owner,8)+'さんの ':'')+NH+(win?' を追い払った':' を押さえきった'),'#ff9a8a'); S.st='hold'; S.t=0; S.lastHit=-9; } }
+    const win=S.pmode==='win', pn=Math.min(5,S.pn||1); S.pryT+=dt; S.G=Math.min(1,S.G+dt*(win?.36:.3)*(1+.3*(pn-1)));   /* pn体いると、押してくる力が強くなり、耐える時間ものびる */ if(!win) S.D=1-S.G*.42; v.stompT-=dt; v.at+=dt; if(v.stompT<=0){ v.stompT=.5; se(win?'thud':'kick',.7); S.shake=.5; if(Math.random()<.4) se('growl',.6); }
+    if(S.G>=1){ if(!win) S.D=.5; gameOver(v); } else if(S.pryT>=(win?3.0:3.6)+1.5*(pn-1)){ S.D=1; v.state='gone'; if(!win) se('shut',.6); msg((v.owner?cut(v.owner,8)+'さんの ':'')+NH+(win?' を追い払った':' を押さえきった'),'#ff9a8a'); S.st='hold'; S.t=0; S.lastHit=-9; } }
   else if(S.st==='over'){ if(S.t>=(S.few?4.6:5.2)) resetRun(); }
   else if(S.st==='goal'){ S.D=Math.max(0,1-S.t/.8); if(S.t>=6) resetRun(); } }
 function moveVis(dt){ const muf=S.D>=1?.4:1;   /* 扉が閉まっていると、外の音はこもる */
@@ -267,19 +269,20 @@ function draw(){ const tt=performance.now()/1000; g.save(); g.fillStyle='#000'; 
   text('階',W/2+34+led.length*34,zy(274)+14,F(44),'#ffb347','left','#1a0900',8);
   if(S.st==='move'&&!S.idle&&Math.floor(tt*3)%2===0) text('▼',W/2-70-led.length*34,zy(274)+2,F(52,'Dela'),'#ffb347','center','#1a0900',8);
   /* 乗せた人数・WIN */
-  text('乗せた人',150,1722,F(38),'#d8d2c4','center',DK,8); text(S.pass+' / '+MAXP,150,1792,F(68,'Dela'),S.pass>=MAXP?'#ffd86a':'#fff','center',DK,12);
-  text('WIN',W-150,1722,F(38),'#d8d2c4','center',DK,8); text(String(S.win),W-150,1792,F(72,'Dela'),S.win<0?'#ff6a5a':'#ffd86a','center',DK,12);
+  if(SQ){ const bg=g.createLinearGradient(0,CY0+1130,0,CY0+1380); bg.addColorStop(0,'rgba(0,0,0,0)'); bg.addColorStop(.55,'rgba(0,0,0,.72)'); bg.addColorStop(1,'rgba(0,0,0,.9)'); g.fillStyle=bg; g.fillRect(-40,CY0+1130,W+80,290); }   /* 下の文字とボタンが読めるように、足もとを暗くする */
+  text('乗せた人',150,HY,F(38),'#d8d2c4','center',DK,8); text(S.pass+' / '+MAXP,150,HY+68,F(68,'Dela'),S.pass>=MAXP?'#ffd86a':'#fff','center',DK,12);
+  text('WIN',W-150,HY,F(38),'#d8d2c4','center',DK,8); text(String(S.win),W-150,HY+68,F(72,'Dela'),S.win<0?'#ff6a5a':'#ffd86a','center',DK,12);
   if(S.spdT>0) text('スピード ×'+S.spd+'　あと'+Math.ceil(S.spdT)+'秒',W/2,zy(372),F(40),S.spd>1?'#ff8a6a':'#8ad0ff','center',DK,8);
-  if(S.queue.length) text('外で待っている '+S.queue.length,150,1892,F(30),'#c9c2b0','center',DK,7);
+  if(S.queue.length) text('外で待っている '+S.queue.length,150,SQ?HY-52:1892,F(30),'#c9c2b0','center',DK,7);
   /* 「閉」ボタン */
   const lit=S.press>0||S.st==='closing'||(S.st==='pry'&&Math.floor(tt*8)%2===0), bk=lit?'btn1':'btn0', bs=BR*2*(1-S.press*.06);
-  if(ok(bk)) g.drawImage(IMG[bk],BX-bs/2,BY-bs/2,bs,bs); else { g.beginPath(); g.arc(BX,BY,BR,0,7); g.fillStyle=lit?'#c98a2a':'#6b6558'; g.fill(); text('閉',BX,BY,F(120,'Dela'),'#111','center'); }
+  if(ok(bk)) g.drawImage(IMG[bk],BX-bs/2,BY-bs/2,bs,bs); else { g.beginPath(); g.arc(BX,BY,BR,0,7); g.fillStyle=lit?'#c98a2a':'#6b6558'; g.fill(); text('閉',BX,BY,F(BR,'Dela'),'#111','center'); }
   /* だれのギフトか・できごと */
   const owner=(S.st==='opening'||S.st==='wait')?(S.vis.find(v=>v.owner)||{}).owner:null;
-  if(owner&&!S.msgs.length) text(cut(owner,9)+' さんが 何かを呼んだ…',W/2,1632,F(44),'#f1e9d8','center',DK,10);
-  S.msgs.forEach((m,i)=>{ const k=Math.min(1,m.t*5)*Math.min(1,(3.2-m.t)*2); g.globalAlpha=k; text(m.s,W/2,1632-(S.msgs.length-1-i)*58,F(44),m.col,'center',DK,10); g.globalAlpha=1; });
-  if(S.st==='pry'&&S.t>=S.pryWait){ const k=1+.08*Math.sin(tt*30); text(S.pmode==='win'?'連打で 追い払え！':'連打で 押さえろ！',W/2,OY+OH*.5,F(92*k),'#ff4a3a','center','#000',18); const bw=520, bx=W/2-bw/2, by=OY+OH*.5+90; g.fillStyle='rgba(0,0,0,.8)'; g.fillRect(bx-4,by-4,bw+8,30); g.fillStyle='#b3231a'; g.fillRect(bx,by,bw*S.G,22); }
-  if(S.idle&&!S.msgs.length) text('ギフトで 誰かが来る',W/2,1632,F(44),'#f1e9d8','center',DK,10);
+  if(owner&&!S.msgs.length) text(cut(owner,9)+' さんが 何かを呼んだ…',W/2,MY,F(44),'#f1e9d8','center',DK,10);
+  S.msgs.forEach((m,i)=>{ const k=Math.min(1,m.t*5)*Math.min(1,(3.2-m.t)*2); g.globalAlpha=k; text(m.s,W/2,MY-(S.msgs.length-1-i)*58,F(44),m.col,'center',DK,10); g.globalAlpha=1; });
+  if(S.st==='pry'&&S.t>=S.pryWait){ const k=1+.08*Math.sin(tt*30); text(S.pmode==='win'?'連打で 追い払え！':'連打で 押さえろ！',W/2,OY+OH*.5,F(92*k),'#ff4a3a','center','#000',18); if((S.pn||1)>1) text('×'+S.pn+'体',W/2,OY+OH*.5-120,F(84,'Dela'),'#ffd86a','center','#000',16); const bw=520, bx=W/2-bw/2, by=OY+OH*.5+90; g.fillStyle='rgba(0,0,0,.8)'; g.fillRect(bx-4,by-4,bw+8,30); g.fillStyle='#b3231a'; g.fillRect(bx,by,bw*S.G,22); }
+  if(S.idle&&!S.msgs.length) text('ギフトで 誰かが来る',W/2,MY,F(44),'#f1e9d8','center',DK,10);
   /* まわりを暗く */
   let vg=g.createRadialGradient(W/2,H*.5,500,W/2,H*.5,1250); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,.55)'); g.fillStyle=vg; g.fillRect(-40,-40,W+80,H+80);
   g.restore();
@@ -294,12 +297,13 @@ function draw(){ const tt=performance.now()/1000; g.save(); g.fillStyle='#000'; 
     if(t>2.5){ const k=clamp((t-2.5)/.5,0,1)*clamp((5.2-t)/.4,0,1); g.globalAlpha=k; text('人ではないものを',W/2,H*.36,F(112),'#c8261c','center','#000',10); text('乗せてしまった',W/2,H*.36+150,F(132),'#c8261c','center','#000',10); if(v.owner) text(cut(v.owner,9)+' さんが 呼んだ',W/2,H*.36+320,F(64),'#e9dfcf','center','#000',8); text(TOP+'階から やり直し',W/2,H*.36+440,F(52),'#9a948a','center','#000',8); overCount(H*.36+540); g.globalAlpha=1; } }
   if(S.st==='over'&&S.few){ const t=S.t, bl=clamp(t/.6,0,1); g.fillStyle=`rgba(0,0,0,${bl})`; g.fillRect(0,0,W,H); if(t>.7){ const k=clamp((t-.7)/.5,0,1)*clamp((4.6-t)/.4,0,1); g.globalAlpha=k; text(MAXP+'人 乗せられなかった',W/2,H*.36,F(94),'#c8261c','center','#000',10); text('乗せた人　'+S.pass+' / '+MAXP,W/2,H*.36+170,F(72),'#e9dfcf','center','#000',8); text(TOP+'階から やり直し',W/2,H*.36+300,F(52),'#9a948a','center','#000',8); overCount(H*.36+400); g.globalAlpha=1; } }
   if(S.st==='goal'){ const k=clamp((S.t-.9)/.5,0,1)*clamp((6-S.t)/.5,0,1); g.globalAlpha=k; text('脱出成功',W/2,OY+OH*.32,F(150),'#fff6d8','center','#3a2a05',18); text(S.pass>=MAXP?'全員 助けた！':S.pass+'人を 助けた',W/2,OY+OH*.32+170,F(80),'#fff','center','#3a2a05',14); text('WIN ＋1',W/2,OY+OH*.32+290,F(72,'Dela'),'#ffd86a','center','#3a2a05',14); g.globalAlpha=1; }
-  if(S.flash>0){ g.fillStyle=S.gold>0&&S.st!=='over'?`rgba(255,236,170,${S.flash*.6})`:`rgba(255,255,255,${S.flash*.75})`; g.fillRect(0,0,W,H); } }
+  if(S.flash>0){ g.fillStyle=S.gold>0&&S.st!=='over'?`rgba(255,236,170,${S.flash*.6})`:`rgba(255,255,255,${S.flash*.75})`; g.fillRect(0,0,W,H); }
+  OG.drawImage(cv,0,CY0,W,VH,0,0,W,VH); }
 let last=performance.now(); function loop(now){ const dt=Math.min(.05,(now-last)/1000); last=now; if(!window.__frozen){ if(S.spdT>0){ S.spdT-=dt; if(S.spdT<=0){ S.spd=1; S.spdT=0; msg('スピードが 元に戻った','#ccc'); } } update(dt*S.spd); draw(); } requestAnimationFrame(loop); }
 
 /* ---- 操作 ---- */
-function pt(e){ const r=cv.getBoundingClientRect(); return [(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]; }
-cv.addEventListener('pointerdown',e=>{ e.preventDefault(); wake(); const [x,y]=pt(e); if(Math.hypot(x-BX,y-BY)<BR+70 || y>1640) pressClose(); });
+function pt(e){ const r=out.getBoundingClientRect(); return [(e.clientX-r.left)/r.width*W,CY0+(e.clientY-r.top)/r.height*VH]; }
+out.addEventListener('pointerdown',e=>{ e.preventDefault(); wake(); const [x,y]=pt(e); if(Math.hypot(x-BX,y-BY)<BR+70 || y>(SQ?CY0+1150:1640)) pressClose(); });
 addEventListener('keydown',e=>{ if(e.repeat) return; if(e.code==='Space'||e.code==='Enter'){ e.preventDefault(); wake(); pressClose(); return; }
   const m={Digit0:'human',Digit1:'rand',Digit2:'chase',Digit3:'teke',Digit4:'kune',Digit5:'morph',Digit6:'hachi',Digit7:'killer',Digit8:'giant',KeyM:'morph',KeyQ:'clown',KeyW:'kuchi',KeyE:'welder',KeyR:'trex',KeyA:'hand',KeyS:'spider',KeyD:'masks',KeyF:'cage',KeyG:'mouth',KeyH:'dolls',KeyJ:'flower'}[e.code]; if(m) addQueue(m,'ためし',1); const gk={KeyZ:['恋のメガネ',149],KeyX:['ハートポーズ',100],KeyC:['歌うキノコ',99]}[e.code]; if(gk) applyGift(gk[0],gk[1],'ためし',1); if(e.code==='KeyV') setSpeed(2,'ためし'); if(e.code==='KeyB') setSpeed(.5,'ためし'); });
 
