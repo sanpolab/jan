@@ -239,7 +239,7 @@ try{ const D='{"gem1": {"id": null, "name": "アイスバー", "coins": 10, "ci"
 try{ if(localStorage.getItem('cheru_gv')!=='11'){ localStorage.removeItem('cheru_gifts'); localStorage.removeItem('cheru_gdef'); localStorage.setItem('cheru_gv','11'); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1218-201924';
+const VER='1218-202511';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -515,7 +515,7 @@ function drawKx(){ const k=S.kx, X2=k.kind==='x2', t=k.t, out=clamp((t-2.45)/.45
   g.restore(); }
 function draw(){ const sx=S.shake>0?rand(-1,1)*S.shake*16:0, sy=S.shake>0?rand(-1,1)*S.shake*11:0; g.setTransform(1,0,0,1,0,0);
   if(CLEAR) g.clearRect(0,0,W,H); else if(TATE){ g.fillStyle=QB==='black'?'#000':'#0b0507'; g.fillRect(0,0,W,H); if(QB!=='black' && ok('bg')){ g.save(); g.translate(W,0); g.rotate(Math.PI/2); g.drawImage(IMG.bg,0,0,H,W); g.restore(); } }
-  if(TATE){ g.fillStyle='rgba(8,5,6,.82)'; rr(628,606,368,790,22); g.fill(); g.strokeStyle=GOLDD; g.lineWidth=3; g.stroke(); g.strokeStyle='rgba(233,196,106,.35)'; g.lineWidth=1; rr(636,614,352,774,16); g.stroke(); gold('クルーン',832,640,28); (()=>{ if(!window.__eve){ window.__eve=new Image(); window.__eve.src='./img/eve.png'; } const im=window.__eve; if(!(im.complete&&im.naturalWidth)) return; const z=44, x=738, y=640; g.save(); g.fillStyle='#1c1208'; g.beginPath(); g.arc(x,y,z*.62,0,Math.PI*2); g.fill(); g.strokeStyle='#e9c46a'; g.lineWidth=3; g.stroke(); const w=z*.86, h=w*im.naturalHeight/im.naturalWidth; g.drawImage(im,x-w/2,y-h/2,w,h); g.restore(); })(); }
+  if(TATE){ g.fillStyle='rgba(8,5,6,.82)'; rr(628,606,368,790,22); g.fill(); g.strokeStyle=GOLDD; g.lineWidth=3; g.stroke(); g.strokeStyle='rgba(233,196,106,.35)'; g.lineWidth=1; rr(636,614,352,774,16); g.stroke(); gold('クルーン',812,640,28); }
   else if(!CLEAR){ if(QB!=='black' && ok('bg')) g.drawImage(IMG.bg,0,0,W,H); else { g.fillStyle=QB==='black'?'#000':'#0b0507'; g.fillRect(0,0,W,H); } }
   g.save(); g.translate(sx,sy);
   /* まん中の金の柱 */
@@ -529,7 +529,7 @@ function draw(){ const sx=S.shake>0?rand(-1,1)*S.shake*16:0, sy=S.shake>0?rand(-
   g.restore();
   if(!TATE){
   /* 左：題名・ギフトログ・お知らせ */
-  gold('クルーン',400,96,64); (()=>{ if(!window.__eve){ window.__eve=new Image(); window.__eve.src='./img/eve.png'; } const im=window.__eve; if(!(im.complete&&im.naturalWidth)) return; const z=88, x=196, y=84; g.save(); g.fillStyle='#1c1208'; g.beginPath(); g.arc(x,y,z*.62,0,Math.PI*2); g.fill(); g.strokeStyle='#e9c46a'; g.lineWidth=3; g.stroke(); const w=z*.86, h=w*im.naturalHeight/im.naturalWidth; g.drawImage(im,x-w/2,y-h/2,w,h); g.restore(); })(); txt((XM?'リボンの穴に ':'赤い穴に ')+DISH.length+'回つづけて入れば 大当たり',345,158,24,'#cbbf9f','center','#000',FONTD);
+  gold('クルーン',335,96,64); txt((XM?'リボンの穴に ':'赤い穴に ')+DISH.length+'回つづけて入れば 大当たり',345,158,24,'#cbbf9f','center','#000',FONTD);
   panel(60,210,570,410); txt('ギフトログ',345,246,28,GOLD,'center',null,FONTD);
   g.save(); g.beginPath(); g.rect(72,268,546,344); g.clip(); for(let i=0;i<S.log.length;i++){ const l=S.log[i]; g.globalAlpha=clamp(l.t,0,1)*(i===0?1:.8); let fs=24; g.font='900 '+fs+'px '+FONT; const wd=g.measureText(l.s).width; if(wd>526) fs=Math.max(14,Math.floor(24*526/wd)); txt(l.s,345,294+i*41,fs,l.c,'center','#000'); } g.restore(); g.globalAlpha=1;
   if(S.ban && !S.jp && !(S.dblT>0)){ const k=clamp(S.ban.t*3,0,1); g.globalAlpha=k; panel(60,650,570,124); txt(S.ban.a,345,S.ban.b?694:712,S.ban.a.length>11?34:40,S.ban.c,'center','#000',FONTD); if(S.ban.b) txt(S.ban.b,345,742,22,'#e6dcc3','center',null,FONTD); g.globalAlpha=1; }
