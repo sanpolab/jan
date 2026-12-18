@@ -12,14 +12,14 @@ canvas{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:bl
 /* エレベーター（elev）の仮組み。50階から1階まで降りる。扉が開くたびに廊下の奥から「誰か」が来る。
    ・人なら乗せる（何もしなければ乗ってくる）。人ではないものなら、乗りこまれる前に「閉」を押す
    ・扉は自分で「閉」を押すまで開いたまま。開けっぱなしにしていると、人ではないものが来やすくなる
-   ・化け物を乗せたら つかまって50階からやり直し（WINは減らない）。1階まで降りられたら WIN＋1
+   ・化け物を乗せたら つかまって50階からやり直し。1階に着いても15人そろっていなければゲームオーバー。ゲームオーバー10回ごとに WIN−1。1階まで降りられたら WIN＋1
    ・ギフトで「来るもの」が増える（下の GIFT の表）。ギフトが無い時も、たまに誰かが来る（?auto=0 で止められる）
    ・巨体だけは扉を閉めてもこじ開けてくるので、「閉」を連打して押さえる
    ・扉にはガラス窓がある。締め出したものは窓の向こうに張りつく。下の階ほど異形が出やすい
    ・ギフトの受け取りは TikFinity（このパソコンの中の ws://localhost:21213）。APIキーは使わない
    ・ためし用のキー：0＝人 1＝誰か 2＝追われる人 3＝テケテケ 4＝くねくね 5＝人だったもの 6＝八尺様 7＝殺人鬼 8＝巨体 9＝黄金の紳士 M＝人だったもの Q＝ピエロ W＝口裂け女 E＝溶接マスクの大男 R＝Tレックス A＝一つ目の手 S＝能面グモ D＝三つ面 F＝鳥かご頭 G＝大口 H＝人形首 J＝花面
    ・絵は img フォルダ：frame＝内装（扉の所は透明）、c_＊＝扉の外の景色、door_l / door_r＝扉、h1〜h6＝人、m1〜m6＝人に化けたもの、ほかは名前のとおり */
-const VER='1219-032500';
+const VER='1219-034500';
 const Q=new URLSearchParams(location.search), num=(k,d)=>Q.get(k)!=null?+Q.get(k):d;
 const W=1080, H=1920, AUTO=Q.get('auto')!=='0', MAXP=15, TOP=num('top',50);
 const cv=document.getElementById('c'), g=cv.getContext('2d'); cv.width=W; cv.height=H;
@@ -76,6 +76,7 @@ function loopOff(n){ const a=LOOP[n]; if(a){ a.pause(); delete LOOP[n]; } }
 function stop(a){ if(a){ try{ a.pause(); }catch(e){} } }
 
 /* ---- 文字 ---- */
+function overCount(y){ if(S.pen) text('ゲームオーバー '+GON+'回　WIN −1',W/2,y,F(56),'#ff6a5a','center','#000',8); else text('ゲームオーバー '+S.go+' / '+GON,W/2,y,F(48),'#9a948a','center','#000',8); }
 const F=(px,f)=>`${px}px ${f||'Min'}, "Hiragino Mincho ProN", "Yu Mincho", serif`;
 function text(s,x,y,font,fill,al,stroke,sw){ g.font=font; g.textAlign=al||'left'; g.textBaseline='middle'; if(stroke){ g.lineJoin='round'; g.strokeStyle=stroke; g.lineWidth=sw||8; g.strokeText(s,x,y); } g.fillStyle=fill; g.fillText(s,x,y); }
 const cut=(s,n)=>{ s=String(s||'だれか'); return [...s].length>n?[...s].slice(0,n).join('')+'…':s; };
@@ -109,11 +110,24 @@ const NH='人ではないもの';
 const TIER=[[['teke','kune','clown','kuchi'],['hand','spider','masks']],[['hachi','killer','welder'],['cage','mouth','dolls']],[['giant','trex'],['flower']]];
 function tier(n){ const deep=1-S.floor/TOP; return pick(TIER[n][Math.random()<deep*.9?1:0]); }
 /* ---- ギフト → 来るもの（コイン数で分ける。あとで自由に変えられる） ---- */
-function giftToItems(coins){ if(coins>=500) return ['t2']; if(coins>=99) return ['t1']; if(coins>=30) return ['t0']; if(coins>=5) return ['chase']; return ['rand']; }
+/* 決まったギフト：名前で見分ける（名前が届かない時はコイン数で見分ける） */
+const GIFT=[['megane',149,['恋のメガネ','loveglasses','heartglasses','glassesoflove']],['pose',100,['ハートポーズ','heartpose','heartgesture','handhearts','handheart']],['kinoko',99,['歌うキノコ','singingmushroom','singingmushrooms']],['heartme',1,['ハートミー','ハトミ','heartme','heartme!']]];
+const nrm=x=>String(x||'').toLowerCase().replace(/[\s　_\-]/g,'');
+function giftKind(name,coins){ const k=nrm(name); if(k) for(const q of GIFT) if(q[2].some(a=>nrm(a)===k)) return q[0]; for(const q of GIFT) if(q[1]===coins) return q[0]; if(coins===199) return 'speed'; return null; }
+function addFloors(n,who){ S.floor=Math.min(99,S.floor+n); msg((who?cut(who,8)+'さん：':'')+'＋'+n+'階　遠くなった','#ff9a8a'); S.bump=1; se('thud',.4); }
+function cutFloors(n,who){ S.floor=Math.max(1,S.floor-n); if(S.st==='move'&&S.target>S.floor) S.target=S.floor; msg((who?cut(who,8)+'さん：':'')+'−'+n+'階　近くなった','#bfe8c8'); S.bump=1; se('ok',.4); }
+function setSpeed(x,who){ S.spd=x; S.spdT=60; msg((who?cut(who,8)+'さん：':'')+'1分間 スピード×'+x,x>1?'#ff8a6a':'#8ad0ff'); se('bang',.4); }
+function applyGift(name,coins,who,n){ const k=giftKind(name,coins); n=Math.min(n,30);
+  if(k==='megane'){ addQueue('human',who,n); return; }                                    /* 恋のメガネ：乗せる人を1人追加 */
+  if(k==='pose'){ for(let i=0;i<Math.min(n,10);i++) addFloors(1+Math.floor(Math.random()*5),who); return; }   /* ハートポーズ：1〜5階ふえる */
+  if(k==='kinoko'){ for(let i=0;i<Math.min(n,10);i++) cutFloors(1+Math.floor(Math.random()*5),who); return; } /* 歌うキノコ：1〜5階へる */
+  if(k==='speed'){ setSpeed(Math.random()<.5?2:.5,who); return; }                          /* 199コイン：1分間 2倍か0.5倍（どのギフトがどちらかは、名前が決まったら分ける） */
+  addQueue(coins>=500?'t2':coins>=99?'t1':'t0',who,n); }                                   /* ハートミーと、そのほかのギフト：人ではないもの */
+function giftToItems(coins){ return [coins>=500?'t2':coins>=99?'t1':'t0']; }
 
-const S={st:'move',t:0,floor:TOP,target:TOP,ft:0,pass:0,win:0,D:1,vis:[],ghost:[],queue:[],corr:'c_old',gcorr:null,msgs:[],shake:0,flash:0,press:0,G:0,pryT:0,over:null,lost:0,bump:0,flick:0,blk:0,shaftY:0,lastHit:-9,pre:false,parts:[],holes:[],broken:[false,false],pmode:''};
-try{ const o=JSON.parse(localStorage.getItem('elev_stats')||'null'); if(o) S.win=Math.max(0,o.win|0); }catch(e){}   /* 前の決まりで付いたマイナスは 0 に戻す */
-function save(){ try{ localStorage.setItem('elev_stats',JSON.stringify({win:S.win})); }catch(e){} }
+const S={st:'move',t:0,floor:TOP,target:TOP,ft:0,pass:0,win:0,D:1,vis:[],ghost:[],queue:[],corr:'c_old',gcorr:null,msgs:[],shake:0,flash:0,press:0,G:0,pryT:0,over:null,lost:0,bump:0,flick:0,blk:0,shaftY:0,lastHit:-9,pre:false,go:0,few:false,pen:false,spd:1,spdT:0,parts:[],holes:[],broken:[false,false],pmode:''};
+try{ const o=JSON.parse(localStorage.getItem('elev_stats')||'null'); if(o){ S.win=o.v2?(o.win|0):Math.max(0,o.win|0); S.go=o.go|0; } }catch(e){}   /* 前の決まりで付いたマイナスは、最初の1回だけ 0 に戻す */
+function save(){ try{ localStorage.setItem('elev_stats',JSON.stringify({win:S.win,go:S.go,v2:1})); }catch(e){} }
 function msg(s,col){ S.msgs.push({s,col:col||'#fff',t:0}); if(S.msgs.length>3) S.msgs.shift(); }
 function addQueue(kind,owner,n){ n=Math.min(30,Math.max(1,n|0)); for(let i=0;i<n;i++) S.queue.push({kind,owner}); }
 
@@ -136,7 +150,7 @@ function pushKind(out,kind,owner,delay){
   const v=mk(kind,owner,delay); if(v.ent) v.t-=rnd(.8,1.4); out.push(v); return delay+rnd(1.2,2.4); }
 
 function startMove(){ S.ghost=S.vis.filter(v=>v.state==='glass'); S.gcorr=S.corr; for(const v of S.vis) stop(v.snd); S.st='move'; S.t=0; S.ft=0; S.vis=[]; S.pre=false; S.D=1; const step=S.queue.length?1:(AUTO?2+Math.floor(Math.random()*3):1); S.target=Math.max(1,S.floor-step); S.idle=!S.queue.length&&!AUTO; if(!S.idle) loopOn('motor',.10); }
-function arrive(){ loopOff('motor'); S.bump=1; S.ghost=[]; if(S.floor<=1){ S.st='goal'; S.t=0; S.win+=1; save(); se('goal',.7); se('open',.9); return; } if(!S.pre) planStop(); S.st='opening'; S.t=0; se('open',.9); S.lost=0; }
+function arrive(){ loopOff('motor'); S.bump=1; S.ghost=[]; if(S.floor<=1){ if(S.pass<MAXP){ for(const o of S.vis) stop(o.snd); S.st='over'; S.t=0; S.over=null; S.few=true; S.shake=.6; countOver(); se('shut',.6); return; } S.st='goal'; S.t=0; S.win+=1; save(); se('goal',.7); se('open',.9); return; } if(!S.pre) planStop(); S.st='opening'; S.t=0; se('open',.9); S.lost=0; }
 function pressClose(){ S.press=1; se('btn',.8); if(S.st==='wait'||S.st==='opening'){ S.st='closing'; S.t=0; } else if(S.st==='pry'){ S.G=Math.max(0,S.G-.085); S.shake=Math.max(S.shake,.15); } }
 function vp(v){ let p=clamp(v.t/v.dur,0,1); if(v.T.step){ const q=p*5, f=Math.floor(q), e=clamp((q-f-.86)/.14,0,1); p=Math.min(1,(f+e*e*(3-2*e))/5); } if(v.T.rush){ p=p<.5?p*.4:.2+(p-.5)/.5*.8; } return p; }
 const sc=p=>1/(1+(1-p)*KD);
@@ -146,8 +160,9 @@ function enter(v){ stop(v.snd); if(v.T.kind==='human'){ v.state='in'; v.it=0; if
   else gameOver(v); }
 /* 締め出されたものは、扉のガラスの向こうに張りつく */
 function shutOut(v){ stop(v.snd); v.state='glass'; v.gj=1; S.lastHit=S.st==='hold'?S.t:0; if(v.T.kind==='mon'){ se('bang',.75); S.shake=Math.max(S.shake,.5); msg((v.owner?cut(v.owner,8)+'さんの ':'')+NH+' を締め出した','#ff9a8a'); } else { se('bang',.4); S.shake=Math.max(S.shake,.2); if(v.T.kind==='human'){ S.lost++; msg('置いていった…','#9aa3b5'); } else msg('黄金の紳士を置いていった…','#c9b36a'); } }
-function gameOver(v){ for(const o of S.vis) stop(o.snd); loopOff('motor'); S.st='over'; S.t=0; S.over=v; S.shake=1; S.flash=1; se('smash',.5); }   /* 乗せてしまった時の音楽（ジャーンという音）は鳴らさない */
-function resetRun(){ for(const o of S.vis) stop(o.snd); S.floor=TOP; S.pass=0; S.vis=[]; S.over=null; S.G=0; S.gold=0; S.msgs=[]; S.broken=[false,false]; S.parts=[]; S.holes=[]; startMove(); S.ghost=[]; }
+function gameOver(v){ for(const o of S.vis) stop(o.snd); loopOff('motor'); S.st='over'; S.t=0; S.over=v; S.shake=1; S.flash=1; S.few=false; countOver(); se('smash',.5); }
+const GON=10; function countOver(){ S.go++; S.pen=false; if(S.go>=GON){ S.go=0; S.win-=1; S.pen=true; } save(); }   /* ゲームオーバー10回ごとに WIN −1 */   /* 乗せてしまった時の音楽（ジャーンという音）は鳴らさない */
+function resetRun(){ for(const o of S.vis) stop(o.snd); S.floor=TOP; S.pass=0; S.vis=[]; S.over=null; S.few=false; S.G=0; S.gold=0; S.msgs=[]; S.broken=[false,false]; S.parts=[]; S.holes=[]; startMove(); S.ghost=[]; }
 
 function burst(x,y,n,kind,k){ k=k||1; for(let i=0;i<n;i++){ const a=Math.random()*6.28, sp=rnd(120,620); S.parts.push(kind==='glass'?{x:x+rnd(-90,90),y:y+rnd(-240,240),vx:Math.cos(a)*sp*.9,vy:Math.sin(a)*sp*.6-260,g:1700,life:rnd(.7,1.4),sz:rnd(18,52),im:'shards',i:Math.floor(Math.random()*12),top:1,r:Math.random()*6,vr:rnd(-9,9)}:{x:x+rnd(-70,70)*k,y:y+rnd(-20,20)*k,vx:Math.cos(a)*sp*.55*k,vy:(kind==='up'?-rnd(300,900):rnd(0,300))*k,g:1900*k,life:rnd(.6,1.2),sz:rnd(16,46)*k,im:'rubble',i:Math.floor(Math.random()*12),top:0,r:Math.random()*6,vr:rnd(-7,7)}); } }
 function drawPart(q){ if(!ok(q.im)) return; g.save(); g.translate(q.x,q.y); g.rotate(q.r); g.globalAlpha=Math.min(1,q.life*3); g.drawImage(IMG[q.im],(q.i%6)*128,Math.floor(q.i/6)*128,128,128,-q.sz,-q.sz,q.sz*2,q.sz*2); g.restore(); }
@@ -172,7 +187,7 @@ function update(dt){ S.t+=dt; for(const q of S.parts){ q.vy+=q.g*dt; q.x+=q.vx*d
   else if(S.st==='pry'){ const v=S.pv; if(S.t<S.pryWait){ v.stompT-=dt; if(v.stompT<=0){ v.stompT=.55; se('giant',.7); S.shake=.3; } return; }
     const win=S.pmode==='win'; S.pryT+=dt; S.G=Math.min(1,S.G+dt*(win?.36:.3)); if(!win) S.D=1-S.G*.42; v.stompT-=dt; v.at+=dt; if(v.stompT<=0){ v.stompT=.5; se(win?'thud':'kick',.7); S.shake=.5; if(Math.random()<.4) se('growl',.6); }
     if(S.G>=1){ if(!win) S.D=.5; gameOver(v); } else if(S.pryT>=(win?3.0:3.6)){ S.D=1; v.state='gone'; if(!win) se('shut',.6); msg((v.owner?cut(v.owner,8)+'さんの ':'')+NH+(win?' を追い払った':' を押さえきった'),'#ff9a8a'); S.st='hold'; S.t=0; S.lastHit=-9; } }
-  else if(S.st==='over'){ if(S.t>=5.2) resetRun(); }
+  else if(S.st==='over'){ if(S.t>=(S.few?4.6:5.2)) resetRun(); }
   else if(S.st==='goal'){ S.D=Math.max(0,1-S.t/.8); if(S.t>=6) resetRun(); } }
 function moveVis(dt){ const muf=S.D>=1?.4:1;   /* 扉が閉まっていると、外の音はこもる */
   for(const v of S.vis){ if(v.state==='in'){ v.it+=dt; v.at+=dt; if(v.it>.4) v.state='done'; continue; } if(v.state!=='come') continue; const was=v.t; v.t+=dt*(v.et!=null&&v.et<.6?0:v.rate); v.at+=dt*Math.max(1,v.rate);
@@ -254,6 +269,7 @@ function draw(){ const tt=performance.now()/1000; g.save(); g.fillStyle='#000'; 
   /* 乗せた人数・WIN */
   text('乗せた人',150,1722,F(38),'#d8d2c4','center',DK,8); text(S.pass+' / '+MAXP,150,1792,F(68,'Dela'),S.pass>=MAXP?'#ffd86a':'#fff','center',DK,12);
   text('WIN',W-150,1722,F(38),'#d8d2c4','center',DK,8); text(String(S.win),W-150,1792,F(72,'Dela'),S.win<0?'#ff6a5a':'#ffd86a','center',DK,12);
+  if(S.spdT>0) text('スピード ×'+S.spd+'　あと'+Math.ceil(S.spdT)+'秒',W/2,zy(372),F(40),S.spd>1?'#ff8a6a':'#8ad0ff','center',DK,8);
   if(S.queue.length) text('外で待っている '+S.queue.length,150,1892,F(30),'#c9c2b0','center',DK,7);
   /* 「閉」ボタン */
   const lit=S.press>0||S.st==='closing'||(S.st==='pry'&&Math.floor(tt*8)%2===0), bk=lit?'btn1':'btn0', bs=BR*2*(1-S.press*.06);
@@ -275,31 +291,32 @@ function draw(){ const tt=performance.now()/1000; g.save(); g.fillStyle='#000'; 
       g.fillStyle=`rgba(0,0,0,${e*.8})`; g.fillRect(0,0,W,H); g.drawImage(im,W/2-ww/2+jx,top-(1-e)*200+jy,ww,hh); g.fillStyle=`rgba(150,0,0,${.28+.12*Math.sin(t*40)})`; g.fillRect(0,0,W,H); }
     pix();
     const bl=clamp((t-1.7)/.7,0,1); if(bl>0){ g.fillStyle=`rgba(0,0,0,${bl})`; g.fillRect(0,0,W,H); }
-    if(t>2.5){ const k=clamp((t-2.5)/.5,0,1)*clamp((5.2-t)/.4,0,1); g.globalAlpha=k; text('人ではないものを',W/2,H*.36,F(112),'#c8261c','center','#000',10); text('乗せてしまった',W/2,H*.36+150,F(132),'#c8261c','center','#000',10); if(v.owner) text(cut(v.owner,9)+' さんが 呼んだ',W/2,H*.36+320,F(64),'#e9dfcf','center','#000',8); text(TOP+'階から やり直し',W/2,H*.36+440,F(52),'#9a948a','center','#000',8); g.globalAlpha=1; } }
+    if(t>2.5){ const k=clamp((t-2.5)/.5,0,1)*clamp((5.2-t)/.4,0,1); g.globalAlpha=k; text('人ではないものを',W/2,H*.36,F(112),'#c8261c','center','#000',10); text('乗せてしまった',W/2,H*.36+150,F(132),'#c8261c','center','#000',10); if(v.owner) text(cut(v.owner,9)+' さんが 呼んだ',W/2,H*.36+320,F(64),'#e9dfcf','center','#000',8); text(TOP+'階から やり直し',W/2,H*.36+440,F(52),'#9a948a','center','#000',8); overCount(H*.36+540); g.globalAlpha=1; } }
+  if(S.st==='over'&&S.few){ const t=S.t, bl=clamp(t/.6,0,1); g.fillStyle=`rgba(0,0,0,${bl})`; g.fillRect(0,0,W,H); if(t>.7){ const k=clamp((t-.7)/.5,0,1)*clamp((4.6-t)/.4,0,1); g.globalAlpha=k; text(MAXP+'人 乗せられなかった',W/2,H*.36,F(94),'#c8261c','center','#000',10); text('乗せた人　'+S.pass+' / '+MAXP,W/2,H*.36+170,F(72),'#e9dfcf','center','#000',8); text(TOP+'階から やり直し',W/2,H*.36+300,F(52),'#9a948a','center','#000',8); overCount(H*.36+400); g.globalAlpha=1; } }
   if(S.st==='goal'){ const k=clamp((S.t-.9)/.5,0,1)*clamp((6-S.t)/.5,0,1); g.globalAlpha=k; text('脱出成功',W/2,OY+OH*.32,F(150),'#fff6d8','center','#3a2a05',18); text(S.pass>=MAXP?'全員 助けた！':S.pass+'人を 助けた',W/2,OY+OH*.32+170,F(80),'#fff','center','#3a2a05',14); text('WIN ＋1',W/2,OY+OH*.32+290,F(72,'Dela'),'#ffd86a','center','#3a2a05',14); g.globalAlpha=1; }
   if(S.flash>0){ g.fillStyle=S.gold>0&&S.st!=='over'?`rgba(255,236,170,${S.flash*.6})`:`rgba(255,255,255,${S.flash*.75})`; g.fillRect(0,0,W,H); } }
-let last=performance.now(); function loop(now){ const dt=Math.min(.05,(now-last)/1000); last=now; if(!window.__frozen){ update(dt); draw(); } requestAnimationFrame(loop); }
+let last=performance.now(); function loop(now){ const dt=Math.min(.05,(now-last)/1000); last=now; if(!window.__frozen){ if(S.spdT>0){ S.spdT-=dt; if(S.spdT<=0){ S.spd=1; S.spdT=0; msg('スピードが 元に戻った','#ccc'); } } update(dt*S.spd); draw(); } requestAnimationFrame(loop); }
 
 /* ---- 操作 ---- */
 function pt(e){ const r=cv.getBoundingClientRect(); return [(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]; }
 cv.addEventListener('pointerdown',e=>{ e.preventDefault(); wake(); const [x,y]=pt(e); if(Math.hypot(x-BX,y-BY)<BR+70 || y>1640) pressClose(); });
 addEventListener('keydown',e=>{ if(e.repeat) return; if(e.code==='Space'||e.code==='Enter'){ e.preventDefault(); wake(); pressClose(); return; }
-  const m={Digit0:'human',Digit1:'rand',Digit2:'chase',Digit3:'teke',Digit4:'kune',Digit5:'morph',Digit6:'hachi',Digit7:'killer',Digit8:'giant',KeyM:'morph',KeyQ:'clown',KeyW:'kuchi',KeyE:'welder',KeyR:'trex',KeyA:'hand',KeyS:'spider',KeyD:'masks',KeyF:'cage',KeyG:'mouth',KeyH:'dolls',KeyJ:'flower'}[e.code]; if(m) addQueue(m,'ためし',1); });
+  const m={Digit0:'human',Digit1:'rand',Digit2:'chase',Digit3:'teke',Digit4:'kune',Digit5:'morph',Digit6:'hachi',Digit7:'killer',Digit8:'giant',KeyM:'morph',KeyQ:'clown',KeyW:'kuchi',KeyE:'welder',KeyR:'trex',KeyA:'hand',KeyS:'spider',KeyD:'masks',KeyF:'cage',KeyG:'mouth',KeyH:'dolls',KeyJ:'flower'}[e.code]; if(m) addQueue(m,'ためし',1); const gk={KeyZ:['恋のメガネ',149],KeyX:['ハートポーズ',100],KeyC:['歌うキノコ',99]}[e.code]; if(gk) applyGift(gk[0],gk[1],'ためし',1); if(e.code==='KeyV') setSpeed(2,'ためし'); if(e.code==='KeyB') setSpeed(.5,'ためし'); });
 
 /* ---- TikTokの知らせを受け取る（TikFinity） ---- */
 const TF={ws:null,ok:false,wait:3000,tries:0,streak:{},urls:['ws://localhost:21213/','ws://127.0.0.1:21213/']};
-function tfGift(gf,name,n){ const c=Math.max(1,+gf.coins||1); for(const k of giftToItems(c)) addQueue(k,name,n); }
+function tfGift(gf,name,n){ applyGift(gf.gname,Math.max(1,+gf.coins||1),name,n); }
 function tfEvent(m){ const ev=String(m.event||m.type||'').toLowerCase(), d=m.data||m||{}, u=d.user||{}, name=d.nickname||u.nickname||d.uniqueId||u.uniqueId||'だれか', key=d.uniqueId||u.uniqueId||name;
-  if(ev==='gift'){ const gd=d.giftDetails||d.extendedGiftInfo||d.gift||{}, id=d.giftId!=null?d.giftId:(gd.id!=null?gd.id:gd.giftId), coins=d.diamondCount!=null?d.diamondCount:(gd.diamondCount!=null?gd.diamondCount:gd.diamond_count), gtype=d.giftType!=null?d.giftType:gd.giftType, rc=Math.max(1,parseInt(d.repeatCount,10)||1), end=!!d.repeatEnd;
+  if(ev==='gift'){ const gd=d.giftDetails||d.extendedGiftInfo||d.gift||{}, id=d.giftId!=null?d.giftId:(gd.id!=null?gd.id:gd.giftId), coins=d.diamondCount!=null?d.diamondCount:(gd.diamondCount!=null?gd.diamondCount:gd.diamond_count), gname=d.giftName||gd.giftName||gd.name||'', gtype=d.giftType!=null?d.giftType:gd.giftType, rc=Math.max(1,parseInt(d.repeatCount,10)||1), end=!!d.repeatEnd;
     let n=rc; if(gtype===1){ const k=key+'|'+id, now=Date.now(), st=TF.streak[k], dup=!!(st && st.end && end && rc===st.c && now-st.t<800), lastC=(st && !st.end && now-st.t<7000)?st.c:0; n=dup?0:(rc>lastC?rc-lastC:(rc<lastC?rc:((!end && st && now-st.t>1500)?rc:0))); TF.streak[k]={c:rc,t:now,end}; }   /* 連続ギフトは、増えた分だけ数える */
-    if(n>0) tfGift({id,coins},name,Math.min(n,5000)); }
-  else if(ev==='follow'){ addQueue('rand',name,1); } }
+    if(n>0) tfGift({id,coins,gname},name,Math.min(n,5000)); }
+  else if(ev==='follow'){ addQueue('t0',name,1); } }   /* フォロー：人ではないもの */
 function tfConnect(){ let ws; TF.tries++; try{ ws=new WebSocket(TF.urls[TF.tries%2]); }catch(e){ setTimeout(tfConnect,TF.wait); return; } TF.ws=ws; ws.onopen=()=>{ TF.ok=true; TF.wait=3000; }; ws.onclose=()=>{ TF.ok=false; TF.wait=Math.min(20000,TF.wait*1.5); setTimeout(tfConnect,TF.wait); }; ws.onerror=()=>{}; ws.onmessage=e=>{ try{ tfEvent(JSON.parse(e.data)); }catch(_){} }; }
 if(Q.get('notf')!=='1') tfConnect();
 let RELOAD=false; setInterval(()=>{ fetch('ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{ t=t.trim(); if(/^\d{4}-\d{6}$/.test(t) && t!==VER) RELOAD=true; }).catch(()=>{}); },45000);
 setInterval(()=>{ if(RELOAD && S.st==='move' && !S.queue.length) location.reload(); },1000);
 if(Q.get('q')) for(const k of Q.get('q').split(',')) if(k) addQueue(k,Q.get('who')||'ためし',1);
-window.__dbg={S,update,draw,addQueue,pressClose,tfEvent,TYPE,vp,giftToItems,VM,IMG};
+window.__dbg={S,update,draw,addQueue,applyGift,giftKind,arrive,pressClose,tfEvent,TYPE,vp,giftToItems,VM,IMG};
 startMove(); requestAnimationFrame(loop);
 /* 動きのコマ絵を、裏で少しずつ先に読みこんでおく（メモリの少ない端末ではやらない） */
 if(!(navigator.deviceMemory&&navigator.deviceMemory<=4)){ const ks=Object.keys(VM); let pi=0; const pt2=setInterval(()=>{ if(pi>=ks.length){ clearInterval(pt2); return; } need('v_'+ks[pi]); if(VM[ks[pi]].ln) need('l_'+ks[pi]); pi++; },1500); }
