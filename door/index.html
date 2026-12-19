@@ -11,7 +11,7 @@ canvas{display:block;width:100%;height:100%}
 <script>
 /* 扉のむこう（door）の仮組み。避難室の中から扉を少しずつ開けて、来たのが人間か「人ではないもの」かを見分ける。
    人間なら全部開けて入れる。人ではないものなら閉めて追い返す。絵・キャラ・音はエレベーター（elev）のものを写して使っている。 */
-const VER='1220-030000';
+const VER='1220-040000';
 const Q=new URLSearchParams(location.search), W=1080, H=1380, cv=document.getElementById('cv'), g=cv.getContext('2d');
 const HOLE={x:82,y:71,w:665,h:1244}, DOOR={w:707,h:1250}, GLASS={x:409,y:113,w:235,h:516};   /* 壁の出入り口、扉の絵、すりガラスの場所 */
 const HX=HOLE.x-6, DY=HOLE.y-6, DW=HOLE.w+12, DH=HOLE.h+12, TOTAL=17, GON=10;
@@ -39,59 +39,70 @@ function play(n,v,loop){ if(window.__mute||AC.state!=='running') return null; co
 const se=(n,v)=>play(n,v==null?.6:v,false); function stop(a){ if(a){ try{ a.s.stop(); }catch(e){} } }
 
 /* ---- ゲームの状態 ---- */
-const S={st:'title',t:0,o:0,peak:0,v:null,n:0,saved:0,miss:0,win:0,go:0,queue:[],gap:1.2,closedT:0,msg:'',msgT:0,msgC:'#fff',open:false,close:false,flash:0,shake:0,creak:null,pen:false,why:''};
+const S={pk:0,tgt:null,st:'title',t:0,o:0,peak:0,v:null,n:0,saved:0,miss:0,win:0,go:0,queue:[],gap:1.2,closedT:0,msg:'',msgT:0,msgC:'#fff',open:false,close:false,flash:0,shake:0,creak:null,pen:false,why:''};
 try{ const d=JSON.parse(localStorage.getItem('door_stats')||'{}'); S.win=d.win|0; S.go=d.go|0; }catch(e){}
 function save(){ try{ localStorage.setItem('door_stats',JSON.stringify({win:S.win,go:S.go})); }catch(e){} }
 function msg(s,c){ S.msg=s; S.msgT=3; S.msgC=c||'#fff'; }
 function addQueue(kind,owner,n){ n=clamp(n|0,1,30); for(let i=0;i<n&&S.queue.length<60;i++) S.queue.push({kind,owner}); }
-function mkVisitor(q){ const r0=Math.random(), kind=q?q.kind:(r0<.45?'human':r0<.58?'odd':'mimic'), v={kind,owner:q&&q.owner,t:0,seen:false,corr:pick(CORR),po:0,ph:Math.random()*6,taps:0};
+function mkVisitor(q){ const r0=Math.random(), kind=q?q.kind:(r0<.45?'human':r0<.58?'mon':'mimic'), v={kind,d:0,age:0,walk:rnd(3.2,4.4),peekT:0,owner:q&&q.owner,t:0,seen:false,corr:pick(CORR),po:0,ph:Math.random()*6,taps:0};
   if(kind==='mon'||kind==='boss'){ const m=pick(kind==='boss'?BOSS:MON); v.key=m[0]; v.hs=m[1]; v.mon=true; v.push=kind==='boss'?.16:.12; v.tap=kind==='boss'?.04:.06; loadSnd('k_'+v.key); }
   else{ const h=pick(HUM); v.key=h[0]; v.hs=h[1]; v.mon=kind==='odd'; if(kind==='mimic'){ v.mon=true; v.mimic=true; v.xkey='x'+h[0].slice(1); need('v_'+v.xkey); v.rv=rnd(.5,.78); v.hint=pick(HINT); if(v.hint==='poster') v.po=1+Math.floor(Math.random()*5); else if(ODD.includes(v.hint)) v.odds=[v.hint]; else v.sh=v.hint; }
     else if(v.mon){ v.rv=.8; v.key='x'+h[0].slice(1); v.odd=true; const a=ODD.slice().sort(()=>Math.random()-.5); v.odds=a.slice(0,VM[v.key].prog?1:2); if(Math.random()<.3) v.po=1+Math.floor(Math.random()*5); } }
   need('v_'+v.key); if(v.mon&&!v.push) loadSnd('k_'+(v.xkey||v.key)); return v; }
-function nextVisitor(){ S.v=mkVisitor(S.queue.shift()); S.peak=0; S.closedT=0; S.st='play'; S.t=0; se('bang',.35); setTimeout(()=>se('bang',.3),330); setTimeout(()=>se('bang',.35),660); if(S.v.owner) msg(S.v.owner+' さんが 何かを呼んだ…','#ffb0a0'); }
+function nextVisitor(){ S.v=mkVisitor(S.queue.shift()); S.peak=0; S.closedT=0; S.st='play'; S.t=0; P=null; S.tgt=null; if(S.v.owner) msg(S.v.owner+' さんが 何かを呼んだ…','#ffb0a0'); }
 function done(){ S.n++; stop(S.v&&S.v.snd); S.v=null; if(S.n>=TOTAL){ S.st='clear'; S.t=0; S.win++; save(); se('goal',.6); } else { S.st='gap'; S.t=0; S.gap=rnd(1.2,2.2); } }
 function gameOver(why){ S.tell=''; S.st='over'; S.t=0; S.why=why; S.flash=1; S.shake=1; S.go++; S.pen=false; if(S.go>=GON){ S.go=0; S.win--; S.pen=true; } save(); se('smash',.5); se('scare',.5); if(S.v) stop(S.v.snd); }
-function resetRun(){ S.n=0; S.saved=0; S.miss=0; S.o=0; S.v=null; S.st='gap'; S.t=0; S.gap=1; }
+function resetRun(){ P=null; S.pk=0; S.n=0; S.saved=0; S.miss=0; S.o=0; S.v=null; S.st='gap'; S.t=0; S.gap=1; }
+function knock(){ se('bang',.35); setTimeout(()=>se('bang',.3),330); setTimeout(()=>se('bang',.35),660); }
 function tapClose(){ const v=S.v; if(S.st==='play'&&v&&v.push&&v.seen){ S.o=Math.max(0,S.o-v.tap); v.taps++; S.shake=Math.max(S.shake,.15); se('btn',.5); } }
 
 function update(dt){ S.t+=dt; S.msgT-=dt; S.flash=Math.max(0,S.flash-dt*1.5); S.shake=Math.max(0,S.shake-dt*2);
   if(S.st==='gap'){ S.o=Math.max(0,S.o-dt*1.4); if(S.t>S.gap&&S.o<=0) nextVisitor(); return; }
   if(S.st==='in'){ S.o=Math.min(1,S.o+dt*.5); if(S.t>1.9){ S.saved++; msg('人間を 入れた','#bfe8c8'); se('ok',.5); done(); } return; }
   if(S.st!=='play') return;
-  const v=S.v, o0=S.o; v.t+=dt;
+  const v=S.v, o0=S.o; v.age+=dt;
+  if(v.d<1){ v.d=Math.min(1,v.d+dt/v.walk*(v.push&&S.o>.14?2.5:1)); if(v.d>=1) knock(); } else v.t+=dt;       /* 廊下の奥から歩いてきて、着いたらノックする */
+  /* 指で扉を引く（ゆっくりしか開かない）。ガラスを長押しでのぞく */
+  S.tgt=null; let peek=false; if(P){ if(P.moved){ const e=clamp(P.e0+(P.x-P.x0),HX+DW*Math.cos(1.5),HX+DW); S.tgt=Math.acos((e-HX)/DW)/1.5; } else if(P.glass&&performance.now()-P.t0>220&&S.o<.06) peek=true; }
+  S.pk=clamp(S.pk+(peek?dt*3:-dt*4),0,1);
+  if(peek&&v.mon&&v.d>=1&&!v.eye){ v.peekT+=dt; if(v.peekT>2.2){ v.eye=true; se('bang',.7); S.shake=.6; msg('…… 目が 合った','#ff8a7a'); if(v.push) v.t=99; else v.rv=Math.max(.3,v.rv-.25); } }
+  if(v.push&&!v.seen&&v.d>=1&&v.t>3.5){ v.seen=true; S.shake=.5; se('bang',.6); v.snd=play('k_'+v.key,.5,true); msg('押し開けてくる！ 画面を 連打！','#ff8a7a'); }
   if(v.push&&v.seen&&S.o<=0){ se('shut',.6); msg('人ではないものを 押し返した','#bfe8c8'); S.shake=.4; done(); return; }
-  if(v.push&&v.seen){ S.o+=v.push*dt; }                                   /* 見つかった化け物は、扉を押し開けてくる。「閉める」連打で押し返す */
-  else{ if(S.open&&!v.rev) S.o+=dt*.2; if(S.close) S.o-=dt*(v.rev?1.05:.9); }
+  if(v.push&&v.seen){ if(v.d>=1) S.o+=v.push*dt; }                                   /* 見つかった化け物は、扉を押し開けてくる。「閉める」連打で押し返す */
+  else{ if(S.open&&!v.rev) S.o+=dt*.2; if(S.close) S.o-=dt*(v.rev?1.05:.9); if(S.tgt!=null){ if(S.tgt>S.o){ if(!v.rev) S.o=Math.min(S.tgt,S.o+dt*.3); } else S.o=Math.max(S.tgt,S.o-dt*1.3); } }
   S.o=clamp(S.o,0,1); S.peak=Math.max(S.peak,S.o);
   if(S.o!==o0&&!S.creak) S.creak=play('creak',.25,true); if(S.o===o0&&S.creak){ stop(S.creak); S.creak=null; }
-  if(v.push&&!v.seen&&S.o>.14){ v.seen=true; S.shake=.5; se('bang',.6); v.snd=play('k_'+v.key,.5,true); msg('押し開けてくる！「閉める」を連打！','#ff8a7a'); }
-  if(v.push&&S.o>=.8){ gameOver('人ではないものを 入れてしまった'); return; }
-  if(v.mon&&!v.push&&!v.rev&&S.o>=v.rv){ v.rev=true; v.revT=1.4; if(v.mimic) v.key=v.xkey; S.shake=.7; S.flash=.45; se('scare',.5); v.snd=play('k_'+v.key,.5,true); }
+  if(v.push&&!v.seen&&S.o>.14){ v.seen=true; S.shake=.5; se('bang',.6); v.snd=play('k_'+v.key,.5,true); msg('押し開けてくる！ 画面を 連打！','#ff8a7a'); }
+  if(v.push&&v.d>=1&&S.o>=.8){ gameOver('人ではないものを 入れてしまった'); return; }
+  if(v.mon&&!v.push&&!v.rev&&v.d>=1&&S.o>=v.rv){ v.rev=true; v.revT=1.4; if(v.mimic) v.key=v.xkey; S.shake=.7; S.flash=.45; se('scare',.5); v.snd=play('k_'+v.key,.5,true); }
   if(v.rev){ v.revT-=dt; if(S.o<=0){ se('shut',.6); se('bang',.6); S.shake=.5; msg('ぎりぎりで 締め出した','#bfe8c8'); done(); return; } if(v.revT<=0){ gameOver('人ではないものを 入れてしまった'); S.tell=v.mimic?WHY[v.hint]:'口から 触手が出ていた'; return; } }
   if(!v.push&&!v.rev){ if(v.t>9&&!v.said){ v.said=true; se('bang',.45); S.shake=Math.max(S.shake,.2); msg('「開けてくれ……！」','#e8e0d0'); } if(v.t>16&&S.o<.3){ if(v.mon){ msg('…… 気配が 消えた','#bfe8c8'); done(); } else { S.miss++; msg('待たせすぎて 人間が いなくなった（'+S.miss+'/3）','#ff8a7a'); se('thud',.5); if(S.miss>=3) gameOver('人間を 3人 見捨てた'); else done(); } return; } }
-  if(!v.mon&&S.o>=.97){ S.st='in'; S.t=0; return; }
+  if(!v.mon&&S.o>=.9&&v.d>=1){ S.st='in'; S.t=0; return; }
   if(S.o<=0&&S.peak>.1&&!v.rev){ S.closedT+=dt; if(o0>0) se('shut',.5); if(S.closedT>(v.push?0:.8)){ if(v.mon){ msg('人ではないものを 追い返した','#bfe8c8'); se('bang',.5); done(); } else { S.miss++; msg('人間を 締め出してしまった…（'+S.miss+'/3）','#ff8a7a'); se('thud',.5); if(S.miss>=3) gameOver('人間を 3人 見捨てた'); else done(); } } } else S.closedT=0; }
 
 /* ---- 絵 ---- */
 function sprite(c,key,hs,cx,feet,tt,anim){ const m=VM[key], im=IMG['v_'+key]; if(!m||!ok('v_'+key)) return 0; const lp=m.lp||[0,m.n], len=Math.max(1,lp[1]-lp[0]); let f=lp[0]; if(typeof anim==='number') f=clamp(Math.round(anim),0,m.n-1); else if(anim){ const k=Math.floor(tt*(m.fps||8)); if(m.prog!==undefined){ const L=Math.min(8,m.n), q=k%(2*L-2), r=q<L?q:2*L-2-q; f=m.prog?m.n-L+r:r; } else f=lp[0]+k%len; }
   const hb=HOLE.h*hs, chd=hb/m.bh, cwd=chd*m.cw/m.ch; c.drawImage(im,(f%m.cols)*m.cw,Math.floor(f/m.cols)*m.ch,m.cw,m.ch,cx-cwd*m.cx,feet-chd*m.fy,cwd,chd); return hb; }
-function vframe(v,tt){ const m=VM[v.key]; if(v.rev) return true; if(m&&m.prog&&S.st==='play') return clamp(S.o/.72,0,1)*(m.n-1); return !!v.push||S.st==='over'||(S.st==='in'&&S.t>.25); }   /* 触手が増える型は、扉の開き具合でコマを決める */
-const VX=HOLE.x+HOLE.w*.70, FEET=HOLE.y+HOLE.h*.99;
+function vframe(v,tt){ const m=VM[v.key]; if(v.rev||v.d<1) return true; if(m&&m.prog&&S.st==='play') return clamp(S.o/.72,0,1)*(m.n-1); return !!v.push||S.st==='over'||(S.st==='in'&&S.t>.25); }   /* 触手が増える型は、扉の開き具合でコマを決める */
+const VX=HOLE.x+HOLE.w*.70, FEET=HOLE.y+HOLE.h*.99, CXV=HOLE.x+HOLE.w*.80, HORIZ=HOLE.y+HOLE.h*.50;
+function geo(v){ const sc=1/(1+3.2*(1-v.d)); return {sc,cx:CXV+(VX-CXV)*sc,feet:HORIZ+(FEET-HORIZ)*sc}; }   /* 奥にいるほど小さく、廊下の真ん中寄りに見える */
+const GCX=HX+(GLASS.x+GLASS.w*.5)/DOOR.w*DW, GCY=DY+(GLASS.y+GLASS.h*.5)/DOOR.h*DH;
 const TS=document.createElement('canvas'); TS.width=84; TS.height=157; const tg=TS.getContext('2d');           /* すりガラスの影用（小さく描いて、ぼかして広げる） */
 const DC=document.createElement('canvas'); DC.width=DOOR.w; DC.height=DOOR.h; const dg=DC.getContext('2d');    /* 扉1枚（影と貼り紙をのせたもの） */
 function part(k,x,y,w,flip){ if(!ok(k)) return; const im=IMG[k], h=w*im.naturalHeight/im.naturalWidth; g.save(); if(flip){ g.translate(x+w,y); g.scale(-1,1); g.drawImage(im,0,0,w,h); } else g.drawImage(im,x,y,w,h); g.restore(); }
+const TS2=document.createElement('canvas'); TS2.width=354; TS2.height=626; const tg2=TS2.getContext('2d');
+function shadow(cvs,tg,v,tt){ const k=cvs.width/DW; tg.setTransform(1,0,0,1,0,0); tg.globalCompositeOperation='source-over'; tg.clearRect(0,0,cvs.width,cvs.height); tg.setTransform(k,0,0,k,-HX*k,-DY*k);
+  const G=geo(v), bob=Math.sin(tt*1.7+v.ph)*4*G.sc, gx=G.cx+(GCX-VX)*G.sc+Math.sin(tt*.8+v.ph)*7, ft=G.feet+bob, hs=v.hs*G.sc, sh=v.rev?'':v.sh, fr=v.rev||v.d<1?true:(VM[v.key].prog?0:!!v.push), T=S.t;
+  if(sh==='none'){} else if(sh==='two'){ sprite(tg,v.key,hs,gx-34*G.sc,ft,T,fr); sprite(tg,v.key,hs*.97,gx+40*G.sc,ft,T+.4,fr); }
+  else if(sh==='tall') sprite(tg,v.key,hs*1.2,gx,ft,T,fr);
+  else if(sh==='tent'){ const m=VM[v.xkey]; sprite(tg,v.xkey,hs,gx,ft,T,m.prog?m.n-1-Math.floor(tt*4)%3:Math.floor(tt*6)%m.n); }
+  else if(sh==='lean'){ const hy=ft-HOLE.h*hs*.84; tg.save(); tg.beginPath(); tg.rect(HX,hy,DW,HOLE.h); tg.clip(); sprite(tg,v.key,hs,gx,ft,T,fr); tg.restore(); tg.save(); tg.beginPath(); tg.rect(HX,DY-200,DW,hy-DY+200); tg.clip(); tg.translate(gx,hy); tg.rotate(.42); tg.translate(-gx,-hy); sprite(tg,v.key,hs,gx,ft,T,fr); tg.restore(); }
+  else sprite(tg,v.key,hs,gx,ft,T,fr);
+  tg.setTransform(1,0,0,1,0,0); tg.globalCompositeOperation='source-in'; tg.fillStyle='#0b1416'; tg.fillRect(0,0,cvs.width,cvs.height); }
 function drawDoorCanvas(tt){ const v=S.v; dg.clearRect(0,0,DOOR.w,DOOR.h);
   const gr=dg.createLinearGradient(0,GLASS.y,0,GLASS.y+GLASS.h); gr.addColorStop(0,'#a9c6c8'); gr.addColorStop(1,'#5f8186'); dg.fillStyle=gr; dg.fillRect(GLASS.x-4,GLASS.y-4,GLASS.w+8,GLASS.h+8);
-  if(v&&(S.st==='play'||S.st==='in')){ const k=TS.width/DW; tg.setTransform(1,0,0,1,0,0); tg.globalCompositeOperation='source-over'; tg.clearRect(0,0,TS.width,TS.height); tg.setTransform(k,0,0,k,-HX*k,-DY*k);
-    const bob=Math.sin(tt*1.7+v.ph)*4, gx=HX+(GLASS.x+GLASS.w*.5)/DOOR.w*DW+Math.sin(tt*.8+v.ph)*7, sh=v.rev?'':v.sh, fr=v.rev?true:(VM[v.key].prog?0:!!v.push);
-    if(sh==='none'){} else if(sh==='two'){ sprite(tg,v.key,v.hs,gx-34,FEET+bob,tt,fr); sprite(tg,v.key,v.hs*.97,gx+40,FEET+bob,tt,fr); }
-    else if(sh==='tall') sprite(tg,v.key,v.hs*1.2,gx,FEET+bob,tt,fr);
-    else if(sh==='tent'){ const m=VM[v.xkey]; sprite(tg,v.xkey,v.hs,gx,FEET+bob,tt,m.prog?m.n-1-Math.floor(tt*4)%3:Math.floor(tt*6)%m.n); }
-    else if(sh==='lean'){ const hy=FEET-HOLE.h*v.hs*.80; tg.save(); tg.beginPath(); tg.rect(HX,hy,DW,HOLE.h); tg.clip(); sprite(tg,v.key,v.hs,gx,FEET+bob,tt,fr); tg.restore(); tg.save(); tg.beginPath(); tg.rect(HX,DY-200,DW,hy-DY+200); tg.clip(); tg.translate(gx,hy); tg.rotate(.5); tg.translate(-gx,-hy); sprite(tg,v.key,v.hs,gx,FEET+bob,tt,fr); tg.restore(); }
-    else sprite(tg,v.key,v.hs,gx,FEET+bob,tt,fr);
-    tg.setTransform(1,0,0,1,0,0); tg.globalCompositeOperation='source-in'; tg.fillStyle='#0b1416'; tg.fillRect(0,0,TS.width,TS.height);
-    dg.save(); dg.beginPath(); dg.rect(GLASS.x-4,GLASS.y-4,GLASS.w+8,GLASS.h+8); dg.clip(); dg.globalAlpha=clamp(v.t/1.2,0,1)*.85; dg.imageSmoothingQuality='high'; dg.drawImage(TS,0,0,DOOR.w,DOOR.h); dg.restore(); }
+  if(v&&(S.st==='play'||S.st==='in')){ const al=clamp(v.age/1.2,0,1); shadow(TS,tg,v,tt); dg.save(); dg.beginPath(); dg.rect(GLASS.x-4,GLASS.y-4,GLASS.w+8,GLASS.h+8); dg.clip(); dg.imageSmoothingQuality='high';
+    dg.globalAlpha=al*.8*(1-S.pk*.8); dg.drawImage(TS,0,0,DOOR.w,DOOR.h); if(S.pk>.02){ shadow(TS2,tg2,v,tt); dg.globalAlpha=al*.92*S.pk; dg.drawImage(TS2,0,0,DOOR.w,DOOR.h); } dg.restore(); }
   if(ok('door')) dg.drawImage(IMG.door,0,0,DOOR.w,DOOR.h);
   const po='po'+((v&&v.po)||0); if(ok(po)) dg.drawImage(IMG[po],62,300,280,280*IMG[po].naturalHeight/IMG[po].naturalWidth); }
 function doorEdge(o){ return HX+DW*Math.cos(o*1.5); }
@@ -102,30 +113,29 @@ function drawDoor(o){ const th=o*1.5, c=Math.cos(th), s=Math.sin(th), N=56, ey=D
 function txt(s,x,y,px,col,al){ g.font=px+'px Min, "Hiragino Mincho ProN", "Yu Mincho", serif'; g.textAlign=al||'center'; g.textBaseline='middle'; g.lineJoin='round'; g.lineWidth=px*.16; g.strokeStyle='rgba(0,0,0,.9)'; g.strokeText(s,x,y); g.fillStyle=col||'#fff'; g.fillText(s,x,y); }
 const BTN={open:{x:560,y:1215,w:240,h:130},close:{x:820,y:1215,w:240,h:130}};
 function button(b,label,on,hot){ g.save(); g.globalAlpha=.92; const gr=g.createLinearGradient(0,b.y,0,b.y+b.h); gr.addColorStop(0,on?'#6b5a2c':'#34312b'); gr.addColorStop(1,on?'#3a2f14':'#171614'); g.fillStyle=gr; g.strokeStyle=hot?'#ff9a7a':'#8a7a55'; g.lineWidth=4; g.beginPath(); g.roundRect(b.x,b.y,b.w,b.h,18); g.fill(); g.stroke(); g.restore(); txt(label,b.x+b.w/2,b.y+b.h/2,54,on?'#ffe9b0':'#e8dcc0'); }
-function draw(){ const tt=performance.now()/1000, v=S.v; g.save(); g.fillStyle='#000'; g.fillRect(0,0,W,H); if(S.shake>0) g.translate(rnd(-1,1)*S.shake*14,rnd(-1,1)*S.shake*10);
+function draw(){ const tt=performance.now()/1000, v=S.v; g.save(); g.fillStyle='#000'; g.fillRect(0,0,W,H); if(S.shake>0) g.translate(rnd(-1,1)*S.shake*14,rnd(-1,1)*S.shake*10); if(S.pk>0){ const z=1+.55*S.pk*S.pk*(3-2*S.pk); g.translate(GCX,GCY); g.scale(z,z); g.translate(-GCX,-GCY); }
   /* 扉のむこう：廊下と、来たもの */
   g.save(); g.beginPath(); g.rect(HOLE.x-2,HOLE.y-2,HOLE.w+4,HOLE.h+4); g.clip(); const ck=(v&&v.corr)||'c_old';
   if(ok(ck)){ const im=IMG[ck], k=Math.max(HOLE.w/im.naturalWidth,HOLE.h/im.naturalHeight)*1.05, w=im.naturalWidth*k, h=im.naturalHeight*k; g.drawImage(im,HOLE.x+HOLE.w/2-w/2,HOLE.y+HOLE.h-h,w,h); g.fillStyle='rgba(0,4,8,.28)'; g.fillRect(HOLE.x,HOLE.y,HOLE.w,HOLE.h); }
-  if(v){ const R=HOLE.x+HOLE.w, bob=Math.sin(tt*1.7+v.ph)*4; let sc=1, cx=VX;
+  if(v){ const R=HOLE.x+HOLE.w, bob=Math.sin(tt*1.7+v.ph)*4, G=geo(v), odds=(v.d>=1&&v.odds)||[]; let sc=1, cx=VX, feet=FEET, hs=v.hs; if(S.st==='play'){ cx=G.cx; feet=G.feet; hs=v.hs*G.sc; }
     if(S.st==='over'){ const e=Math.min(1,S.t*2.2); sc=1+e*.22; cx=VX+(HOLE.x+HOLE.w*.5-VX)*e; } if(S.st==='in'){ const e=clamp((S.t-.25)/1.6,0,1); sc=1+e*e*.75; cx=VX+(HOLE.x+HOLE.w*.5-VX)*e; g.globalAlpha=1-clamp((S.t-1.5)/.4,0,1); }
-    if(v.odds&&v.odds.includes('peek')) part('pt2',R-150,HOLE.y+250+Math.sin(tt*.9)*8,150,true);
-    g.save(); g.translate(cx,FEET); g.scale(sc,sc); g.translate(-cx,-FEET); sprite(g,v.key,v.hs,cx,FEET+(S.st==='play'?bob:0),S.t,vframe(v,tt)); g.restore(); g.globalAlpha=1;
+    if(odds.includes('peek')) part('pt2',R-150,HOLE.y+250+Math.sin(tt*.9)*8,150,true);
+    g.save(); g.translate(cx,FEET); g.scale(sc,sc); g.translate(-cx,-FEET); sprite(g,v.key,hs,cx,feet+(S.st==='play'&&v.d>=1?bob:0),S.t,vframe(v,tt)); g.restore(); g.globalAlpha=1;
     if(S.st==='over'&&v.odd&&S.t>.35){ const e=clamp((S.t-.35)/.3,0,1); part('pt1',HOLE.x-330+e*300,HOLE.y+HOLE.h*.42,360); part('pt0',R+40-e*300,HOLE.y+HOLE.h*.2,330,true); }
-    if(v.odds&&v.odds.includes('hang')) part('pt3',HOLE.x+HOLE.w*.66,HOLE.y-20+Math.sin(tt*1.1)*10,190);
-    if(v.odds&&v.odds.includes('six')) part('pt1',R-250,HOLE.y+HOLE.h*.50,330,true);
-    if(v.odds&&v.odds.includes('arm')) part('pt5',R-300,FEET-285,330); }
+    if(odds.includes('hang')) part('pt3',HOLE.x+HOLE.w*.66,HOLE.y-20+Math.sin(tt*1.1)*10,190);
+    if(odds.includes('six')) part('pt1',R-250,HOLE.y+HOLE.h*.50,330,true);
+    if(odds.includes('arm')) part('pt5',R-300,FEET-285,330); }
   g.restore();
   if(ok('wall')) g.drawImage(IMG.wall,0,0);
   if(S.st!=='over'||!(v&&v.mon)){ drawDoorCanvas(tt); drawDoor(S.o);
-    if(v&&v.odds&&v.odds.includes('grip')&&S.o>.05){ const xe=doorEdge(S.o); g.save(); g.beginPath(); g.rect(xe-90,HOLE.y,HOLE.x+HOLE.w-xe+90,HOLE.h); g.clip(); part('pt0',xe-62,HOLE.y+HOLE.h*.40,230,true); g.restore(); } }
+    if(v&&v.d>=1&&v.odds&&v.odds.includes('grip')&&S.o>.05){ const xe=doorEdge(S.o); g.save(); g.beginPath(); g.rect(xe-90,HOLE.y,HOLE.x+HOLE.w-xe+90,HOLE.h); g.clip(); part('pt0',xe-62,HOLE.y+HOLE.h*.40,230,true); g.restore(); } }
   if(S.flash>0){ g.fillStyle=`rgba(160,0,0,${S.flash*.6})`; g.fillRect(0,0,W,H); }
   g.restore();
   /* 文字とボタン（仮。あとでチャッピーの絵に替える） */
   txt('人影 '+Math.min(S.n+(S.v?1:0),TOTAL)+' / '+TOTAL,28,44,40,'#e8e0d0','left'); txt('WIN '+S.win,W-28,44,44,'#ffd27a','right'); txt('入れた人 '+S.saved+'　ミス '+S.miss+'/3',W-28,100,30,'#cfc8b8','right'); if(S.queue.length) txt('待ち '+S.queue.length,W-28,146,30,'#ff9a8a','right');
-  if(S.st==='play'&&v&&v.rev){ const gr=g.createRadialGradient(W/2,H/2,300,W/2,H/2,900); gr.addColorStop(0,'rgba(150,0,0,0)'); gr.addColorStop(1,'rgba(150,0,0,.55)'); g.fillStyle=gr; g.fillRect(0,0,W,H); txt('閉めろ！　'+Math.max(0,v.revT).toFixed(1)+' 秒',W/2,1090,72,'#ff5a4a'); }
+  if(S.st==='play'&&v&&v.rev){ const gr=g.createRadialGradient(W/2,H/2,300,W/2,H/2,900); gr.addColorStop(0,'rgba(150,0,0,0)'); gr.addColorStop(1,'rgba(150,0,0,.55)'); g.fillStyle=gr; g.fillRect(0,0,W,H); txt('右へ戻して 閉めろ！　'+Math.max(0,v.revT).toFixed(1)+' 秒',W/2,1090,64,'#ff5a4a'); }
   if(S.msgT>0){ g.globalAlpha=clamp(S.msgT,0,1); txt(S.msg,W/2,1150,40,S.msgC); g.globalAlpha=1; }
-  if(S.st==='play'||S.st==='gap'||S.st==='in'){ const hot=v&&((v.push&&v.seen)||v.rev); button(BTN.open,'開ける',S.open&&!hot,false); button(BTN.close,hot?'閉める！':'閉める',S.close||hot,hot);
-    if(S.st==='play'&&S.peak<.03&&v.t>1.2) txt('「開ける」を押している間、少しずつ開く',300,1280,28,'#d8d0c0'); }
+  if(S.st==='play'&&v){ const hot=v.push&&v.seen; if(hot) txt('画面を 連打！',W/2,1250,76,'#ff5a4a'); else if(!v.rev&&S.n<3){ txt('扉を 左へ引くと開く ／ 右へ戻すと閉まる',W/2,1262,30,'#d8d0c0'); txt('ガラスを 長押しで のぞく',W/2,1308,30,'#d8d0c0'); } }
   if(S.st==='title'){ g.fillStyle='rgba(0,0,0,.55)'; g.fillRect(0,0,W,H); txt('扉のむこう',W/2,520,120,'#f3e6c8'); txt('人間なら 開けて入れる',W/2,700,46,'#e8e0d0'); txt('人ではないものなら 閉める',W/2,770,46,'#ff9a8a'); txt('タップで はじめる',W/2,960,44,'#ffd27a'); }
   if(S.st==='over'){ g.fillStyle=`rgba(0,0,0,${clamp(S.t-.8,0,.7)})`; g.fillRect(0,0,W,H); if(S.t>.9){ txt('ゲームオーバー',W/2,560,110,'#ff5a4a'); txt(S.why,W/2,700,44,'#f0e0d0'); if(S.tell&&S.why.indexOf('人では')===0) txt('見落とし：'+S.tell,W/2,880,40,'#ffe08a'); txt(S.pen?'ゲームオーバー '+GON+'回　WIN −1':'ゲームオーバー '+S.go+' / '+GON+' 回',W/2,790,38,'#ffb0a0'); } }
   if(S.st==='clear'){ g.fillStyle='rgba(0,0,0,.6)'; g.fillRect(0,0,W,H); txt('朝まで 守りきった',W/2,560,90,'#ffe9b0'); txt('WIN ＋1',W/2,700,80,'#ffd27a'); txt('入れた人 '+S.saved+' 人',W/2,810,44,'#e8e0d0'); } }
@@ -134,8 +144,11 @@ function draw(){ const tt=performance.now()/1000, v=S.v; g.save(); g.fillStyle='
 function pos(e){ const r=cv.getBoundingClientRect(); return [(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]; }
 const inB=(b,x,y)=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h;
 function start(){ if(AC.state!=='running') AC.resume(); if(S.st==='title'){ resetRun(); } else if((S.st==='over'&&S.t>1.6)||(S.st==='clear'&&S.t>1.6)) resetRun(); }
-cv.addEventListener('pointerdown',e=>{ const [x,y]=pos(e); if(S.st!=='play'&&S.st!=='gap'&&S.st!=='in'){ start(); return; } if(inB(BTN.open,x,y)) S.open=true; else if(inB(BTN.close,x,y)){ S.close=true; tapClose(); } });
-addEventListener('pointerup',()=>{ S.open=false; S.close=false; }); addEventListener('pointercancel',()=>{ S.open=false; S.close=false; });
+let P=null;   /* 画面を押している指：扉を引く、ガラスをのぞく、連打 */
+const GR={x:HX+(GLASS.x-20)/DOOR.w*DW,y:DY+(GLASS.y-20)/DOOR.h*DH,w:(GLASS.w+40)/DOOR.w*DW,h:(GLASS.h+40)/DOOR.h*DH};
+cv.addEventListener('pointerdown',e=>{ const [x,y]=pos(e); if(S.st!=='play'&&S.st!=='gap'&&S.st!=='in'){ start(); return; } if(S.st!=='play') return; tapClose(); P={x0:x,x,t0:performance.now(),e0:doorEdge(S.o),moved:false,glass:x>=GR.x&&x<=GR.x+GR.w&&y>=GR.y&&y<=GR.y+GR.h}; try{ cv.setPointerCapture(e.pointerId); }catch(_){} });
+cv.addEventListener('pointermove',e=>{ if(!P) return; const [x]=pos(e); P.x=x; if(Math.abs(x-P.x0)>14) P.moved=true; });
+addEventListener('pointerup',()=>{ P=null; S.open=false; S.close=false; }); addEventListener('pointercancel',()=>{ P=null; S.open=false; S.close=false; });
 addEventListener('keydown',e=>{ if(e.repeat) return; if(e.key==='ArrowRight'||e.key==='ArrowUp') S.open=true; else if(e.key==='ArrowLeft'||e.key==='ArrowDown'||e.key===' '){ S.close=true; tapClose(); } else if(e.key==='Enter') start(); });
 addEventListener('keyup',e=>{ if(e.key==='ArrowRight'||e.key==='ArrowUp') S.open=false; else S.close=false; });
 function fit(){ const st=document.getElementById('stage'), k=Math.min(innerWidth/W,innerHeight/H); st.style.width=W*k+'px'; st.style.height=H*k+'px'; } addEventListener('resize',fit); fit();
@@ -155,6 +168,6 @@ function tfEvent(m){ if(S.st==='title') return; const ev=String(m.event||m.type|
 function tfConnect(){ let ws; TF.tries++; try{ ws=new WebSocket(TF.urls[TF.tries%2]); }catch(e){ setTimeout(tfConnect,TF.wait); return; } ws.onopen=()=>{ TF.wait=3000; }; ws.onclose=()=>{ TF.wait=Math.min(20000,TF.wait*1.5); setTimeout(tfConnect,TF.wait); }; ws.onerror=()=>{}; ws.onmessage=e=>{ try{ tfEvent(JSON.parse(e.data)); }catch(_){} }; }
 if(Q.get('notf')!=='1') tfConnect();
 if(Q.get('start')==='1') resetRun();
-window.__dbg={S,update,draw,addQueue,applyGift,tfEvent,mkVisitor,nextVisitor,resetRun,tapClose};
+window.__dbg={geo,setP:p=>{ P=p; },S,update,draw,addQueue,applyGift,tfEvent,mkVisitor,nextVisitor,resetRun,tapClose};
 let last=performance.now(); function loop(now){ const dt=Math.min(.05,(now-last)/1000); last=now; if(!window.__frozen) update(dt); draw(); requestAnimationFrame(loop); } requestAnimationFrame(loop);
 </script></body></html>
