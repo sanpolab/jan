@@ -37,7 +37,7 @@ canvas{display:block;width:100%;height:100%}
    ・ギフトの受け取りは TikFinity（このパソコンの中の ws://localhost:21213）。APIキーは使わない
    ・ためし用のキー：0＝人 1＝誰か 2＝追われる人 3＝テケテケ 4＝くねくね 5＝人だったもの 6＝八尺様 7＝殺人鬼 8＝巨体 9＝黄金の紳士 M＝人だったもの Q＝ピエロ W＝口裂け女 E＝溶接マスクの大男 R＝Tレックス A＝一つ目の手 S＝能面グモ D＝三つ面 F＝鳥かご頭 G＝大口 H＝人形首 J＝花面
    ・絵は img フォルダ：frame＝内装（扉の所は透明）、c_＊＝扉の外の景色、door_l / door_r＝扉、h1〜h6＝人、m1〜m6＝人に化けたもの、ほかは名前のとおり */
-const VER='1219-130000';
+const VER='1219-140000';
 const Q=new URLSearchParams(location.search), num=(k,d)=>Q.get(k)!=null?+Q.get(k):d;
 const W=1080, H=1920, AUTO=Q.get('auto')!=='0', MAXP0=15, TOP=num('top',50);
 const SQ=Q.get('tall')!=='1', CY0=SQ?140:0, VH=SQ?1380:H;   /* ?tall=1 で前の縦長にもどせる */
@@ -132,7 +132,7 @@ function tier(n){ const deep=1-S.floor/TOP; return pick(TIER[n][Math.random()<de
 /* ---- ギフト → 来るもの（コイン数で分ける。あとで自由に変えられる） ---- */
 /* 決まったギフト：名前で見分ける（名前が届かない時はコイン数で見分ける） */
 const GIFT=[['mash',0,['帽子と口ひげ','hatandmustache','hat&mustache','hatmustache','mustachehat']],['donut',30,['ドーナッツ','ドーナツ','doughnut','donut']],
-  ['fast',0,['ローズハンド','rosehand','handrose']],['slow',0,['愛してる','iloveyou','loveyou']],['winm',0,['マネーガン','moneygun']],['winp',0,['だいすき','daisuki','loveyousomuch']],['dark',0,['キャップ','cap']],['off',0,['ハートタッチ','hearttouch']],['fuda',50,['天才','genius','youreagenius','talent']],['peek',0,['アイスバー','icecreambar','icebar','popsicle']],['jamd',0,['香水','perfume']],['fastm',0,['ローザ','rosa']],['needp',0,['小さな王冠','littlecrown','crown']],['back',0,['ハートポーズ','heartpose','heartgesture','handhearts']],['guard',0,['花冠','flowercrown','garlandheadpiece']],['express',0,['サマー恐竜','summerdinosaur','summerdino']],['needm',0,['風船ガム','bubblegum','gum']],['heartme',1,['ハートミー','ハトミ','heartme','heartme!']]];   /* 2つ目の数＝名前が届かなかった時に、このコイン数ならこれ（0＝コイン数では決めない） */
+  ['fast',0,['ローズハンド','rosehand','handrose']],['slow',0,['愛してる','iloveyou','loveyou']],['winm',0,['マネーガン','moneygun']],['winp',0,['だいすき','daisuki','loveyousomuch']],['dark',0,['キャップ','cap']],['off',0,['ハートタッチ','hearttouch']],['fuda',50,['天才','genius','youreagenius','talent']],['peek',0,['アイスバー','icecreambar','icebar','popsicle']],['jamd',0,['香水','perfume']],['rider',0,['大爆笑','lol','rofl','laughing']],['fastm',0,['ローザ','rosa']],['needp',0,['小さな王冠','littlecrown','crown']],['back',0,['ハートポーズ','heartpose','heartgesture','handhearts']],['guard',0,['花冠','flowercrown','garlandheadpiece']],['express',0,['サマー恐竜','summerdinosaur','summerdino']],['needm',0,['風船ガム','bubblegum','gum']],['heartme',1,['ハートミー','ハトミ','heartme','heartme!']]];   /* 2つ目の数＝名前が届かなかった時に、このコイン数ならこれ（0＝コイン数では決めない） */
 const nrm=x=>String(x||'').toLowerCase().replace(/[\s　_\-]/g,'');
 function giftKind(name,coins){ const k=nrm(name); if(k) for(const q of GIFT) if(q[2].some(a=>nrm(a)===k)) return q[0]; if(!k) for(const q of GIFT) if(q[1]&&q[1]===coins) return q[0]; if(coins===199) return 'speed'; return null; }
 function addFloors(n,who){ S.floor=Math.min(99,S.floor+n); msg((who?cut(who,8)+'さん：':'')+'＋'+n+'階　遠くなった','#ff9a8a'); S.bump=1; se('thud',.4); }
@@ -148,6 +148,7 @@ function applyGift(name,coins,who,n){ const k=giftKind(name,coins); n=Math.min(n
   if(k==='fuda'){ S.fuda=Math.min(9,(S.fuda||0)+n); msg((who?cut(who,8)+'さん：':'')+'お札 ＋'+n,'#bfe8c8'); se('ok',.5); return; }      /* 天才：お札（人ではないものを1回ふせぐ） */
   if(k==='peek'){ S.peek=10*Math.min(n,6); msg((who?cut(who,8)+'さん：':'')+'10秒 正体が見える','#bfe8c8'); se('ok',.5); return; }        /* 大爆笑：のぞき窓 */
   const W_=who?cut(who,8)+'さん：':'';
+  if(k==='rider'){ addQueue('human',who,n); return; }                                                                 /* 大爆笑（20コイン）：乗る人が1人来る */
   if(k==='jamd'){ S.jam=10*Math.min(n,6); S.jp=0; msg(W_+'扉が故障した','#ff9a8a'); se('bang',.5); return; }                    /* 香水：10秒、閉ボタンは3回押さないと閉まらない */
   if(k==='fastm'){ S.fast=Math.min(9,S.fast+n); msg(W_+'次の階　足が速くなる','#ff9a8a'); se('thud',.4); return; }              /* ローザ：次の階に来る人ではないものが2倍速 */
   if(k==='needp'||k==='needm'){ let t=0; for(let i=0;i<Math.min(n,10);i++) t+=1+Math.floor(Math.random()*3); const o=S.need; S.need=clamp(S.need+(k==='needp'?t:-t),5,30); save(); msg(W_+'必要な人数 '+o+' → '+S.need,k==='needp'?'#ff9a8a':'#bfe8c8'); se(k==='needp'?'thud':'ok',.45); return; }   /* 小さな王冠＝ふえる、ハートタッチ＝へる */
