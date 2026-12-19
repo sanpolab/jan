@@ -237,7 +237,7 @@ try{ if(localStorage.getItem('kuro3_gv')!=='22'){ localStorage.removeItem('kuro3
 try{ if(!localStorage.getItem('kuro3_mgr1')){ localStorage.setItem('kuro3_mgr1','1'); const m=JSON.parse(localStorage.getItem('kuro3_gifts')||'null'); if(m && !m.red1){ const n={"red1": {"id": null, "name": "ハートミー", "coins": 1, "ci": 0, "pic": null, "alt": ["ハトミ", "Heart Me", "HeartMe"]}}; for(const k in m) n[k]=m[k]; localStorage.setItem('kuro3_gifts',JSON.stringify(n)); } } }catch(e){}   /* 2026-12-19：ハートミー（1コイン）＝赤玉×1 を追加 */
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1219-024046';
+const VER='1220-003211';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -309,7 +309,7 @@ const toScreen=(d,x,y)=>{ const a=ang(d.i), c=Math.cos(a), s=Math.sin(a); return
 /* 金の玉だけの当たりにくさ（2026-12-14）。GWK＝金の玉にとっての「当たり穴が玉を引きよせる強さ・落ちる範囲」の倍率（1より小さいほど当たりにくい。穴の見た目も、ふつうの玉の確率も変わらない。ふちをかすめるような動きは入れていない）。
    金の玉1個が大当たりまで行く割合が およそ1500分の1 になるように合わせてある（段ごとに金の玉を8万個ずつ流して測った値：縦画面で約1505分の1、横画面で約1510分の1。ふつうの玉は約720分の1のまま）。アドレスに &gwk=数字 を付けると、ためしに変えられる */
 /* 赤玉（type 7）だけの入りやすさ：当たりの穴は RWK（銀の WK のかわり）、外れの穴は REL（小さいほど外れに吸われにくい＝当たりやすい）。アドレスに &rwk= &rel= でためせる */
-const RWK=(()=>{ const m=/[?&]rwk=([0-9.]+)/.exec(location.search); return m?Math.max(.5,+m[1]):1; })(), REL=(()=>{ const m=/[?&]rel=([0-9.]+)/.exec(location.search); return m?Math.min(1,Math.max(.4,+m[1])):.85; })();   /* 2026-12-19：赤玉は およそ300分の1（RWK 1・REL .85 で3万個ずつ測って 縦 約303分の1・横 約300分の1）。銀の玉（約1000分の1）と金の玉（約5000分の1）は変えていない */
+const RWK=(()=>{ const m=/[?&]rwk=([0-9.]+)/.exec(location.search); return m?Math.max(.5,+m[1]):.937; })(), REL=(()=>{ const m=/[?&]rel=([0-9.]+)/.exec(location.search); return m?Math.min(1,Math.max(.4,+m[1])):1; })();   /* 2026-12-20：赤玉は およそ1000分の1（RWK .937・REL 1＝銀の玉と同じ入りやすさ。3万個ずつ測って 縦 約1003分の1・横 約985〜1004分の1）。前は およそ300分の1（RWK 1・REL .85）。銀の玉（約1000分の1）と金の玉（約5000分の1）は変えていない */
 const GWK=(()=>{ const m=/[?&]gwk=([0-9.]+)/.exec(location.search); return m?Math.max(.5,+m[1]):.78; })();
 const GLOT=false,   /* 2026-12-12：抽選はやめて、金の玉もふつうの玉と同じ動き・同じ確率に戻した（仕組みは残してあるが使っていない） */
    GLOT_N=10000, GLOT_PASS=(window.__gpass||.6);   /* GLOT_PASS＝外れの金の玉が、手前の段を1つ通る割合（0.6なら FINAL まで行くのは約13%） */
@@ -408,7 +408,7 @@ const Game={
   comment(n){ const now=performance.now(), k=String(n||''); if(CMT[k] && now-CMT[k]<30000) return; CMT[k]=now; addGems(1,0,n,true); },
   like(c,n){ likeAcc+=Math.max(1,c|0); let k=0; while(likeAcc>=1000 && k<3){ likeAcc-=1000; k++; addGems(3,0,n,true); } if(likeAcc>=1000) likeAcc=likeAcc%1000; },
   /* 金の玉：1個だけ入る特別な玉（玉数2倍タイムの間は2個）。大当たりに入ると「金の玉で大当たり」と出て、今日の大当たりにも（金の玉）と残る */
-  /* 赤玉×1：赤い玉が1個入る（2倍タイムの間は2個）。赤玉は およそ300分の1 */
+  /* 赤玉×1：赤い玉が1個入る（2倍タイムの間は2個）。赤玉は およそ1000分の1 */
   red1(n){ addGems(1,7,n); },
   gold1(n){ const k=(S.x2T>0 && G2)?2:1; S.q.push({n:k,t:9,by:n||null}); se('jean',.5,.3); if(S.dblT>0){ logAdd((n||'だれか')+' が 金の玉を入れた'+(k>1?' ×2（2倍）':'')+'（確変のあとで入る）',GOLD); return; } banner(k>1?'金の玉が2個入った！':'金の玉が入った！','#ffd76a',(n||'だれか')+' さん'+(GLOT?'（大当たりは1万分の1の抽選）':'')); logAdd((n||'だれか')+' が 金の玉を入れた'+(k>1?' ×2（2倍）':''),k>1?'#8fc7ff':GOLD); },
   /* 金の玉×20：金の玉が20個入る（2倍タイムの間は、リモコンで「金の玉：2倍タイムは2個」にしている時だけ40個） */
@@ -451,7 +451,7 @@ function txt(s,x,y,size,color,align,stroke,font){ g.font='900 '+size+'px '+(font
 function gold(s,x,y,size,align){ g.font='900 '+size+'px '+FONTD; g.textAlign=align||'center'; g.textBaseline='middle'; g.lineJoin='round'; g.lineWidth=Math.max(5,size*.16); g.strokeStyle='#120b02'; g.strokeText(s,x,y); const gr=g.createLinearGradient(0,y-size*.55,0,y+size*.55); gr.addColorStop(0,'#fff3c4'); gr.addColorStop(.45,'#e9c46a'); gr.addColorStop(.55,'#b98a2e'); gr.addColorStop(1,'#f3d98b'); g.fillStyle=gr; g.fillText(s,x,y); }
 function rr(x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); }
 function panel(x,y,w,h){ g.fillStyle='rgba(38,24,8,.9)'; rr(x,y,w,h,14); g.fill(); g.strokeStyle=GOLDD; g.lineWidth=2.5; g.stroke(); g.strokeStyle='rgba(233,196,106,.35)'; g.lineWidth=1; rr(x+7,y+7,w-14,h-14,9); g.stroke(); }
-function gem(type,x,y,r,rot,a){ const G=type===9 && ok('gemg'), RD=type===7 && ok('gemr');   /* type 7＝赤玉（ハートミー。赤玉だけ入りやすさが別：およそ300分の1） */ type=(XM && type>=10)?type-10:(XM?5:3);   /* 皿を回る玉は、ぜんぶ同じ絵。type 9 だけは「金の玉」（少し大きく、光る） */
+function gem(type,x,y,r,rot,a){ const G=type===9 && ok('gemg'), RD=type===7 && ok('gemr');   /* type 7＝赤玉（ハートミー。赤玉の入りやすさ：およそ1000分の1） */ type=(XM && type>=10)?type-10:(XM?5:3);   /* 皿を回る玉は、ぜんぶ同じ絵。type 9 だけは「金の玉」（少し大きく、光る） */
   g.save(); g.translate(x,y); if(a!=null) g.globalAlpha=a; if(G){ r*=1.22; const gl=g.createRadialGradient(0,0,r*.5,0,0,r*2.4); gl.addColorStop(0,'rgba(255,215,90,'+(.55+.25*Math.sin(T*7)).toFixed(2)+')'); gl.addColorStop(1,'rgba(255,215,90,0)'); g.fillStyle=gl; g.beginPath(); g.arc(0,0,r*2.4,0,TAU); g.fill(); } g.fillStyle='rgba(0,0,0,.5)'; g.beginPath(); g.ellipse(r*.1,r*.62,r*.9,r*.42,0,0,TAU); g.fill(); g.rotate(rot||0); const k=G?'gemg':RD?'gemr':'gem'+type, z=r*1.18; if(ok(k)) g.drawImage(IMG[k],-z,-z,z*2,z*2); else { g.fillStyle='#4aa3ff'; g.beginPath(); g.arc(0,0,r,0,TAU); g.fill(); } g.restore(); }
 function drawDish(d){ const a=ang(d.i), th=d.R*.085;
   g.save(); g.translate(d.x,d.y);
@@ -604,7 +604,7 @@ const FX_LIST=[
  ['gem1000','jam','玉×1000','玉が1000個入る',n=>Game.gem1000(n)],
  ['gem1500','jam','玉×1500','玉が1500個入る',n=>Game.gem1500(n)],
  ['gem2000','jam','玉×2000','玉が2000個入る',n=>Game.gem2000(n)],
- ['red1','jam','赤玉×1','赤い玉が1個入る（赤玉は およそ300分の1）',n=>Game.red1(n)],
+ ['red1','jam','赤玉×1','赤い玉が1個入る（赤玉は およそ1000分の1）',n=>Game.red1(n)],
  ['gold1','jam','金の玉×1','金の玉が1個入る（大当たりに入ると「金の玉で大当たり」と出る）',n=>Game.gold1(n)],
  ['gold10','jam','金の玉×10','金の玉が10個入る',n=>Game.gold10(n)],
  ['gold20','jam','金の玉×20','金の玉が20個入る',n=>Game.gold20(n)],
