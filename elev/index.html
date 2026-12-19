@@ -37,7 +37,7 @@ canvas{display:block;width:100%;height:100%}
    ・ギフトの受け取りは TikFinity（このパソコンの中の ws://localhost:21213）。APIキーは使わない
    ・ためし用のキー：0＝人 1＝誰か 2＝追われる人 3＝テケテケ 4＝くねくね 5＝人だったもの 6＝八尺様 7＝殺人鬼 8＝巨体 9＝黄金の紳士 M＝人だったもの Q＝ピエロ W＝口裂け女 E＝溶接マスクの大男 R＝Tレックス A＝一つ目の手 S＝能面グモ D＝三つ面 F＝鳥かご頭 G＝大口 H＝人形首 J＝花面
    ・絵は img フォルダ：frame＝内装（扉の所は透明）、c_＊＝扉の外の景色、door_l / door_r＝扉、h1〜h6＝人、m1〜m6＝人に化けたもの、ほかは名前のとおり */
-const VER='1219-152000';
+const VER='1219-153000';
 const Q=new URLSearchParams(location.search), num=(k,d)=>Q.get(k)!=null?+Q.get(k):d;
 const W=1080, H=1920, AUTO=Q.get('auto')!=='0', MAXP0=15, TOP=num('top',50);
 const SQ=Q.get('tall')!=='1', CY0=SQ?140:0, VH=SQ?1380:H;   /* ?tall=1 で前の縦長にもどせる */
@@ -152,7 +152,7 @@ function applyGift(name,coins,who,n,pic){ const k=giftKind(name,coins); n=Math.m
   if(k==='rider'){ addQueue('human',who,n); return; }                                                                 /* G.O.A.T.バスカー（羊・20コイン）：乗る人が1人来る */
   if(k==='jamd'){ S.jam=10*Math.min(n,6); S.jp=0; msg(W_+'扉が故障した','#ff9a8a'); se('bang',.5); return; }                    /* 香水：10秒、閉ボタンは3回押さないと閉まらない */
   if(k==='fastm'){ S.fast=Math.min(9,S.fast+n); msg(W_+'次の階　足が速くなる','#ff9a8a'); se('thud',.4); return; }              /* ローザ：次の階に来る人ではないものが2倍速 */
-  if(k==='needp'||k==='needm'){ let t=0; for(let i=0;i<Math.min(n,10);i++) t+=1+Math.floor(Math.random()*3); const o=S.need; S.need=clamp(S.need+(k==='needp'?t:-t),5,30); save(); msg(W_+'必要な人数 '+o+' → '+S.need,k==='needp'?'#ff9a8a':'#bfe8c8'); se(k==='needp'?'thud':'ok',.45); return; }   /* 小さな王冠＝ふえる、ハートタッチ＝へる */
+  if(k==='needp'||k==='needm'){ let t=0; for(let i=0;i<Math.min(n,10);i++) t+=1+Math.floor(Math.random()*3); const o=S.need; S.need=clamp(S.need+(k==='needp'?t:-t),1,100); save(); msg(W_+'必要な人数 '+o+' → '+S.need,k==='needp'?'#ff9a8a':'#bfe8c8'); se(k==='needp'?'thud':'ok',.45); return; }   /* 小さな王冠＝ふえる、ハートタッチ＝へる */
   if(k==='back'){ for(let i=0;i<Math.min(n,6);i++) addFloors(5,who); return; }                                                   /* 進む？戻る？：5階もどる */
   if(k==='guard'){ S.guard=30*Math.min(n,4); msg(W_+'30秒 無敵','#bfe8c8'); se('ok',.5); return; }                       /* 花冠：30秒、人ではないものを自動で締め出す */
   if(k==='express'){ S.express=Math.min(6,S.express+n); msg(W_+'5階 進む','#bfe8c8'); se('ok',.5); return; }            /* きゅんジェット：次は5階ぶん止まらない */
@@ -161,7 +161,7 @@ function applyGift(name,coins,who,n,pic){ const k=giftKind(name,coins); n=Math.m
 function giftToItems(coins){ return [coins>=500?'t2':coins>=99?'t1':'t0']; }
 
 const S={st:'move',t:0,floor:TOP,target:TOP,ft:0,pass:0,win:0,D:1,vis:[],ghost:[],queue:[],corr:'c_old',gcorr:null,msgs:[],shake:0,flash:0,press:0,G:0,pryT:0,over:null,lost:0,bump:0,flick:0,blk:0,shaftY:0,lastHit:-9,pre:false,need:MAXP0,jam:0,jp:0,guard:0,fast:0,express:0,go:0,few:false,pen:false,spd:1,spdT:0,parts:[],holes:[],broken:[false,false],pmode:''};
-try{ const o=JSON.parse(localStorage.getItem('elev_stats')||'null'); if(o){ S.win=o.v2?(o.win|0):Math.max(0,o.win|0); S.go=o.go|0; if(o.need>=5&&o.need<=30) S.need=o.need|0; } }catch(e){}   /* 前の決まりで付いたマイナスは、最初の1回だけ 0 に戻す */
+try{ const o=JSON.parse(localStorage.getItem('elev_stats')||'null'); if(o){ S.win=o.v2?(o.win|0):Math.max(0,o.win|0); S.go=o.go|0; if(o.need>=1&&o.need<=100) S.need=o.need|0; } }catch(e){}   /* 前の決まりで付いたマイナスは、最初の1回だけ 0 に戻す */
 function save(){ try{ localStorage.setItem('elev_stats',JSON.stringify({win:S.win,go:S.go,need:S.need,v2:1})); }catch(e){} }
 function msg(s,col){ S.msgs.push({s,col:col||'#fff',t:0}); if(S.msgs.length>3) S.msgs.shift(); }
 function addQueue(kind,owner,n,pic){ n=Math.min(30,Math.max(1,n|0)); if(pic) loadFace(pic); for(let i=0;i<n;i++) S.queue.push({kind,owner,pic}); }
@@ -318,7 +318,7 @@ function draw(){ const tt=performance.now()/1000; g.save(); g.fillStyle='#000'; 
   if(S.st==='move'&&!S.idle&&Math.floor(tt*3)%2===0) text('▼',W/2-70-led.length*34,zy(274)+2,F(52,'Dela'),'#ffb347','center','#1a0900',8);
   /* 乗せた人数・WIN */
   if(SQ){ const bg=g.createLinearGradient(0,CY0+1130,0,CY0+1380); bg.addColorStop(0,'rgba(0,0,0,0)'); bg.addColorStop(.55,'rgba(0,0,0,.72)'); bg.addColorStop(1,'rgba(0,0,0,.9)'); g.fillStyle=bg; g.fillRect(-40,CY0+1130,W+80,290); }   /* 下の文字とボタンが読めるように、足もとを暗くする */
-  text('乗せた人',150,HY,F(38),'#d8d2c4','center',DK,8); text(S.pass+' / '+S.need,150,HY+68,F(68,'Dela'),S.pass>=S.need?'#ffd86a':'#fff','center',DK,12);
+  text('乗せた人',150,HY,F(38),'#d8d2c4','center',DK,8); text(S.pass+' / '+S.need,150,HY+68,F(S.need>=100?50:68,'Dela'),S.pass>=S.need?'#ffd86a':'#fff','center',DK,12);
   text('WIN',W-150,HY,F(38),'#d8d2c4','center',DK,8); text(String(S.win),W-150,HY+68,F(72,'Dela'),S.win<0?'#ff6a5a':'#ffd86a','center',DK,12);
   { const st=[]; if(S.spdT>0) st.push(['スピード ×'+S.spd+'　あと'+Math.ceil(S.spdT)+'秒',S.spd>1?'#ff8a6a':'#8ad0ff']); if(S.jam>0) st.push(['扉が故障中　3回押せ　あと'+Math.ceil(S.jam)+'秒','#ff8a6a']); if(S.guard>0) st.push(['無敵　あと'+Math.ceil(S.guard)+'秒','#8dffa6']); if(S.fast>0) st.push(['次の階　足が速い','#ff8a6a']); if(S.express>0) st.push(['次は 5階進む'+(S.express>1?' ×'+S.express:''),'#8dffa6']); st.forEach((a,i)=>text(a[0],W/2,zy(372)+i*50,F(38),a[1],'center',DK,8)); }
   if(S.fuda>0) text('お札 ×'+S.fuda,W-150,SQ?HY-52:1892,F(34),'#ffd86a','center',DK,7);
