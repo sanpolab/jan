@@ -45,7 +45,7 @@ canvas{display:block;width:100%;height:100%}
    ・ギフトの受け取りは TikFinity（このパソコンの中の ws://localhost:21213）。APIキーは使わない
    ・ためし用のキー：0＝人 1＝誰か 2＝追われる人 3＝テケテケ 4＝くねくね 5＝人だったもの 6＝八尺様 7＝殺人鬼 8＝巨体 9＝黄金の紳士 M＝人だったもの Q＝ピエロ W＝口裂け女 E＝溶接マスクの大男 R＝Tレックス A＝一つ目の手 S＝能面グモ D＝三つ面 F＝鳥かご頭 G＝大口 H＝人形首 J＝花面
    ・絵は img フォルダ：frame＝内装（扉の所は透明）、c_＊＝扉の外の景色、door_l / door_r＝扉、h1〜h6＝人、m1〜m6＝人に化けたもの、ほかは名前のとおり */
-const VER='1219-163500';
+const VER='1219-214500';
 const Q=new URLSearchParams(location.search), num=(k,d)=>Q.get(k)!=null?+Q.get(k):d;
 const W=1080, H=1920, AUTO=Q.get('auto')!=='0', MAXP0=15, TOP=num('top',50);
 const SQ=Q.get('tall')!=='1', CY0=SQ?140:0, VH=SQ?1380:H;   /* ?tall=1 で前の縦長にもどせる */
@@ -275,6 +275,11 @@ function drawOne(v,dyx,corr){ if(v.state!=='come'&&v.state!=='in'&&v.state!=='gl
   if(v.mo&&v.state==='come'){ x+=(Math.random()-.5)*14*s; y+=(Math.random()-.5)*8*s; }
   let lift=0; if(v.T.float){ lift=hh*(.16+.03*Math.sin(v.at*2.2)); }
   const T2=prep(o.im,o.sx,o.sy,o.sw,o.sh,dk,am,o), L=-cwd*o.cx, Tp=-chd*o.fy, vis2=al*(1-dk*.6);
+  /* 顔つき：投げた人のアイコンを、キャラの絵そのものに描きこむ（扉や窓のかくれ方がキャラと同じになる） */
+  if(v.face&&v.face.ok&&o.vk&&HD[o.vk]){ const h=HD[o.vk][o.k]||HD[o.vk][0], fx=h[0]*o.sw, fy=h[1]*o.sh, fr=h[2]*o.sh*(o.vk==='hachi'?1.75:o.vk==='icon'?1.03:1.2), fi=v.face.im, iw=fi.naturalWidth, ih=fi.naturalHeight, sq=Math.min(iw,ih), c=T2.getContext('2d');
+    c.save(); c.globalCompositeOperation='source-over'; c.globalAlpha=1; c.beginPath(); c.arc(fx,fy,fr,0,7); c.clip(); c.drawImage(fi,(iw-sq)/2,(ih-sq)/2,sq,sq,fx-fr,fy-fr,fr*2,fr*2);
+    c.fillStyle=`rgba(${am[0]},${Math.min(.8,am[1]*1.1)})`; c.fillRect(fx-fr,fy-fr,fr*2,fr*2); c.fillStyle=`rgba(0,0,0,${.06+dk*.6})`; c.fillRect(fx-fr,fy-fr,fr*2,fr*2);
+    const rg=c.createRadialGradient(fx,fy,fr*.55,fx,fy,fr); rg.addColorStop(0,'rgba(0,0,0,0)'); rg.addColorStop(1,'rgba(0,0,0,.6)'); c.fillStyle=rg; c.fillRect(fx-fr,fy-fr,fr*2,fr*2); c.restore(); }
   /* 足もとの影と、床への映りこみ */
   if(ecl){ g.save(); g.beginPath(); g.rect(OX,OY,OW,VYc+(FEET-VYc)*s-OY+4); g.clip(); }
   if(v.state!=='in'&&!(v.et!=null&&v.et<.6)){ g.fillStyle=`rgba(0,0,0,${.5*vis2*(v.T.float?.5:1)})`; g.beginPath(); g.ellipse(x,y-chd*(o.fy-1)*0+2*s,Math.min(cwd*.42,hh*.34),Math.max(4,hh*.035),0,0,7); g.fill();
@@ -283,10 +288,6 @@ function drawOne(v,dyx,corr){ if(v.state!=='come'&&v.state!=='in'&&v.state!=='gl
   if(wk&&wk.legs&&v.state==='come'){ const hy=Math.round(o.sh*wk.legs), mx=Math.round(o.sw*o.cx), lh=o.sh-hy, k=chd/o.sh, a=Math.max(0,Math.sin(ph))*chd*.035, b=Math.max(0,-Math.sin(ph))*chd*.035;
     g.drawImage(T2,0,hy,mx,lh,L,Tp+hy*k-a,mx*k,lh*k); g.drawImage(T2,mx,hy,o.sw-mx,lh,L+mx*k,Tp+hy*k-b,(o.sw-mx)*k,lh*k); g.drawImage(T2,0,0,o.sw,hy+2,L,Tp,cwd,(hy+2)*k); }
   else g.drawImage(T2,L,Tp,cwd,chd);
-  if(v.face&&v.face.ok&&o.vk&&HD[o.vk]&&v.state!=='glass'){ const h=HD[o.vk][o.k]||HD[o.vk][0], fx=L+h[0]*cwd, fy=Tp+h[1]*chd, fr=h[2]*chd*(o.vk==='hachi'?1.75:1.2), im=v.face.im, iw=im.naturalWidth, ih=im.naturalHeight, sq=Math.min(iw,ih);
-    g.save(); g.beginPath(); g.arc(fx,fy,fr,0,7); g.clip(); g.drawImage(im,(iw-sq)/2,(ih-sq)/2,sq,sq,fx-fr,fy-fr,fr*2,fr*2);
-    g.fillStyle=`rgba(${am[0]},${Math.min(.8,am[1]*1.1)})`; g.fillRect(fx-fr,fy-fr,fr*2,fr*2); g.fillStyle=`rgba(0,0,0,${.06+dk*.6})`; g.fillRect(fx-fr,fy-fr,fr*2,fr*2);     /* 廊下の色と暗さになじませる */
-    const rg=g.createRadialGradient(fx,fy,fr*.55,fx,fy,fr); rg.addColorStop(0,'rgba(0,0,0,0)'); rg.addColorStop(1,'rgba(0,0,0,.6)'); g.fillStyle=rg; g.fillRect(fx-fr,fy-fr,fr*2,fr*2); g.restore(); }   /* ふちを暗くして、貼り付けた感じを消す */
   g.restore(); g.globalAlpha=1; if(ecl) g.restore(); }
 function drawShaft(){ g.fillStyle='#06080a'; g.fillRect(OX,OY,OW,OH); g.fillStyle='#0d1113'; g.fillRect(OX+70,OY,22,OH); g.fillRect(OX+OW-92,OY,22,OH); const sp=420, P=sp*4; for(let i=0;i<4;i++){ const y=OY+OH+sp-((S.shaftY+i*sp)%P); g.fillStyle='#13181b'; g.fillRect(OX,y,OW,34); g.fillStyle='#1d2428'; g.fillRect(OX,y,OW,4); } }
 function draw(){ const tt=performance.now()/1000; g.save(); g.fillStyle='#000'; g.fillRect(0,0,W,H);
@@ -345,7 +346,9 @@ function draw(){ const tt=performance.now()/1000; g.save(); g.fillStyle='#000'; 
   g.restore();
   /* つかまった時 */
   if(S.st==='over'&&S.over){ const v=S.over, xo='x'+v.img.slice(1), im=(v.T.morph&&ok(xo))?IMG[xo]:IMG[v.img], t=S.t, vk=vkey(v), lm=vk?VM[vk]:null;
-    if(lm&&!lm.ln&&ok('v_'+vk)){ if(t<2.2){ const e=1-Math.pow(1-Math.min(1,t/.22),2), chd=H*(.9+e*(v.h>1.05||v.h<.7?1.0:1.5)), cwd=chd*lm.cw/lm.ch, k=Math.floor(t*lm.fps*1.5)%lm.n, jx=(Math.random()-.5)*46*S.shake, jy=(Math.random()-.5)*46*S.shake; g.fillStyle=`rgba(0,0,0,${e*.9})`; g.fillRect(0,0,W,H); g.drawImage(IMG['v_'+vk],(k%lm.cols)*lm.cw,Math.floor(k/lm.cols)*lm.ch,lm.cw,lm.ch,W/2-cwd/2+jx,H*.42-chd*(v.T.fz||.27)+jy,cwd,chd); } }
+    if(lm&&(!lm.ln||(v.face&&v.face.ok))&&ok('v_'+vk)){ if(t<2.2){ const e=1-Math.pow(1-Math.min(1,t/.22),2), chd=H*(.9+e*(v.h>1.05||v.h<.7?1.0:1.5)), cwd=chd*lm.cw/lm.ch, k=Math.floor(t*lm.fps*1.5)%lm.n, jx=(Math.random()-.5)*46*S.shake, jy=(Math.random()-.5)*46*S.shake; g.fillStyle=`rgba(0,0,0,${e*.9})`; g.fillRect(0,0,W,H); g.drawImage(IMG['v_'+vk],(k%lm.cols)*lm.cw,Math.floor(k/lm.cols)*lm.ch,lm.cw,lm.ch,W/2-cwd/2+jx,H*.42-chd*(v.T.fz||.27)+jy,cwd,chd);
+      if(v.face&&v.face.ok&&HD[vk]){ const h=HD[vk][k]||HD[vk][0], fx=W/2-cwd/2+jx+h[0]*cwd, fy=H*.42-chd*(v.T.fz||.27)+jy+h[1]*chd, fr=h[2]*chd*(vk==='hachi'?1.75:vk==='icon'?1.03:1.2), fi=v.face.im, iw=fi.naturalWidth, ih=fi.naturalHeight, sq=Math.min(iw,ih); g.save(); g.beginPath(); g.arc(fx,fy,fr,0,7); g.clip(); g.drawImage(fi,(iw-sq)/2,(ih-sq)/2,sq,sq,fx-fr,fy-fr,fr*2,fr*2); const rg=g.createRadialGradient(fx,fy,fr*.55,fx,fy,fr); rg.addColorStop(0,'rgba(0,0,0,0)'); rg.addColorStop(1,'rgba(0,0,0,.6)'); g.fillStyle=rg; g.fillRect(fx-fr,fy-fr,fr*2,fr*2); g.restore(); }   /* つかまった時の大写しにも顔を出す */
+    } }
     else if(lm&&ok('l_'+v.type)){ if(t<2.4){ const j=clamp(lm.l0+Math.floor(t*14),0,lm.ln-1), z=H*1.06, jx=(Math.random()-.5)*46*S.shake, jy=(Math.random()-.5)*46*S.shake; g.fillStyle='#000'; g.fillRect(0,0,W,H); g.drawImage(IMG['l_'+v.type],(j%lm.lcols)*lm.ls,Math.floor(j/lm.lcols)*lm.ls,lm.ls,lm.ls,W/2-z/2+jx,H/2-z/2+jy,z,z); } }
     else if(t<2.6&&ok(v.img)){ const k=clamp(t/.3,0,1), e=1-(1-k)*(1-k), s=1+e*1.9, hh=OH*v.h*s*(v.type==='teke'?1.6:1), ww=hh*im.naturalWidth/im.naturalHeight, jx=(Math.random()-.5)*40*S.shake, jy=(Math.random()-.5)*40*S.shake, top=H*.5-hh*(v.type==='teke'?.45:v.type==='giant'?.12:.2);
       g.fillStyle=`rgba(0,0,0,${e*.8})`; g.fillRect(0,0,W,H); g.drawImage(im,W/2-ww/2+jx,top-(1-e)*200+jy,ww,hh); g.fillStyle=`rgba(150,0,0,${.28+.12*Math.sin(t*40)})`; g.fillRect(0,0,W,H); }
