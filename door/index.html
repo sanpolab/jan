@@ -11,18 +11,20 @@ canvas{display:block;width:100%;height:100%}
 <script>
 /* 扉のむこう（door）の仮組み。避難室の中から扉を少しずつ開けて、来たのが人間か「人ではないもの」かを見分ける。
    人間なら全部開けて入れる。人ではないものなら閉めて追い返す。絵・キャラ・音はエレベーター（elev）のものを写して使っている。 */
-const VER='1220-014000';
+const VER='1220-020000';
 const Q=new URLSearchParams(location.search), W=1080, H=1380, cv=document.getElementById('cv'), g=cv.getContext('2d');
 const HOLE={x:82,y:71,w:665,h:1244}, DOOR={w:707,h:1250}, GLASS={x:409,y:113,w:235,h:516};   /* 壁の出入り口、扉の絵、すりガラスの場所 */
 const HX=HOLE.x-6, DY=HOLE.y-6, DW=HOLE.w+12, DH=HOLE.h+12, TOTAL=17, GON=10;
 const VM={"hachi":{"l0":2,"ln":17,"lcols":6,"ls":320,"n":21,"cols":8,"cw":213,"ch":380,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8,"lp":[0,21],"xf":4},"kune":{"l0":12,"n":29,"cols":8,"cw":392,"ch":380,"bh":0.8789,"fy":0.9498,"cx":0.4972,"ln":32,"lcols":6,"ls":320,"fps":12,"lp":[18,28]},"killer":{"l0":16,"ln":31,"lcols":6,"ls":320,"n":41,"cols":8,"cw":190,"ch":340,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8,"lp":[2,12]},"giant":{"l0":2,"ln":18,"lcols":6,"ls":320,"n":15,"cols":8,"cw":309,"ch":340,"bh":0.74,"fy":0.95,"cx":0.5,"fps":8,"lp":[2,12],"xf":3},"teke":{"l0":5,"n":43,"cols":8,"cw":360,"ch":300,"bh":0.7286,"fy":0.9742,"cx":0.4923,"ln":18,"lcols":6,"ls":320,"fps":12,"lp":[0,8]},"h3":{"n":27,"cols":8,"cw":146,"ch":260,"bh":0.8,"fy":0.95,"cx":0.5,"fps":24,"lp":[10,26]},"h1":{"n":41,"cols":8,"cw":183,"ch":260,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8,"lp":[13,21]},"h2":{"n":41,"cols":8,"cw":146,"ch":260,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8,"lp":[0,40]},"h6":{"n":19,"cols":8,"cw":146,"ch":260,"bh":0.8,"fy":0.95,"cx":0.5,"fps":24,"lp":[0,16],"xf":3},"h4":{"n":41,"cols":8,"cw":146,"ch":260,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8,"lp":[2,38]},"h5":{"n":36,"cols":8,"cw":146,"ch":260,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8,"lp":[4,33]},"clown":{"n":41,"cols":8,"cw":190,"ch":340,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8,"lp":[26,37]},"kuchi":{"n":33,"cols":8,"cw":220,"ch":340,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8,"lp":[5,29]},"welder":{"n":31,"cols":8,"cw":268,"ch":340,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8,"lp":[19,30],"xf":3},"trex":{"n":41,"cols":8,"cw":278,"ch":340,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8,"lp":[25,39]},"cage":{"n":41,"cols":8,"cw":381,"ch":340,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8,"lp":[3,24]},"hand":{"n":41,"cols":8,"cw":389,"ch":340,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8,"lp":[0,40]},"spider":{"n":41,"cols":8,"cw":462,"ch":340,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8,"lp":[9,15]},"flower":{"n":41,"cols":8,"cw":461,"ch":340,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8,"lp":[11,22],"xf":3},"masks":{"n":41,"cols":8,"cw":190,"ch":340,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8,"lp":[0,40]},"dolls":{"n":41,"cols":8,"cw":228,"ch":340,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8,"lp":[2,40]},"mouth":{"n":41,"cols":8,"cw":196,"ch":340,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8,"lp":[0,38]},"x3":{"n":27,"cols":8,"cw":146,"ch":260,"bh":0.8,"fy":0.95,"cx":0.5,"fps":12,"hk":1.03,"lp":[3,16]},"x6":{"n":61,"cols":8,"cw":146,"ch":260,"bh":0.8,"fy":0.95,"cx":0.5,"fps":12,"hk":1.12,"lp":[6,49]},"x1":{"n":14,"cols":8,"cw":184,"ch":330,"bh":0.62,"fy":0.95,"cx":0.5,"fps":12.0,"lp":[0,14],"xf":2},"x2":{"n":12,"cols":8,"cw":184,"ch":330,"bh":0.62,"fy":0.95,"cx":0.5,"fps":12.0,"lp":[0,12],"xf":2},"x4":{"n":9,"cols":8,"cw":184,"ch":330,"bh":0.62,"fy":0.95,"cx":0.5,"fps":12.0,"lp":[0,9],"xf":2},"x5":{"n":12,"cols":8,"cw":192,"ch":330,"bh":0.62,"fy":0.95,"cx":0.5,"fps":12.0,"lp":[0,12],"xf":2},"icon":{"n":26,"cols":8,"cw":251,"ch":330,"bh":0.697,"fy":0.95,"cx":0.5,"fps":12.0,"lp":[0,26],"xf":2},"mane":{"n":16,"cols":8,"cw":236,"ch":330,"bh":0.84,"fy":0.95,"cx":0.5,"fps":12.0,"lp":[0,16],"xf":2},"fukuro":{"n":9,"cols":8,"cw":272,"ch":300,"bh":0.84,"fy":0.95,"cx":0.5,"fps":12.0,"lp":[0,9],"xf":2},"nui":{"n":15,"cols":8,"cw":267,"ch":400,"bh":0.84,"fy":0.95,"cx":0.5,"fps":12.0,"lp":[0,15],"xf":2},"kakashi":{"n":11,"cols":8,"cw":214,"ch":330,"bh":0.84,"fy":0.95,"cx":0.5,"fps":12.0,"lp":[0,11],"xf":2},"saw":{"n":9,"cols":8,"cw":252,"ch":400,"bh":0.84,"fy":0.95,"cx":0.5,"fps":12.0,"lp":[0,9],"xf":2}};
+Object.assign(VM,{"q1":{"n":8,"cols":8,"cw":366,"ch":520,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8.0,"lp":[0,8]},"q2":{"n":40,"cols":8,"cw":291,"ch":520,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8.0,"lp":[0,40]},"q3":{"n":16,"cols":8,"cw":291,"ch":520,"bh":0.8,"fy":0.95,"cx":0.5,"fps":24.0,"lp":[0,16]},"q4":{"n":36,"cols":8,"cw":291,"ch":520,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8.0,"lp":[0,36]},"q5":{"n":29,"cols":8,"cw":291,"ch":520,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8.0,"lp":[0,29]},"q6":{"n":16,"cols":8,"cw":291,"ch":520,"bh":0.8,"fy":0.95,"cx":0.5,"fps":24.0,"lp":[0,16]}});   /* 人間6人：元の動画から大きく鮮明に作り直したコマ絵 */
 const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.floor(Math.random()*a.length)], clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const IMG={}; function need(k){ if(!IMG[k]){ const im=new Image(); im.src='img/'+k+'.webp'; IMG[k]=im; } return IMG[k]; }
 const ok=k=>IMG[k]&&IMG[k].complete&&IMG[k].naturalWidth>0;
-['wall','door','po0','po1','po2','po3','po4','po5','pt0','pt1','pt2','pt3','pt4','pt5','c_hosp','c_office','c_old','c_school','c_water','v_h1','v_h2','v_h3','v_h4','v_h5','v_h6'].forEach(need);
+['wall','door','po0','po1','po2','po3','po4','po5','pt0','pt1','pt2','pt3','pt4','pt5','c_hosp','c_office','c_old','c_school','c_water'].forEach(need);
 const CORR=['c_hosp','c_office','c_old','c_school','c_water'];
 /* 来るもの。hs＝出入り口の高さに対する背の高さ */
-const HUM=[['h1',.74],['h2',.70],['h3',.63],['h4',.74],['h5',.71],['h6',.73]];
+const HUM=[['q1',.74],['q2',.70],['q3',.63],['q4',.74],['q5',.71],['q6',.73]];
+const WHY={grip:'扉のふちを 手がつかんでいた',six:'横から 指の多い手がのびていた',peek:'わくの横から 顔がのぞいていた',hang:'天井から 逆さの顔が下がっていた',strings:'頭の上に あやつり糸があった',arm:'床を 長い腕がはっていた',poster:'貼り紙が いつもとちがった',shadow:'ガラスの影が 別のものだった'};
 const MON=[['teke',.44],['kune',.84],['hachi',1.08],['killer',.84],['clown',.86],['kuchi',.78],['kakashi',.9],['mane',.93],['fukuro',.8],['hand',.6],['spider',.5],['masks',1.0],['cage',.78],['mouth',.93],['dolls',.8],['trex',1.1],['giant',1.1],['flower',1.1]];
 const BOSS=[['nui',1.12],['saw',1.12],['welder',1.08]];
 const ODD=['grip','six','peek','hang','strings','arm','poster','shadow'];   /* 人間そっくりの「人ではないもの」の、おかしな所 */
@@ -46,13 +48,13 @@ function mkVisitor(q){ const kind=q?q.kind:(Math.random()<.45?'odd':'human'), v=
   need('v_'+v.key); return v; }
 function nextVisitor(){ S.v=mkVisitor(S.queue.shift()); S.peak=0; S.closedT=0; S.st='play'; S.t=0; se('bang',.35); setTimeout(()=>se('bang',.3),330); setTimeout(()=>se('bang',.35),660); if(S.v.owner) msg(S.v.owner+' さんが 何かを呼んだ…','#ffb0a0'); }
 function done(){ S.n++; stop(S.v&&S.v.snd); S.v=null; if(S.n>=TOTAL){ S.st='clear'; S.t=0; S.win++; save(); se('goal',.6); } else { S.st='gap'; S.t=0; S.gap=rnd(1.2,2.2); } }
-function gameOver(why){ S.st='over'; S.t=0; S.why=why; S.flash=1; S.shake=1; S.go++; S.pen=false; if(S.go>=GON){ S.go=0; S.win--; S.pen=true; } save(); se('smash',.5); se('scare',.5); if(S.v) stop(S.v.snd); }
+function gameOver(why){ S.tell=''; S.st='over'; S.t=0; S.why=why; S.flash=1; S.shake=1; S.go++; S.pen=false; if(S.go>=GON){ S.go=0; S.win--; S.pen=true; } save(); se('smash',.5); se('scare',.5); if(S.v) stop(S.v.snd); }
 function resetRun(){ S.n=0; S.saved=0; S.miss=0; S.o=0; S.v=null; S.st='gap'; S.t=0; S.gap=1; }
 function tapClose(){ const v=S.v; if(S.st==='play'&&v&&v.push&&v.seen){ S.o=Math.max(0,S.o-v.tap); v.taps++; S.shake=Math.max(S.shake,.15); se('btn',.5); } }
 
 function update(dt){ S.t+=dt; S.msgT-=dt; S.flash=Math.max(0,S.flash-dt*1.5); S.shake=Math.max(0,S.shake-dt*2);
   if(S.st==='gap'){ S.o=Math.max(0,S.o-dt*1.4); if(S.t>S.gap&&S.o<=0) nextVisitor(); return; }
-  if(S.st==='in'){ S.o=Math.min(1,S.o+dt*.5); if(S.t>1.5){ S.saved++; msg('人間を 入れた','#bfe8c8'); se('ok',.5); done(); } return; }
+  if(S.st==='in'){ S.o=Math.min(1,S.o+dt*.5); if(S.t>1.9){ S.saved++; msg('人間を 入れた','#bfe8c8'); se('ok',.5); done(); } return; }
   if(S.st!=='play') return;
   const v=S.v, o0=S.o; v.t+=dt;
   if(v.push&&v.seen&&S.o<=0){ se('shut',.6); msg('人ではないものを 押し返した','#bfe8c8'); S.shake=.4; done(); return; }
@@ -61,7 +63,7 @@ function update(dt){ S.t+=dt; S.msgT-=dt; S.flash=Math.max(0,S.flash-dt*1.5); S.
   S.o=clamp(S.o,0,1); S.peak=Math.max(S.peak,S.o);
   if(S.o!==o0&&!S.creak) S.creak=play('creak',.25,true); if(S.o===o0&&S.creak){ stop(S.creak); S.creak=null; }
   if(v.push&&!v.seen&&S.o>.14){ v.seen=true; S.shake=.5; se('bang',.6); v.snd=play('k_'+v.key,.5,true); msg('押し開けてくる！「閉める」を連打！','#ff8a7a'); }
-  if(v.mon&&S.o>=.8){ gameOver('人ではないものを 入れてしまった'); return; }
+  if(v.mon&&S.o>=.8){ gameOver('人ではないものを 入れてしまった'); S.tell=v.odd?WHY[v.odd]:''; return; }
   if(!v.mon&&S.o>=.97){ S.st='in'; S.t=0; return; }
   if(S.o<=0&&S.peak>.1){ S.closedT+=dt; if(o0>0) se('shut',.5); if(S.closedT>(v.push?0:.8)){ if(v.mon){ msg('人ではないものを 追い返した','#bfe8c8'); se('bang',.5); done(); } else { S.miss++; msg('人間を 締め出してしまった…（'+S.miss+'/3）','#ff8a7a'); se('thud',.5); if(S.miss>=3) gameOver('人間を 3人 見捨てた'); else done(); } } } else S.closedT=0; }
 
@@ -93,10 +95,11 @@ function draw(){ const tt=performance.now()/1000, v=S.v; g.save(); g.fillStyle='
   g.save(); g.beginPath(); g.rect(HOLE.x-2,HOLE.y-2,HOLE.w+4,HOLE.h+4); g.clip(); const ck=(v&&v.corr)||'c_old';
   if(ok(ck)){ const im=IMG[ck], k=Math.max(HOLE.w/im.naturalWidth,HOLE.h/im.naturalHeight)*1.05, w=im.naturalWidth*k, h=im.naturalHeight*k; g.drawImage(im,HOLE.x+HOLE.w/2-w/2,HOLE.y+HOLE.h-h,w,h); g.fillStyle='rgba(0,4,8,.28)'; g.fillRect(HOLE.x,HOLE.y,HOLE.w,HOLE.h); }
   if(v){ const R=HOLE.x+HOLE.w, bob=Math.sin(tt*1.7+v.ph)*4; let sc=1, cx=VX;
-    if(S.st==='over'){ sc=1+Math.min(1,S.t*3)*.55; cx=HOLE.x+HOLE.w*.5; } if(S.st==='in'){ sc=1+S.t*.12; }
+    if(S.st==='over'){ const e=Math.min(1,S.t*2.2); sc=1+e*.22; cx=VX+(HOLE.x+HOLE.w*.5-VX)*e; } if(S.st==='in'){ const e=clamp((S.t-.25)/1.6,0,1); sc=1+e*e*.75; cx=VX+(HOLE.x+HOLE.w*.5-VX)*e; g.globalAlpha=1-clamp((S.t-1.5)/.4,0,1); }
     if(v.odd==='peek') part('pt2',R-150,HOLE.y+250+Math.sin(tt*.9)*8,150,true);
     if(v.odd==='strings') part('pt4',VX-130,HOLE.y-30,260);
-    g.save(); g.translate(cx,FEET); g.scale(sc,sc); g.translate(-cx,-FEET); sprite(g,v.key,v.hs,cx,FEET+bob,tt,!!v.push||S.st==='over'); g.restore();
+    g.save(); g.translate(cx,FEET); g.scale(sc,sc); g.translate(-cx,-FEET); sprite(g,v.key,v.hs,cx,FEET+(S.st==='play'?bob:0),S.t,!!v.push||S.st==='over'||(S.st==='in'&&S.t>.25)); g.restore(); g.globalAlpha=1;
+    if(S.st==='over'&&v.odd&&S.t>.35){ const e=clamp((S.t-.35)/.3,0,1); part('pt1',HOLE.x-330+e*300,HOLE.y+HOLE.h*.42,360); part('pt0',R+40-e*300,HOLE.y+HOLE.h*.2,330,true); }
     if(v.odd==='hang') part('pt3',HOLE.x+HOLE.w*.66,HOLE.y-20+Math.sin(tt*1.1)*10,190);
     if(v.odd==='six') part('pt1',R-250,HOLE.y+HOLE.h*.50,330,true);
     if(v.odd==='arm') part('pt5',R-300,FEET-285,330); }
@@ -112,7 +115,7 @@ function draw(){ const tt=performance.now()/1000, v=S.v; g.save(); g.fillStyle='
   if(S.st==='play'||S.st==='gap'||S.st==='in'){ const hot=v&&v.push&&v.seen; button(BTN.open,'開ける',S.open&&!hot,false); button(BTN.close,hot?'閉める！':'閉める',S.close||hot,hot);
     if(S.st==='play'&&S.peak<.03&&v.t>1.2) txt('「開ける」を押している間、少しずつ開く',300,1280,28,'#d8d0c0'); }
   if(S.st==='title'){ g.fillStyle='rgba(0,0,0,.55)'; g.fillRect(0,0,W,H); txt('扉のむこう',W/2,520,120,'#f3e6c8'); txt('人間なら 開けて入れる',W/2,700,46,'#e8e0d0'); txt('人ではないものなら 閉める',W/2,770,46,'#ff9a8a'); txt('タップで はじめる',W/2,960,44,'#ffd27a'); }
-  if(S.st==='over'){ g.fillStyle=`rgba(0,0,0,${clamp(S.t-.8,0,.7)})`; g.fillRect(0,0,W,H); if(S.t>.9){ txt('ゲームオーバー',W/2,560,110,'#ff5a4a'); txt(S.why,W/2,700,44,'#f0e0d0'); txt(S.pen?'ゲームオーバー '+GON+'回　WIN −1':'ゲームオーバー '+S.go+' / '+GON+' 回',W/2,790,38,'#ffb0a0'); } }
+  if(S.st==='over'){ g.fillStyle=`rgba(0,0,0,${clamp(S.t-.8,0,.7)})`; g.fillRect(0,0,W,H); if(S.t>.9){ txt('ゲームオーバー',W/2,560,110,'#ff5a4a'); txt(S.why,W/2,700,44,'#f0e0d0'); if(S.tell&&S.why.indexOf('人では')===0) txt('見落とし：'+S.tell,W/2,880,40,'#ffe08a'); txt(S.pen?'ゲームオーバー '+GON+'回　WIN −1':'ゲームオーバー '+S.go+' / '+GON+' 回',W/2,790,38,'#ffb0a0'); } }
   if(S.st==='clear'){ g.fillStyle='rgba(0,0,0,.6)'; g.fillRect(0,0,W,H); txt('朝まで 守りきった',W/2,560,90,'#ffe9b0'); txt('WIN ＋1',W/2,700,80,'#ffd27a'); txt('入れた人 '+S.saved+' 人',W/2,810,44,'#e8e0d0'); } }
 
 /* ---- 操作 ---- */
