@@ -13,7 +13,13 @@ canvas{display:block;width:100%;height:100%}
 #stage:hover #ctl,#ctl.on{opacity:1} @media (hover:none){ #ctl{opacity:.45} }
 #ctl button,#ttl button{font:inherit;font-size:2.6em;padding:.25em .8em;border-radius:2em;border:.1em solid #b9b2a2;background:#16130f;color:#efe8d8;cursor:pointer}
 #ctl .row{display:flex;gap:.4em} #ctl[hidden],#pauseTag[hidden],#ttl[hidden]{display:none}
-#pauseBtn.on{background:#efe8d8;color:#111}
+#pauseBtn.on,#testBtn.on{background:#efe8d8;color:#111}
+/* テスト：ギフトが来たことにして、効き目を1つずつ試すためのボタンの板 */
+#tp{position:absolute;right:.6em;top:.6em;width:44em;max-height:calc(100% - 1.2em);overflow-y:auto;z-index:8;background:rgba(8,8,10,.86);border:.12em solid #6b6558;border-radius:1.2em;padding:.9em;box-sizing:border-box;touch-action:pan-y}
+#tp[hidden]{display:none} #tp h3{margin:.2em 0 .4em;font-size:2.2em;font-weight:800} #tp h3.j{color:#ff8a90} #tp h3.h{color:#8dffa6} #tp h3.o{color:#cfc8b8}
+#tp .g{display:grid;grid-template-columns:1fr 1fr;gap:.5em;margin-bottom:.7em}
+#tp button{font:inherit;font-size:2em;line-height:1.25;padding:.35em .3em;border-radius:.6em;border:.1em solid #b9b2a2;background:#16130f;color:#efe8d8;cursor:pointer}
+#tp button small{display:block;font-size:.72em;color:#b9b2a2} #tp .j button{border-color:#e0262e} #tp .h button{border-color:#2fbf4f}
 #pauseTag{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:7;font-size:8.4em;text-align:center;white-space:nowrap;pointer-events:none;text-shadow:0 0 .3em #000,0 .08em 0 #000}
 #pauseTag small{display:block;font-size:.3em;color:#cfc8b8;margin-top:.5em}
 #ttl{position:absolute;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3em;background:rgba(0,0,0,.72);text-align:center}
@@ -22,7 +28,8 @@ canvas{display:block;width:100%;height:100%}
 #ttl #ttlRec{font-size:3.4em;color:#cfc8b8} #ttl #ttlRec b{font-family:Dela,serif;color:#ffd86a;font-size:1.5em;margin:0 .25em}
 #ttl #ttlGo{font-size:5em;padding:.3em 1.6em;background:#8f1a12;border-color:#e9dfcf;color:#fff}
 </style></head><body><div id="stage"><canvas id="c"></canvas>
-<div id="ctl" hidden><button id="pauseBtn" type="button">一時停止</button><div class="row"><button id="winM" type="button">WIN −</button><button id="winP" type="button">WIN ＋</button></div><button id="toTtl" type="button">タイトルへ</button></div>
+<div id="ctl" hidden><button id="testBtn" type="button">テスト</button><button id="pauseBtn" type="button">一時停止</button><div class="row"><button id="winM" type="button">WIN −</button><button id="winP" type="button">WIN ＋</button></div><button id="toTtl" type="button">タイトルへ</button></div>
+<div id="tp" hidden></div>
 <div id="pauseTag" hidden>一時停止中<small>届いたギフトは、再開したら順番に出ます</small></div>
 <div id="ttl"><h1>深夜のエレベーター<small>人を乗せて 1階まで降りろ<br>人ではないものは「閉」で締め出せ</small></h1><div id="ttlRec"></div><button id="ttlGo" type="button">スタート</button></div>
 </div>
@@ -37,7 +44,7 @@ canvas{display:block;width:100%;height:100%}
    ・ギフトの受け取りは TikFinity（このパソコンの中の ws://localhost:21213）。APIキーは使わない
    ・ためし用のキー：0＝人 1＝誰か 2＝追われる人 3＝テケテケ 4＝くねくね 5＝人だったもの 6＝八尺様 7＝殺人鬼 8＝巨体 9＝黄金の紳士 M＝人だったもの Q＝ピエロ W＝口裂け女 E＝溶接マスクの大男 R＝Tレックス A＝一つ目の手 S＝能面グモ D＝三つ面 F＝鳥かご頭 G＝大口 H＝人形首 J＝花面
    ・絵は img フォルダ：frame＝内装（扉の所は透明）、c_＊＝扉の外の景色、door_l / door_r＝扉、h1〜h6＝人、m1〜m6＝人に化けたもの、ほかは名前のとおり */
-const VER='1219-160000';
+const VER='1219-163500';
 const Q=new URLSearchParams(location.search), num=(k,d)=>Q.get(k)!=null?+Q.get(k):d;
 const W=1080, H=1920, AUTO=Q.get('auto')!=='0', MAXP0=15, TOP=num('top',50);
 const SQ=Q.get('tall')!=='1', CY0=SQ?140:0, VH=SQ?1380:H;   /* ?tall=1 で前の縦長にもどせる */
@@ -350,15 +357,23 @@ function draw(){ const tt=performance.now()/1000; g.save(); g.fillStyle='#000'; 
   OG.drawImage(cv,0,CY0,W,VH,0,0,W,VH); }
 /* タイトル画面・一時停止・WINの手直し（いつものゲームと同じ使い方） */
 let TITLE=Q.get('start')!=='1', PAUSE=false; const PENDQ=[], $=id=>document.getElementById(id);
-function setPause(v){ if(v&&TITLE) return; PAUSE=!!v; $('pauseBtn').textContent=PAUSE?'再開':'一時停止'; $('pauseBtn').classList.toggle('on',PAUSE); $('pauseTag').hidden=!PAUSE; $('ctl').classList.toggle('on',PAUSE);
+function setPause(v){ if(v&&TITLE) return; PAUSE=!!v; $('pauseBtn').textContent=PAUSE?'再開':'一時停止'; $('pauseBtn').classList.toggle('on',PAUSE); $('pauseTag').hidden=!PAUSE; $('ctl').classList.toggle('on',PAUSE||!$('tp').hidden);
   if(PAUSE){ AC.suspend().catch(()=>{}); } else { AC.resume().catch(()=>{}); const q=PENDQ.splice(0); q.forEach((m,i)=>setTimeout(()=>{ if(!TITLE) tfEvent(m); },i*Math.max(5,Math.min(300,3000/q.length)))); } }   /* 止めている間に届いたギフトは、再開したら3秒以内に順番に出す */
-function ttlUI(){ $('ttl').hidden=!TITLE; $('ctl').hidden=TITLE; if(TITLE) $('ttlRec').innerHTML='WIN<b>'+S.win+'</b>'; }
+function ttlUI(){ $('ttl').hidden=!TITLE; $('ctl').hidden=TITLE; if(TITLE) setTest(false); if(TITLE) $('ttlRec').innerHTML='WIN<b>'+S.win+'</b>'; }
 function toTitle(){ setPause(false); PENDQ.length=0; for(const k in LOOP) loopOff(k); resetRun(); S.queue.length=0; S.spd=1; S.fT=0; S.sT=0; TITLE=true; ttlUI(); }
 function goStart(){ TITLE=false; ttlUI(); wake(); }
 function winAdj(d){ S.win+=d; save(); msg('WIN '+(d>0?'＋':'−')+'1（手直し）','#ccc'); }
 $('pauseBtn').addEventListener('click',e=>{ e.stopPropagation(); setPause(!PAUSE); }); $('winM').addEventListener('click',e=>{ e.stopPropagation(); winAdj(-1); }); $('winP').addEventListener('click',e=>{ e.stopPropagation(); winAdj(1); });
 $('toTtl').addEventListener('click',e=>{ e.stopPropagation(); toTitle(); }); $('ttlGo').addEventListener('click',e=>{ e.stopPropagation(); goStart(); });
-for(const id of ['ctl','ttl']) $(id).addEventListener('pointerdown',e=>e.stopPropagation());
+for(const id of ['ctl','ttl','tp']) $(id).addEventListener('pointerdown',e=>e.stopPropagation());
+/* テストの板。ボタンを押すと、そのギフトが1個来たのと同じことが起きる（ギフトの受け取りと同じ道を通す） */
+const TESTS={j:[['ハートミー','弱い組が1体',()=>applyGift('ハートミー',1,'テスト',1)],['フォロー','弱い組が1体',()=>addQueue('nm0','テスト',1)],['いいね1000回','弱い組が1体',()=>addQueue('nm0','みんな',1)],['ドーナッツ','顔つき',()=>applyGift('ドーナッツ',30,'テスト',1,testFace())],['帽子と口ひげ','強キャラ（連打）',()=>applyGift('帽子と口ひげ',99,'テスト',1)],['ローザ','次の階 足2倍',()=>applyGift('ローザ',10,'テスト',1)],['香水','扉故障10秒',()=>applyGift('香水',20,'テスト',1)],['キャップ','停電10秒',()=>applyGift('キャップ',99,'テスト',1)],['ハートタッチ','乗客−1〜3',()=>applyGift('ハートタッチ',99,'テスト',1)],['小さな王冠','定員＋1〜3',()=>applyGift('小さな王冠',99,'テスト',1)],['ローズハンド','2倍速1分',()=>applyGift('ローズハンド',199,'テスト',1)],['ハートポーズ','5階もどる',()=>applyGift('ハートポーズ',100,'テスト',1)],['マネーガン','WIN −1',()=>applyGift('マネーガン',500,'テスト',1)]],
+  h:[['羊（G.O.A.T.バスカー）','人間が1人',()=>applyGift('G.O.A.T.バスカー',20,'テスト',1)],['アイスバー','見破る10秒',()=>applyGift('アイスバー',10,'テスト',1)],['天才','お札',()=>applyGift('天才',50,'テスト',1)],['花冠','無敵30秒',()=>applyGift('花冠',199,'テスト',1)],['風船ガム','定員−1〜3',()=>applyGift('風船ガム',99,'テスト',1)],['愛してる','スロー1分',()=>applyGift('愛してる',199,'テスト',1)],['サマー恐竜','5階進む',()=>applyGift('サマー恐竜',250,'テスト',1)],['だいすき','WIN ＋1',()=>applyGift('だいすき',500,'テスト',1)]],
+  o:[['正体を出す人','ギフトなしでも出る',()=>addQueue('morph','テスト',1)],['ふつうの敵','強さランダム',()=>addQueue('nm','テスト',1)],['乗せた人 ＋1','人数だけ足す',()=>{ if(S.pass<S.need) S.pass++; }],['あと3階にする','ゴール前まで飛ぶ',()=>{ S.floor=Math.min(S.floor,3); if(S.target>S.floor) S.target=S.floor; }]]};
+let TFACE=null; function testFace(){ if(TFACE) return TFACE; const c=document.createElement('canvas'); c.width=c.height=160; const x=c.getContext('2d'); x.fillStyle='#e8c39c'; x.fillRect(0,0,160,160); x.fillStyle='#2b211a'; x.fillRect(0,0,160,44); x.fillStyle='#1c1c1c'; x.beginPath(); x.arc(56,78,9,0,7); x.arc(104,78,9,0,7); x.fill(); x.strokeStyle='#8a2a2a'; x.lineWidth=6; x.beginPath(); x.arc(80,98,30,.25,2.89); x.stroke(); return TFACE=c.toDataURL(); }   /* 顔つきを試す時の、仮の顔 */
+(function(){ const tp=$('tp'), ttl={j:'妨害',h:'お助け',o:'そのほか'}; for(const k of ['j','h','o']){ const h=document.createElement('h3'); h.className=k; h.textContent=ttl[k]; tp.appendChild(h); const g=document.createElement('div'); g.className='g '+k; for(const [n,d,fn] of TESTS[k]){ const b=document.createElement('button'); b.type='button'; b.innerHTML=n+'<small>'+d+'</small>'; b.addEventListener('click',e=>{ e.stopPropagation(); if(TITLE) return; wake(); fn(); }); g.appendChild(b); } tp.appendChild(g); } })();
+function setTest(v){ $('tp').hidden=!v; $('testBtn').classList.toggle('on',!!v); $('ctl').classList.toggle('on',!!v||PAUSE); }
+$('testBtn').addEventListener('click',e=>{ e.stopPropagation(); setTest($('tp').hidden); });
 addEventListener('keydown',e=>{ if(e.code==='Escape'&&!e.repeat) setPause(!PAUSE); if(TITLE&&(e.code==='Enter'||e.code==='Space')) goStart(); });
 ttlUI();
 let last=performance.now(); function loop(now){ const dt=Math.min(.05,(now-last)/1000); last=now; if(!window.__frozen&&(TITLE||PAUSE)){ draw(); } else if(!window.__frozen){ const was=S.spd; S.fT=Math.max(0,S.fT-dt); S.sT=Math.max(0,S.sT-dt); S.spd=(S.fT>0?2:1)*(S.sT>0?.5:1); if(S.spd===1&&was!==1&&!S.fT&&!S.sT) msg('スピードが 元に戻った','#ccc'); update(dt*S.spd); draw(); } requestAnimationFrame(loop); }
