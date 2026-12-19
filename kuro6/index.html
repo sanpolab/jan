@@ -236,7 +236,7 @@ try{ if(localStorage.getItem('kuro6_m2') && !localStorage.getItem('kuro6_m4')){ 
 try{ if(localStorage.getItem('kuro6_gv')!=='3'){ localStorage.removeItem('kuro6_gifts'); localStorage.removeItem('kuro6_gdef'); localStorage.setItem('kuro6_gv','3'); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1215-154200';
+const VER='1219-135219';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -341,7 +341,7 @@ function collide(){ const g=S.gems; for(let i=0;i<g.length;i++){ const a=g[i]; i
 function landed(q){ const d=DISH[q.d], [hx,hy]=holePos(d,q.hole), [sx,sy]=toScreen(d,hx,hy); q.dead=true;
   if(!q.win){ for(let i=0;i<4;i++) S.parts.push({x:sx,y:sy,vx:rand(-40,40),vy:rand(-70,-10),t:rand(.3,.6),s:rand(3,6),c:'#6b6252'}); if(q.d===LAST){ se('bad',.35,.6); logAdd((q.by?q.by+' の玉':'玉')+'：FINAL ではずれ…','#b9b2a3'); } return; }
   burst(sx,sy,RUBY,8+q.d*4,180+q.d*40);
-  if(q.d<LAST){ const n=q.d+1; flyTo(n,q.t,q.by,sx,sy,.55); if(q.fate) S.fly[S.fly.length-1].fate=q.fate; if(n===LAST){ pass4(q); } else se('bell',.22+q.d*.08,.14); return; }
+  if(q.d<LAST){ const n=q.d+1; flyTo(n,q.t,q.by,sx,sy,.55); if(q.fate) S.fly[S.fly.length-1].fate=q.fate; se('bell',.22+q.d*.08,.14); return; }   /* 2026-12-19：4段目を通っても大当たりは出さない（大当たりは5段目＝FINALだけ） */
   jackpot(q); }
 /* 4段目を通過した時：大当たりの表示を短く出す（その玉はそのままFINALへ進むので、FINALの様子が見えるように2.8秒で消える） */
 function pass4(q){ dayAdd((q.by||'だれか')+'（4段目）'); S.jp4N=(S.jp4N||0)+1; S.jp={t:2.8,dur:2.8,by:q.by,type:q.t,lv:4}; S.flash=.45; S.shake=.4; const d=DISH[LAST-1]; burst(d.x,d.y,GOLD,60,700); play('fanfare',.6); play('clap',.55); logAdd((q.by?q.by+' さん ':'')+'4段目 通過 大当たり！（FINALへ）',GOLD); }
@@ -495,7 +495,7 @@ function draw(){ const sx=S.shake>0?rand(-1,1)*S.shake*16:0, sy=S.shake>0?rand(-
   panel(60,792,570,80); { const z=27; if(ok('ring_ruby')) g.drawImage(IMG.ring_ruby,96-z+8,832-z,z*2,z*2); txt(XM?'リボン':'赤い穴',146,832,26,RUBY,'left',null,FONTD); txt('＝ 当たり',232,832,26,'#fff','left',null,FONTD);
     g.globalAlpha=.55; if(ok('ring_gold')) g.drawImage(IMG.ring_gold,372-z+8,832-z,z*2,z*2); g.globalAlpha=1; txt(XM?'葉っぱ':'金の穴',422,832,26,'#a89d82','left',null,FONTD); txt('＝ ハズレ',508,832,26,'#a89d82','left',null,FONTD); }
   /* 右：大当たりの回数・待っている玉・各段に届いた数・いまの状態 */
-  panel(1290,40,570,200); txt('大当たり',1324,88,32,GOLD,'left',null,FONTD); gold(fmt(S.jpN+(S.jp4N||0)),1750,112,(S.jpN+(S.jp4N||0))>=100?70:92,'right');   /* 大当たりの回数は、4段目通過とFINAL通過の合計 */ txt('回',1762,126,32,GOLD,'left',null,FONTD); txt('通算 '+fmt(best)+' 回',1826,176,20,'#a89d82','right',null,FONTD);
+  panel(1290,40,570,200); txt('大当たり',1324,88,32,GOLD,'left',null,FONTD); gold(fmt(S.jpN),1750,112,(S.jpN)>=100?70:92,'right');   /* 大当たりの回数は、FINAL通過だけ */ txt('回',1762,126,32,GOLD,'left',null,FONTD); txt('通算 '+fmt(best)+' 回',1826,176,20,'#a89d82','right',null,FONTD);
   { const n=qLeft(); txt('待ちの玉',1324,208,22,'#cbbf9f','left',null,FONTD); txt(fmt(n)+' 個',1826,208,26,n?'#fff':'#857c68','right',null,FONTD); }
   panel(1290,270,570,420); txt('とどいた数',1575,306,28,GOLD,'center',null,FONTD);
   for(let i=0;i<=LAST;i++){ const y=356+i*46; txt(NAME[i],1330,y,26,i===LAST?RUBY:'#cbbf9f','left',null,FONTD); txt(fmt(S.reach[i]),1820,y,28,'#fff','right',null,FONTD); }
@@ -505,7 +505,7 @@ function draw(){ const sx=S.shake>0?rand(-1,1)*S.shake*16:0, sy=S.shake>0?rand(-
     if(JP.head) { g.font='900 30px '+FONTD; txt(JP.head,345,982,Math.min(34,Math.floor(34*540/Math.max(540,g.measureText(JP.head).width*34/30))),'#fff','center','#000',FONTD); }
   } else {
     /* 縦長：数字だけ小さく出す（大当たりの回数・待ちの玉）と、お知らせ */
-    g.fillStyle='rgba(8,5,6,.82)'; rr(40,1266,562,70,16); g.fill(); g.strokeStyle=GOLDD; g.lineWidth=2; g.stroke(); txt('大当たり',62,1302,24,GOLD,'left',null,FONTD); txt(fmt(S.jpN+(S.jp4N||0))+' 回',300,1302,30,'#fff','right',null,FONTD); txt('待ちの玉',340,1302,22,'#cbbf9f','left',null,FONTD); txt(fmt(qLeft())+' 個',582,1302,26,'#fff','right',null,FONTD);
+    g.fillStyle='rgba(8,5,6,.82)'; rr(40,1266,562,70,16); g.fill(); g.strokeStyle=GOLDD; g.lineWidth=2; g.stroke(); txt('大当たり',62,1302,24,GOLD,'left',null,FONTD); txt(fmt(S.jpN)+' 回',300,1302,30,'#fff','right',null,FONTD); txt('待ちの玉',340,1302,22,'#cbbf9f','left',null,FONTD); txt(fmt(qLeft())+' 個',582,1302,26,'#fff','right',null,FONTD);
     drawTop();
     if(S.ban && !S.jp){ const k=clamp(S.ban.t*3,0,1); g.globalAlpha=k; panel(40,1130,570,124); txt(S.ban.a,325,S.ban.b?1174:1192,S.ban.a.length>11?34:40,S.ban.c,'center','#000',FONTD); if(S.ban.b) txt(S.ban.b,325,1222,22,'#e6dcc3','center',null,FONTD); g.globalAlpha=1; }
   }
