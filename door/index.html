@@ -11,7 +11,7 @@ canvas{display:block;width:100%;height:100%}
 <script>
 /* 扉のむこう（door）の仮組み。避難室の中から扉を少しずつ開けて、来たのが人間か「人ではないもの」かを見分ける。
    人間なら全部開けて入れる。人ではないものなら閉めて追い返す。絵・キャラ・音はエレベーター（elev）のものを写して使っている。 */
-const VER='1220-023000';
+const VER='1220-030000';
 const Q=new URLSearchParams(location.search), W=1080, H=1380, cv=document.getElementById('cv'), g=cv.getContext('2d');
 const HOLE={x:82,y:71,w:665,h:1244}, DOOR={w:707,h:1250}, GLASS={x:409,y:113,w:235,h:516};   /* 壁の出入り口、扉の絵、すりガラスの場所 */
 const HX=HOLE.x-6, DY=HOLE.y-6, DW=HOLE.w+12, DH=HOLE.h+12, TOTAL=17, GON=10;
@@ -25,10 +25,11 @@ const ok=k=>IMG[k]&&IMG[k].complete&&IMG[k].naturalWidth>0;
 const CORR=['c_hosp','c_office','c_old','c_school','c_water'];
 /* 来るもの。hs＝出入り口の高さに対する背の高さ */
 const HUM=[['q1',.74],['q2',.70],['q3',.63],['q4',.74],['q5',.71],['q6',.73]];
-const WHY={grip:'扉のふちを 手がつかんでいた',six:'横から 指の多い手がのびていた',peek:'わくの横から 顔がのぞいていた',hang:'天井から 逆さの顔が下がっていた',strings:'頭の上に あやつり糸があった',arm:'床を 長い腕がはっていた',poster:'貼り紙が いつもとちがった',shadow:'ガラスの影が 別のものだった'};
+const WHY={grip:'扉のふちを 手がつかんでいた',six:'横から 指の多い手がのびていた',peek:'わくの横から 顔がのぞいていた',hang:'天井から 逆さの顔が下がっていた',strings:'頭の上に あやつり糸があった',arm:'床を 長い腕がはっていた',poster:'貼り紙が いつもとちがった',shadow:'ガラスの影が 別のものだった',two:'ガラスの影の 頭が2つあった',tall:'ガラスの影が 本人より大きかった',none:'ガラスに 影が映っていなかった',tent:'ガラスの影に 触手が映っていた',lean:'ガラスの影の 首が曲がっていた'};
 const MON=[['teke',.44],['kune',.84],['hachi',1.08],['killer',.84],['clown',.86],['kuchi',.78],['kakashi',.9],['mane',.93],['fukuro',.8],['hand',.6],['spider',.5],['masks',1.0],['cage',.78],['mouth',.93],['dolls',.8],['trex',1.1],['giant',1.1],['flower',1.1]];
 const BOSS=[['nui',1.12],['saw',1.12],['welder',1.08]];
-const ODD=['grip','six','peek','hang','arm'];   /* 人間そっくりの「人ではないもの」の、おかしな所 */
+const ODD=['grip','six','peek','hang','arm'];
+const HINT=['poster','poster','two','two','tall','tall','none','tent','tent','lean','lean','peek','grip','hang','arm'];   /* 人間そっくりのものの、たった1つのおかしな所 */   /* 人間そっくりの「人ではないもの」の、おかしな所 */
 
 /* ---- 音（iPhoneでも音量が効くように Web Audio で鳴らす） ---- */
 const AC=new (window.AudioContext||window.webkitAudioContext)(), MASTER=AC.createGain(), LPF=AC.createBiquadFilter(); MASTER.gain.value=.7; LPF.type='lowpass'; LPF.frequency.value=3200; MASTER.connect(LPF); LPF.connect(AC.destination);
@@ -43,10 +44,11 @@ try{ const d=JSON.parse(localStorage.getItem('door_stats')||'{}'); S.win=d.win|0
 function save(){ try{ localStorage.setItem('door_stats',JSON.stringify({win:S.win,go:S.go})); }catch(e){} }
 function msg(s,c){ S.msg=s; S.msgT=3; S.msgC=c||'#fff'; }
 function addQueue(kind,owner,n){ n=clamp(n|0,1,30); for(let i=0;i<n&&S.queue.length<60;i++) S.queue.push({kind,owner}); }
-function mkVisitor(q){ const kind=q?q.kind:(Math.random()<.45?'odd':'human'), v={kind,owner:q&&q.owner,t:0,seen:false,corr:pick(CORR),po:0,ph:Math.random()*6,taps:0};
+function mkVisitor(q){ const r0=Math.random(), kind=q?q.kind:(r0<.45?'human':r0<.58?'odd':'mimic'), v={kind,owner:q&&q.owner,t:0,seen:false,corr:pick(CORR),po:0,ph:Math.random()*6,taps:0};
   if(kind==='mon'||kind==='boss'){ const m=pick(kind==='boss'?BOSS:MON); v.key=m[0]; v.hs=m[1]; v.mon=true; v.push=kind==='boss'?.16:.12; v.tap=kind==='boss'?.04:.06; loadSnd('k_'+v.key); }
-  else{ const h=pick(HUM); v.key=h[0]; v.hs=h[1]; v.mon=kind==='odd'; if(v.mon){ v.key='x'+h[0].slice(1); v.odd=true; const a=ODD.slice().sort(()=>Math.random()-.5); v.odds=a.slice(0,VM[v.key].prog?1:2); if(Math.random()<.3) v.po=1+Math.floor(Math.random()*5); } }
-  need('v_'+v.key); return v; }
+  else{ const h=pick(HUM); v.key=h[0]; v.hs=h[1]; v.mon=kind==='odd'; if(kind==='mimic'){ v.mon=true; v.mimic=true; v.xkey='x'+h[0].slice(1); need('v_'+v.xkey); v.rv=rnd(.5,.78); v.hint=pick(HINT); if(v.hint==='poster') v.po=1+Math.floor(Math.random()*5); else if(ODD.includes(v.hint)) v.odds=[v.hint]; else v.sh=v.hint; }
+    else if(v.mon){ v.rv=.8; v.key='x'+h[0].slice(1); v.odd=true; const a=ODD.slice().sort(()=>Math.random()-.5); v.odds=a.slice(0,VM[v.key].prog?1:2); if(Math.random()<.3) v.po=1+Math.floor(Math.random()*5); } }
+  need('v_'+v.key); if(v.mon&&!v.push) loadSnd('k_'+(v.xkey||v.key)); return v; }
 function nextVisitor(){ S.v=mkVisitor(S.queue.shift()); S.peak=0; S.closedT=0; S.st='play'; S.t=0; se('bang',.35); setTimeout(()=>se('bang',.3),330); setTimeout(()=>se('bang',.35),660); if(S.v.owner) msg(S.v.owner+' さんが 何かを呼んだ…','#ffb0a0'); }
 function done(){ S.n++; stop(S.v&&S.v.snd); S.v=null; if(S.n>=TOTAL){ S.st='clear'; S.t=0; S.win++; save(); se('goal',.6); } else { S.st='gap'; S.t=0; S.gap=rnd(1.2,2.2); } }
 function gameOver(why){ S.tell=''; S.st='over'; S.t=0; S.why=why; S.flash=1; S.shake=1; S.go++; S.pen=false; if(S.go>=GON){ S.go=0; S.win--; S.pen=true; } save(); se('smash',.5); se('scare',.5); if(S.v) stop(S.v.snd); }
@@ -60,18 +62,21 @@ function update(dt){ S.t+=dt; S.msgT-=dt; S.flash=Math.max(0,S.flash-dt*1.5); S.
   const v=S.v, o0=S.o; v.t+=dt;
   if(v.push&&v.seen&&S.o<=0){ se('shut',.6); msg('人ではないものを 押し返した','#bfe8c8'); S.shake=.4; done(); return; }
   if(v.push&&v.seen){ S.o+=v.push*dt; }                                   /* 見つかった化け物は、扉を押し開けてくる。「閉める」連打で押し返す */
-  else{ if(S.open) S.o+=dt*.2; if(S.close) S.o-=dt*.9; }
+  else{ if(S.open&&!v.rev) S.o+=dt*.2; if(S.close) S.o-=dt*(v.rev?1.05:.9); }
   S.o=clamp(S.o,0,1); S.peak=Math.max(S.peak,S.o);
   if(S.o!==o0&&!S.creak) S.creak=play('creak',.25,true); if(S.o===o0&&S.creak){ stop(S.creak); S.creak=null; }
   if(v.push&&!v.seen&&S.o>.14){ v.seen=true; S.shake=.5; se('bang',.6); v.snd=play('k_'+v.key,.5,true); msg('押し開けてくる！「閉める」を連打！','#ff8a7a'); }
-  if(v.mon&&S.o>=.8){ gameOver('人ではないものを 入れてしまった'); S.tell=v.odd?'口から 触手が出ていた':''; return; }
+  if(v.push&&S.o>=.8){ gameOver('人ではないものを 入れてしまった'); return; }
+  if(v.mon&&!v.push&&!v.rev&&S.o>=v.rv){ v.rev=true; v.revT=1.4; if(v.mimic) v.key=v.xkey; S.shake=.7; S.flash=.45; se('scare',.5); v.snd=play('k_'+v.key,.5,true); }
+  if(v.rev){ v.revT-=dt; if(S.o<=0){ se('shut',.6); se('bang',.6); S.shake=.5; msg('ぎりぎりで 締め出した','#bfe8c8'); done(); return; } if(v.revT<=0){ gameOver('人ではないものを 入れてしまった'); S.tell=v.mimic?WHY[v.hint]:'口から 触手が出ていた'; return; } }
+  if(!v.push&&!v.rev){ if(v.t>9&&!v.said){ v.said=true; se('bang',.45); S.shake=Math.max(S.shake,.2); msg('「開けてくれ……！」','#e8e0d0'); } if(v.t>16&&S.o<.3){ if(v.mon){ msg('…… 気配が 消えた','#bfe8c8'); done(); } else { S.miss++; msg('待たせすぎて 人間が いなくなった（'+S.miss+'/3）','#ff8a7a'); se('thud',.5); if(S.miss>=3) gameOver('人間を 3人 見捨てた'); else done(); } return; } }
   if(!v.mon&&S.o>=.97){ S.st='in'; S.t=0; return; }
-  if(S.o<=0&&S.peak>.1){ S.closedT+=dt; if(o0>0) se('shut',.5); if(S.closedT>(v.push?0:.8)){ if(v.mon){ msg('人ではないものを 追い返した','#bfe8c8'); se('bang',.5); done(); } else { S.miss++; msg('人間を 締め出してしまった…（'+S.miss+'/3）','#ff8a7a'); se('thud',.5); if(S.miss>=3) gameOver('人間を 3人 見捨てた'); else done(); } } } else S.closedT=0; }
+  if(S.o<=0&&S.peak>.1&&!v.rev){ S.closedT+=dt; if(o0>0) se('shut',.5); if(S.closedT>(v.push?0:.8)){ if(v.mon){ msg('人ではないものを 追い返した','#bfe8c8'); se('bang',.5); done(); } else { S.miss++; msg('人間を 締め出してしまった…（'+S.miss+'/3）','#ff8a7a'); se('thud',.5); if(S.miss>=3) gameOver('人間を 3人 見捨てた'); else done(); } } } else S.closedT=0; }
 
 /* ---- 絵 ---- */
 function sprite(c,key,hs,cx,feet,tt,anim){ const m=VM[key], im=IMG['v_'+key]; if(!m||!ok('v_'+key)) return 0; const lp=m.lp||[0,m.n], len=Math.max(1,lp[1]-lp[0]); let f=lp[0]; if(typeof anim==='number') f=clamp(Math.round(anim),0,m.n-1); else if(anim){ const k=Math.floor(tt*(m.fps||8)); if(m.prog!==undefined){ const L=Math.min(8,m.n), q=k%(2*L-2), r=q<L?q:2*L-2-q; f=m.prog?m.n-L+r:r; } else f=lp[0]+k%len; }
   const hb=HOLE.h*hs, chd=hb/m.bh, cwd=chd*m.cw/m.ch; c.drawImage(im,(f%m.cols)*m.cw,Math.floor(f/m.cols)*m.ch,m.cw,m.ch,cx-cwd*m.cx,feet-chd*m.fy,cwd,chd); return hb; }
-function vframe(v,tt){ const m=VM[v.key]; if(m&&m.prog&&S.st==='play') return clamp(S.o/.72,0,1)*(m.n-1); return !!v.push||S.st==='over'||(S.st==='in'&&S.t>.25); }   /* 触手が増える型は、扉の開き具合でコマを決める */
+function vframe(v,tt){ const m=VM[v.key]; if(v.rev) return true; if(m&&m.prog&&S.st==='play') return clamp(S.o/.72,0,1)*(m.n-1); return !!v.push||S.st==='over'||(S.st==='in'&&S.t>.25); }   /* 触手が増える型は、扉の開き具合でコマを決める */
 const VX=HOLE.x+HOLE.w*.70, FEET=HOLE.y+HOLE.h*.99;
 const TS=document.createElement('canvas'); TS.width=84; TS.height=157; const tg=TS.getContext('2d');           /* すりガラスの影用（小さく描いて、ぼかして広げる） */
 const DC=document.createElement('canvas'); DC.width=DOOR.w; DC.height=DOOR.h; const dg=DC.getContext('2d');    /* 扉1枚（影と貼り紙をのせたもの） */
@@ -79,7 +84,12 @@ function part(k,x,y,w,flip){ if(!ok(k)) return; const im=IMG[k], h=w*im.naturalH
 function drawDoorCanvas(tt){ const v=S.v; dg.clearRect(0,0,DOOR.w,DOOR.h);
   const gr=dg.createLinearGradient(0,GLASS.y,0,GLASS.y+GLASS.h); gr.addColorStop(0,'#a9c6c8'); gr.addColorStop(1,'#5f8186'); dg.fillStyle=gr; dg.fillRect(GLASS.x-4,GLASS.y-4,GLASS.w+8,GLASS.h+8);
   if(v&&(S.st==='play'||S.st==='in')){ const k=TS.width/DW; tg.setTransform(1,0,0,1,0,0); tg.globalCompositeOperation='source-over'; tg.clearRect(0,0,TS.width,TS.height); tg.setTransform(k,0,0,k,-HX*k,-DY*k);
-    const bob=Math.sin(tt*1.7+v.ph)*4; sprite(tg,v.key,v.hs,HX+ (GLASS.x+GLASS.w*.5)/DOOR.w*DW,FEET+bob,tt,VM[v.key].prog?0:!!v.push);
+    const bob=Math.sin(tt*1.7+v.ph)*4, gx=HX+(GLASS.x+GLASS.w*.5)/DOOR.w*DW+Math.sin(tt*.8+v.ph)*7, sh=v.rev?'':v.sh, fr=v.rev?true:(VM[v.key].prog?0:!!v.push);
+    if(sh==='none'){} else if(sh==='two'){ sprite(tg,v.key,v.hs,gx-34,FEET+bob,tt,fr); sprite(tg,v.key,v.hs*.97,gx+40,FEET+bob,tt,fr); }
+    else if(sh==='tall') sprite(tg,v.key,v.hs*1.2,gx,FEET+bob,tt,fr);
+    else if(sh==='tent'){ const m=VM[v.xkey]; sprite(tg,v.xkey,v.hs,gx,FEET+bob,tt,m.prog?m.n-1-Math.floor(tt*4)%3:Math.floor(tt*6)%m.n); }
+    else if(sh==='lean'){ const hy=FEET-HOLE.h*v.hs*.80; tg.save(); tg.beginPath(); tg.rect(HX,hy,DW,HOLE.h); tg.clip(); sprite(tg,v.key,v.hs,gx,FEET+bob,tt,fr); tg.restore(); tg.save(); tg.beginPath(); tg.rect(HX,DY-200,DW,hy-DY+200); tg.clip(); tg.translate(gx,hy); tg.rotate(.5); tg.translate(-gx,-hy); sprite(tg,v.key,v.hs,gx,FEET+bob,tt,fr); tg.restore(); }
+    else sprite(tg,v.key,v.hs,gx,FEET+bob,tt,fr);
     tg.setTransform(1,0,0,1,0,0); tg.globalCompositeOperation='source-in'; tg.fillStyle='#0b1416'; tg.fillRect(0,0,TS.width,TS.height);
     dg.save(); dg.beginPath(); dg.rect(GLASS.x-4,GLASS.y-4,GLASS.w+8,GLASS.h+8); dg.clip(); dg.globalAlpha=clamp(v.t/1.2,0,1)*.85; dg.imageSmoothingQuality='high'; dg.drawImage(TS,0,0,DOOR.w,DOOR.h); dg.restore(); }
   if(ok('door')) dg.drawImage(IMG.door,0,0,DOOR.w,DOOR.h);
@@ -112,8 +122,9 @@ function draw(){ const tt=performance.now()/1000, v=S.v; g.save(); g.fillStyle='
   g.restore();
   /* 文字とボタン（仮。あとでチャッピーの絵に替える） */
   txt('人影 '+Math.min(S.n+(S.v?1:0),TOTAL)+' / '+TOTAL,28,44,40,'#e8e0d0','left'); txt('WIN '+S.win,W-28,44,44,'#ffd27a','right'); txt('入れた人 '+S.saved+'　ミス '+S.miss+'/3',W-28,100,30,'#cfc8b8','right'); if(S.queue.length) txt('待ち '+S.queue.length,W-28,146,30,'#ff9a8a','right');
+  if(S.st==='play'&&v&&v.rev){ const gr=g.createRadialGradient(W/2,H/2,300,W/2,H/2,900); gr.addColorStop(0,'rgba(150,0,0,0)'); gr.addColorStop(1,'rgba(150,0,0,.55)'); g.fillStyle=gr; g.fillRect(0,0,W,H); txt('閉めろ！　'+Math.max(0,v.revT).toFixed(1)+' 秒',W/2,1090,72,'#ff5a4a'); }
   if(S.msgT>0){ g.globalAlpha=clamp(S.msgT,0,1); txt(S.msg,W/2,1150,40,S.msgC); g.globalAlpha=1; }
-  if(S.st==='play'||S.st==='gap'||S.st==='in'){ const hot=v&&v.push&&v.seen; button(BTN.open,'開ける',S.open&&!hot,false); button(BTN.close,hot?'閉める！':'閉める',S.close||hot,hot);
+  if(S.st==='play'||S.st==='gap'||S.st==='in'){ const hot=v&&((v.push&&v.seen)||v.rev); button(BTN.open,'開ける',S.open&&!hot,false); button(BTN.close,hot?'閉める！':'閉める',S.close||hot,hot);
     if(S.st==='play'&&S.peak<.03&&v.t>1.2) txt('「開ける」を押している間、少しずつ開く',300,1280,28,'#d8d0c0'); }
   if(S.st==='title'){ g.fillStyle='rgba(0,0,0,.55)'; g.fillRect(0,0,W,H); txt('扉のむこう',W/2,520,120,'#f3e6c8'); txt('人間なら 開けて入れる',W/2,700,46,'#e8e0d0'); txt('人ではないものなら 閉める',W/2,770,46,'#ff9a8a'); txt('タップで はじめる',W/2,960,44,'#ffd27a'); }
   if(S.st==='over'){ g.fillStyle=`rgba(0,0,0,${clamp(S.t-.8,0,.7)})`; g.fillRect(0,0,W,H); if(S.t>.9){ txt('ゲームオーバー',W/2,560,110,'#ff5a4a'); txt(S.why,W/2,700,44,'#f0e0d0'); if(S.tell&&S.why.indexOf('人では')===0) txt('見落とし：'+S.tell,W/2,880,40,'#ffe08a'); txt(S.pen?'ゲームオーバー '+GON+'回　WIN −1':'ゲームオーバー '+S.go+' / '+GON+' 回',W/2,790,38,'#ffb0a0'); } }
