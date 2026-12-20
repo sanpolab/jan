@@ -13,7 +13,7 @@ canvas{display:block;position:absolute;left:0;top:0;width:100%;height:100%}
 import * as THREE from './lib/three.module.min.js';
 /* 斬られるな、マグロ（maguro）の仮組み。まな板の上のマグロを左右に動かして、板前の斬撃をよける。
    当たった所で切れて、小さい方が落ちる。最後まで残った割合で、握れる寿司の数が決まる。 */
-const VER='1220-200000';
+const VER='1220-203000';
 const Q=new URLSearchParams(location.search), W=1080, H=1380, cv=document.getElementById('cv'), g=cv.getContext('2d');
 const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.floor(Math.random()*a.length)], clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const IMG={}; ['nigiri','geta','bone'].forEach(k=>{ const im=new Image(); im.src='img/'+k+'.webp'; IMG[k]=im; });
@@ -42,12 +42,14 @@ function reset(){ S.by=BASE; S.k=1; S.st='play'; S.t=0; S.x=540; S.poly=[[-TW/2,
 function addSlash(x,ang,warn,o){ S.slashes.push(Object.assign({x,ang,warn,t:0,done:false,w:0,y0:S.by},o||{})); }
 function place(){ S.by=BASE; S.k=1; }
 function aimed(warn,o){ const c=cen(S.poly), w=Math.sqrt(area(S.poly))*S.k; addSlash(clamp(S.x+c[0]*S.k+rnd(-.35,.35)*w,60,W-60),rnd(-.55,.55),warn,o); }
+function unseen(warn,o){ const c=cen(S.poly); addSlash(0,0,warn,Object.assign({inv:1,lane:clamp(CAMX+(S.x-W/2+c[0])/PXCM+rnd(-5,5),-BOARDW/2+4,BOARDW/2-4)},o||{})); }
 function spawn(){ const p=1-S.dist/DIST;       /* 進むほど、速く・多く・いやらしく */
   if(p<.18){ aimed(.95); S.next=1.5; }
   else if(p<.40){ if(S.phase<1){ S.phase=1; caption('包丁、二本め'); } aimed(.8); if(Math.random()<.6) addSlash(clamp(S.x+rnd(-1,1)*320,60,W-60),rnd(-.6,.6),.8); S.next=1.25; }
   else if(p<.60){ if(S.phase<2){ S.phase=2; caption('さいの目に、されるな'); } if(Math.random()<.4){ const bw=rnd(170,240); addSlash(clamp(S.x+cen(S.poly)[0]*S.k+rnd(-90,90),bw/2+40,W-bw/2-40),0,1.7,{dice:bw}); } else { aimed(.7); if(Math.random()<.5) aimed(.7); } S.next=1.15; }
-  else if(p<.80){ if(S.phase<3){ S.phase=3; caption('さらに、速く'); } aimed(.58); if(Math.random()<.6) addSlash(rnd(80,W-80),rnd(-.7,.7),.58); S.next=.8; }
-  else { if(S.phase<4){ S.phase=4; caption('厨房ごと、刻みにきた'); S.shake=.6; } aimed(.5,{red:1}); addSlash(rnd(80,W-80),rnd(-.8,.8),.5,{red:1}); S.next=.42; } }
+  else if(p<.72){ if(S.phase<3){ S.phase=3; caption('見えない斬撃。包丁の場所を読め'); unseen(1.5); S.next=1.7; return; } if(Math.random()<.55) unseen(1.15); else { aimed(.7); if(Math.random()<.4) unseen(1.2); } S.next=1.1; }
+  else if(p<.86){ if(S.phase<4){ S.phase=4; caption('さらに、速く'); } aimed(.58); if(Math.random()<.5) addSlash(rnd(80,W-80),rnd(-.7,.7),.58); else if(Math.random()<.5) unseen(.95); S.next=.8; }
+  else { if(S.phase<5){ S.phase=5; caption('厨房ごと、刻みにきた'); S.shake=.6; } aimed(.5,{red:1}); addSlash(rnd(80,W-80),rnd(-.8,.8),.5,{red:1}); S.next=.42; } }
 function strike(s){ s.done=true; S.chefT=S.t; S.chefDir=s.x<540?-1:1; se(s.dice?'slash2':'slash',.5);
   const K=S.k, BY=S.by, P=S.poly.map(q=>[q[0]*K+S.x,q[1]*K+BY]); let keep=null, lost=[];
   if(s.dice){ const L=s.x-s.dice*K/2, R=s.x+s.dice*K/2, [a,rest]=split(P,L,0,-1,0), [mid,b]=split(rest,R,0,-1,0), aa=a.length>2?area(a):0, ab=b.length>2?area(b):0, am=mid.length>2?area(mid):0; if(am<60) return;
@@ -66,7 +68,7 @@ function update(dt){ S.t+=dt; S.shake=Math.max(0,S.shake-dt*2.2); S.flash=Math.m
   if(KEY.l) S.x-=900*dt; if(KEY.r) S.x+=900*dt; S.x=clamp(S.x,110,W-110);
   S.dist=Math.max(0,S.dist-SPEED*dt); place(); S.next-=dt; if(S.next<=0&&S.dist>6) spawn();
   while(S.extra.length&&S.dist>3){ const e=S.extra.shift(); if(e.k==='storm'){ for(let i=0;i<7;i++) addSlash(rnd(70,W-70),rnd(-.8,.8),.75+i*.13,{red:1,owner:i?null:e.who}); S.shake=.5; msg(e.who+' さんの 乱れ斬り！','#ff8a7a'); } else aimed(.8,{owner:e.who}); }
-  for(const s of S.slashes){ s.t+=dt; if(!s.done&&s.t>=s.warn) strike(s); if(S.st!=='play') return; } S.slashes=S.slashes.filter(s=>s.t<s.warn+.32);
+  S.chefLane=0; for(const s of S.slashes){ s.t+=dt; if(s.inv&&!s.done){ s.x=W/2+(s.lane-CAMX)*PXCM; s.ang=Math.atan2(W/2-s.x,BASE-CY); s.y0=BASE; S.chefLane=s.lane; } if(!s.done&&s.t>=s.warn) strike(s); if(S.st!=='play') return; } S.slashes=S.slashes.filter(s=>s.t<s.warn+.32);
   if(S.dist<=0&&!S.slashes.length) finish(); }
 
 /* ---- 絵 ---- */
@@ -93,12 +95,12 @@ for(let z=60,i=0;z>-(DIST+60);z-=rr()*10+11,i++){ const [nm,hc]=PROPS[Math.floor
   const sh=new THREE.Mesh(new THREE.CircleGeometry(1,20),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.35,depthWrite:false})); sh.rotation.x=-Math.PI/2; sh.position.set(m.position.x,-1.1,z+1); sh.scale.set(hc*.45,3,1); SC.add(sh);
   TL.load('img/p_'+nm+'.webp',tx=>{ m.scale.set(hc*tx.image.width/tx.image.height,hc,1); sh.scale.x=hc*tx.image.width/tx.image.height*.55; }); }
 function prism(p){ const sh=new THREE.Shape(); p.forEach((q,i)=>i?sh.lineTo(q[0]/PXCM,-q[1]/PXCM):sh.moveTo(q[0]/PXCM,-q[1]/PXCM)); return new THREE.ExtrudeGeometry(sh,{depth:THICK,bevelEnabled:false}); }
-const CAMK=.42; let CAMX=0, tunaM=null, tunaOf=null; const LIVE=new Set();
+const CAMK=.42; let CHEFX=0, CAMX=0, tunaM=null, tunaOf=null; const LIVE=new Set();
 function scene3d(){ const zT=-(DIST-S.dist), sh=S.shake>0?S.shake:0, camX=(S.x-W/2)/PXCM*CAMK/(1-CAMK), walk=S.st==='play'?S.t*8.5:0, bobY=Math.abs(Math.sin(walk))*.9, sway=Math.sin(walk)*.055; CAM.position.set(camX+rnd(-1,1)*sh*.7,CAMH+rnd(-1,1)*sh*.5,zT+CAMD); CAMX=camX;
   SUN.position.set(camX-50,120,zT+70); SUN.target.position.set(camX,0,zT-10);
   /* 板前：コマを選んで、絵の中の位置（UV）をずらす */
   const dt=S.t-S.chefT, act=dt<.55&&S.st==='play'; let f, rows; if(act){ f=2+Math.min(7,Math.floor(dt/.55*8)); rows=4; } else { const n=CHEF.idle, q=Math.floor(S.t*7)%(2*n-2); f=q<n?q:2*n-2-q; rows=3; }
-  const t=act?CT.act:CT.idle; if(chefM.material.map!==t){ chefM.material.map=t; chefM.material.needsUpdate=true; } t.offset.set((f%5)/5,1-(Math.floor(f/5)+1)/rows); const k=act?1+.05*Math.sin(dt/.55*Math.PI):1; chefM.scale.set(k,k,1); chefM.position.set(act?S.chefDir*3*Math.sin(dt/.55*Math.PI):0,CHEFH*k/2-9,CHEFZ);
+  const t=act?CT.act:CT.idle; if(chefM.material.map!==t){ chefM.material.map=t; chefM.material.needsUpdate=true; } t.offset.set((f%5)/5,1-(Math.floor(f/5)+1)/rows); const k=act?1+.05*Math.sin(dt/.55*Math.PI):1; chefM.scale.set(k,k,1); CHEFX+=((S.chefLane||0)-CHEFX)*.18; chefM.position.set(CHEFX+(act?S.chefDir*3*Math.sin(dt/.55*Math.PI):0),CHEFH*k/2-9,CHEFZ);
   /* マグロ：形が変わった時だけ作り直す */
   if(tunaOf!==S.poly){ if(tunaM){ SC.remove(tunaM); tunaM.geometry.dispose(); tunaM=null; } tunaOf=S.poly; if(S.poly&&S.poly.length>2){ tunaM=new THREE.Mesh(prism(S.poly),TM); tunaM.castShadow=true; SC.add(tunaM); } }
   const show=S.st!=='result'; if(tunaM){ const c=cen(S.poly), X0=CAMX+(S.x-W/2)/PXCM, cx=c[0]/PXCM; tunaM.visible=show; tunaM.rotation.z=sway; tunaM.position.set(X0+cx-cx*Math.cos(sway),bobY+cx*Math.sin(-sway),zT-THICK); shadow.visible=false; } else shadow.visible=false;
@@ -108,7 +110,8 @@ function scene3d(){ const zT=-(DIST-S.dist), sh=S.shake>0?S.shake:0, camX=(S.x-W
   for(const b of LIVE) if(!S.bits.includes(b)){ SC.remove(b.m); b.m.geometry.dispose(); LIVE.delete(b); }
   R3.render(SC,CAM); }
 const proj=(X,Y,Z)=>{ const d=CAM.position.z-Z; return [W/2+F*(X-CAMX)/d,CY+F*(CAMH-Y)/d]; };   /* 立体の点が、画面のどこに写るか */
-function slashLine(s){ const dx=Math.sin(s.ang), dy=-Math.cos(s.ang), L=1700, x1=s.x-dx*500, y1=s.y0-dy*500, x2=s.x+dx*L, y2=s.y0+dy*L, col=s.red?'255,90,70':'255,255,255';
+function slashLine(s){ if(s.inv&&!s.done){ const e=s.t/s.warn, q=proj(s.lane,17,CHEFZ+10), k=Math.max(.5,CAMD*3/(CAM.position.z-CHEFZ)), r=(26+30*e+8*Math.sin(s.t*30))*k; g.save(); g.translate(q[0],q[1]); g.globalCompositeOperation='lighter'; g.shadowColor='#fff'; g.shadowBlur=24; g.fillStyle=`rgba(255,255,255,${.55+.45*e})`; g.rotate(s.t*2.2); for(let i=0;i<4;i++){ g.rotate(Math.PI/2); g.beginPath(); g.moveTo(0,-r*2.4); g.quadraticCurveTo(r*.14,-r*.14,r*.5,0); g.lineTo(0,0); g.quadraticCurveTo(-r*.14,-r*.14,0,-r*2.4); g.fill(); } g.beginPath(); g.arc(0,0,r*.34,0,7); g.fill(); g.restore(); return; }
+  const dx=Math.sin(s.ang), dy=-Math.cos(s.ang), L=1700, x1=s.x-dx*500, y1=s.y0-dy*500, x2=s.x+dx*L, y2=s.y0+dy*L, col=s.red?'255,90,70':'255,255,255';
   g.save(); g.lineCap='round';
   if(s.dice){ const zT=-(DIST-S.dist), e=Math.min(1,s.t/s.warn), ee=e*e*(3-2*e), wd=s.dice/PXCM, hh=wd*1.25, X=CAMX+(s.x-W/2)/PXCM, Zf=(CHEFZ+30)+(zT-(CHEFZ+30))*ee, Zb=Zf-wd*.8, a=s.done?1-(s.t-s.warn)/.32:.7+.3*e, n=4, sc=CAMD/(CAM.position.z-Zf);
     g.strokeStyle=`rgba(255,255,255,${a})`; g.shadowColor='#fff'; g.shadowBlur=s.done?30:12; g.lineWidth=(s.done?6:4)*Math.max(.4,sc);
@@ -161,6 +164,6 @@ function tfEvent(m){ const ev=String(m.event||m.type||'').toLowerCase(), d=m.dat
 function tfConnect(){ let ws; TF.tries++; try{ ws=new WebSocket(TF.urls[TF.tries%2]); }catch(e){ setTimeout(tfConnect,TF.wait); return; } ws.onopen=()=>{ TF.wait=3000; }; ws.onclose=()=>{ TF.wait=Math.min(20000,TF.wait*1.5); setTimeout(tfConnect,TF.wait); }; ws.onerror=()=>{}; ws.onmessage=e=>{ try{ tfEvent(JSON.parse(e.data)); }catch(_){} }; }
 if(Q.get('notf')!=='1') tfConnect();
 S.poly=[[-TW/2,-TH],[TW/2,-TH],[TW/2,0],[-TW/2,0]]; if(Q.get('start')==='1') reset();
-window.__dbg={proj,CAM,S,update,draw,reset,addSlash,applyGift,tfEvent,area,cen,finish};
+window.__dbg={unseen,proj,CAM,S,update,draw,reset,addSlash,applyGift,tfEvent,area,cen,finish};
 let last=performance.now(); function loop(now){ const dt=Math.min(.05,(now-last)/1000); last=now; if(!window.__frozen) update(dt); draw(); requestAnimationFrame(loop); } requestAnimationFrame(loop);
 </script></body></html>
