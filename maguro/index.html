@@ -7,15 +7,16 @@
 @font-face{font-family:Dela;src:url(font/dela.woff2) format('woff2');font-display:swap}
 html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
 #stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
-canvas{display:block;width:100%;height:100%}
-</style></head><body><div id="stage"><canvas id="cv" width="1080" height="1380"></canvas></div>
-<script>
+canvas{display:block;position:absolute;left:0;top:0;width:100%;height:100%}
+</style></head><body><div id="stage"><canvas id="gl" width="1080" height="1380"></canvas><canvas id="cv" width="1080" height="1380"></canvas></div>
+<script type="module">
+import * as THREE from './lib/three.module.min.js';
 /* 斬られるな、マグロ（maguro）の仮組み。まな板の上のマグロを左右に動かして、板前の斬撃をよける。
    当たった所で切れて、小さい方が落ちる。最後まで残った割合で、握れる寿司の数が決まる。 */
-const VER='1220-180000';
+const VER='1220-190000';
 const Q=new URLSearchParams(location.search), W=1080, H=1380, cv=document.getElementById('cv'), g=cv.getContext('2d');
 const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.floor(Math.random()*a.length)], clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const IMG={}; ['bg','tuna_a','tuna_b','nigiri','geta','bone','chef_idle','chef_act'].forEach(k=>{ const im=new Image(); im.src='img/'+k+'.webp'; IMG[k]=im; });
+const IMG={}; ['nigiri','geta','bone'].forEach(k=>{ const im=new Image(); im.src='img/'+k+'.webp'; IMG[k]=im; });
 const ok=k=>IMG[k]&&IMG[k].complete&&IMG[k].naturalWidth>0;
 const CHEF={cw:720,ch:540,cols:5,idle:14,act:20};
 const BASE=1130, TW=280, TH=400, DIST=220, SPEED=4, GON=10;      /* マグロの底の高さ、最初の大きさ、道のり(cm)、進む速さ(cm/秒) */
@@ -39,7 +40,7 @@ function caption(s){ S.cap=s; S.capT=3; }
 function reset(){ S.by=BASE; S.k=1; S.st='play'; S.t=0; S.x=540; S.poly=[[-TW/2,-TH],[TW/2,-TH],[TW/2,0],[-TW/2,0]]; S.pct=100; S.dist=DIST; S.slashes=[]; S.bits=[]; S.next=1.6; S.phase=0; S.extra=[]; caption('斬撃をよけて　板前のもとへ、たどり着け。'); }
 /* 斬撃：線は「マグロの底の高さでの横位置 x」と「かたむき ang」で決まる。warn 秒の予告のあとに斬る */
 function addSlash(x,ang,warn,o){ S.slashes.push(Object.assign({x,ang,warn,t:0,done:false,w:0,y0:S.by},o||{})); }
-function place(){ const p=1-S.dist/DIST; S.by=BASE-250*p; S.k=1-.2*p; }
+function place(){ S.by=BASE; S.k=1; }
 function aimed(warn,o){ const c=cen(S.poly), w=Math.sqrt(area(S.poly))*S.k; addSlash(clamp(S.x+c[0]*S.k+rnd(-.35,.35)*w,60,W-60),rnd(-.55,.55),warn,o); }
 function spawn(){ const p=1-S.dist/DIST;       /* 進むほど、速く・多く・いやらしく */
   if(p<.18){ aimed(.95); S.next=1.5; }
@@ -70,36 +71,49 @@ function update(dt){ S.t+=dt; S.shake=Math.max(0,S.shake-dt*2.2); S.flash=Math.m
 
 /* ---- 絵 ---- */
 function txt(s,x,y,px,col,al,font){ g.font=px+'px '+(font||'Min')+', "Hiragino Mincho ProN", "Yu Mincho", serif'; g.textAlign=al||'center'; g.textBaseline='middle'; g.lineJoin='round'; g.lineWidth=px*.14; g.strokeStyle='rgba(0,0,0,.85)'; g.strokeText(s,x,y); g.fillStyle=col||'#fff'; g.fillText(s,x,y); }
-let PAT={}; function pat(k){ if(!PAT[k]&&ok(k)) PAT[k]=g.createPattern(IMG[k],'repeat'); return PAT[k]; }
 function path(p,ox,oy){ g.beginPath(); p.forEach((q,i)=>i?g.lineTo(q[0]+ox,q[1]+oy):g.moveTo(q[0]+ox,q[1]+oy)); g.closePath(); }
-function block(p,ox,oy){ if(!p||p.length<3) return; const dx=14, dy=-34;        /* 奥行き（上と横の面）を先に、正面をあとに描く */
-  g.save(); g.fillStyle=pat('tuna_a')||'#8a0d14'; for(let i=0;i<p.length;i++){ const a=p[i], b=p[(i+1)%p.length]; g.beginPath(); g.moveTo(a[0]+ox,a[1]+oy); g.lineTo(b[0]+ox,b[1]+oy); g.lineTo(b[0]+ox+dx,b[1]+oy+dy); g.lineTo(a[0]+ox+dx,a[1]+oy+dy); g.closePath(); g.fill(); } path(p,ox+dx,oy+dy); g.fill(); g.fillStyle='rgba(0,0,0,.28)'; path(p,ox+dx,oy+dy); g.fill(); g.restore();
-  g.save(); path(p,ox,oy); g.clip(); g.translate(ox-192,oy-TH-40); g.fillStyle=pat('tuna_b')||'#d81e28'; g.fillRect(-400,-400,1600,1800); g.restore();
-  g.save(); path(p,ox,oy); g.lineWidth=3; g.strokeStyle='rgba(255,210,200,.35)'; g.stroke(); g.restore(); }
-const VPX=536, VPY=477;                                   /* まな板の両ふちが遠くで交わる点 */
-const zoom=()=>1+.8*Math.pow(1-S.dist/DIST,1.35);
-const fz=(x,y,z)=>[VPX+(x-VPX)*z,VPY+(y-VPY)*z];
-function boardFlow(z){ const a=fz(368,591,z), b=fz(690,591,z), ex=(q,y)=>VPX+(q[0]-VPX)*(y-VPY)/(q[1]-VPY); g.save(); g.beginPath(); g.moveTo(a[0],a[1]); g.lineTo(b[0],b[1]); g.lineTo(ex(b,H+20),H+20); g.lineTo(ex(a,H+20),H+20); g.closePath(); g.clip();
-  const off=S.st==='play'?S.t*1.5:0; for(let k=0;k<14;k++){ const d=(((k-off)%14)+14)%14*.55, sc=1/(1+d), y=VPY+(H+60-VPY)*sc; if(y<a[1]) continue; const al=Math.min(1,(y-a[1])/80)*.5; g.fillStyle=`rgba(120,70,20,${.10*al})`; g.fillRect(0,y,W,5*sc+1); g.fillStyle=`rgba(255,240,200,${.13*al})`; g.fillRect(0,y+5*sc+1,W,3*sc+1); } g.restore(); }
-function chef(){ const dt=S.t-S.chefT, act=dt<.55&&S.st==='play', k=act?'chef_act':'chef_idle'; if(!ok(k)) return; let f; if(act) f=2+Math.min(7,Math.floor(dt/.55*8)); else { const n=CHEF.idle, q=Math.floor(S.t*7)%(2*n-2); f=q<n?q:2*n-2-q; }
-  const sc=1.0+(act?.06*Math.sin(dt/.55*Math.PI):0), w=CHEF.cw*sc, h=CHEF.ch*sc, x=540-w/2+(act?S.chefDir*14*Math.sin(dt/.55*Math.PI):0), y=612-h+ (act?10*Math.sin(dt/.55*Math.PI):0);
-  g.save(); g.beginPath(); g.rect(0,0,W,606); g.clip(); g.drawImage(IMG[k],(f%CHEF.cols)*CHEF.cw,Math.floor(f/CHEF.cols)*CHEF.ch,CHEF.cw,CHEF.ch,x,y,w,h); g.fillStyle='rgba(20,10,0,.18)'; g.globalCompositeOperation='source-atop'; g.restore(); }
+/* ---- 立体の舞台（three.js）。単位は cm。カメラはマグロのすぐ後ろ・少し上から、まっすぐ奥を見て、マグロといっしょに進む ----
+   マグロの正面は、いつも画面の同じ位置・同じ大きさ（1cm＝20px）に写る。だから切る計算は今までどおり画面の上でできる */
+const F=900, CY=430, CAMH=35, CAMD=45, PXCM=20, THICK=9, BOARDW=104, CHEFZ=-(DIST+25);
+const R3=new THREE.WebGLRenderer({canvas:document.getElementById('gl'),antialias:true}); R3.setPixelRatio(1); R3.setSize(W,H,false); R3.setClearColor(0x0d0806);
+const SC=new THREE.Scene(), CAM=new THREE.PerspectiveCamera(2*Math.atan(1000/F)*180/Math.PI,W/2000,1,3000); CAM.setViewOffset(W,2000,0,1000-CY,W,H);
+const TL=new THREE.TextureLoader(), tex=(k,rx,ry)=>{ const t=TL.load('img/'+k+'.webp'); t.colorSpace=THREE.SRGBColorSpace; if(rx){ t.wrapS=t.wrapT=THREE.MirroredRepeatWrapping; t.repeat.set(rx,ry); } t.anisotropy=8; return t; };
+const flat=(w,h,mat)=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat); m.rotation.x=-Math.PI/2; return m; };
+const counter=flat(3000,3000,new THREE.MeshBasicMaterial({color:0x1a100a})); counter.position.set(0,-1.2,-600); SC.add(counter);
+const BLEN=DIST+130, board=flat(BOARDW,BLEN,new THREE.MeshBasicMaterial({map:tex('wood',1,BLEN/41)})); board.position.set(0,0,100-BLEN/2); SC.add(board);
+const edge=new THREE.Mesh(new THREE.BoxGeometry(BOARDW,3,BLEN),new THREE.MeshBasicMaterial({color:0x8a5a2a})); edge.position.set(0,-1.56,100-BLEN/2); SC.add(edge);
+const back=new THREE.Mesh(new THREE.PlaneGeometry(760,462),new THREE.MeshBasicMaterial({map:tex('back')})); back.position.set(0,462/2-8,-(DIST+210)); SC.add(back);
+const CT={idle:tex('chef_idle'),act:tex('chef_act')}; CT.idle.repeat.set(1/5,1/3); CT.act.repeat.set(1/5,1/4);
+const CHEFW=CHEF.cw/4.4, CHEFH=CHEF.ch/4.4, chefM=new THREE.Mesh(new THREE.PlaneGeometry(CHEFW,CHEFH),new THREE.MeshBasicMaterial({map:CT.idle,transparent:true,alphaTest:.03})); SC.add(chefM);
+const TM=[new THREE.MeshBasicMaterial({map:tex('tuna_b',1/19.2,1/47.5)}),new THREE.MeshBasicMaterial({map:tex('tuna_a',1/19.2,1/47.5),color:0xb08a8a})]; for(const m of TM){ m.map.wrapS=m.map.wrapT=THREE.RepeatWrapping; m.map.offset.set(.5,.04); }
+const shadow=new THREE.Mesh(new THREE.CircleGeometry(1,32),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.24,depthWrite:false})); shadow.rotation.x=-Math.PI/2; shadow.position.y=.08; SC.add(shadow);
+function prism(p){ const sh=new THREE.Shape(); p.forEach((q,i)=>i?sh.lineTo(q[0]/PXCM,-q[1]/PXCM):sh.moveTo(q[0]/PXCM,-q[1]/PXCM)); return new THREE.ExtrudeGeometry(sh,{depth:THICK,bevelEnabled:false}); }
+let tunaM=null, tunaOf=null; const LIVE=new Set();
+function scene3d(){ const zT=-(DIST-S.dist), sh=S.shake>0?S.shake:0; CAM.position.set(rnd(-1,1)*sh*.7,CAMH+rnd(-1,1)*sh*.5,zT+CAMD);
+  /* 板前：コマを選んで、絵の中の位置（UV）をずらす */
+  const dt=S.t-S.chefT, act=dt<.55&&S.st==='play'; let f, rows; if(act){ f=2+Math.min(7,Math.floor(dt/.55*8)); rows=4; } else { const n=CHEF.idle, q=Math.floor(S.t*7)%(2*n-2); f=q<n?q:2*n-2-q; rows=3; }
+  const t=act?CT.act:CT.idle; if(chefM.material.map!==t){ chefM.material.map=t; chefM.material.needsUpdate=true; } t.offset.set((f%5)/5,1-(Math.floor(f/5)+1)/rows); const k=act?1+.05*Math.sin(dt/.55*Math.PI):1; chefM.scale.set(k,k,1); chefM.position.set(act?S.chefDir*3*Math.sin(dt/.55*Math.PI):0,CHEFH*k/2-9,CHEFZ);
+  /* マグロ：形が変わった時だけ作り直す */
+  if(tunaOf!==S.poly){ if(tunaM){ SC.remove(tunaM); tunaM.geometry.dispose(); tunaM=null; } tunaOf=S.poly; if(S.poly&&S.poly.length>2){ tunaM=new THREE.Mesh(prism(S.poly),TM); SC.add(tunaM); } }
+  const show=S.st!=='result'; if(tunaM){ tunaM.visible=show; tunaM.position.set((S.x-W/2)/PXCM,0,zT-THICK); const c=cen(S.poly), r=Math.sqrt(area(S.poly))/PXCM; shadow.visible=show; shadow.scale.set(r*.5,THICK*.55,1); shadow.position.set((S.x-W/2+c[0])/PXCM+.6,.08,zT-THICK/2); } else shadow.visible=false;
+  /* 切れはし・サイコロ */
+  for(const b of S.bits){ if(!b.m){ if(b.cube){ const e=(b.p[1][0]-b.p[0][0])/PXCM; b.m=new THREE.Mesh(new THREE.BoxGeometry(e,e,e),TM[0]); b.m.rotation.set(rnd(0,3),rnd(0,3),0); } else { b.m=new THREE.Mesh(prism(b.p),TM); } SC.add(b.m); LIVE.add(b); }
+    const zz=zT-(b.cube?rnd(0,0):THICK)+ (b.cube?-THICK/2:0); b.m.position.set((b.x-W/2)/PXCM,Math.max(b.cube?.6:-40,(BASE-b.y)/PXCM),zz+b.t*14); b.m.rotation.z=-b.r; if(b.cube){ b.m.rotation.x+=.1; } }
+  for(const b of LIVE) if(!S.bits.includes(b)){ SC.remove(b.m); b.m.geometry.dispose(); LIVE.delete(b); }
+  R3.render(SC,CAM); }
+const proj=(X,Y,Z)=>{ const d=CAM.position.z-Z; return [W/2+F*X/d,CY+F*(CAMH-Y)/d]; };   /* 立体の点が、画面のどこに写るか */
 function slashLine(s){ const dx=Math.sin(s.ang), dy=-Math.cos(s.ang), L=1700, x1=s.x-dx*500, y1=s.y0-dy*500, x2=s.x+dx*L, y2=s.y0+dy*L, col=s.red?'255,90,70':'255,255,255';
   g.save(); g.lineCap='round';
-  if(s.dice){ const Z=zoom(), far=fz(540,591,Z)[1], e=Math.min(1,s.t/s.warn), ee=e*e*(3-2*e), y=far+(S.by-far)*ee, sc=(y-VPY)/(S.by-VPY), cx=VPX+(s.x-VPX)*sc, w=s.dice*S.k*sc, h=s.dice*1.25*S.k*sc, a=s.done?1-(s.t-s.warn)/.32:.75+.25*e, bs=.86, bx=VPX+(cx-VPX)*bs, by=VPY+(y-VPY)*bs, bw=w*bs, bh=h*bs;
-    g.strokeStyle=`rgba(255,255,255,${a})`; g.shadowColor='#fff'; g.shadowBlur=s.done?30:12; g.lineWidth=(s.done?6:4)*Math.max(.45,sc);
-    const grid=(X,Y,Wd,Hh,n)=>{ for(let i=0;i<=n;i++){ g.beginPath(); g.moveTo(X-Wd/2+Wd*i/n,Y-Hh); g.lineTo(X-Wd/2+Wd*i/n,Y); g.stroke(); g.beginPath(); g.moveTo(X-Wd/2,Y-Hh*i/n); g.lineTo(X+Wd/2,Y-Hh*i/n); g.stroke(); } };
-    g.globalAlpha=.55; grid(bx,by,bw,bh,4); for(const [u,v] of [[-1,0],[1,0],[-1,1],[1,1],[-.5,1],[0,1],[.5,1],[-.5,0],[0,0],[.5,0]]){ g.beginPath(); g.moveTo(bx+u*bw/2,by-v*bh); g.lineTo(cx+u*w/2,y-v*h); g.stroke(); } g.globalAlpha=1; grid(cx,y,w,h,4);
-    if(s.done){ g.globalCompositeOperation='lighter'; g.fillStyle=`rgba(255,255,255,${a*.35})`; g.fillRect(cx-w/2,y-h,w,h); } }
+  if(s.dice){ const zT=-(DIST-S.dist), e=Math.min(1,s.t/s.warn), ee=e*e*(3-2*e), wd=s.dice/PXCM, hh=wd*1.25, X=(s.x-W/2)/PXCM, Zf=(CHEFZ+30)+(zT-(CHEFZ+30))*ee, Zb=Zf-wd*.8, a=s.done?1-(s.t-s.warn)/.32:.7+.3*e, n=4, sc=CAMD/(CAM.position.z-Zf);
+    g.strokeStyle=`rgba(255,255,255,${a})`; g.shadowColor='#fff'; g.shadowBlur=s.done?30:12; g.lineWidth=(s.done?6:4)*Math.max(.4,sc);
+    const ln=(A,B)=>{ g.beginPath(); g.moveTo(A[0],A[1]); g.lineTo(B[0],B[1]); g.stroke(); }, face=(Z)=>{ for(let i=0;i<=n;i++){ const u=X-wd/2+wd*i/n, v=hh*i/n; ln(proj(u,0,Z),proj(u,hh,Z)); ln(proj(X-wd/2,v,Z),proj(X+wd/2,v,Z)); } };
+    g.globalAlpha=.5; face(Zb); for(let i=0;i<=n;i++){ const u=X-wd/2+wd*i/n, v=hh*i/n; ln(proj(u,hh,Zb),proj(u,hh,Zf)); ln(proj(u,0,Zb),proj(u,0,Zf)); ln(proj(X-wd/2,v,Zb),proj(X-wd/2,v,Zf)); ln(proj(X+wd/2,v,Zb),proj(X+wd/2,v,Zf)); } g.globalAlpha=1; face(Zf);
+    if(s.done){ const A=proj(X-wd/2,hh,Zf), B=proj(X+wd/2,0,Zf); g.globalCompositeOperation='lighter'; g.fillStyle=`rgba(255,255,255,${a*.35})`; g.fillRect(A[0],A[1],B[0]-A[0],B[1]-A[1]); } }
   else if(!s.done){ const e=s.t/s.warn; g.strokeStyle=`rgba(${col},${.18+.5*e})`; g.lineWidth=2+3*e; g.shadowColor=`rgb(${col})`; g.shadowBlur=10; g.beginPath(); g.moveTo(x2,y2); g.lineTo(x2+(x1-x2)*Math.min(1,e*2.2),y2+(y1-y2)*Math.min(1,e*2.2)); g.stroke(); }
   else { const a=1-(s.t-s.warn)/.32; g.globalCompositeOperation='lighter'; g.shadowColor=`rgb(${col})`; g.shadowBlur=40; g.strokeStyle=`rgba(${col},${a})`; g.lineWidth=26*a+4; g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2); g.stroke(); g.strokeStyle=`rgba(255,255,255,${a})`; g.lineWidth=7*a+2; g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2); g.stroke(); }
   g.restore(); }
-function draw(){ g.save(); g.fillStyle='#000'; g.fillRect(0,0,W,H); if(S.shake>0) g.translate(rnd(-1,1)*S.shake*16,rnd(-1,1)*S.shake*12);
-  const Z=zoom(); g.save(); g.translate(VPX,VPY); g.scale(Z,Z); g.translate(-VPX,-VPY); if(ok('bg')) g.drawImage(IMG.bg,0,0); chef(); g.restore(); boardFlow(Z);
-  if(S.st==='play'||S.st==='title'){ for(const s of S.slashes) if(!s.done&&!s.dice) slashLine(s);
-    const P=S.poly; if(P&&P.length>2){ const c=cen(P); g.save(); g.fillStyle='rgba(60,30,0,.32)'; g.beginPath(); g.ellipse(S.x+c[0]*S.k+10,S.by+8,Math.sqrt(area(P))*.62*S.k,22*S.k,0,0,7); g.fill(); g.restore(); g.save(); g.translate(S.x,S.by); g.scale(S.k,S.k); block(P,0,0); g.restore(); }
-    for(const s of S.slashes) if(s.done||s.dice) slashLine(s); }
-  for(const b of S.bits){ g.save(); g.globalAlpha=clamp(1.6-b.t,0,1); g.translate(b.x,b.y); g.rotate(b.r); if(b.cube){ g.fillStyle='#d2242c'; path(b.p,0,0); g.fill(); g.strokeStyle='rgba(255,200,190,.5)'; g.lineWidth=2; g.stroke(); } else block(b.p,0,0); g.restore(); }
+function draw(){ scene3d(); g.clearRect(0,0,W,H); g.save(); if(S.shake>0) g.translate(rnd(-1,1)*S.shake*10,rnd(-1,1)*S.shake*8);
+  if(S.st==='play') for(const s of S.slashes) slashLine(s);
   if(S.flash>0){ g.fillStyle=`rgba(255,255,255,${S.flash*.25})`; g.fillRect(0,0,W,H); }
   g.restore();
   /* 上の表示（仮） */
@@ -141,6 +155,6 @@ function tfEvent(m){ const ev=String(m.event||m.type||'').toLowerCase(), d=m.dat
 function tfConnect(){ let ws; TF.tries++; try{ ws=new WebSocket(TF.urls[TF.tries%2]); }catch(e){ setTimeout(tfConnect,TF.wait); return; } ws.onopen=()=>{ TF.wait=3000; }; ws.onclose=()=>{ TF.wait=Math.min(20000,TF.wait*1.5); setTimeout(tfConnect,TF.wait); }; ws.onerror=()=>{}; ws.onmessage=e=>{ try{ tfEvent(JSON.parse(e.data)); }catch(_){} }; }
 if(Q.get('notf')!=='1') tfConnect();
 S.poly=[[-TW/2,-TH],[TW/2,-TH],[TW/2,0],[-TW/2,0]]; if(Q.get('start')==='1') reset();
-window.__dbg={S,update,draw,reset,addSlash,applyGift,tfEvent,area,cen,finish};
+window.__dbg={proj,CAM,S,update,draw,reset,addSlash,applyGift,tfEvent,area,cen,finish};
 let last=performance.now(); function loop(now){ const dt=Math.min(.05,(now-last)/1000); last=now; if(!window.__frozen) update(dt); draw(); requestAnimationFrame(loop); } requestAnimationFrame(loop);
 </script></body></html>
