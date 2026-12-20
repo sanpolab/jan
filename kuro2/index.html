@@ -188,7 +188,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
     <p>1段の数 <button class="tc" type="button" data-c="6">6</button> <button class="tc" type="button" data-c="7">7</button> <button class="tc" type="button" data-c="9">9</button>　<button id="tblCopy" type="button">URLをコピー</button> <button id="cfgTable" type="button">ひらく</button></p>
     <p id="tblNote">このChromeで開いた表は、ギフトを変えると数秒で自動で変わります。配信ソフトにURLを貼る場合は、ギフトを変えたあとにもう一度コピーして貼り直してください。</p>
     <h3>ギフト以外</h3>
-    <div class="row jam"><div class="nm">コメント<small>玉が1個入る（同じ人は1分に1回）</small></div><button id="optChat" type="button"></button></div>
+    <div class="row jam"><div class="nm">コメント<small>玉が1個入る（同じ人は3分に1回）</small></div><button id="optChat" type="button"></button></div>
     <div class="row jam"><div class="nm">いいね1000回<small>玉が3個入る</small></div><button id="optLike" type="button"></button></div>
     <div class="row help"><div class="nm">フォロー<small>玉が1個入る</small></div><button id="optFollow" type="button"></button></div>
     <div class="row both"><div class="nm">ギフト表のコイン数<small>オフにすると、ギフト表のギフトの絵にコイン数を出さない</small></div><button id="optCoin" type="button"></button></div>
@@ -236,7 +236,7 @@ try{ if(localStorage.getItem('kuro2_m2') && !localStorage.getItem('kuro2_m4')){ 
 try{ if(localStorage.getItem('kuro2_gv')!=='5'){ localStorage.removeItem('kuro2_gifts'); localStorage.removeItem('kuro2_gdef'); localStorage.setItem('kuro2_gv','5'); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1220-134329';
+const VER='1220-142750';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -389,7 +389,7 @@ const Game={
   /* 全消し：皿の上の玉と、待っている玉をぜんぶ消す（妨害） */
   wipe(n){ for(const q of S.gems){ const d=DISH[q.d], [sx,sy]=toScreen(d,q.x,q.y); burst(sx,sy,'#8d8674',3,160); } S.gems=[]; S.fly=[]; S.q=[]; S.flash=Math.max(S.flash,.25); se('glass',.5,.3); banner('全消し…','#c9c2b0',(n||'だれか')+' さん'); logAdd((n||'だれか')+' が 玉をぜんぶ消した','#c9c2b0'); },
   /* 無料の反応。コメント＝玉1個（同じ人は30秒に1回）、いいね1000回ごと＝玉3個、フォロー＝玉1個、サブスク＝玉30個（この版はシェアでは玉を出さない） */
-  comment(n){ const now=performance.now(), k=String(n||''); if(CMT[k] && now-CMT[k]<60000) return;   /* 2026-12-20：同じ人は1分に1回まで（前は30秒） */ CMT[k]=now; addGems(1,0,n,true); },
+  comment(n){ const now=performance.now(), k=String(n||''); if(CMT[k] && now-CMT[k]<180000) return;   /* 2026-12-20：同じ人は3分に1回まで（同じ日に 30秒 → 1分 → 3分 と変更） */ CMT[k]=now; addGems(1,0,n,true); },
   like(c,n){ likeAcc+=Math.max(1,c|0); let k=0; while(likeAcc>=1000 && k<3){ likeAcc-=1000; k++; addGems(3,0,n,true); } if(likeAcc>=1000) likeAcc=likeAcc%1000; },
   /* 金の玉：1個だけ入る特別な玉（玉数2倍タイムの間は2個）。大当たりに入ると「金の玉で大当たり」と出て、今日の大当たりにも（金の玉）と残る */
   /* この版：金の玉は2倍タイムの間も2倍にならない */
