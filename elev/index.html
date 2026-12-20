@@ -44,7 +44,7 @@ canvas{display:block;width:100%;height:100%}
    ・ギフトの受け取りは TikFinity（このパソコンの中の ws://localhost:21213）。APIキーは使わない
    ・ためし用のキー：0＝人 1＝誰か 2＝追われる人 3＝テケテケ 4＝くねくね 5＝人だったもの 6＝八尺様 7＝殺人鬼 8＝巨体 9＝黄金の紳士 M＝人だったもの Q＝ピエロ W＝口裂け女 E＝溶接マスクの大男 R＝Tレックス A＝一つ目の手 S＝能面グモ D＝三つ面 F＝鳥かご頭 G＝大口 H＝人形首 J＝花面
    ・絵は img フォルダ：frame＝内装（扉の所は透明）、c_＊＝扉の外の景色、door_l / door_r＝扉、h1〜h6＝人、m1〜m6＝人に化けたもの、ほかは名前のとおり */
-const VER='1219-235500';
+const VER='1220-233000';
 const Q=new URLSearchParams(location.search), num=(k,d)=>Q.get(k)!=null?+Q.get(k):d;
 const W=1080, H=1920, AUTO=Q.get('auto')!=='0', MAXP0=15, TOP=num('top',50);
 const SQ=Q.get('tall')!=='1', CY0=SQ?140:0, VH=SQ?1380:H;   /* ?tall=1 で前の縦長にもどせる */
@@ -242,7 +242,7 @@ function update(dt){ S.t+=dt; for(const q of S.parts){ q.vy+=q.g*dt; q.x+=q.vx*d
     for(const v of S.vis) if(v.state==='glass'){ v.gt+=dt; if(v.T.smash&&!v.sm&&v.gt>.75&&!S.broken[v.side]){ v.sm=true; S.broken[v.side]=true; se('glassb',.6); S.shake=.9; S.flash=.35; burst(OX+(v.side?OW-170:170),OY+390,30,'glass'); S.pn=1+S.vis.filter(o=>o!==v&&o.T.smash&&(o.state==='glass'||o.state==='come')).length; S.st='pry'; S.pmode='win'; S.t=0; S.G=.3; S.pryT=0; S.pryWait=0; S.pv=v; for(const o of S.vis) if(o!==v&&o.T.smash&&(o.state==='glass'||o.state==='come')){ stop(o.snd); o.state='gone'; } return; } }
     const left=S.vis.some(v=>v.state==='come'); if((!left&&S.t>.45&&S.t-S.lastHit>.95)||S.t>3.2){ for(const v of S.vis) if(v.state==='come'){ stop(v.snd); v.state='gone'; } startMove(); } }
   else if(S.st==='pry'){ const v=S.pv; if(S.t<S.pryWait){ v.stompT-=dt; if(v.stompT<=0){ v.stompT=.55; se('giant',.7); S.shake=.3; } return; }
-    const win=S.pmode==='win', pn=Math.min(5,S.pn||1), boss=!win&&S.pb>0; S.pryT+=dt; S.G=Math.min(1,S.G+dt*(boss?.13:win?.36:.3)*(1+.3*(pn-1)));   /* pn体いると、押してくる力が強くなり、耐える時間ものびる */ if(!win) S.D=1-S.G*.42; v.stompT-=dt; v.at+=dt; if(v.stompT<=0){ v.stompT=.5; se(win?'thud':'kick',.7); S.shake=.5; if(Math.random()<.4) se('growl',.6); }
+    const win=S.pmode==='win', pn=Math.min(5,S.pn||1), boss=!win&&S.pb>0; S.pryT+=dt; S.G=Math.min(1,S.G+dt*(boss?.26:win?.36:.3)*(1+.3*(pn-1)));   /* pn体いると、押してくる力が強くなり、耐える時間ものびる */ if(!win) S.D=1-S.G*.42; v.stompT-=dt; v.at+=dt; if(v.stompT<=0){ v.stompT=.5; se(win?'thud':'kick',.7); S.shake=.5; if(Math.random()<.4) se('growl',.6); }
     if(S.G>=1){ if(!win) S.D=.5; gameOver(v); } else if(boss?S.pc>=S.pneed:S.pryT>=(win?3.0:3.6)+1.5*(pn-1)){ S.D=1; v.state='gone'; if(!win) se('shut',.6); msg((v.owner?cut(v.owner,8)+'さんの ':'')+NH+(win?' を追い払った':' を押さえきった'),'#ff9a8a'); S.st='hold'; S.t=0; S.lastHit=-9; } }
   else if(S.st==='over'){ if(S.t>=(S.few?4.6:5.2)) resetRun(); }
   else if(S.st==='goal'){ S.D=Math.max(0,1-S.t/.8); if(S.t>=6) resetRun(); } }
