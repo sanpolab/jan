@@ -323,7 +323,7 @@ function g2Set(on){ G2=!!on; try{ localStorage.setItem('kurun_g2',G2?'1':'0'); }
 const isWin=(d,k)=>k===0 || (S.dblT>0 && k===(d.nh>>1) && (!S.kx || S.kx.step>d.i));   /* 当たりの穴はふだん1つだけ。確変の間だけ2つになる */
 const capped=(d,k)=>S.capT>0 && d.i===LAST && isWin(d,k);   /* フタは FINAL の当たり穴だけ */
 /* 1段ふっとばし（2026-12-20）：S.skT 秒のあいだ、FINAL以外の1段（S.skI）が無くなる。その段へ行くはずの玉は、次の段へそのまま進む。skp＝行き先の読みかえ */
-const SKSEC=180, skp=i=>(S.skT>0 && i===S.skI && i<LAST)?i+1:i;
+const SKSEC=60, skp=i=>(S.skT>0 && i===S.skI && i<LAST)?i+1:i;
 const countIn=i=>{ let n=0; for(const q of S.gems) if(q.d===i) n++; for(const f of S.fly) if(f.to===i) n++; return n; };
 /* 玉を皿のふちから入れる。fromX,fromY＝どこから飛んできたか（その方向のふちから、ふちに沿って転がり出す） */
 /* ざわ…ざわ…：玉が最終段（FINAL）に入った時に、画面を暗くして、あちこちに「ざわ…」の文字がふわっと出ては消える（音は鳴らさない）。出ている間にもう1個入っても、出し直さない。
@@ -426,15 +426,13 @@ const Game={
   comment(n){ const now=performance.now(), k=String(n||''); if(CMT[k] && now-CMT[k]<30000) return; CMT[k]=now; addGems(1,0,n,true); },
   like(c,n){ likeAcc+=Math.max(1,c|0); let k=0; while(likeAcc>=1000 && k<3){ likeAcc-=1000; k++; addGems(3,0,n,true); } if(likeAcc>=1000) likeAcc=likeAcc%1000; },
   /* 金の玉：1個だけ入る特別な玉（玉数2倍タイムの間は2個）。大当たりに入ると「金の玉で大当たり」と出て、今日の大当たりにも（金の玉）と残る */
-  skip(n){ const by=n||'だれか'; if(S.skT>0){ S.skT=Math.min(600,S.skT+SKSEC); banner(NAME[S.skI]+' ふっとび 延長！','#ff9a3d',by+' さん（あと'+Math.ceil(S.skT)+'秒）'); logAdd(by+' が ふっとびを'+SKSEC+'秒のばした','#ff9a3d'); se('heavy',.6,.3); return; }
-    const i=Math.floor(Math.random()*LAST), d=DISH[i];   /* FINAL以外から、同じ確率で1段えらぶ */
+  skip(n){ const by=n||'だれか'; if(S.skT>0){ S.skT=Math.min(300,S.skT+SKSEC); banner(NAME[S.skI]+' ふっとび 延長！','#ff9a3d',by+' さん（あと'+Math.ceil(S.skT)+'秒）'); logAdd(by+' が ふっとびを'+SKSEC+'秒のばした','#ff9a3d'); se('heavy',.6,.3); return; }
+    const i=1+Math.floor(Math.random()*(LAST-1)), d=DISH[i];   /* 2段目〜FINALの1つ前（2nd・3rd・4th）から、同じ確率で1段えらぶ。1st と FINAL は消さない */
     /* その段にいる玉は消さずに、次の段へ落とす */
     const mv=S.gems.filter(q=>q.d===i); S.gems=S.gems.filter(q=>q.d!==i); for(const f of S.fly) if(f.to===i){ const d2=DISH[i+1], a=Math.atan2((f.y0-d2.y)/KY,f.x0-d2.x), r=d2.Ri-d2.gr; f.to=i+1; f.x1=d2.x+Math.cos(a)*r; f.y1=d2.y+Math.sin(a)*r*KY; }
-    S.skI=i; S.skT=SKSEC; S.skA={t:0,i,dir:pick([-1,1])}; S.skB=null;
+    S.skI=i; S.skT=SKSEC; S.skA={t:-2.75,i,dir:pick([-1,1])}; S.skB=null; S.kx={t:0,by:n||null,step:99,kind:'skip',i}; S.ban=null; S.flash=Math.max(S.flash,.35);   /* 先に全画面の演出（約3秒）→ そのあと 皿が実際にふっとぶ */
     for(const q of mv){ const [sx,sy]=toScreen(d,q.x,q.y); flyTo(i+1,q.t,q.by,sx,sy,rand(.5,.9)); const f=S.fly[S.fly.length-1]; if(q.fate) f.fate=q.fate; if(q.gw!=null) f.gw=q.gw; }
-    burst(d.x,d.y,'#ff9a3d',160,1500); burst(d.x,d.y,'#fff2c0',90,900); burst(d.x,d.y,'#8d8674',60,700); S.rings.push({x:d.x,y:d.y,r:d.R*2.2,t:.5}); S.rings.push({x:d.x,y:d.y,r:d.R*3.4,t:.5});
-    S.flash=Math.max(S.flash,.6); S.shake=Math.max(S.shake,1); play('bomb',.9); play('rush',.6); se('cheer',.5,.3);
-    banner(NAME[i]+' が ふっとんだ！','#ff9a3d',by+' さん（'+Math.round(SKSEC/60)+'分間 1段へる）'); logAdd(by+' が '+NAME[i]+' をふっとばした（'+Math.round(SKSEC/60)+'分間）','#ff9a3d'); },
+    logAdd(by+' が '+NAME[i]+' をふっとばした（'+SKSEC+'秒間）','#ff9a3d'); },
   gold30(n){ const k=(S.x2T>0 && (G2 || S.g2T>0))?2:1, c=30*k; S.q.push({n:c,t:9,by:n||null}); se('jean',.5,.3); if(S.dblT>0){ logAdd((n||'だれか')+' が 金の玉を'+c+'個入れた（確変のあとで入る）',GOLD); return; } banner('金の玉が'+c+'個入った！','#ffd76a',(n||'だれか')+' さん'+(GLOT?'（大当たりは1万分の1の抽選）':'')); logAdd((n||'だれか')+' が 金の玉を'+c+'個入れた'+(k>1?'（2倍）':''),k>1?'#8fc7ff':GOLD); },   /* 金の玉を30個（ジェット機用。2倍タイムの扱いは金の玉×1と同じ） */
   gold1(n){ const k=(S.x2T>0 && (G2 || S.g2T>0))?2:1; S.q.push({n:k,t:9,by:n||null}); se('jean',.5,.3); if(S.dblT>0){ logAdd((n||'だれか')+' が 金の玉を入れた'+(k>1?' ×2（2倍）':'')+'（確変のあとで入る）',GOLD); return; } banner(k>1?'金の玉が2個入った！':'金の玉が入った！','#ffd76a',(n||'だれか')+' さん'+(GLOT?'（大当たりは1万分の1の抽選）':'')); logAdd((n||'だれか')+' が 金の玉を入れた'+(k>1?' ×2（2倍）':''),k>1?'#8fc7ff':GOLD); },
   follow(n){ addGems(1,0,n); }, share(n){ addGems(3,0,n); }, subscribe(n){ addGems(30,5,n); } };
@@ -448,10 +446,10 @@ for(const k in GEMS) Game[k]=n=>addGems(gemN(k),GEMS[k][1],n);
 
 /* ===== 進める ===== */
 function update(dt){ T+=dt; gsCheck(); if(S.zw) S.zw.t+=dt; if(AG.src && !S.jp && !S.gems.some(q=>q.fate>0 || (q.st==='fall' && q.win && q.d===LAST)) && !S.fly.some(f=>f.fate>0)) agStop(1.5); if(S.shake>0) S.shake=Math.max(0,S.shake-dt); if(S.flash>0) S.flash=Math.max(0,S.flash-dt); if(S.ban){ S.ban.t-=dt; if(S.ban.t<=0) S.ban=null; } if(S.jp){ S.jp.t-=dt; if(S.jp.t<=0) S.jp=null; }
-  if(S.skA) S.skA.t+=dt; if(S.skB){ S.skB.t+=dt; if(S.skB.t>.9) S.skB=null; } if(S.skT>0){ S.skT=Math.max(0,S.skT-dt); if(S.skT<=0){ S.skB={t:0,i:S.skI}; S.skA=null; logAdd(NAME[S.skI]+' が もどってきた','#b9b2a3'); banner(NAME[S.skI]+' が もどった','#c9c2b0',''); se('heavy',.6,.3); S.shake=Math.max(S.shake,.4); } }
+  if(S.skA){ const t0=S.skA.t; S.skA.t+=dt; if(t0<0 && S.skA.t>=0){ const d=DISH[S.skA.i]; burst(d.x,d.y,'#ff9a3d',160,1500); burst(d.x,d.y,'#fff2c0',90,900); burst(d.x,d.y,'#8d8674',60,700); S.rings.push({x:d.x,y:d.y,r:d.R*2.2,t:.5}); S.rings.push({x:d.x,y:d.y,r:d.R*3.4,t:.5}); S.flash=Math.max(S.flash,.6); S.shake=Math.max(S.shake,1); play('bomb',.9); banner(NAME[d.i]+' が ふっとんだ！','#ff9a3d',SKSEC+'秒間 1段へる'); } } if(S.skB){ S.skB.t+=dt; if(S.skB.t>.9) S.skB=null; } if(S.skT>0){ S.skT=Math.max(0,S.skT-dt); if(S.skT<=0){ S.skB={t:0,i:S.skI}; S.skA=null; logAdd(NAME[S.skI]+' が もどってきた','#b9b2a3'); banner(NAME[S.skI]+' が もどった','#c9c2b0',''); se('heavy',.6,.3); S.shake=Math.max(S.shake,.4); } }
   if(S.capT>0) S.capT=Math.max(0,S.capT-dt); if(S.dblT>0){ S.dblT=Math.max(0,S.dblT-dt); if(S.dblT<=0) logAdd('確変モード おわり','#b9b2a3'); } if(S.x2T>0){ S.x2T=Math.max(0,S.x2T-dt); if(S.x2T<=0) logAdd('玉数2倍タイム おわり','#b9b2a3'); } if(S.g2T>0){ S.g2T=Math.max(0,S.g2T-dt); if(S.x2T<=0) S.g2T=0; if(S.g2T<=0) logAdd('金の玉の2倍 おわり','#b9b2a3'); }
   /* 確変に入った時の演出：①帯が走る ②「確変」がドンと出る ③上の段から順に、2つ目の当たり穴に火がつく */
-  if(S.kx){ const k=S.kx, t0=k.t; k.t+=dt; if(t0<.28 && k.t>=.28){ S.flash=.7; S.shake=.8; play('rush',.85); play('jajean',.7); play('cheer',.6);   /* 確変・2倍に入った瞬間の気持ちいい音 */ burst(W/2,H/2,k.kind==='x2'?'#4aa3ff':RUBY,140,1300); }
+  if(S.kx){ const k=S.kx, t0=k.t; k.t+=dt; if(t0<.28 && k.t>=.28){ S.flash=.7; S.shake=.8; play('rush',.85); play('jajean',.7); play('cheer',.6);   /* 確変・2倍に入った瞬間の気持ちいい音 */ burst(W/2,H/2,k.kind==='skip'?'#ff9a3d':k.kind==='x2'?'#4aa3ff':RUBY,140,1300); }
     while(k.step<DISH.length && k.t>=1.15+k.step*.16){ const d=DISH[k.step], [hx,hy]=holePos(d,d.nh>>1), [sx,sy]=toScreen(d,hx,hy); burst(sx,sy,RUBY,26,420); S.rings.push({x:sx,y:sy,r:d.hr*3.2,t:.5}); se('bell',.3+k.step*.06,.05); k.step++; }
  if(k.t>3) S.kx=null; }
   for(const r of S.rings) r.t-=dt; S.rings=S.rings.filter(r=>r.t>0);
@@ -506,10 +504,10 @@ function drawGems(i){ const d=DISH[i], L=[]; for(const q of S.gems){ if(q.d!==i)
   let n=0; for(const [sy,sx,q] of L){ if(!q.tag || q.st!=='roll') continue; if(++n>(i>=2?6:3)) break; nameTag(q.by,sx,sy-d.gr*1.45-14); } }
 /* 確変に入った時のカットイン。絵（kx_burst＝赤と金の爆発、kx_ruby＝大きなルビー）があれば使い、なければ今ある絵で描く */
 function modeBox(x,y,a,b,left,total,col){ g.fillStyle='rgba(8,5,6,.8)'; rr(x,y,562,116,14); g.fill(); g.strokeStyle=col; g.lineWidth=3; g.stroke(); txt(a,x+26,y+40,34,col,'left','#000',FONTD); txt(b,x+26,y+86,24,'#fff','left',null,FONTD); gold(String(Math.ceil(left)),x+496,y+52,74,'right'); txt('秒',x+504,y+68,26,GOLD,'left',null,FONTD); g.fillStyle=col; g.fillRect(x+2,y+110,558*clamp(left/total,0,1),5); }
-function drawKx(){ const k=S.kx, X2=k.kind==='x2', t=k.t, out=clamp((t-2.45)/.45,0,1), a=clamp(t/.12,0,1)*(1-out), cx=W/2, cy=H/2-20;
+function drawKx(){ const k=S.kx, SK=k.kind==='skip', X2=k.kind==='x2', t=k.t, out=clamp((t-2.45)/.45,0,1), a=clamp(t/.12,0,1)*(1-out), cx=W/2, cy=H/2-20;
   g.save(); g.globalAlpha=a*.72; g.fillStyle='#050203'; g.fillRect(0,0,W,H); g.globalAlpha=a;
   /* 光のすじ */
-  g.save(); g.translate(cx,cy); g.rotate(T*.5); for(let i=0;i<20;i++){ g.rotate(TAU/20); g.fillStyle=i%2?(X2?'rgba(60,150,255,.18)':'rgba(255,40,80,.16)'):'rgba(233,196,106,.13)'; g.beginPath(); g.moveTo(0,0); g.lineTo(-90,-1400); g.lineTo(90,-1400); g.closePath(); g.fill(); } g.restore();
+  g.save(); g.translate(cx,cy); g.rotate(T*.5); for(let i=0;i<20;i++){ g.rotate(TAU/20); g.fillStyle=i%2?(SK?'rgba(255,140,40,.2)':X2?'rgba(60,150,255,.18)':'rgba(255,40,80,.16)'):'rgba(233,196,106,.13)'; g.beginPath(); g.moveTo(0,0); g.lineTo(-90,-1400); g.lineTo(90,-1400); g.closePath(); g.fill(); } g.restore();
   /* ななめの帯が左から走ってくる */
   const sw=clamp(t/.24,0,1), e=1-Math.pow(1-sw,3), bx=-W*(1-e)+out*W*1.2, bh=330;
   g.save(); g.translate(bx,0); g.transform(1,0,-.18,1,0,0); const gr=g.createLinearGradient(0,cy-bh/2,0,cy+bh/2); gr.addColorStop(0,'#e9dcc0'); gr.addColorStop(.5,'#fffaf0'); gr.addColorStop(1,'#e9dcc0'); g.fillStyle=gr; g.fillRect(-200,cy-bh/2,W+600,bh);
@@ -522,11 +520,12 @@ function drawKx(){ const k=S.kx, X2=k.kind==='x2', t=k.t, out=clamp((t-2.45)/.45
   if(t>=.28){ const u=t-.28, sc=1+2.4*Math.pow(Math.max(0,1-u/.16),2), jx=u<.3?rand(-1,1)*14*(1-u/.3):0, ox=out*W*1.2;
     /* うしろの大きなルビー */
     g.save(); g.translate(cx+ox,cy); const z=250*Math.min(1,u/.2)*(1+.04*Math.sin(T*7)); { const hg=g.createRadialGradient(0,0,0,0,0,z*1.9); hg.addColorStop(0,'rgba(255,240,200,.7)'); hg.addColorStop(1,'rgba(255,240,200,0)'); g.fillStyle=hg; g.beginPath(); g.arc(0,0,z*1.9,0,TAU); g.fill(); }
+    if(SK){ /* まん中で、消える段の皿が 大きく回りながら ふっとんでいく */ const d=DISH[k.i], sp=Math.max(0,u-.9), q=(520/d.R)*Math.min(1,u/.2)*(1+sp*1.6); g.save(); g.translate(sp*sp*1500,-sp*sp*900); g.rotate(u*1.2+sp*sp*14); g.scale(q,q); g.globalAlpha=a*clamp(1-(sp-.9)/.3,0,1); g.translate(-d.x,-d.y); drawDish(d); g.restore(); g.globalAlpha=a; } else
     { const hk=X2?'kx_x2':'kx_ruby'; if(ok(hk)) { const q=X2?2.5:1.75; g.drawImage(IMG[hk],-z*q,-z*q-(X2?z*.12:0),z*q*2,z*q*2); } else if(X2){ for(const sgn of [-1,1]){ g.save(); g.translate(sgn*z*.62,0); g.rotate(T*.6*sgn); if(ok('gem0')) g.drawImage(IMG.gem0,-z*.8,-z*.8,z*1.6,z*1.6); g.restore(); } } else { g.rotate(T*.6); if(ok('gem2')) g.drawImage(IMG.gem2,-z,-z,z*2,z*2); } } g.restore();
-    g.save(); g.translate(cx+jx+ox,cy-18); g.scale(sc,sc); { const s=X2?'玉数2倍':'確変', size=X2?210:250; g.font='900 '+size+'px '+FONTD; g.textAlign='center'; g.textBaseline='middle'; g.lineJoin='round'; g.lineWidth=size*.2; g.strokeStyle='#e9c46a'; g.strokeText(s,0,0); g.lineWidth=size*.13; g.strokeStyle=X2?'#0a2a66':'#7a0a22'; g.strokeText(s,0,0); const tg=g.createLinearGradient(0,-size*.55,0,size*.55); tg.addColorStop(0,'#ffffff'); tg.addColorStop(.5,X2?'#dff0ff':'#ffe3ea'); tg.addColorStop(1,X2?'#8fc4ff':'#ff8fa8'); g.fillStyle=tg; g.fillText(s,0,0); } g.restore();
-    if(u>.38){ const v=clamp((u-.38)/.15,0,1); g.globalAlpha=a*v; txt(X2?'玉が ぜんぶ 2倍 出る':'当たりの穴  2倍タイム',cx+ox+(1-v)*80,cy+150,62,X2?'#0a2a66':'#7a0a22','center','#fff',FONTD); g.globalAlpha=a; }
+    g.save(); g.translate(cx+jx+ox,cy-18); g.scale(sc,sc); { const s=SK?'ふっとび':X2?'玉数2倍':'確変', size=SK?200:X2?210:250; g.font='900 '+size+'px '+FONTD; g.textAlign='center'; g.textBaseline='middle'; g.lineJoin='round'; g.lineWidth=size*.2; g.strokeStyle='#e9c46a'; g.strokeText(s,0,0); g.lineWidth=size*.13; g.strokeStyle=SK?'#7a3206':X2?'#0a2a66':'#7a0a22'; g.strokeText(s,0,0); const tg=g.createLinearGradient(0,-size*.55,0,size*.55); tg.addColorStop(0,'#ffffff'); tg.addColorStop(.5,SK?'#fff0d8':X2?'#dff0ff':'#ffe3ea'); tg.addColorStop(1,SK?'#ffab4a':X2?'#8fc4ff':'#ff8fa8'); g.fillStyle=tg; g.fillText(s,0,0); } g.restore();
+    if(u>.38){ const v=clamp((u-.38)/.15,0,1); g.globalAlpha=a*v; txt(SK?NAME[k.i]+' が 消える！':X2?'玉が ぜんぶ 2倍 出る':'当たりの穴  2倍タイム',cx+ox+(1-v)*80,cy+150,62,SK?'#7a3206':X2?'#0a2a66':'#7a0a22','center','#fff',FONTD); g.globalAlpha=a; }
     if(u>.6 && k.by){ const v=clamp((u-.6)/.15,0,1); g.globalAlpha=a*v; txt(k.by+' さん',cx+ox,cy+236,44,GOLD,'center','#000',FONTD); g.globalAlpha=a; }
-    if(u>.5){ const v=clamp((u-.5)/.15,0,1); g.globalAlpha=a*v; txt((X2?CFG.x2Sec:CFG.dblSec)+'秒間',cx+ox-(1-v)*80,cy-178,54,'#fff','center',X2?'#0a2a66':'#7a0a22',FONTD); g.globalAlpha=a; } }
+    if(u>.5){ const v=clamp((u-.5)/.15,0,1); g.globalAlpha=a*v; txt((SK?SKSEC:X2?CFG.x2Sec:CFG.dblSec)+'秒間',cx+ox-(1-v)*80,cy-178,54,'#fff','center',SK?'#7a3206':X2?'#0a2a66':'#7a0a22',FONTD); g.globalAlpha=a; } }
   g.restore(); }
 function draw(){ const sx=S.shake>0?rand(-1,1)*S.shake*16:0, sy=S.shake>0?rand(-1,1)*S.shake*11:0; g.setTransform(1,0,0,1,0,0);
   if(CLEAR) g.clearRect(0,0,W,H); else if(TATE){ g.fillStyle=QB==='black'?'#000':'#0b0507'; g.fillRect(0,0,W,H); if(QB!=='black' && ok('bg')){ g.save(); g.translate(W,0); g.rotate(Math.PI/2); g.drawImage(IMG.bg,0,0,H,W); g.restore(); } }
@@ -537,7 +536,7 @@ function draw(){ const sx=S.shake>0?rand(-1,1)*S.shake*16:0, sy=S.shake>0?rand(-
   { const x=DISH[0].x, w=TATE?22:30, y0=DISH[0].y, y1=DISH[TATE?LAST-1:LAST].y, gr=g.createLinearGradient(x-w/2,0,x+w/2,0); gr.addColorStop(0,'#4d350c'); gr.addColorStop(.3,'#c79a3c'); gr.addColorStop(.5,'#f6e2a0'); gr.addColorStop(.7,'#b98a2e'); gr.addColorStop(1,'#4d350c'); g.fillStyle=gr; g.fillRect(x-w/2,y0,w,y1-y0); }
   for(const d of DISH){
     if(S.skT>0 && d.i===S.skI){ /* ふっとんだ段：最初の1.4秒は 皿が回りながら画面の外へ飛んでいく。そのあとは何も無い（残り時間だけ出す） */
-      const A=S.skA; if(A && A.t<1.4){ const t=A.t, ox=A.dir*(900*t+500*t*t), oy=-1100*t+1500*t*t, sc=1+.5*t; g.save(); g.translate(d.x+ox,d.y+oy); g.rotate(A.dir*t*5.5); g.scale(sc,sc); g.translate(-d.x,-d.y); g.globalAlpha=clamp((1.4-t)/.3,0,1); drawDish(d); g.restore(); g.globalAlpha=1; }
+      const A=S.skA; if(A && A.t<0){ drawDish(d); } else if(A && A.t<1.4){ const t=A.t, ox=A.dir*(900*t+500*t*t), oy=-1100*t+1500*t*t, sc=1+.5*t; g.save(); g.translate(d.x+ox,d.y+oy); g.rotate(A.dir*t*5.5); g.scale(sc,sc); g.translate(-d.x,-d.y); g.globalAlpha=clamp((1.4-t)/.3,0,1); drawDish(d); g.restore(); g.globalAlpha=1; }
       else { const m=Math.floor(S.skT/60), sc2=String(Math.floor(S.skT%60)).padStart(2,'0'), pu=.75+.25*Math.sin(T*4); g.globalAlpha=pu; txt(NAME[d.i]+' ふっとび中',d.x,d.y-14,TATE?30:38,'#ff9a3d','center','#000',FONTD); g.globalAlpha=1; txt('あと '+m+':'+sc2,d.x,d.y+(TATE?26:34),TATE?34:44,'#fff','center','#000',FONTD); }
       continue; }
     if(S.skB && d.i===S.skB.i && S.skB.t<.35){ const k=S.skB.t/.35; g.save(); g.translate(0,-700*(1-k*k)); drawDish(d); g.restore(); continue; }   /* 時間が来たら 上からドスンともどる */
@@ -634,7 +633,7 @@ const FX_LIST=[
  ['gem2000','jam','玉×2000','玉が2000個入る',n=>Game.gem2000(n)],
  ['gold1','jam','金の玉×1','金の玉が1個入る（大当たりに入ると「金の玉で大当たり」と出る）',n=>Game.gold1(n)],
  ['gold30','jam','金の玉×30','金の玉が30個入る',n=>Game.gold30(n)],
- ['skip','jam','1段ふっとばし','3分間、FINAL以外のどれか1段が無くなる（玉はその段を飛ばして進む）',n=>Game.skip(n)],
+ ['skip','jam','1段ふっとばし','1分間、2nd・3rd・4th のどれか1段が無くなる（玉はその段を飛ばして進む）',n=>Game.skip(n)],
  ['from2','jam','2段目から','玉1個を、2段目から始める',n=>Game.from2(n)],
  ['from3','jam','3段目から','玉1個を、3段目から始める',n=>Game.from3(n)],
  ['from4','jam','4段目から','玉1個を、4段目から始める',n=>Game.from4(n)],
