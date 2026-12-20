@@ -13,7 +13,7 @@ canvas{display:block;position:absolute;left:0;top:0;width:100%;height:100%}
 import * as THREE from './lib/three.module.min.js';
 /* 斬られるな、マグロ（maguro）の仮組み。まな板の上のマグロを左右に動かして、板前の斬撃をよける。
    当たった所で切れて、小さい方が落ちる。最後まで残った割合で、握れる寿司の数が決まる。 */
-const VER='1220-203000';
+const VER='1220-210000';
 const Q=new URLSearchParams(location.search), W=1080, H=1380, cv=document.getElementById('cv'), g=cv.getContext('2d');
 const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.floor(Math.random()*a.length)], clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const IMG={}; ['nigiri','geta','bone'].forEach(k=>{ const im=new Image(); im.src='img/'+k+'.webp'; IMG[k]=im; });
@@ -46,14 +46,15 @@ function unseen(warn,o){ const c=cen(S.poly); addSlash(0,0,warn,Object.assign({i
 function spawn(){ const p=1-S.dist/DIST;       /* 進むほど、速く・多く・いやらしく */
   if(p<.18){ aimed(.95); S.next=1.5; }
   else if(p<.40){ if(S.phase<1){ S.phase=1; caption('包丁、二本め'); } aimed(.8); if(Math.random()<.6) addSlash(clamp(S.x+rnd(-1,1)*320,60,W-60),rnd(-.6,.6),.8); S.next=1.25; }
-  else if(p<.60){ if(S.phase<2){ S.phase=2; caption('さいの目に、されるな'); } if(Math.random()<.4){ const bw=rnd(170,240); addSlash(clamp(S.x+cen(S.poly)[0]*S.k+rnd(-90,90),bw/2+40,W-bw/2-40),0,1.7,{dice:bw}); } else { aimed(.7); if(Math.random()<.5) aimed(.7); } S.next=1.15; }
+  else if(p<.60){ if(S.phase<2){ S.phase=2; caption('さいの目に、されるな'); } if(Math.random()<.4){ const bw=rnd(120,160); addSlash(clamp(S.x+cen(S.poly)[0]*S.k+rnd(-150,150),200,W-200),0,1.7,{dice:bw}); } else { aimed(.7); if(Math.random()<.5) aimed(.7); } S.next=1.15; }
   else if(p<.72){ if(S.phase<3){ S.phase=3; caption('見えない斬撃。包丁の場所を読め'); unseen(1.5); S.next=1.7; return; } if(Math.random()<.55) unseen(1.15); else { aimed(.7); if(Math.random()<.4) unseen(1.2); } S.next=1.1; }
   else if(p<.86){ if(S.phase<4){ S.phase=4; caption('さらに、速く'); } aimed(.58); if(Math.random()<.5) addSlash(rnd(80,W-80),rnd(-.7,.7),.58); else if(Math.random()<.5) unseen(.95); S.next=.8; }
   else { if(S.phase<5){ S.phase=5; caption('厨房ごと、刻みにきた'); S.shake=.6; } aimed(.5,{red:1}); addSlash(rnd(80,W-80),rnd(-.8,.8),.5,{red:1}); S.next=.42; } }
+const HA=.62, HCY=BASE-200;                                 /* ♯のかたむきと、中心の高さ */
+function hashLines(s){ const out=[]; for(const ang of [HA,-HA]) for(const o of [-.5,.5]){ const nx=Math.cos(ang), ny=Math.sin(ang); out.push([nx,ny,s.x+nx*s.dice*o,HCY+ny*s.dice*o,ang]); } return out; }
 function strike(s){ s.done=true; S.chefT=S.t; S.chefDir=s.x<540?-1:1; se(s.dice?'slash2':'slash',.5);
   const K=S.k, BY=S.by, P=S.poly.map(q=>[q[0]*K+S.x,q[1]*K+BY]); let keep=null, lost=[];
-  if(s.dice){ const L=s.x-s.dice*K/2, R=s.x+s.dice*K/2, [a,rest]=split(P,L,0,-1,0), [mid,b]=split(rest,R,0,-1,0), aa=a.length>2?area(a):0, ab=b.length>2?area(b):0, am=mid.length>2?area(mid):0; if(am<60) return;
-    keep=aa>=ab?a:b; if(aa<60&&ab<60) keep=null; const other=aa>=ab?b:a; if(other.length>2&&area(other)>60) lost.push(other); cubes(mid); }
+  if(s.dice){ let cur=P, hit=false; for(const [nx,ny,px,py] of hashLines(s)){ const [a,b]=split(cur,px,py,nx,ny), aa=a.length>2?area(a):0, ab=b.length>2?area(b):0; if(aa<60||ab<60) continue; hit=true; cur=aa>=ab?a:b; const o=aa>=ab?b:a; if(area(o)<2600) cubes(o); else lost.push(o); } if(!hit) return; keep=cur; }
   else { const nx=Math.cos(s.ang), ny=Math.sin(s.ang), [a,b]=split(P,s.x,s.y0,nx,ny), aa=a.length>2?area(a):0, ab=b.length>2?area(b):0; if(aa<60||ab<60) return; keep=aa>=ab?a:b; lost.push(aa>=ab?b:a); s.side=(aa>=ab?-1:1)*Math.sign(nx||1); }
   for(const q of lost){ const c=cen(q); S.bits.push({p:q.map(v=>[v[0]-c[0],v[1]-c[1]]),x:c[0],y:c[1],vx:(c[0]<S.x+cen(S.poly)[0]*K?-1:1)*rnd(120,260),vy:rnd(-260,-120),r:0,vr:rnd(-3,3),t:0}); }
   S.poly=keep?keep.map(q=>[(q[0]-S.x)/K,(q[1]-BY)/K]):[]; const old=S.pct; S.pct=keep?area(S.poly)/S.a0*100:0; S.shake=Math.max(S.shake,.5); S.flash=.5; S.hitT=1.2; se('don',.5); if(s.owner) msg(s.owner+' さんの斬撃！ −'+(old-S.pct).toFixed(1)+'%','#ff8a7a'); else caption('当たった分だけ、切られる。');
@@ -113,11 +114,9 @@ const proj=(X,Y,Z)=>{ const d=CAM.position.z-Z; return [W/2+F*(X-CAMX)/d,CY+F*(C
 function slashLine(s){ if(s.inv&&!s.done){ const e=s.t/s.warn, q=proj(s.lane,17,CHEFZ+10), k=Math.max(.5,CAMD*3/(CAM.position.z-CHEFZ)), r=(26+30*e+8*Math.sin(s.t*30))*k; g.save(); g.translate(q[0],q[1]); g.globalCompositeOperation='lighter'; g.shadowColor='#fff'; g.shadowBlur=24; g.fillStyle=`rgba(255,255,255,${.55+.45*e})`; g.rotate(s.t*2.2); for(let i=0;i<4;i++){ g.rotate(Math.PI/2); g.beginPath(); g.moveTo(0,-r*2.4); g.quadraticCurveTo(r*.14,-r*.14,r*.5,0); g.lineTo(0,0); g.quadraticCurveTo(-r*.14,-r*.14,0,-r*2.4); g.fill(); } g.beginPath(); g.arc(0,0,r*.34,0,7); g.fill(); g.restore(); return; }
   const dx=Math.sin(s.ang), dy=-Math.cos(s.ang), L=1700, x1=s.x-dx*500, y1=s.y0-dy*500, x2=s.x+dx*L, y2=s.y0+dy*L, col=s.red?'255,90,70':'255,255,255';
   g.save(); g.lineCap='round';
-  if(s.dice){ const zT=-(DIST-S.dist), e=Math.min(1,s.t/s.warn), ee=e*e*(3-2*e), wd=s.dice/PXCM, hh=wd*1.25, X=CAMX+(s.x-W/2)/PXCM, Zf=(CHEFZ+30)+(zT-(CHEFZ+30))*ee, Zb=Zf-wd*.8, a=s.done?1-(s.t-s.warn)/.32:.7+.3*e, n=4, sc=CAMD/(CAM.position.z-Zf);
-    g.strokeStyle=`rgba(255,255,255,${a})`; g.shadowColor='#fff'; g.shadowBlur=s.done?30:12; g.lineWidth=(s.done?6:4)*Math.max(.4,sc);
-    const ln=(A,B)=>{ g.beginPath(); g.moveTo(A[0],A[1]); g.lineTo(B[0],B[1]); g.stroke(); }, face=(Z)=>{ for(let i=0;i<=n;i++){ const u=X-wd/2+wd*i/n, v=hh*i/n; ln(proj(u,0,Z),proj(u,hh,Z)); ln(proj(X-wd/2,v,Z),proj(X+wd/2,v,Z)); } };
-    g.globalAlpha=.5; face(Zb); for(let i=0;i<=n;i++){ const u=X-wd/2+wd*i/n, v=hh*i/n; ln(proj(u,hh,Zb),proj(u,hh,Zf)); ln(proj(u,0,Zb),proj(u,0,Zf)); ln(proj(X-wd/2,v,Zb),proj(X-wd/2,v,Zf)); ln(proj(X+wd/2,v,Zb),proj(X+wd/2,v,Zf)); } g.globalAlpha=1; face(Zf);
-    if(s.done){ const A=proj(X-wd/2,hh,Zf), B=proj(X+wd/2,0,Zf); g.globalCompositeOperation='lighter'; g.fillStyle=`rgba(255,255,255,${a*.35})`; g.fillRect(A[0],A[1],B[0]-A[0],B[1]-A[1]); } }
+  if(s.dice){ const e=Math.min(1,s.t/s.warn), ee=e*e*(3-2*e), q0=proj(CHEFX,20,CHEFZ+12), cx=q0[0]+(s.x-q0[0])*ee, cy=q0[1]+(HCY-q0[1])*ee, sc=s.done?1:.12+.88*ee, a=s.done?1-(s.t-s.warn)/.32:.6+.4*e, len=s.done?1500:330*sc;
+    g.translate(cx,cy); if(!s.done) g.rotate((1-ee)*2.4); g.shadowColor='#fff'; g.shadowBlur=s.done?40:14; if(s.done) g.globalCompositeOperation='lighter';
+    for(const ang of [HA,-HA]) for(const o of [-.5,.5]){ const nx=Math.cos(ang), ny=Math.sin(ang), dx=Math.sin(ang), dy=-Math.cos(ang), px=nx*s.dice*o*sc, py=ny*s.dice*o*sc; g.strokeStyle=`rgba(255,255,255,${a})`; g.lineWidth=s.done?20*a+4:3+5*sc; g.beginPath(); g.moveTo(px-dx*len,py-dy*len); g.lineTo(px+dx*len,py+dy*len); g.stroke(); } }
   else if(!s.done){ const e=s.t/s.warn; g.strokeStyle=`rgba(${col},${.18+.5*e})`; g.lineWidth=2+3*e; g.shadowColor=`rgb(${col})`; g.shadowBlur=10; g.beginPath(); g.moveTo(x2,y2); g.lineTo(x2+(x1-x2)*Math.min(1,e*2.2),y2+(y1-y2)*Math.min(1,e*2.2)); g.stroke(); }
   else { const a=1-(s.t-s.warn)/.32; g.globalCompositeOperation='lighter'; g.shadowColor=`rgb(${col})`; g.shadowBlur=40; g.strokeStyle=`rgba(${col},${a})`; g.lineWidth=26*a+4; g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2); g.stroke(); g.strokeStyle=`rgba(255,255,255,${a})`; g.lineWidth=7*a+2; g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2); g.stroke(); }
   g.restore(); }
