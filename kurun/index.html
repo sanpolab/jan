@@ -242,7 +242,7 @@ try{ const D='{"gem1": {"id": null, "name": "アイスバー", "coins": 10, "ci"
 try{ if(localStorage.getItem('kurun_gv')!=='11'){ localStorage.removeItem('kurun_gifts'); localStorage.removeItem('kurun_gdef'); localStorage.setItem('kurun_gv','11'); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1220-234904';
+const VER='1221-000301';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -720,8 +720,10 @@ function tfEvent(m){ const ev=String(m.event||m.type||'').toLowerCase(), d=m.dat
        番号が付いていない知らせだけ、今までの時間での見分け方を使う */
     const mid=d.msgId!=null&&String(d.msgId)!=='0'&&String(d.msgId)!==''?String(d.msgId):null, gid=d.groupId!=null&&String(d.groupId)!=='0'&&String(d.groupId)!==''?String(d.groupId):null;
     if(mid){ const mk=mid+'|'+(d.uniqueId||u.uniqueId||name)+'|'+id+'|'+rc+'|'+(end?1:0), M=TF.mids||(TF.mids=new Set()); if(M.has(mk)){ tfLogAdd('同じ知らせが2回届いた（1回だけ数える）：'+name+' '+gname); return; } M.add(mk); if(M.size>4000) TF.mids=new Set([...M].slice(-2000)); }   /* 番号だけでなく 人・ギフト・数もぜんぶ同じ時だけ「重なり」とみなす（番号の付き方が思っていたのと違っても、別のギフトを消さないため） */
-    let n=rc; if(gtype===1 && gid){ const k=(d.uniqueId||u.uniqueId||name)+'|'+id+'|'+gid, now=Date.now(), st=TF.streak[k], last=st?st.c:0; n=rc>last?rc-last:0; TF.streak[k]={c:Math.max(rc,last),t:now,end}; if((TF.sn=(TF.sn||0)+1)%200===0){ for(const kk in TF.streak) if(now-TF.streak[kk].t>120000) delete TF.streak[kk]; } }
-    else if(gtype===1){ const k=(d.uniqueId||u.uniqueId||name)+'|'+id, now=Date.now(), st=TF.streak[k], dup=!!(st && st.end && end && rc===st.c && now-st.t<800), last=(st && !st.end && now-st.t<7000)?st.c:0; n=dup?0:(rc>last?rc-last:(rc<last?rc:((!end && st && now-st.t>1500)?rc:0)));   /* 同じ数がもう一度来た時：すぐ（1.5秒以内）なら同じ知らせの重なりなので数えない。1.5秒より後で、終わりの合図でもなければ、新しく投げ直した分として数える */ TF.streak[k]={c:rc,t:now,end}; }   /* 連続ギフト：前の続きなら増えた分だけ数える。前の連続が終わっている・7秒以上あいた・数が前より小さい時は、新しい連続として最初から数える（終わりの合図が届かなかった時に、次のギフトが無視されるのを防ぐ） */
+    let n=rc; if(gtype===1){ /* 2026-12-21：連続ギフトの数え方を1本にまとめる。「連続の番号（groupId）が同じなら続き」と決めつけると、番号が使い回された時に2回目からのギフトが出なくなるので、番号が変わった時は必ず新しい分、番号が同じでも 前の連続が終わっていれば新しい分として数える。迷った時は「出す」側にたおす */
+      const k=(d.uniqueId||u.uniqueId||name)+'|'+id+(gid?'|'+gid:''), now=Date.now(), st=TF.streak[k], fresh=!st || st.end || now-st.t>=7000, dup=!!(!mid && st && st.end && end && rc===st.c && now-st.t<800), last=fresh?0:st.c;   /* 連続の番号がある時は番号ごとに数える（2つの連続がまざって届いても合う）。知らせの番号がある時の重なりは上で消してあるので、ここでは番号が無い時だけ時間で見分ける */
+      n=dup?0:(rc>last?rc-last:(rc<last?rc:((!end && now-st.t>1500)?rc:0)));
+      TF.streak[k]={c:rc,t:now,end,gid}; if((TF.sn=(TF.sn||0)+1)%200===0){ for(const kk in TF.streak) if(now-TF.streak[kk].t>120000) delete TF.streak[kk]; } }
     if(n<=0){ if(end && gtype===1) return; tfLogAdd('数えなかった知らせ：'+name+' '+gname+' ×'+rc+'（前と同じ数）'); return; } feedAdd(name,'が '+gname+(n>1?' ×'+n:'')+' を贈った','gf'); tfGift({id,name:gname,coins,pic},name,Math.min(n,5000)); }
   else if(ev==='roomuser'){ const vc=d.viewerCount!=null?d.viewerCount:(d.viewer_count!=null?d.viewer_count:(d.totalUser!=null?d.totalUser:d.total)); if(vc!=null) feedViewers(vc); }
   else if(ev==='chat'){ { const tx=d.comment!=null?d.comment:(d.text!=null?d.text:d.content); if(tx) feedAdd(name,tx); } if(OPT.chatOn && !TITLE && !PAUSE) Game.comment(name); tfLogAdd('コメント：'+name+(OPT.chatOn?'':'（オフ）')); }
