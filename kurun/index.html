@@ -290,7 +290,7 @@ function drawTop(){ let y=150;
   /* ランプ：玉数2倍・確変・大当たり。ついている間は光って残り秒数が出る */
   const lw=(W-80-28)/3, todayN=dayList().reduce((a,e)=>a+e[1],0);
   lamp(40,y,lw,124,S.g2T>0?'玉も金も2倍':'玉数2倍',S.x2T>0,S.x2T>0?Math.ceil(S.x2T)+'秒':'','#4aa3ff');
-  lamp(40+lw+14,y,lw,124,'確変',S.dblT>0,S.dblT>0?Math.ceil(S.dblT)+'秒':'',RUBY);
+  if(S.dblT>0) lamp(40+lw+14,y,lw,124,'確変',true,Math.ceil(S.dblT)+'秒',RUBY); else lamp(40+lw+14,y,lw,124,S.skT>0?NAME[S.skI]+' ふっとび':'ふっとび',S.skT>0,S.skT>0?Math.ceil(S.skT)+'秒':'','#ff9a3d');   /* 2026-12-20：確変は使っていないので、ここに ふっとびの残り時間を出す（確変が動いている時だけ 確変を出す） */
   lamp(40+(lw+14)*2,y,lw,124,'大当たり',todayN>0,todayN>0?'今日 '+todayN+'回':'',GOLD,'まだ'); }
 function lamp(x,y,w,h,title,on,val,col,offTx){ const pu=on?(.7+.3*Math.sin(T*6)):0; g.fillStyle='rgba(8,5,6,.86)'; rr(x,y,w,h,16); g.fill(); if(on){ g.save(); g.shadowColor=col; g.shadowBlur=26*pu; g.strokeStyle=col; g.lineWidth=5; rr(x,y,w,h,16); g.stroke(); g.restore(); const gr=g.createLinearGradient(0,y,0,y+h); gr.addColorStop(0,'rgba(255,255,255,0)'); gr.addColorStop(1,col); g.globalAlpha=.22*pu; g.fillStyle=gr; rr(x,y,w,h,16); g.fill(); g.globalAlpha=1; } else { g.strokeStyle='#4a4338'; g.lineWidth=2; rr(x,y,w,h,16); g.stroke(); }
   txt(title,x+w/2,y+38,on?36:32,on?col:'#857c68','center','#000',FONTD); if(on) txt(val,x+w/2,y+88,40,'#fff','center','#000',FONTD); else txt(offTx||'消灯中',x+w/2,y+86,24,'#5d564a','center',null,FONTD); }
@@ -562,7 +562,7 @@ function draw(){ const sx=S.shake>0?rand(-1,1)*S.shake*16:0, sy=S.shake>0?rand(-
   panel(1290,270,570,420); txt('とどいた数',1575,306,28,GOLD,'center',null,FONTD);
   for(let i=0;i<=LAST;i++){ const y=356+i*46; txt(NAME[i],1330,y,26,i===LAST?RUBY:'#cbbf9f','left',null,FONTD); txt(fmt(S.reach[i]),1820,y,28,'#fff','right',null,FONTD); }
   { const y=598; g.strokeStyle='rgba(233,196,106,.35)'; g.lineWidth=1; g.beginPath(); g.moveTo(1320,y-24); g.lineTo(1830,y-24); g.stroke();
-    const st=(lab,v,col,yy)=>{ txt(lab,1330,yy,22,v>0?col:'#6f6756','left',null,FONTD); txt(v>0?'のこり '+Math.ceil(v)+'秒':'消灯中',1820,yy,22,v>0?'#fff':'#5d564a','right',null,FONTD); }; st(S.g2T>0?'玉も金も2倍':'玉数2倍',S.x2T,'#4aa3ff',y-4); st('確変',S.dblT,RUBY,y+28); st('フタ',S.capT,'#e6dcc3',y+60); }
+    const st=(lab,v,col,yy)=>{ txt(lab,1330,yy,22,v>0?col:'#6f6756','left',null,FONTD); txt(v>0?'のこり '+Math.ceil(v)+'秒':'消灯中',1820,yy,22,v>0?'#fff':'#5d564a','right',null,FONTD); }; st(S.g2T>0?'玉も金も2倍':'玉数2倍',S.x2T,'#4aa3ff',y-4); if(S.dblT>0) st('確変',S.dblT,RUBY,y+28); else st(S.skT>0?NAME[S.skI]+' ふっとび':'ふっとび',S.skT||0,'#ff9a3d',y+28); st('フタ',S.capT,'#e6dcc3',y+60); }
     if(JP.tick!==0){ const L=dayList(); panel(1290,850,570,190); txt('今日の大当たり',1575,884,26,GOLD,'center',null,FONTD); if(!L.length) txt('まだ いません',1575,950,22,'#6f6756','center',null,FONTD); for(let i=0;i<Math.min(3,L.length);i++){ txt(L[i][0],1326,926+i*38,24,'#fff','left','#000'); txt('×'+L[i][1],1826,926+i*38,26,GOLD,'right',null,FONTD); } }
     if(JP.head) { g.font='900 30px '+FONTD; txt(JP.head,345,982,Math.min(34,Math.floor(34*540/Math.max(540,g.measureText(JP.head).width*34/30))),'#fff','center','#000',FONTD); }
   } else {
