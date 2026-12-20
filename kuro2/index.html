@@ -236,7 +236,7 @@ try{ if(localStorage.getItem('kuro2_m2') && !localStorage.getItem('kuro2_m4')){ 
 try{ if(localStorage.getItem('kuro2_gv')!=='5'){ localStorage.removeItem('kuro2_gifts'); localStorage.removeItem('kuro2_gdef'); localStorage.setItem('kuro2_gv','5'); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1220-142750';
+const VER='1220-193149';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -691,8 +691,11 @@ function fxMany(n,fn){ const N=Math.min(n,1000), gap=N<=3?350:Math.max(3,Math.mi
 setInterval(fxDrain,40);
 /* 玉のギフトが連続で来た時は、1個ずつではなく合計の数をまとめて入れる（すぐ反映・ログも1行） */
 function fxBulk(f,name,n){ if(!GEMS[f[0]] || n<2) return false; runFx(()=>addGems(gemN(f[0])*n,GEMS[f[0]][1],name)); return true; }
+const ROSE_N=['バラ','ばら','薔薇','ローズ','Rose'], ROSE_DEF={gem1:5,gem2:10,from2:30,gem20:99,from3:199,gold1:299,x2:500,gem200:1000,gold10:2150,gold30:4999};
 function tfGift(gf,name,n){ const coin=gf.coins!=null?'（'+gf.coins+'コイン）':'';
   if(TF.learn){ const id=TF.learn; TF.learn=null; if(TF.seqLearn){ const k=FX_LIST.findIndex(f=>f[0]===id); let nx=null; for(let q=k+1;q<FX_LIST.length;q++){ if(TF.map[FX_LIST[q][0]] && TF.map[FX_LIST[q][0]].name){ nx=FX_LIST[q][0]; break; } } if(nx) TF.learn=nx; else { TF.seqLearn=false; tfLogAdd('順番に受信登録：ぜんぶ終わりました'); } } { const old=TF.map[id]||{}; TF.map[id]={id:gf.id,name:old.name||gf.name,rx:gf.name,coins:gf.coins!=null?gf.coins:old.coins,pic:gf.pic||null,ci:old.ci!=null?old.ci:null}; } tfSave(); cfgBuild(); tfLogAdd('登録：'+gf.name+coin+' → '+(FX_LIST.find(f=>f[0]===id)||[])[2]); return; }
+  /* 2026-12-20：バラ（1コイン）では玉を出さない。バラがまちがって何かの効果に「受信登録」されていた時は、その登録を外して元のコイン数に戻す（名前がバラの効果を自分で作った時だけは別） */
+  { const nm=tfNorm(gf.name), isRose=ROSE_N.some(t=>tfNorm(t)===nm); if(isRose){ let ch=false; for(const k in TF.map){ const b=TF.map[k]; if(!b) continue; const own=(b.name && ROSE_N.some(t=>tfNorm(t)===tfNorm(b.name))); if(own) continue; const viaRx=b.rx && ROSE_N.some(t=>tfNorm(t)===tfNorm(b.rx)), viaId=b.id!=null && gf.id!=null && String(b.id)===String(gf.id); if(viaRx||viaId){ delete b.rx; b.id=null; if(ROSE_DEF[k]!=null) b.coins=ROSE_DEF[k]; ch=true; tfLogAdd('バラの登録を外しました：'+((FX_LIST.find(f=>f[0]===k)||[])[2]||k)); } } if(ch){ tfSave(); try{ cfgBuild(); }catch(e){} } } }
   let hit=FX_LIST.filter(f=>{ const b=TF.map[f[0]]; return b && !b.off && ((b.id!=null && gf.id!=null && String(b.id)===String(gf.id)) || (b.name && tfNorm(b.name)===tfNorm(gf.name)) || (b.rx && tfNorm(b.rx)===tfNorm(gf.name)) || (b.alt && b.alt.some(t=>tfNorm(t)===tfNorm(gf.name))) || enHit(b,gf)); }), byCoin=false;
   if(false && !hit.length && gf.coins!=null){ const same=FX_LIST.filter(f=>{ const b=TF.map[f[0]]; return b && !b.off && b.id==null && b.coins!=null && Number(b.coins)===Number(gf.coins); }); if(same.length===1){ hit=same; byCoin=true; } }
   /* 英語の名前で届いて、同じコイン数の候補が2つ以上ある時：①英数字の部分が合うもの（G.O.A.T. Busker ⇔ G.O.A.T.バスカー）②英語名が分かっている別のギフトを外して1つに決まるもの、を自動でえらぶ */
