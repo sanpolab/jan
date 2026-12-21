@@ -1843,6 +1843,8 @@ if(W){ if(!LIC_PUB||Q.get('demo')==='1') runW();   /* 配置用（見本が出�
   document.getElementById('clSave').onclick=()=>{ CLOUD.on=on.checked; CLOUD.user=us.value.trim().replace(/^@/,''); if(ky.value.trim()) CLOUD.key=ky.value.trim(); ky.value=''; LS.set('ov_cloud',CLOUD); document.getElementById('clMsg').textContent='保存しました。OBSの部品は、目のマークを消して付け直すと反映されます'; };
   let dn=0; const demo=setInterval(()=>{ dn++; tfEvent(Math.random()<.55?demoGift():demoLike()); },1100); for(let i=0;i<14;i++) tfEvent(i%2?demoGift():demoLike()); window.__ready=true;
 }
+/* 2026-12-21：カードをえらぶ部品だけ、新しい版が出たら自分で読みこみ直す（配信ソフトが古い版をにぎったままになって、直したはずの動きが直らないのを防ぐ）。カードを出している間・ギフトが来てから45秒は待つ。ほかの部品は 途中の数字が消えるので 自動では読みこみ直さない */
+if(W==='pick' && Q.get('demo')!=='1'){ const OV='1221-222922'; let quiet=0; for(const ev of ['gift','cmd']) BUS.on(ev,()=>{ quiet=Date.now(); }); const chk=()=>{ if(Date.now()-quiet<45000) return; try{ const p=window.__pick&&window.__pick(); if(p&&(p.busy||p.q)) return; }catch(e){} fetch('./ver.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{ t=(t||'').trim(); if(!/^[0-9-]{6,14}$/.test(t)||t===OV) return; let d=''; try{ d=sessionStorage.getItem('ov_upd')||''; }catch(e){} if(d===t) return; try{ sessionStorage.setItem('ov_upd',t); }catch(e){} const u=new URL(location.href); u.searchParams.set('v',t); location.replace(u.toString()); }).catch(()=>{}); }; setTimeout(chk,8000); setInterval(chk,60000); }
 </script>
 </body>
 </html>
