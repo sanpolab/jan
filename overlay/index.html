@@ -1097,8 +1097,10 @@ function mountPick(box,o){ const S_=mkS(o), WIDE=o.wide==='1'||o.wide===1||o.wid
     /* のこりのカードも、その場でめくって中身を見せる（えらばれなかった分は少し暗く） */
     els.forEach((x,i)=>{ if(opened.has(i)) return; const T=TP(i); an(x,[{transform:T+SC},{transform:T+' scale(0,'+CS.toFixed(3)+')'}],200,'ease-in'); setTimeout(()=>{ if(dead) return; x.classList.add('open'); x.classList.add('dim'); an(x,[{transform:T+' scale(0,'+CS.toFixed(3)+')'},{transform:T+SC}],220); },210); }); S_('card',.5);
     await sleep(3400); if(dead) return; els.forEach(x=>an(x,[{opacity:1},{opacity:0}],350)); an(who,[{opacity:1},{opacity:0}],350); if(!q.length) an(mat,[{opacity:1},{opacity:0}],350); await sleep(380); els.forEach(x=>x.remove()); cur=null; run(); }
-  BUS.on('gift',e=>{ if(dead) return; const nm=String(e.gname||'').toLowerCase(); { const r=GR.find(x=>nm.includes(x.g)); if(r){ for(let i=0;i<Math.min(e.n,5);i++) if(q.length<20) q.push({name:e.name,uid:e.uid,n:r.n,k:r.k}); run(); return; } } if(want.length?!(want.includes('*')||want.some(x=>nm.includes(x))):e.coins*e.n<minC) return; for(let i=0;i<(want.length?Math.min(e.n,5):1);i++) if(q.length<20) q.push({name:e.name,uid:e.uid}); run(); });
-  BUS.on('cmd',c=>{ if(dead) return; if(c.cmd==='pick'){ if(c.n){ if(cur&&cur.choose) cur.choose(c.n|0); } else { if(typeof c.items==='string'&&!cur) setItems(c.items); if(q.length<(o.demo?(cur?0:1):20)) q.push({name:c.name||'テスト',uid:'__test',n:c.gn>=2?Math.min(100,c.gn|0):0,k:c.gk>=1?c.gk|0:0}); run(); } } });
+  BUS.on('gift',e=>{ if(dead) return; const nm=String(e.gname||'').toLowerCase(); /* 2026-12-21：次の回をためない。カードを出している間（えらぶのを待っている間もふくむ）に来たギフトは、次の回として取っておかない。1回のギフトで出るのは1回だけ。終わったらカードは消えて、次のギフトが来た時に あらためてならべる */
+    if(cur||q.length) return;
+    { const r=GR.find(x=>nm.includes(x.g)); if(r){ q.push({name:e.name,uid:e.uid,n:r.n,k:r.k}); run(); return; } } if(want.length?!(want.includes('*')||want.some(x=>nm.includes(x))):e.coins*e.n<minC) return; q.push({name:e.name,uid:e.uid}); run(); });
+  BUS.on('cmd',c=>{ if(dead) return; if(c.cmd==='pick'){ if(c.n){ if(cur&&cur.choose) cur.choose(c.n|0); } else { if(typeof c.items==='string'&&!cur) setItems(c.items); if(!cur&&!q.length) q.push({name:c.name||'テスト',uid:'__test',n:c.gn>=2?Math.min(100,c.gn|0):0,k:c.gk>=1?c.gk|0:0}); run(); } } });
   window.__pick=()=>({busy:!!cur,q:q.length,pool}); return {w:CW,h:CH}; }
 
 /* ===== スロット：ギフトが来るとリールが3つ回る。絵柄ごとに「そろった時の中身」と「出やすさ」を決められる（ハズレの出やすさも）。
@@ -1844,7 +1846,7 @@ if(W){ if(!LIC_PUB||Q.get('demo')==='1') runW();   /* 配置用（見本が出�
   let dn=0; const demo=setInterval(()=>{ dn++; tfEvent(Math.random()<.55?demoGift():demoLike()); },1100); for(let i=0;i<14;i++) tfEvent(i%2?demoGift():demoLike()); window.__ready=true;
 }
 /* 2026-12-21：カードをえらぶ部品だけ、新しい版が出たら自分で読みこみ直す（配信ソフトが古い版をにぎったままになって、直したはずの動きが直らないのを防ぐ）。カードを出している間・ギフトが来てから45秒は待つ。ほかの部品は 途中の数字が消えるので 自動では読みこみ直さない */
-if(W==='pick' && Q.get('demo')!=='1'){ const OV='1221-222922'; let quiet=0; for(const ev of ['gift','cmd']) BUS.on(ev,()=>{ quiet=Date.now(); }); const chk=()=>{ if(Date.now()-quiet<45000) return; try{ const p=window.__pick&&window.__pick(); if(p&&(p.busy||p.q)) return; }catch(e){} fetch('./ver.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{ t=(t||'').trim(); if(!/^[0-9-]{6,14}$/.test(t)||t===OV) return; let d=''; try{ d=sessionStorage.getItem('ov_upd')||''; }catch(e){} if(d===t) return; try{ sessionStorage.setItem('ov_upd',t); }catch(e){} const u=new URL(location.href); u.searchParams.set('v',t); location.replace(u.toString()); }).catch(()=>{}); }; setTimeout(chk,8000); setInterval(chk,60000); }
+if(W==='pick' && Q.get('demo')!=='1'){ const OV='1221-223650'; let quiet=0; for(const ev of ['gift','cmd']) BUS.on(ev,()=>{ quiet=Date.now(); }); const chk=()=>{ if(Date.now()-quiet<45000) return; try{ const p=window.__pick&&window.__pick(); if(p&&(p.busy||p.q)) return; }catch(e){} fetch('./ver.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{ t=(t||'').trim(); if(!/^[0-9-]{6,14}$/.test(t)||t===OV) return; let d=''; try{ d=sessionStorage.getItem('ov_upd')||''; }catch(e){} if(d===t) return; try{ sessionStorage.setItem('ov_upd',t); }catch(e){} const u=new URL(location.href); u.searchParams.set('v',t); location.replace(u.toString()); }).catch(()=>{}); }; setTimeout(chk,8000); setInterval(chk,60000); }
 </script>
 </body>
 </html>
