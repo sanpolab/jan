@@ -240,7 +240,7 @@ try{ if(localStorage.getItem('kuppa_gv')!=='11'){ localStorage.removeItem('kuppa
 try{ if(!localStorage.getItem('kuppa_mg9')){ localStorage.setItem('kuppa_mg9','1'); const m=JSON.parse(localStorage.getItem('kuppa_gifts')||'null'); if(m){ const N={"heart10": {"id": null, "name": "スノーハート", "coins": 1, "ci": null, "pic": "./img/g_snowheart.png", "alt": ["Snow Heart", "スノー ハート"]}, "gem100b": {"id": null, "name": "ハートミー", "coins": 1, "ci": null, "pic": null, "alt": ["ハトミ", "Heart Me", "HeartMe"]}, "gold1b": {"id": null, "name": "スノーペンギン", "coins": 249, "ci": null, "pic": "./img/g_snowpenguin.png", "alt": ["Snow Penguin"]}, "x2b": {"id": null, "name": "スノーあざらし", "coins": 500, "ci": null, "pic": null, "alt": ["スノーアザラシ", "Snow Seal"]}, "gold40": {"id": null, "name": "スノーやまねこ", "coins": null, "ci": null, "pic": null, "alt": ["スノーヤマネコ", "スノー山猫", "スノー山ねこ", "Snow Lynx", "Snow Wildcat", "Snow Bobcat", "Snow Leopard"]}, "gem800": {"id": null, "name": "スノーベアー", "coins": null, "ci": null, "pic": null, "alt": ["スノーベア", "スノーくま", "スノーしろくま", "Snow Bear", "Snow Polar Bear"]}, "gem3000": {"id": null, "name": "スノートナカイ", "coins": null, "ci": null, "pic": null, "alt": ["スノーとなかい", "Snow Reindeer"]}}; for(const k in N) if(!(m[k] && m[k].name)) m[k]=N[k]; localStorage.setItem('kuppa_gifts',JSON.stringify(m)); } } }catch(e){}   /* 2026-12-21：冬のイベント限定ギフト（スノーハート・ペンギン・あざらし・やまねこ・ベアー・トナカイ）と ハートミー＝玉100 を足す */
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1221-213048';
+const VER='1221-213534';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -424,8 +424,8 @@ const Game={
   like(c,n){ likeAcc+=Math.max(1,c|0); let k=0; while(likeAcc>=1000 && k<3){ likeAcc-=1000; k++; addGems(3,0,n,true); } if(likeAcc>=1000) likeAcc=likeAcc%1000; },
   /* 金の玉：1個だけ入る特別な玉（玉数2倍タイムの間は2個）。大当たりに入ると「金の玉で大当たり」と出て、今日の大当たりにも（金の玉）と残る */
   gold1(n){ const k=(S.x2T>0 && (G2 || S.g2T>0))?2:1; S.q.push({n:k,t:9,by:n||null}); se('jean',.5,.3); if(S.dblT>0){ logAdd((n||'だれか')+' が 金の玉を入れた'+(k>1?' ×2（2倍）':'')+'（確変のあとで入る）',GOLD); return; } banner(k>1?'金の玉が2個入った！':'金の玉が入った！','#ffd76a',(n||'だれか')+' さん'+(GLOT?'（大当たりは1万分の1の抽選）':'')); logAdd((n||'だれか')+' が 金の玉を入れた'+(k>1?' ×2（2倍）':''),k>1?'#8fc7ff':GOLD); },
-  /* 2026-12-21：冬のイベント限定ギフト用。heart10＝同じ人が10個送るごとに玉1個（はんぱは次に持ちこす）、gold1b＝金の玉1個（2つ目のギフト用）、x2b＝玉数2倍タイム（2つ目のギフト用）、gold40＝金の玉40個 */
-  heart10(n){ const H=S.h10||(S.h10={}), k=n||'?'; H[k]=(H[k]||0)+1; if(H[k]>=10){ H[k]-=10; addGems(1,0,n); } },
+  /* 2026-12-21：冬のイベント限定ギフト用。heart10＝みんなの合計で10個ごとに玉1個（はんぱは次に持ちこす）、gold1b＝金の玉1個（2つ目のギフト用）、x2b＝玉数2倍タイム（2つ目のギフト用）、gold40＝金の玉40個 */
+  heart10(n){ S.h10n=(S.h10n||0)+1; if(S.h10n>=10){ S.h10n-=10; addGems(1,0,n); } },   /* みんなの合計で数える：だれが送っても、10個たまるごとに玉1個（10個目を送った人の玉になる） */
   gold1b(n){ Game.gold1(n); }, x2b(n){ Game.x2(n); },
   gold40(n){ const k=(S.x2T>0 && (G2 || S.g2T>0))?2:1, c=40*k; S.q.push({n:c,t:9,by:n||null}); se('jean',.5,.3); if(S.dblT>0){ logAdd((n||'だれか')+' が 金の玉を'+c+'個入れた（確変のあとで入る）',GOLD); return; } banner('金の玉が'+c+'個入った！','#ffd76a',(n||'だれか')+' さん'); logAdd((n||'だれか')+' が 金の玉を'+c+'個入れた'+(k>1?'（2倍）':''),k>1?'#8fc7ff':GOLD); },
   follow(n){ addGems(10,0,n); },   /* 2026-12-21：フォローは玉10個（前は1個） */ share(n){ addGems(3,0,n); }, subscribe(n){ addGems(30,5,n); } };
@@ -616,7 +616,7 @@ const FX_LIST=[
  ['gem200','jam','玉×200','玉が200個入る',n=>Game.gem200(n)],
  ['gem500','jam','玉×500','玉が500個入る',n=>Game.gem500(n)],
  ['gem2000','jam','玉×2000','玉が2000個入る',n=>Game.gem2000(n)],
- ['heart10','jam','10個で玉×1','同じ人が10個送るごとに、玉が1個入る',n=>Game.heart10(n)],
+ ['heart10','jam','10個で玉×1','みんなの合計で10個送られるごとに、玉が1個入る',n=>Game.heart10(n)],
  ['gem100b','jam','玉×100','玉が100個入る（2つ目のギフト用）',n=>Game.gem100b(n)],
  ['gem800','jam','玉×800','玉が800個入る',n=>Game.gem800(n)],
  ['gem3000','jam','玉×3000','玉が3000個入る',n=>Game.gem3000(n)],
