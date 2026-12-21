@@ -18,7 +18,7 @@ canvas{display:block;position:absolute;left:0;top:0;width:100%;height:100%}
 import * as THREE from './lib/three.module.min.js';
 /* 斬られるな、マグロ（maguro）の仮組み。まな板の上のマグロを左右に動かして、板前の斬撃をよける。
    当たった所で切れて、小さい方が落ちる。最後まで残った割合で、握れる寿司の数が決まる。 */
-const VER='1221-160000';
+const VER='1221-161500';
 const Q=new URLSearchParams(location.search), W=1080, H=1380, cv=document.getElementById('cv'), g=cv.getContext('2d');
 const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.floor(Math.random()*a.length)], clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const IMG={}; ['nigiri','geta','bone'].forEach(k=>{ const im=new Image(); im.src='img/'+k+'.webp'; IMG[k]=im; });
@@ -198,7 +198,7 @@ const nrm=x=>{ let t=String(x||''); try{ t=t.normalize('NFKC'); }catch(e){} retu
 /* [効き目, コイン数, 名前] */
 const GIFT=[['slash',1,['ハートミー','heartme']],['wasabi',5,['フィンガーハート','fingerheart']],['slash',10,['ローザ','rosa']],['fog',20,['香水','perfume']],['inv',30,['ドーナッツ','ドーナツ','doughnut','donut']],
   ['sukuna',99,['帽子と口ひげ','hatandmustache']],['chase',99,['キャップ','cap']],['narrow',99,['小さな王冠','littlecrown']],['fat',99,['ハートタッチ','hearttouch']],['back',100,['ハートポーズ','heartpose','heartgesture']],
-  ['fast',199,['ローズハンド','rosehand','handrose']],['chef2',199,['サングラス','sunglasses']],['reaper',199,['ハート','hearts']],['winm',1016,['マネーガン','moneygun']],
+  ['fast',199,['ローズハンド','rosehand','handrose']],['chef2',199,['応援するカニ','応援カニ','cheeringcrab','cheercrab']],['reaper',199,['ハート','hearts']],['winm',1016,['マネーガン','moneygun']],
   ['warn',10,['アイスバー','icecreambar','icebar','popsicle']],['glue',10,['友情ネックレス','friendshipnecklace']],['heal',20,['G.O.A.T.バスカー','GOATバスカー','goatbusker']],['shield',50,['天才','genius','youreagenius']],
   ['slim',99,['パールチャイム']],['wide',99,['フラワーメロディ']],['dash',100,['ハンドハート','handhearts','handheart']],['decoy',149,['恋のメガネ','lovesunglasses']],
   ['slow',199,['愛してる','iloveyou','loveyou']],['guard',199,['花冠','flowercrown']],['winp',500,['ラブバルーン','loveballoon','ラブ・バルーン']]];
