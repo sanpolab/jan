@@ -236,7 +236,7 @@ try{ if(localStorage.getItem('kuro7_m2') && !localStorage.getItem('kuro7_m4')){ 
 try{ if(localStorage.getItem('kuro7_gv')!=='1'){ localStorage.removeItem('kuro7_gifts'); localStorage.removeItem('kuro7_gdef'); localStorage.setItem('kuro7_gv','1'); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1222-014629';
+const VER='1223-021356';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
