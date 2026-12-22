@@ -238,7 +238,7 @@ try{ if(localStorage.getItem('kurun2_gv')!=='13'){ localStorage.removeItem('kuru
 try{ if(!localStorage.getItem('kurun2_mg5')){ localStorage.setItem('kurun2_mg5','1'); const m=JSON.parse(localStorage.getItem('kurun2_gifts')||'null'); if(m && !(m.x2g && m.x2g.name)){ m.x2g={"id": null, "name": "未来からの抱擁", "coins": 6000, "ci": 423, "pic": null, "alt": ["未来への抱擁", "Future Embrace", "Embrace of the Future", "Hug from the Future", "Future Hug"]}; localStorage.setItem('kurun2_gifts',JSON.stringify(m)); } } }catch(e){}   /* 2026-12-22：未来からの抱擁（6000コイン）＝金の玉も2倍タイム（1分）を足す */
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1222-192018';
+const VER='1222-200357';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -307,7 +307,7 @@ const toScreen=(d,x,y)=>{ const a=ang(d.i), c=Math.cos(a), s=Math.sin(a); return
    金の玉1個が大当たりまで行く割合が およそ1500分の1 になるように合わせてある（段ごとに金の玉を8万個ずつ流して測った値：縦画面で約1505分の1、横画面で約1510分の1。ふつうの玉は約720分の1のまま）。アドレスに &gwk=数字 を付けると、ためしに変えられる */
 /* F3K＝「3段目から入れた玉」（恋のメガネなど）だけに掛ける倍率。その玉が3・4・5段目を通って大当たりまで行く割合を およそ50分の1 にする（2026-12-17。6万個ずつ測って 縦 約49分の1・横 約50分の1。前は調整なしで約36分の1）。1段目から来た玉・2段目から入れた玉・金の玉には掛けないので、そちらの確率は変わらない。アドレスに &f3k=数字 でためしに変えられる */
 const F3K=(()=>{ const m=/[?&]f3k=([0-9.]+)/.exec(location.search); return m?Math.max(.5,+m[1]):.853; })();   /* 2026-12-17 夜：3段目から入れた玉を およそ80分の1 に（6万個ずつ測って 縦 約80分の1・横 約81分の1。前は .902＝約50分の1） */
-const GWK=(()=>{ const m=/[?&]gwk=([0-9.]+)/.exec(location.search); return m?Math.max(.5,+m[1]):.936; })();   /* 金の玉は およそ1500分の1 のまま（銀の玉を当たりにくくしたぶん、金の玉の倍率を上げて合わせた。.937で約1448分の1・.935で約1545分の1。前は .878） */
+const GWK=(()=>{ const m=/[?&]gwk=([0-9.]+)/.exec(location.search); return m?Math.max(.5,+m[1]):.686; })();   /* 2026-12-22：金の玉を およそ1万分の1 に（.686。金の玉を1段ずつ10万個流して測った値：縦は .68で約10430分の1・.685で約10290分の1・.69で約9680分の1、横は .685で約11390分の1。前は .936＝約1500分の1） */   /* 金の玉は およそ1500分の1 のまま（銀の玉を当たりにくくしたぶん、金の玉の倍率を上げて合わせた。.937で約1448分の1・.935で約1545分の1。前は .878） */
 const GLOT=false,   /* 2026-12-12：抽選はやめて、金の玉もふつうの玉と同じ動き・同じ確率に戻した（仕組みは残してあるが使っていない） */
    GLOT_N=10000, GLOT_PASS=(window.__gpass||.6);   /* GLOT_PASS＝外れの金の玉が、手前の段を1つ通る割合（0.6なら FINAL まで行くのは約13%） */
 /* 金の玉は、玉数2倍タイムの間に2個にするか（リモコンで切りかえ。この端末に保存）。自分用のクルーンは 1個のままが最初の設定 */
