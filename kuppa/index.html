@@ -246,7 +246,7 @@ try{ if(!localStorage.getItem('kuppa_mg12')){ localStorage.setItem('kuppa_mg12',
 try{ if(!localStorage.getItem('kuppa_mg13')){ localStorage.setItem('kuppa_mg13','1'); const m=JSON.parse(localStorage.getItem('kuppa_gifts')||'null'); if(m){ if(m.gold40 && /^スノーやまねこ/.test(m.gold40.name||'')){ if(!(m.gem350 && m.gem350.name)) m.gem350=m.gold40; delete m.gold40; } if(!(m.gem350 && m.gem350.name)) m.gem350={"id": null, "name": "スノーやまねこ", "coins": 2999, "ci": null, "pic": "./img/g_snowlynx.png", "alt": ["スノーヤマネコ", "スノー山猫", "スノー山ねこ", "Snow Lynx", "Snow Wildcat", "Snow Bobcat", "Snow Leopard"]}; localStorage.setItem('kuppa_gifts',JSON.stringify(m)); } } }catch(e){}   /* 2026-12-21：スノーやまねこ（2999）は 金の玉40 ではなく 銀の玉350個 に */
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1222-141752';
+const VER='1222-144143';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -446,7 +446,7 @@ const Game={
   heart10(n){ S.h10n=(S.h10n||0)+1; if(S.h10n>=10){ S.h10n-=10; addGems(1,0,n); } },
   gold1b(n){ Game.gold1(n); }, x2b(n){ Game.x2(n); },
   gold40(n){ const k=(S.x2T>0 && (G2 || S.g2T>0))?2:1, c=40*k; S.q.push({n:c,t:9,by:n||null}); se('jean',.5,.3); if(S.dblT>0){ logAdd((n||'だれか')+' が 金の玉を'+c+'個入れた（確変のあとで入る）',GOLD); return; } banner('金の玉が'+c+'個入った！','#ffd76a',(n||'だれか')+' さん'); logAdd((n||'だれか')+' が 金の玉を'+c+'個入れた'+(k>1?'（2倍）':''),k>1?'#8fc7ff':GOLD); },
-  follow(n){ addGems(1,0,n); }, share(n){ addGems(3,0,n); }, subscribe(n){ addGems(30,5,n); } };
+  follow(n){ addGems(10,2,n); }   /* 2026-12-22（クッパ会長）：フォローで玉10個 */, share(n){ addGems(3,0,n); }, subscribe(n){ addGems(500,4,n); }   /* 2026-12-22（クッパ会長）：スーパーファン（サブスク）で玉500個 */ };
 /* ギフトごとに出る玉の数は、ギフト設定の画面で変えられる（この端末に保存） */
 const GEMN=(()=>{ try{ return JSON.parse(localStorage.getItem('kuppa_cnt')||'{}')||{}; }catch(e){ return {}; } })();
 const gemN=k=>clamp((GEMN[k]|0)||GEMS[k][0],1,5000);
