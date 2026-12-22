@@ -239,7 +239,7 @@ try{ if(!localStorage.getItem('tneko_secdef')){ localStorage.setItem('tneko_secd
 try{ if(!localStorage.getItem('tneko_holdef')){ localStorage.setItem('tneko_holdef','1'); const m=JSON.parse(localStorage.getItem('tneko_gifts')||'null'), d={"hol1": {"id": null, "name": "パーティーは続く", "coins": 15000, "ci": 446, "pic": null}, "hol2": {"id": null, "name": "ライオン", "coins": 29999, "ci": 464, "pic": null}, "hol3": {"id": null, "name": "TikTokUniverse", "coins": 44999, "ci": 474, "pic": null}}; if(m){ for(const k in d) if(!m[k]) m[k]=d[k]; localStorage.setItem('tneko_gifts',JSON.stringify(m)); } } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1222-183015';
+const VER='1222-183447';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== ねこ綱引き：猫と猫が綱を引き合う。配信者が連打（画面タップ・スペースキー）すると三毛猫が引く。黒猫はずっと引き返してくる。
    進み具合が100になったら勝ちで Win＋1。視聴者のギフトで、味方（救済）や敵（妨害）の助っ人が出てきて押し合いに加わる ===== */

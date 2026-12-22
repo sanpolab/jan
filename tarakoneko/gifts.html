@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <base href="https://sanpolab.github.io/jan/neko/">
-<script>/* たらこ用のねこ綱引き。絵・音・動画は 元のねこ綱引き（../neko/）のものをそのまま使う（同じものを2つ置かない）。このページ自身の場所は __OWN */ window.__OWN=location.origin+location.pathname.replace(/[^\/]*$/,''); if(location.hostname!=='sanpolab.github.io'){ var b=document.querySelector('base'); if(b) b.href=location.origin+'/neko/'; } document.addEventListener('click',function(e){ var a=e.target&&e.target.closest?e.target.closest('a[href^="#"]'):null; if(!a) return; e.preventDefault(); var el=document.getElementById(a.getAttribute('href').slice(1)); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); },true);</script>
+<script>/* たらこ用のねこ綱引き。絵・音・動画は 元のねこ綱引き（../neko/）のものをそのまま使う（同じものを2つ置かない）。このページ自身の場所は __OWN */ document.addEventListener('error',function(e){ var t=e.target; if(t&&t.tagName==='IMG') t.style.visibility='hidden'; },true); /* 絵が無い札は、こわれた絵の印や文字を出さない */ window.__OWN=location.origin+location.pathname.replace(/[^\/]*$/,''); if(location.hostname!=='sanpolab.github.io'){ var b=document.querySelector('base'); if(b) b.href=location.origin+'/neko/'; } document.addEventListener('click',function(e){ var a=e.target&&e.target.closest?e.target.closest('a[href^="#"]'):null; if(!a) return; e.preventDefault(); var el=document.getElementById(a.getAttribute('href').slice(1)); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); },true);</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ねこ綱引き ギフト表</title>
 <style>
