@@ -349,6 +349,7 @@ function fire(){
  cool=rapid?.045:.107;recoil=.085;sound(340)
  if(!rapid&&!--bullets)reload()
  ray.setFromCamera(mouse,cam)
+ for(const s of shots)if(ray.ray.distanceToPoint(s.m.position)<s.r*1.8){popShot(s,true);return}   /* 飛んでくる火球に当たったら撃ち落とす */
  let hit=trace()
  const reward=river?.specialHit(ray,hit?.distance??Infinity)
  if(reward){if(reward===5){score+=800;impact=.084}else rapid=5;return}
@@ -383,7 +384,9 @@ function fire(){
   if(!f.fish&&f.exposed&&hit.object.userData.weak)f.hp-=3
  }
  if(f.water)mix.play('squish',.19,mouse.x,1.15+Math.random()*.26)
- f.hp-=hit.object.userData.weak?3:1;f.hit=.075;if(!f.boss&&!f.water)f.a.position.z-=.12
+ const armored=f.elite&&!hit.object.userData.weak&&!f.exposed&&!(f.breakTime>0)   /* 主の装甲：体に当てても通らない。弱点か、反撃のすきの間だけ通る */
+ if(armored&&!f.armorTold){f.armorTold=true;message('装甲　弱点か反撃の時だけ通る')}
+ f.hp-=hit.object.userData.weak?3:armored?0:1;f.hit=.075;if(!f.boss&&!f.water)f.a.position.z-=.12
  if(f.hp>0&&!f.fish)splatter(hit.point,f.key==='hornet',true);$('aim').style.borderColor='#ff652b'
  if(f.hp<=0){
  if(f.water)mix.play('splash',.36,mouse.x,1.17);splatter(hit.point,f.key==='hornet');disposeFoe(f);scene.remove(f.a);foes.splice(foes.indexOf(f),1)
@@ -418,7 +421,7 @@ $('go').onclick=()=>{
  river?.reset()
  for(let f of foes)disposeFoe(f)
  for(let {a} of [...foes,...bits])scene.remove(a)
- spray.length=0;impact=0;travel=0;motes.userData.last=0;foes.length=bits.length=0;hp=HPMAX;bullets=32
+ spray.length=0;impact=0;travel=0;motes.userData.last=0;foes.length=bits.length=0;clearShots();hp=HPMAX;bullets=32
  score=round=time=loading=shield=rapid=cool=recoil=hurt=0
  const trial=Number(new URLSearchParams(location.search).get('stage'))
  drill=marine?$('training').value:''
@@ -459,6 +462,55 @@ onkeydown=e=>{
  if(e.code==='KeyP'||e.code==='Escape')screen('pause')
  }}
 const HPMAX=300   /* 船の体力の上限（元は100） */
+/* ---- 主（ボス）のギミック：火球・仲間を呼ぶ ---- */
+const shots=[]
+const shotGeo=new T.SphereGeometry(1,14,10)
+function clearShots(){for(const s of shots){scene.remove(s.m);s.core.dispose();s.halo.dispose()}shots.length=0}
+function popShot(s,byGun){
+ if(byGun){score+=150;splatter(s.m.position.clone(),false,true);mix.play('shell',.3,s.m.position.x/3,1.1)}
+ scene.remove(s.m);s.core.dispose();s.halo.dispose();shots.splice(shots.indexOf(s),1)
+}
+function volley(f){   /* 主が火球を飛ばす。撃ち落とさないと船に当たる */
+ const n=f.hp<=f.max/2?3:2
+ for(let i=0;i<n;i++){
+  const core=new T.MeshBasicMaterial({color:0xffe2a8,fog:false,depthTest:false,transparent:true}),halo=new T.MeshBasicMaterial({color:0xff4a12,transparent:true,opacity:.5,blending:T.AdditiveBlending,depthWrite:false,depthTest:false,fog:false})   /* 霧や主の体にかくれないよう、いちばん手前に描く */
+  const m=new T.Group(),a=new T.Mesh(shotGeo,core),b=new T.Mesh(shotGeo,halo);b.scale.setScalar(1.6);a.renderOrder=998;b.renderOrder=999;m.add(a,b)
+  const from=f.a.position.clone();from.y+=1.2;from.x+=(i-(n-1)/2)*1.6
+  const to=new T.Vector3((i-(n-1)/2)*.9,cam.position.y-.3,cam.position.z-4.2)
+  m.position.copy(from);m.scale.setScalar(.2);scene.add(m)
+  shots.push({m,core,halo,from,to,t:-i*.45,life:3.1,r:.5,arc:1.1+Math.random()*.9})
+ }
+ message('火球　撃ち落とせ');nav.say('撃ち落とせ！',2);mix.play('ray',.4,0,.7)
+}
+function bossGimmicks(dt){
+ for(const f of foes){
+  if(!f.elite||!f.water)continue
+  /* 体力が半分・4分の1になったら、ザコを呼ぶ */
+  for(const [k,line] of [['called2',.5],['called4',.25]]){
+   if(!f[k]&&f.hp<=f.max*line){
+    f[k]=true
+    const pool=['lamprey','ray','crab','squid'];let c=0
+    for(let i=0;i<2&&foes.length<7;i++){spawn(pool[(round+i+(k==='called4'?2:0))%pool.length]);c++}
+    if(c){message(f.name+'　が 仲間を呼んだ');impact=.14;mix.play('boom',.4,0,.8)}
+   }
+  }
+  /* 火球：ふだん9秒ごと、体力半分から6.5秒ごと */
+  f.volley=(f.volley??5)-dt
+  if(f.volley<=0&&f.a.visible&&!(f.breakTime>0)&&shots.length<6){volley(f);f.volley=f.hp<=f.max/2?6.5:9}
+ }
+ for(let i=shots.length-1;i>=0;i--){
+  const s=shots[i];s.t+=dt
+  if(s.t<0)continue
+  const k=Math.min(1,s.t/s.life)
+  s.m.position.lerpVectors(s.from,s.to,k);s.m.position.y+=Math.sin(k*Math.PI)*s.arc
+  s.r=.2+.3*k;s.m.scale.setScalar(s.r*(1+.12*Math.sin(time*26+i)))
+  if(k>=1){
+   if(!shield){hp=Math.max(0,hp-18);hurt=.34;impact=.16;mix.play('boom',.5,0,.9)}
+   popShot(s,false)
+  }
+ }
+ if(!foes.some(f=>f.elite)&&shots.length)clearShots()
+}
 const effects={heal:'回復 +75',shield:'バリア 8秒',rapid:'無限連射 8秒',enemy:'敵追加',heavy:'長腕の巨人',eye:'五面の眼',rocket:'ロケットランチャー　ザコ一掃'}
 let seen=new Set()
 function apply({type,id}={}){
@@ -573,7 +625,7 @@ function tick(dt){
   }
   f.hit=Math.max(0,f.hit-dt)
   if(f.attack<=0){
-   f.period=marine.kinds[f.key][5]-(f.elite&&f.hp<=f.max/2?.79:0)
+   f.period=marine.kinds[f.key][5]-(f.elite&&f.hp<=f.max/2?.79:0)-(f.elite&&f.hp<=f.max/4?.5:0)
    f.attack=f.period
   }
   continue
@@ -616,6 +668,7 @@ function tick(dt){
  if(!shield&&!boat.evade){hp=Math.max(0,hp-(b?14:8));hurt=.32;sound(95,.3,25)}
  }
  }
+ if(river)bossGimmicks(dt)
  if(river){
   const cue=$('threat')
   const exposed=foes.some(f=>f.exposed&&f.a.visible)
