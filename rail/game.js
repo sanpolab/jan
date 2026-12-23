@@ -151,7 +151,7 @@ function spawn(kind='hornet'){
  a.position.set(0,0,-28)
 
  if(ground)message(name+'　／　'+bestiary[key][6]+'を狙え')
- foes.push({key,weak,skin,w,h,a,body,eyes,ground,boss,max:boss?max*2:max,hp:boss?max*2:max,seed:Math.random()*6.28,attack:boss?4:5.5,hit:0})
+ foes.push({key,weak,skin,w,h,a,body,eyes,ground,boss,max:boss?max*5:max,hp:boss?max*5:max,seed:Math.random()*6.28,attack:boss?4:5.5,hit:0})
  const f=foes.at(-1);f.step=0;f.move=(boss||key==="arm")?Hulks.build(f):rig(f);if(boss||key==="arm")dampRig(a,f,"move",.036);f.move(0,0)
 }
 function disposeFoe(f){
@@ -352,7 +352,7 @@ function fire(){
  let hit=trace()
  const reward=river?.specialHit(ray,hit?.distance??Infinity)
  if(reward){if(reward===5){score+=800;impact=.084}else rapid=5;return}
- if(!hit&&river?.hit(ray)){hp=Math.min(100,hp+15);score+=750;return}
+ if(!hit&&river?.hit(ray)){hp=Math.min(HPMAX,hp+15);score+=750;return}
  if(!hit)return
  let f=hit.foe
  if(f.fish){f.fish[hit.object.userData.shoal].visible=false;splatter(hit.point)}
@@ -418,7 +418,7 @@ $('go').onclick=()=>{
  river?.reset()
  for(let f of foes)disposeFoe(f)
  for(let {a} of [...foes,...bits])scene.remove(a)
- spray.length=0;impact=0;travel=0;motes.userData.last=0;foes.length=bits.length=0;hp=100;bullets=32
+ spray.length=0;impact=0;travel=0;motes.userData.last=0;foes.length=bits.length=0;hp=HPMAX;bullets=32
  score=round=time=loading=shield=rapid=cool=recoil=hurt=0
  const trial=Number(new URLSearchParams(location.search).get('stage'))
  drill=marine?$('training').value:''
@@ -458,7 +458,8 @@ onkeydown=e=>{
  if(e.code==='KeyG')$('test').click()
  if(e.code==='KeyP'||e.code==='Escape')screen('pause')
  }}
-const effects={heal:'回復 +25',shield:'バリア 8秒',rapid:'無限連射 8秒',enemy:'敵追加',heavy:'長腕の巨人',eye:'五面の眼',rocket:'ロケットランチャー　ザコ一掃'}
+const HPMAX=300   /* 船の体力の上限（元は100） */
+const effects={heal:'回復 +75',shield:'バリア 8秒',rapid:'無限連射 8秒',enemy:'敵追加',heavy:'長腕の巨人',eye:'五面の眼',rocket:'ロケットランチャー　ザコ一掃'}
 let seen=new Set()
 function apply({type,id}={}){
  if(mode!=='play'||!Object.hasOwn(effects,type)||!id||typeof id!=='string'||seen.has(id))return false
@@ -473,7 +474,7 @@ function apply({type,id}={}){
   }
   impact=.3;mix.play('boom',.7,0,.7);const fl=$('fx');fl.animate([{background:'#fff3d0',opacity:1},{background:'#ff7a2a',opacity:.75,offset:.25},{opacity:1}],{duration:650})
  }
- if(type==='heal')hp=Math.min(100,hp+25)
+ if(type==='heal')hp=Math.min(HPMAX,hp+75)
  if(type==='shield')shield=Math.min(30,shield+8)
  if(type==='rapid'){rapid=Math.min(30,rapid+8);loading=0;bullets=32}
  seen.add(id);if(seen.size>2000)seen.delete(seen.values().next().value)
@@ -649,7 +650,7 @@ function tick(dt){
  blast.style.opacity=recoil>.052?1:0;muzzleLight.intensity=recoil*78
  $('fx').style.boxShadow=hurt?'inset 0 0 100px #ff351ad9':shield?'inset 0 0 65px #00ecff88':'none'
  const boss=foes.find(f=>f.boss||f.elite)
- $('track').style.width=(boss?boss.hp/boss.max:hp/100)*100+'%'
+ $('track').style.width=(boss?boss.hp/boss.max:hp/HPMAX)*100+'%'
  $('track').style.background=boss?'#ff5828':'#69ffff'
  $('stage').textContent=boss?(boss.elite?(boss.hp<=boss.max/2?'激昂 ':'')+boss.name+' ':'BOSS ')+Math.ceil(boss.hp/boss.max*100)+'%':river?reaches[round]:place.name
  $('pts').textContent=String(score).padStart(7,'0')

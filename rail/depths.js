@@ -37,7 +37,7 @@ function depths(T,scene,glow){
   const [name,hp,id,width,targets,period]=kinds[key]
   const a=new T.Group()
   a.scale.setScalar(width/512);scene.add(a)
-  const f={a,key,water:true,name,hp:id>=9?hp*2:hp,max:id>=9?hp*2:hp,attack:period,hit:0,seed:Math.random()*6,eyes:[],elite:id>=9}
+  const f={a,key,water:true,name,hp:id>=9?hp*5:hp,max:id>=9?hp*5:hp,attack:period,hit:0,seed:Math.random()*6,eyes:[],elite:id>=9}
   const imported=models[key]
   const dragon=id===12?(imported?imported(a):buildAshDragon(T,a,tex,face)):null
   const creature=dragon?null:imported?imported(a):id>=9?riverKing(T,a,tex,id):id===6?piranhaShoal(T,a,tex):buildRiverBody(T,a,tex,id)
