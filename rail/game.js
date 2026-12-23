@@ -465,10 +465,12 @@ const HPMAX=300   /* 船の体力の上限（元は100） */
 /* ---- 主（ボス）のギミック：岩・火球・仲間を呼ぶ ／ ステージの流木 ／ ロケット弾 ---- */
 const texL=new T.TextureLoader(),fxTex=n=>{const t=texL.load('fx_'+n+'.webp');t.colorSpace=T.SRGBColorSpace;return t}
 const FX={rock:fxTex('rock'),fire:fxTex('fire'),log:fxTex('log'),rocket:fxTex('rocket'),chips:[0,1,2,3,4,5].map(i=>fxTex('chip'+i))}
-const shots=[],logs=[],chips=[];let logWait=9,missile=null
+const FXFAST=new URLSearchParams(location.search).get('fxfast')==='1'   /* 確かめる時用：流木と岩をすぐ出す */
+const boomTex=fxTex('boom');boomTex.repeat.set(1/6,1/5);let boom=null   /* 爆発の動画（30コマを1枚にならべた絵） */
+const shots=[],logs=[],chips=[];let logWait=FXFAST?1.5:9,missile=null
 function sprite(map,add){return new T.Sprite(new T.SpriteMaterial({map,transparent:true,fog:false,depthTest:false,depthWrite:false,blending:add?T.AdditiveBlending:T.NormalBlending}))}
 function drop(list,o){scene.remove(o.m);o.m.material.dispose();const i=list.indexOf(o);if(i>=0)list.splice(i,1)}
-function clearShots(){for(const l of [shots,logs,chips])while(l.length)drop(l,l[0]);if(missile){scene.remove(missile.m);missile.m.material.dispose();missile=null}logWait=9}
+function clearShots(){for(const l of [shots,logs,chips])while(l.length)drop(l,l[0]);if(missile){scene.remove(missile.m);missile.m.material.dispose();missile=null}if(boom){scene.remove(boom.m);boom.m.material.dispose();boom=null}logWait=FXFAST?1.5:9}
 function burst(at,n,size){   /* 木片・岩のかけらが飛び散る */
  for(let i=0;i<n;i++){
   const m=sprite(FX.chips[(Math.random()*6)|0]);m.position.copy(at);m.scale.setScalar(size*(.5+Math.random()*.7));m.renderOrder=997;scene.add(m)
@@ -506,7 +508,9 @@ function rocketBlast(){   /* ロケット弾が着いた時：ザコを全部た
  }
  while(shots.length)popShot(shots[0],false)
  for(const l of [...logs]){burst(l.m.position,10,l.size*.5);drop(logs,l)}
- impact=.3;mix.play('boom',.7,0,.7);$('fx').animate([{background:'#fff3d0',opacity:1},{background:'#ff7a2a',opacity:.75,offset:.25},{opacity:1}],{duration:650})
+ impact=.3;mix.play('boom',.7,0,.7);$('fx').animate([{background:'#fff3d0',opacity:1},{background:'#ff7a2a',opacity:.6,offset:.3},{opacity:1}],{duration:380})
+ if(boom){scene.remove(boom.m);boom.m.material.dispose()}
+ const m=sprite(boomTex,true);m.renderOrder=1000;m.position.set(0,.6,-13);m.scale.setScalar(22);scene.add(m);boom={m,t:0}
 }
 function launchRocket(){
  if(missile){rocketBlast();scene.remove(missile.m);missile.m.material.dispose()}
@@ -527,7 +531,7 @@ function bossGimmicks(dt){
    }
   }
   /* 岩・火球：ふだん9秒ごと、体力半分から6.5秒ごと */
-  f.volley=(f.volley??5)-dt
+  f.volley=(f.volley??(FXFAST?2:5))-dt
   if(f.volley<=0&&f.a.visible&&!(f.breakTime>0)&&shots.length<6){volley(f);f.volley=f.hp<=f.max/2?6.5:9}
  }
  for(let i=shots.length-1;i>=0;i--){
@@ -547,12 +551,13 @@ function bossGimmicks(dt){
  /* 流木：主がいない間、ときどき正面から流れてくる。8発で壊れる。壊せずにぶつかると20ダメージ（左右によければ当たらない） */
  if(!foes.some(f=>f.elite||f.boss)&&mode==='play'&&(logWait-=dt)<=0&&logs.length<2){
   logWait=13+Math.random()*9
-  const m=sprite(FX.log),x=[-1.7,0,1.7][(Math.random()*3)|0];m.material.depthTest=true;m.position.set(x,-.95,-46);scene.add(m)
-  logs.push({m,hp:8,size:3.1,x});message('流木　撃って壊せ');nav.say('流木だ、撃て！',2)
+  const m=sprite(FX.log),x=FXFAST?-1.5:(Math.random()<.5?-1.5:1.5);   /* まん中は船のへさきにかくれるので、左右のどちらかを流す */
+  m.material.depthTest=true;m.position.set(x,-.8,-46);scene.add(m)
+  logs.push({m,hp:8,size:3.9,x});message('流木　撃って壊せ');nav.say('流木だ、撃て！',2)
  }
  for(let i=logs.length-1;i>=0;i--){
   const l=logs[i],p=l.m.position
-  p.z+=dt*8.2;p.y=-.95+Math.sin(time*2.2+i)*.07;l.m.material.rotation=Math.sin(time*1.3+i)*.07
+  p.z+=dt*8.2;p.y=-.8+Math.sin(time*2.2+i)*.07;l.m.material.rotation=Math.sin(time*1.3+i)*.07
   l.m.scale.setScalar(l.size);l.flash=Math.max(0,(l.flash||0)-dt);l.m.material.color.setHex(l.flash?0xffc0a0:0xffffff)
   if(p.z>cam.position.z-2.6){
    if(boat.evade)message('流木 回避')
@@ -563,6 +568,10 @@ function bossGimmicks(dt){
  for(let i=chips.length-1;i>=0;i--){
   const c=chips[i];c.m.position.addScaledVector(c.v,dt);c.v.y-=dt*9;c.m.material.rotation+=c.spin*dt;c.m.material.opacity=Math.min(1,c.life*3)
   if((c.life-=dt)<=0)drop(chips,c)
+ }
+ if(boom){   /* 爆発の動画を1コマずつ進める（1秒に13コマ） */
+  boom.t+=dt*13;const i=Math.min(29,boom.t|0);boomTex.offset.set((i%6)/6,1-(1+((i/6)|0))/5)
+  if(boom.t>=30){scene.remove(boom.m);boom.m.material.dispose();boom=null}
  }
  /* ロケット弾：手前から奥へ飛んで、着いたら爆発 */
  if(missile){
