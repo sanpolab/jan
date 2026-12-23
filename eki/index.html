@@ -46,7 +46,7 @@ canvas{display:block;width:100%;height:100%}
    ・ギフトの受け取りは TikFinity（このパソコンの中の ws://localhost:21213）。APIキーは使わない
    ・ためし用のキー：0＝人 1＝誰か 2＝追われる人 3＝テケテケ 4＝くねくね 5＝人だったもの 6＝八尺様 7＝殺人鬼 8＝巨体 9＝黄金の紳士 M＝人だったもの Q＝ピエロ W＝口裂け女 E＝溶接マスクの大男 R＝Tレックス A＝一つ目の手 S＝能面グモ D＝三つ面 F＝鳥かご頭 G＝大口 H＝人形首 J＝花面
    ・絵は img フォルダ：frame＝内装（扉の所は透明）、c_＊＝扉の外の景色、door_l / door_r＝扉、h1〜h6＝人、m1〜m6＝人に化けたもの、ほかは名前のとおり */
-const VER='1223-121500';
+const VER='1223-123000';
 const Q=new URLSearchParams(location.search), num=(k,d)=>Q.get(k)!=null?+Q.get(k):d;
 const W=1080, H=1920, AUTO=Q.get('auto')!=='0', MAXP0=15, TOP=num('top',50);
 const LS=1920, LT=1080;   /* 駅のゲームは横向き（1920×1080）。まん中にドア、左右に電車の中 */
@@ -157,9 +157,9 @@ function tier(n){ const deep=1-S.floor/TOP; return pick(TIER[n][Math.random()<de
 /* ---- ギフト → 来るもの（コイン数で分ける。あとで自由に変えられる） ---- */
 /* 決まったギフト：名前で見分ける（名前が届かない時はコイン数で見分ける） */
 const GIFT=[['mash',0,['帽子と口ひげ','hatandmustache','hat&mustache','hatmustache','mustachehat']],['donut',30,['ドーナッツ','ドーナツ','doughnut','donut']],
-  ['fast',0,['ローズハンド','rosehand','handrose']],['slow',0,['愛してる','iloveyou','loveyou']],['winm',0,['マネーガン','moneygun']],['winp',0,['ラブバルーン','loveballoon','ラブ・バルーン','だいすき','daisuki','loveyousomuch']],['dark',0,['キャップ','cap']],['off',0,['ハートタッチ','hearttouch']],['fuda',50,['天才','genius','youreagenius','talent']],['peek',0,['アイスバー','icecreambar','icebar','popsicle','icelolly','icepop','アイスキャンディー','アイスキャンディ','アイスバ']],['jamd',0,['香水','perfume']],['rider',0,['G.O.A.T.バスカー','GOATバスカー','goatbusker','g.o.a.t.busker','g.o.a.tbusker']],['facer',0,['ローザ','rosa']],['needp',0,['小さな王冠','littlecrown','crown']],['back',0,['ハートポーズ','heartpose','heartgesture']],['guard',0,['花冠','flowercrown','garlandheadpiece']],['express',0,['ハンドハート','handhearts','handheart']],['reaper',0,['ハート','hearts']],['needm',0,['風船ガム','bubblegum','gum']],['heartme',0,['ハートミー','ハトミ','heartme','heartme!']]];   /* 2つ目の数＝名前が届かなかった時に、このコイン数ならこれ（0＝コイン数では決めない） */
+  ['fast',0,['ローズハンド','rosehand','handrose']],['slow',0,['愛してる','iloveyou','loveyou']],['winm',0,['マネーガン','moneygun']],['winp',0,['ラブバルーン','loveballoon','ラブ・バルーン','だいすき','daisuki','loveyousomuch']],['dark',0,['キャップ','cap']],['off',0,['ハートタッチ','hearttouch']],['fuda',50,['天才','genius','youreagenius','talent']],['peek',0,['アイスバー','icecreambar','icebar','popsicle','icelolly','icepop','アイスキャンディー','アイスキャンディ','アイスバ']],['jamd',0,['香水','perfume']],['rider',0,['G.O.A.T.バスカー','GOATバスカー','goatbusker','g.o.a.t.busker','g.o.a.tbusker']],['facer',0,['ローザ','rosa']],['needp',0,['小さな王冠','littlecrown','crown']],['back',0,['ハートポーズ','heartpose','heartgesture']],['guard',0,['花冠','flowercrown','garlandheadpiece']],['express',0,['ハンドハート','handhearts','handheart']],['reaper',0,['ハート','hearts']],['needm',0,['風船ガム','bubblegum','gum']],['heartme',0,['スノーハート','snowheart','snowhearts','雪のハート']],['rose',0,['バラ','rose','ローズ']]];   /* 2つ目の数＝名前が届かなかった時に、このコイン数ならこれ（0＝コイン数では決めない） */
 const nrm=x=>{ let t=String(x||''); try{ t=t.normalize('NFKC'); }catch(e){} return t.toLowerCase().replace(/[\s　_\-・.!！'’]/g,''); };   /* 半角カナ・全角英字・記号のちがいは同じ名前として扱う */
-const GCOIN={mash:99,donut:30,fast:199,slow:199,winm:1016,winp:500,dark:99,off:99,fuda:50,peek:10,jamd:20,rider:20,facer:10,needp:99,back:100,guard:199,express:100,reaper:199,needm:99,heartme:1,snow:1};   /* 表のギフトのコイン数。名前が少しちがって届いた時の見分けに使う */
+const GCOIN={mash:99,donut:30,fast:199,slow:199,winm:1016,winp:500,dark:99,off:99,fuda:50,peek:10,jamd:20,rider:20,facer:10,needp:99,back:100,guard:199,express:100,reaper:199,needm:99,heartme:1,rose:1};   /* 表のギフトのコイン数。名前が少しちがって届いた時の見分けに使う */
 function giftKind(name,coins){ const k=nrm(name); if(k) for(const q of GIFT) if(q[2].some(a=>nrm(a)===k)) return q[0]; if(k) for(const q of GIFT) if(GCOIN[q[0]]===+coins&&q[2].some(a=>{ a=nrm(a); return a.length>=4&&(k.includes(a)||(k.length>=4&&a.includes(k))); })) return q[0];   /* 名前に余分な字が付いて届いた時：コイン数も同じなら同じギフトとみなす */ if(!k) for(const q of GIFT) if(q[1]&&q[1]===coins) return q[0]; return null; }
 function addFloors(n,who){ S.floor=Math.min(99,S.floor+n); msg((who?cut(who,8)+'さん：':'')+'＋'+n+'駅　遠くなった','#ff9a8a'); S.bump=1; se('thud',.4); }
 function cutFloors(n,who){ S.floor=Math.max(1,S.floor-n); if(S.st==='move'&&S.target>S.floor) S.target=S.floor; msg((who?cut(who,8)+'さん：':'')+'−'+n+'駅　近くなった','#bfe8c8'); S.bump=1; se('ok',.4); }
@@ -176,7 +176,7 @@ function applyGift(name,coins,who,n,pic){ const k=giftKind(name,coins); n=Math.m
   if(k==='fuda'){ S.fuda=Math.min(99,(S.fuda||0)+n); msg((who?cut(who,8)+'さん：':'')+'お札 ＋'+n,'#bfe8c8'); se('ok',.5); return; }      /* 天才：お札（人ではないものを1回ふせぐ） */
   if(k==='peek'){ S.peek=Math.min(600,(S.peek||0)+10*n); msg((who?cut(who,8)+'さん：':'')+'10秒 正体が見える','#bfe8c8'); se('ok',.5); return; }        /* 大爆笑：のぞき窓 */
   const W_=who?cut(who,8)+'さん：':'';
-  if(k==='rider'){ addQueue('human',who,n); return; }                                                                 /* G.O.A.T.バスカー（羊・20コイン）：乗る人が1人来る */
+  if(k==='rider'||k==='rose'){ addQueue('human',who,n); return; }   /* バラ（1コイン）でも人が1人来る */                                                                 /* G.O.A.T.バスカー（羊・20コイン）：乗る人が1人来る */
   if(k==='jamd'){ S.jam=Math.min(600,S.jam+10*n); msg(W_+'ドアが故障した','#ff9a8a'); se('bang',.5); return; }                    /* 香水：10秒、閉ボタンは3回押さないと閉まらない */
   if(k==='fastm'){ S.fast=Math.min(99,S.fast+n); msg(W_+'次の駅　足が速くなる','#ff9a8a'); se('thud',.4); return; }              /* ローザ：次の階に来る人ではないものが2倍速 */
   if(k==='needp'||k==='needm'){ let t=0; for(let i=0;i<Math.min(n,10);i++) t+=1+Math.floor(Math.random()*3); const o=S.need; S.need=clamp(S.need+(k==='needp'?t:-t),1,100); save(); msg(W_+'必要な人数 '+o+' → '+S.need,k==='needp'?'#ff9a8a':'#bfe8c8'); se(k==='needp'?'thud':'ok',.45); return; }   /* 小さな王冠＝ふえる、ハートタッチ＝へる */
@@ -429,7 +429,7 @@ function glogUI(){ const el=$('glog'); if(!el) return; el.innerHTML=GLOG.length?
 function glog(gf,n){ const c=+gf.coins||0, k=giftKind(gf.gname,c); if(!k&&c<=1) return; GLOG.unshift([String(gf.gname||'（名前なし）').slice(0,28),c,k?1:0,n]); if(GLOG.length>30) GLOG.length=30; try{ localStorage.setItem('eki_glog',JSON.stringify(GLOG)); }catch(e){} glogUI(); }   /* 本物で届いたギフトの名前の記録（テストの板で見られる） */
 glogUI();
 const SNOW={c:0};
-function tfGift(gf,name,n){ glog(gf,n); const k1=giftKind(gf.gname,1); if(+gf.coins===1&&k1!=='heartme'&&k1!=='snow') return; applyGift(gf.gname,Math.max(1,+gf.coins||1),name,n,gf.pic); }
+function tfGift(gf,name,n){ glog(gf,n); const k1=giftKind(gf.gname,1); if(+gf.coins===1&&k1!=='heartme'&&k1!=='rose') return; applyGift(gf.gname,Math.max(1,+gf.coins||1),name,n,gf.pic); }
 function picOf(d,u){ const a=[d.profilePictureUrl,u.profilePictureUrl,d.avatarUrl,u.avatarUrl,(d.userDetails&&d.userDetails.profilePictureUrls||[])[0],(u.profilePicture&&u.profilePicture.urls||[])[0],(d.profilePicture&&d.profilePicture.urls||[])[0]]; for(const x of a) if(typeof x==='string'&&/^https:\/\//.test(x)) return x; return null; }   /* 連携ソフトによって入っている場所が違うので、順に探す */
 function tfEvent(m){ if(TITLE) return; if(PAUSE){ if(PENDQ.length<2000) PENDQ.push(m); return; } const ev=String(m.event||m.type||'').toLowerCase(), d=m.data||m||{}, u=d.user||{}, name=d.nickname||u.nickname||d.uniqueId||u.uniqueId||'だれか', key=d.uniqueId||u.uniqueId||name;
   if(ev==='gift'){ const gd=d.giftDetails||d.extendedGiftInfo||d.gift||{}, id=d.giftId!=null?d.giftId:(gd.id!=null?gd.id:gd.giftId), coins=d.diamondCount!=null?d.diamondCount:(gd.diamondCount!=null?gd.diamondCount:gd.diamond_count), gname=d.giftName||gd.giftName||gd.name||'', gtype=d.giftType!=null?d.giftType:gd.giftType, rc=Math.max(1,parseInt(d.repeatCount,10)||1), end=!!d.repeatEnd;
