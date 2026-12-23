@@ -190,7 +190,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
     <h3>ギフト以外</h3>
     <div class="row jam"><div class="nm">コメント<small>玉が1個入る（同じ人は30秒に1回）</small></div><button id="optChat" type="button"></button></div>
     <div class="row jam"><div class="nm">いいね1000回<small>玉が3個入る</small></div><button id="optLike" type="button"></button></div>
-    <div class="row help"><div class="nm">フォロー<small>玉が10個入る</small></div><button id="optFollow" type="button"></button></div>
+    <div class="row help"><div class="nm">フォロー<small>赤玉が10個入る</small></div><button id="optFollow" type="button"></button></div>
     <div class="row both"><div class="nm">ギフト表のコイン数<small>オフにすると、ギフト表のギフトの絵にコイン数を出さない</small></div><button id="optCoin" type="button"></button></div>
     <h3>画面にのせる文字と写真（スマホの縦画面）</h3>
     <p>文字はゲームのすぐ下（視聴者数の右）に、写真はコメントらんの右に小さく出ます。この端末にだけ保存されます。</p>
@@ -220,7 +220,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
     <h3>そのほか</h3>
     <button class="j" data-a="dbl">確変モード<br>当たり穴が2つ</button><button class="j" data-a="x2">玉数2倍タイム<br>玉が2倍</button><button class="j" data-a="shake">皿をゆらす</button><button class="h" data-a="cap">フタ<br>FINALの当たりをふさぐ</button><button class="h" data-a="wipe">全消し</button>
     <h3>無料（コメント・いいね・フォロー）</h3>
-    <button class="j" data-a="comment">コメント<br>玉1個</button><button class="j" data-a="like">いいね×1000<br>玉3個</button><button class="j" data-a="follow">フォロー<br>玉10個</button>
+    <button class="j" data-a="comment">コメント<br>玉1個</button><button class="j" data-a="like">いいね×1000<br>玉3個</button><button class="j" data-a="follow">フォロー<br>赤玉10個</button>
     <h3>大当たりの時</h3>
     <div class="jpset"><label>出す文字 <input id="jpTx" maxlength="16" placeholder="例：罰ゲーム！"></label><label>Winカウンターに足す数 <input id="jpWin" type="number" step="1" placeholder="0"></label><label>見出しの文字 <input id="jpHead" maxlength="24" placeholder="例：5段目入ったら罰ゲーム" style="width:16em"></label><label><input type="checkbox" id="jpTick"> 今日の大当たり（当てた人と回数）を出す</label><button class="n" id="jpDayClr" type="button" style="font:inherit;padding:.3em .8em">今日の大当たりの記録を消す</button><label>当たりの穴の入りやすさ <input id="jpEase" type="number" min="5" max="100" step="5" style="width:5em"> %</label><small>入りやすさ：はじめは90（玉1個が大当たりまで行くのは、およそ1000個に1個）。小さくするほど、当たりの穴のふちではじかれて入りにくくなります（60でおよそ5000個に1個）。<br>Win：0なら何もしません。マイナスにすると減ります（オーバーレイのWinカウンターと同じ端末で開いている時）</small></div>
     <h3>音</h3>
@@ -246,7 +246,7 @@ try{ if(!localStorage.getItem('kuppa_mg12')){ localStorage.setItem('kuppa_mg12',
 try{ if(!localStorage.getItem('kuppa_mg13')){ localStorage.setItem('kuppa_mg13','1'); const m=JSON.parse(localStorage.getItem('kuppa_gifts')||'null'); if(m){ if(m.gold40 && /^スノーやまねこ/.test(m.gold40.name||'')){ if(!(m.gem350 && m.gem350.name)) m.gem350=m.gold40; delete m.gold40; } if(!(m.gem350 && m.gem350.name)) m.gem350={"id": null, "name": "スノーやまねこ", "coins": 2999, "ci": null, "pic": "./img/g_snowlynx.png", "alt": ["スノーヤマネコ", "スノー山猫", "スノー山ねこ", "Snow Lynx", "Snow Wildcat", "Snow Bobcat", "Snow Leopard"]}; localStorage.setItem('kuppa_gifts',JSON.stringify(m)); } } }catch(e){}   /* 2026-12-21：スノーやまねこ（2999）は 金の玉40 ではなく 銀の玉350個 に */
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1223-034806';
+const VER='1223-102742';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -446,7 +446,7 @@ const Game={
   heart10(n){ S.h10n=(S.h10n||0)+1; if(S.h10n>=10){ S.h10n-=10; addGems(1,0,n); } },
   gold1b(n){ Game.gold1(n); }, x2b(n){ Game.x2(n); },
   gold40(n){ const k=(S.x2T>0 && (G2 || S.g2T>0))?2:1, c=40*k; S.q.push({n:c,t:9,by:n||null}); se('jean',.5,.3); if(S.dblT>0){ logAdd((n||'だれか')+' が 金の玉を'+c+'個入れた（確変のあとで入る）',GOLD); return; } banner('金の玉が'+c+'個入った！','#ffd76a',(n||'だれか')+' さん'); logAdd((n||'だれか')+' が 金の玉を'+c+'個入れた'+(k>1?'（2倍）':''),k>1?'#8fc7ff':GOLD); },
-  follow(n){ addGems(10,2,n); }   /* 2026-12-22（クッパ会長）：フォローで玉10個 */, share(n){ addGems(3,0,n); }, subscribe(n){ addGems(500,4,n); }   /* 2026-12-22（クッパ会長）：スーパーファン（サブスク）で玉500個 */ };
+  follow(n){ addGems(10,7,n)   /* 2026-12-23（クッパ会長）：フォロー＝赤玉10個 */; }   /* 2026-12-22（クッパ会長）：フォローで玉10個 */, share(n){ addGems(3,0,n); }, subscribe(n){ addGems(500,4,n); }   /* 2026-12-22（クッパ会長）：スーパーファン（サブスク）で玉500個 */ };
 /* ギフトごとに出る玉の数は、ギフト設定の画面で変えられる（この端末に保存） */
 const GEMN=(()=>{ try{ return JSON.parse(localStorage.getItem('kuppa_cnt')||'{}')||{}; }catch(e){ return {}; } })();
 const gemN=k=>clamp((GEMN[k]|0)||GEMS[k][0],1,5000);
