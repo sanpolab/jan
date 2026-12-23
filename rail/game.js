@@ -403,7 +403,17 @@ function wave(){
  remaining=[0,6,9,1][round];next=.55
  message(['','01　進入区画','02　貨物区画','警告　千面の鋸 接近'][round])
 }
+/* ---- WIN の数（配信用）。クリアで＋1、20回やられるごとに−1。ブラウザに覚えさせておく ---- */
+const DEAD_PER_WIN=20
+const stats={win:0,dead:0};try{Object.assign(stats,JSON.parse(localStorage.getItem('rail_stats')||'{}'))}catch(e){}
+stats.win|=0;stats.dead|=0
+const winEl=document.createElement('span');winEl.id='win';$('pts').after(winEl)
+function saveStats(){try{localStorage.setItem('rail_stats',JSON.stringify(stats))}catch(e){}winEl.textContent='WIN '+stats.win;winEl.style.color=stats.win<0?'#ff8a7a':'#ffd98a'}
+saveStats()
+let lastResult=''
 function screen(state){
+ if(mode==='play'&&state==='win'){stats.win++;lastResult='WIN ＋1';saveStats()}
+ if(mode==='play'&&state==='lose'){stats.dead++;if(stats.dead>=DEAD_PER_WIN){stats.dead=0;stats.win--;lastResult='大破 '+DEAD_PER_WIN+'回　WIN −1'}else lastResult='大破 '+stats.dead+' / '+DEAD_PER_WIN+' 回';saveStats()}
  mode=state;down=false;nav.stop();$('panel').hidden=true
  const play=mode==='play';mix.enable(play);for(const f of foes)if(f.motor&&!play){f.motor.gain.gain.cancelScheduledValues(audio.currentTime);f.motor.gain.gain.value=0}
  $('hud').hidden=$('aim').hidden=!play;gun.visible=play;rifle.hidden=!play||!!river;$('menu').hidden=play
@@ -411,7 +421,7 @@ function screen(state){
  if(!play){
  if(marine)$('training').onchange=()=>{$('go').textContent=mode==='pause'&&drill===$('training').value?'再開　▶':'出撃する　▶'}
  $('heading').textContent={pause:'一時停止',win:'突破成功',lose:'機体大破'}[mode]
- $('info').textContent='SCORE　'+score+'　 /　区画 '+round
+ $('info').textContent='SCORE　'+score+'　 /　区画 '+round+(mode==='pause'?'':'　 /　'+lastResult)+'　 /　WIN '+stats.win
  $('go').textContent=mode==='pause'?'再開　▶':'再出撃　▶'
  }
 }
@@ -711,6 +721,8 @@ function apply({type,id,name}={}){
  message(effects[type]);sound(400,.2,900);return true
 }
 window.DeepRail=Object.freeze({apply,state:()=>({mode,hp,score,round,bullets,shield,rapid,enemies:foes.length})})
+for(const [label,d] of [['WIN ＋1',1],['WIN −1',-1]]){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{stats.win+=d;saveStats();message(label)};$('panel').append(b)}
+{const b=document.createElement('button');b.textContent='大破の数を0に';b.onclick=()=>{stats.dead=0;saveStats();message('大破の数を 0 に もどした')};$('panel').append(b)}
 for(let [type,label] of Object.entries(effects)){
  let b=document.createElement('button');b.textContent=label;b.onclick=()=>{if(!apply({type,id:'test-'+performance.now()}))message('出現上限')};$('panel').append(b)
 }
