@@ -499,7 +499,7 @@ function breakLog(l){
 const shots=[],logs=[],chips=[];let logWait=FXFAST?1.5:9,missile=null
 function sprite(map,add){return new T.Sprite(new T.SpriteMaterial({map,transparent:true,fog:false,depthTest:false,depthWrite:false,blending:add?T.AdditiveBlending:T.NormalBlending}))}
 function drop(list,o){scene.remove(o.m);o.m.material.dispose();const i=list.indexOf(o);if(i>=0)list.splice(i,1)}
-function clearShots(){fogT=jamT=rageT=slowT=supT=0;summonQ.length=0;for(const t of tracers)scene.remove(t.ln);tracers.length=0;if(gunboat){scene.remove(gunboat.m);gunboat=null}if(beam){scene.remove(beam.m);beam=null}cannon=null;cannonEl.style.transform='translate(-50%,110%)';for(const l of [shots,chips])while(l.length)drop(l,l[0]);for(const l of logs)scene.remove(l.m);logs.length=0;for(const h of hunks)scene.remove(h.m);hunks.length=0;if(missile){scene.remove(missile.m);missile.m.material.dispose();missile=null}if(boom){scene.remove(boom.m);boom.m.material.dispose();boom=null}logWait=FXFAST?1.5:9}
+function clearShots(){for(const g of tags){scene.remove(g.m)}tags.length=0;fogT=jamT=rageT=slowT=supT=0;summonQ.length=0;for(const t of tracers)scene.remove(t.ln);tracers.length=0;if(gunboat){scene.remove(gunboat.m);gunboat=null}if(beam){scene.remove(beam.m);beam=null}cannon=null;cannonEl.style.transform='translate(-50%,110%)';for(const l of [shots,chips])while(l.length)drop(l,l[0]);for(const l of logs)scene.remove(l.m);logs.length=0;for(const h of hunks)scene.remove(h.m);hunks.length=0;if(missile){scene.remove(missile.m);missile.m.material.dispose();missile=null}if(boom){scene.remove(boom.m);boom.m.material.dispose();boom=null}logWait=FXFAST?1.5:9}
 function burst(at,n,size){   /* 木片・岩のかけらが飛び散る */
  for(let i=0;i<n;i++){
   const m=sprite(FX.chips[(Math.random()*6)|0]);m.position.copy(at);m.scale.setScalar(size*(.5+Math.random()*.7));m.renderOrder=997;scene.add(m)
@@ -551,12 +551,39 @@ function launchRocket(){
  missile={m,t:0,from:new T.Vector3(1.5,cam.position.y-.9,cam.position.z-1.6),to:new T.Vector3(0,.5,-15)}
  mix.play('slash',.5,.3,.8)
 }
+/* 敵の頭の上に、呼んだ人の名前を出す */
+const tags=[]
+function nameTag(f,name){
+ const c=document.createElement('canvas');c.width=512;c.height=96;const x=c.getContext('2d')
+ x.font='900 54px "Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineJoin='round'
+ x.lineWidth=16;x.strokeStyle='#000';x.strokeText(name,256,50,490);x.fillStyle='#fff';x.fillText(name,256,50,490)
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace
+ const m=new T.Sprite(new T.SpriteMaterial({map:t,transparent:true,fog:false,depthTest:false,depthWrite:false}));m.renderOrder=995;m.raycast=()=>{};scene.add(m);tags.push({m,f,t})
+}
+/* 強敵化の間、敵の弱点（目や口）を赤く光らせる */
+function rageEyes(){
+ const on=rageT>0,k=on?.55+.2*Math.sin(time*14):0
+ for(const f of foes){
+  if(on&&!f.rageGlow){
+   f.rageGlow=[]
+   f.a.traverse(o=>{if(o.isMesh&&o.userData.weak===true&&o.geometry){if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();const r=(o.geometry.boundingSphere?.radius||1)*1.5;f.rageGlow.push(glow(o,0,0,0,0xff1a08,r,r,0))}})
+  }
+  if(f.rageGlow)for(const g of f.rageGlow)g.material.opacity=k
+ }
+}
 function bossGimmicks(dt){
+ rageEyes()
+ for(let i=tags.length-1;i>=0;i--){
+  const g=tags[i]
+  if(!foes.includes(g.f)){scene.remove(g.m);g.t.dispose();g.m.material.dispose();tags.splice(i,1);continue}
+  const p=g.f.a.position,d=Math.max(3,cam.position.distanceTo(p)),w=Math.min(5,.52*d)   /* 遠くても読めるよう、離れるほど大きく描く */
+  g.m.position.set(p.x,p.y+(g.f.elite?3.3:1.25)+.03*d,p.z);g.m.scale.set(w,w*96/512,1);g.m.visible=g.f.a.visible
+ }
  /* ギフトで呼ばれた敵：場所が空いたら1体ずつ出す。主は、ほかの主がいなくなるまで待たせる */
  if(summonQ.length&&foes.length<7){
   const lord=k=>['stag','diver','oracle','dragon'].includes(k),busy=foes.some(f=>f.elite||f.boss)
-  const i=summonQ.findIndex(k=>!(lord(k)&&busy))
-  if(i>=0&&(summonQ.wait=(summonQ.wait||0)-dt)<=0){spawn(summonQ.splice(i,1)[0]);summonQ.wait=.5}
+  const i=summonQ.findIndex(q=>!(lord(q.k)&&busy))
+  if(i>=0&&(summonQ.wait=(summonQ.wait||0)-dt)<=0){const q=summonQ.splice(i,1)[0];spawn(q.k);if(q.name)nameTag(foes.at(-1),q.name);summonQ.wait=.5}
  }
  /* 援護射撃：味方の砲艇が左から並んできて、0.2秒ごとに敵のどれかを撃つ */
  if(supT>0&&!gunboat){const m=sprite(boatTex);m.material.depthTest=true;m.renderOrder=0;scene.add(m);gunboat={m,x:-11,f:0}}
@@ -656,16 +683,16 @@ function bossGimmicks(dt){
   if(k>=1){scene.remove(missile.m);missile.m.material.dispose();missile=null;rocketBlast()}
  }
 }
-const effects={heal:'回復 +15',shield:'バリア 8秒',rapid:'無限連射 8秒',enemy:'敵追加',heavy:'長腕の巨人',eye:'五面の眼',rocket:'ロケットランチャー　ザコ一掃',zako:'ザコ出現',fog:'霧 5秒',mob5:'敵5体 出現',strong:'強敵 出現',jam:'弾づまり 10秒',lastboss:'灰燼竜 出現',rage:'激昂 30秒',ammo:'弾 補充',slow:'スロー 15秒',support:'援護射撃 20秒',onepunch:'一撃必殺　全滅'}
+const effects={heal:'回復 +15',shield:'バリア 8秒',rapid:'無限連射 8秒',enemy:'敵追加',heavy:'長腕の巨人',eye:'五面の眼',rocket:'ロケットランチャー　雑魚一掃',zako:'ザコ出現',fog:'霧 5秒',mob5:'敵5体 出現',strong:'強敵 出現',jam:'弾づまり 10秒',lastboss:'灰燼竜 出現',rage:'強敵化 30秒',ammo:'弾 補充',slow:'スロー 15秒',support:'援護射撃 20秒',onepunch:'一撃必殺　全滅'}
 let seen=new Set()
-function apply({type,id}={}){
+function apply({type,id,name}={}){
  if(mode!=='play'||!Object.hasOwn(effects,type)||!id||typeof id!=='string'||seen.has(id))return false
  if(type==='enemy'||type==='heavy'||type==='eye'){
  if(foes.length>=8)return false
  spawn(type)
  }
  if(type==='rocket'){if(river)launchRocket();else rocketBlast()}   /* ロケットランチャー */
- const call=k=>{if(summonQ.length<24)summonQ.push(k)},pick=a=>a[(Math.random()*a.length)|0]
+ const call=k=>{if(summonQ.length<24)summonQ.push({k,name:typeof name==='string'?name.slice(0,14):''})},pick=a=>a[(Math.random()*a.length)|0]
  if(type==='zako')call(pick(['lamprey','ray','veil','squid']))
  if(type==='mob5')for(let i=0;i<5;i++)call(pick(['crab','shellback','angler','fang','squid']))
  if(type==='strong')call(pick(['hydra','hydra','hydra','stag','diver','oracle']))   /* 強い敵〜主からランダム（半分は三首沼竜） */
