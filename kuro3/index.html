@@ -237,7 +237,7 @@ try{ if(localStorage.getItem('kuro3_gv')!=='22'){ localStorage.removeItem('kuro3
 try{ if(!localStorage.getItem('kuro3_mgr1')){ localStorage.setItem('kuro3_mgr1','1'); const m=JSON.parse(localStorage.getItem('kuro3_gifts')||'null'); if(m && !m.red1){ const n={"red1": {"id": null, "name": "ハートミー", "coins": 1, "ci": 0, "pic": null, "alt": ["ハトミ", "Heart Me", "HeartMe"]}}; for(const k in m) n[k]=m[k]; localStorage.setItem('kuro3_gifts',JSON.stringify(n)); } } }catch(e){}   /* 2026-12-19：ハートミー（1コイン）＝赤玉×1 を追加 */
 try{ if(!localStorage.getItem('kuro3_mgx2')){ localStorage.setItem('kuro3_mgx2','1'); const m=JSON.parse(localStorage.getItem('kuro3_gifts')||'null'); if(m && (!(m.x2 && m.x2.name) || /マネーガン|money ?gun/i.test(m.x2.name))){ m.x2={"id": null, "name": "進撃グローブ", "coins": 299, "ci": 161, "pic": null, "alt": ["進黄グローブ", "ボクシンググローブ", "ボクシング・グローブ", "グローブ", "Boxing Gloves", "Boxing Glove", "Boxing gloves"]}; localStorage.setItem('kuro3_gifts',JSON.stringify(m)); } } }catch(e){}   /* 2026-12-21：玉数2倍タイムのギフトを マネーガン（500）から 299コインのグローブに */ 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1223-110416';
+const VER='1223-210500';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -324,7 +324,7 @@ let SWK=SWK_U||SWKV[SMODE][0], SEL=SEL_U||SWKV[SMODE][1];
 function smodeSet(m){ SMODE=m==='100'?'100':'1000'; SWK=SWK_U||SWKV[SMODE][0]; SEL=SEL_U||SWKV[SMODE][1];
  try{ localStorage.setItem('kuro3_smode',SMODE); }catch(e){} banner('銀の玉：'+SMODE+'分の1','#e6dcc3','リモコンで切りかえ'); logAdd('銀の玉の確率を およそ'+SMODE+'分の1 にした','#e6dcc3'); }
 const STK_ON=true;
-let STK=(()=>{ try{ const v=JSON.parse(localStorage.getItem('kuro3_stk')||'null'); if(v && typeof v.n==='number') return v; }catch(e){} return {d:'',by:null,n:0}; })();
+let STK=(()=>{ try{ const v=JSON.parse(localStorage.getItem('kuro3_stk')||'null'); if(v && v.m && typeof v.m==='object') return v; }catch(e){} return {d:'',m:{}}; })();   /* m＝人ごとの回数（名前→回数） */
 function gmodeSet(m){ m='5000'; GMODE=m==='1500'?'1500':'5000'; if(!GWK_U) GWK=GWKV[GMODE]; try{ localStorage.setItem('kuro3_gmode',GMODE); }catch(e){} banner('金の玉：'+GMODE+'分の1','#ffd76a','リモコンで切りかえ'); logAdd('金の玉の確率を およそ'+GMODE+'分の1 にした','#ffd76a'); }
 const GLOT=false,   /* 2026-12-12：抽選はやめて、金の玉もふつうの玉と同じ動き・同じ確率に戻した（仕組みは残してあるが使っていない） */
    GLOT_N=10000, GLOT_PASS=(window.__gpass||.6);   /* GLOT_PASS＝外れの金の玉が、手前の段を1つ通る割合（0.6なら FINAL まで行くのは約13%） */
@@ -379,8 +379,8 @@ function landed(q){ const d=DISH[q.d], [hx,hy]=holePos(d,q.hole), [sx,sy]=toScre
   if(q.d<LAST){ const n=q.d+1; flyTo(n,q.t,q.by,sx,sy,.55); if(q.fate) S.fly[S.fly.length-1].fate=q.fate; if(q.gw!=null) S.fly[S.fly.length-1].gw=q.gw; if(n===LAST){ se('jean',.5,.5); banner('FINAL に入った！',RUBY,q.by?q.by+' の玉':''); logAdd((q.by?q.by+' の玉':'玉')+' が FINAL へ',RUBY); } else se('bell',.22+q.d*.08,.14); return; }
   jackpot(q); }
 function jackpot(q){ const GJ=q.t===9; dayAdd(GJ?(q.by||'だれか')+'（金の玉）':q.by); S.jpN++; best++; try{ localStorage.setItem('kuro3_total',String(best)); }catch(e){} S.jp={t:6,by:q.by,type:q.t};
- /* 連覇（2026-12-23）：同じ名前の人が つづけて大当たりに入れたら 2連覇・3連覇…。ほかの人（名前なしも）が入れたら そこで切れる。日付が変わっても切れる。3・5・10は見た目を変える */
- { const dk=new Date().toDateString(); if(STK.d!==dk){ STK.d=dk; STK.by=null; STK.n=0; } let st=1; if(q.by){ st=STK.by===q.by?STK.n+1:1; if(!STK_ON) st=1; STK.by=q.by; STK.n=st; } else { STK.by=null; STK.n=0; } try{ localStorage.setItem('kuro3_stk',JSON.stringify(STK)); }catch(e){} S.jp.st=st;
+ /* 連覇（2026-12-23）：人ごとに回数を覚える。同じ名前の人が その日2回目に大当たりに入れたら2連覇、3回目で3連覇…。あいだに ほかの人が入れても切れない（2026-12-23 夜に変更。前は ほかの人が入れると切れていた）。朝5時をまたぐと全員0にもどる。開き直しても残る。3・5・10は見た目を変える */
+ { const dk=new Date(Date.now()-5*3600e3).toDateString(); if(STK.d!==dk){ STK.d=dk; STK.m={}; } let st=1; if(q.by){ const nk=String(q.by).trim(); st=(STK.m[nk]|0)+1; if(!STK_ON) st=1; STK.m[nk]=st; } try{ localStorage.setItem('kuro3_stk',JSON.stringify(STK)); }catch(e){} S.jp.st=st;
    if(st>=2){ S.jp.t=S.jp.T0=st>=10?9:st===5?8:7; logAdd(q.by+' さん '+st+'連覇！',st>=10?'#ffffff':st===5?'#ff9ad5':st===3?'#ff6a7a':GOLD);
      const cs=st===5?['#ff4d4d','#ffb13d','#fff04d','#4dff88','#4dc3ff','#b56bff']:st>=10?['#ffffff','#ffe9a8','#bfe9ff']:st===3?['#ff3b55','#ffd76a']:[GOLD];
      const nb=st>=10?9:st===5?7:st===3?4:2; for(let i=1;i<=nb;i++) setTimeout(()=>{ if(!S.jp) return; burst(W*(.15+.7*Math.random()),H*(.15+.6*Math.random()),cs[i%cs.length],70,900); if(st>=10 && i%3===0) S.flash=Math.max(S.flash,.35); },i*420); } }; S.flash=.6; S.shake=.7; const d=DISH[LAST]; burst(d.x,d.y,GOLD,90,900); burst(W/2,H/2,GOLD,120,1100);
