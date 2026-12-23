@@ -13,6 +13,7 @@ canvas{display:block;width:100%;height:100%}
 #stage:hover #ctl,#ctl.on{opacity:1} @media (hover:none){ #ctl{opacity:.45} }
 #ctl button,#ttl button{font:inherit;font-size:2.6em;padding:.25em .8em;border-radius:2em;border:.1em solid #b9b2a2;background:#16130f;color:#efe8d8;cursor:pointer}
 #ctl .row{display:flex;gap:.4em} #ctl[hidden],#pauseTag[hidden],#ttl[hidden]{display:none}
+#ctl.off{display:none!important} #ctlTog{position:absolute;left:0;top:0;width:9em;height:9em;z-index:7}   /* ボタンをかくした時：左上のすみを押すと もどる */
 #pauseBtn.on,#testBtn.on{background:#efe8d8;color:#111}
 /* テスト：ギフトが来たことにして、効き目を1つずつ試すためのボタンの板 */
 #tp{position:absolute;right:.6em;top:.6em;width:44em;max-height:calc(100% - 1.2em);overflow-y:auto;z-index:8;background:rgba(8,8,10,.86);border:.12em solid #6b6558;border-radius:1.2em;padding:.9em;box-sizing:border-box;touch-action:pan-y}
@@ -28,7 +29,7 @@ canvas{display:block;width:100%;height:100%}
 #ttl #ttlRec{font-size:3.4em;color:#cfc8b8} #ttl #ttlRec b{font-family:Dela,serif;color:#ffd86a;font-size:1.5em;margin:0 .25em}
 #ttl #ttlGo{font-size:5em;padding:.3em 1.6em;background:#8f1a12;border-color:#e9dfcf;color:#fff}
 </style></head><body><div id="stage"><canvas id="c"></canvas>
-<div id="ctl" hidden><button id="testBtn" type="button">テスト</button><button id="pauseBtn" type="button">一時停止</button><div class="row"><button id="winM" type="button">WIN −</button><button id="winP" type="button">WIN ＋</button></div><div class="row"><button id="volM" type="button">音量 −</button><button id="volP" type="button">音量 ＋</button></div><button id="toTtl" type="button">タイトルへ</button></div>
+<div id="ctlTog"></div><div id="ctl" hidden><button id="testBtn" type="button">テスト</button><button id="pauseBtn" type="button">一時停止</button><div class="row"><button id="winM" type="button">WIN −</button><button id="winP" type="button">WIN ＋</button></div><div class="row"><button id="volM" type="button">音量 −</button><button id="volP" type="button">音量 ＋</button></div><button id="toTtl" type="button">タイトルへ</button><button id="ctlHide" type="button">ボタンをかくす</button></div>
 <div id="tp" hidden></div>
 <div id="pauseTag" hidden>一時停止中<small>届いたギフトは、再開したら順番に出ます</small></div>
 <div id="ttl"><h1>深夜の電車<small>人を乗せて 終点まで行け<br>人ではないものは「閉」で締め出せ</small></h1><div id="ttlRec"></div><button id="ttlGo" type="button">スタート</button></div>
@@ -46,7 +47,7 @@ canvas{display:block;width:100%;height:100%}
    ・ギフトの受け取りは TikFinity（このパソコンの中の ws://localhost:21213）。APIキーは使わない
    ・ためし用のキー：0＝人 1＝誰か 2＝追われる人 3＝テケテケ 4＝くねくね 5＝人だったもの 6＝八尺様 7＝殺人鬼 8＝巨体 9＝黄金の紳士 M＝人だったもの Q＝ピエロ W＝口裂け女 E＝溶接マスクの大男 R＝Tレックス A＝一つ目の手 S＝能面グモ D＝三つ面 F＝鳥かご頭 G＝大口 H＝人形首 J＝花面
    ・絵は img フォルダ：frame＝内装（扉の所は透明）、c_＊＝扉の外の景色、door_l / door_r＝扉、h1〜h6＝人、m1〜m6＝人に化けたもの、ほかは名前のとおり */
-const VER='1223-140000';
+const VER='1223-141500';
 const Q=new URLSearchParams(location.search), num=(k,d)=>Q.get(k)!=null?+Q.get(k):d;
 const W=1080, H=1920, AUTO=Q.get('auto')!=='0', MAXP0=15, TOP=num('top',50);
 const LS=1920, LT=1080;   /* 駅のゲームは横向き（1920×1080）。まん中にドア、左右に電車の中 */
@@ -407,7 +408,8 @@ function drawReaper(){ const r=S.reap, t=r.t, cx=W/2, cy=CY0+VH*.5, inn=clamp(t/
   if(r.cut){ const e=clamp((t-.95)/.12,0,1), fade=clamp((2.3-t)/1.1,0,1), x1=W*.93,y1=CY0+VH*.06, x2=W*.07,y2=CY0+VH*.94, xe=x1+(x2-x1)*e, ye=y1+(y2-y1)*e; g.globalCompositeOperation='lighter'; g.lineCap='round'; g.shadowColor='#ff2030'; g.shadowBlur=50; g.strokeStyle=`rgba(255,40,50,${fade})`; g.lineWidth=46*fade+8; g.beginPath(); g.moveTo(x1,y1); g.lineTo(xe,ye); g.stroke(); g.strokeStyle=`rgba(255,235,235,${fade})`; g.lineWidth=12*fade+3; g.beginPath(); g.moveTo(x1,y1); g.lineTo(xe,ye); g.stroke(); if(t<1.15){ g.fillStyle=`rgba(255,255,255,${(1.15-t)*2.2})`; g.fillRect(0,CY0,W,VH); } }
   g.restore(); }
 function winAdj(d){ S.win+=d; save(); msg('WIN '+(d>0?'＋':'−')+'1（手直し）','#ccc'); }
-$('pauseBtn').addEventListener('click',e=>{ e.stopPropagation(); setPause(!PAUSE); }); $('winM').addEventListener('click',e=>{ e.stopPropagation(); winAdj(-1); }); $('winP').addEventListener('click',e=>{ e.stopPropagation(); winAdj(1); }); $('volM').addEventListener('click',e=>{ e.stopPropagation(); volAdj(-1); }); $('volP').addEventListener('click',e=>{ e.stopPropagation(); volAdj(1); });
+$('pauseBtn').addEventListener('click',e=>{ e.stopPropagation(); setPause(!PAUSE); }); $('winM').addEventListener('click',e=>{ e.stopPropagation(); winAdj(-1); }); $('winP').addEventListener('click',e=>{ e.stopPropagation(); winAdj(1); }); $('volM').addEventListener('click',e=>{ e.stopPropagation(); volAdj(-1); }); (function(){ const c=$('ctl'); let off=false; try{ off=localStorage.getItem('eki_ctl')==='0'; }catch(e){} const set=v=>{ off=v; c.classList.toggle('off',off); try{ localStorage.setItem('eki_ctl',off?'0':'1'); }catch(e){} }; set(off); $('ctlHide').addEventListener('click',e=>{ e.stopPropagation(); set(true); $('tp').hidden=true; $('testBtn').classList.remove('on'); msg('ボタンをかくした　左上のすみを押すと もどる','#cfc8b8'); }); $('ctlTog').addEventListener('pointerdown',e=>{ e.stopPropagation(); e.preventDefault(); if(off){ set(false); c.style.pointerEvents='none'; setTimeout(()=>{ c.style.pointerEvents=''; },450); } });   /* もどした指で、そのままボタンを押してしまわないように少し待つ */ })();   /* 左上のボタンを出す・かくす（配信に映したくない時用。選んだほうを覚えておく） */
+$('volP').addEventListener('click',e=>{ e.stopPropagation(); volAdj(1); });
 $('toTtl').addEventListener('click',e=>{ e.stopPropagation(); toTitle(); }); $('ttlGo').addEventListener('click',e=>{ e.stopPropagation(); goStart(); });
 for(const id of ['ctl','ttl','tp']) $(id).addEventListener('pointerdown',e=>e.stopPropagation());
 /* テストの板。ボタンを押すと、そのギフトが1個来たのと同じことが起きる（ギフトの受け取りと同じ道を通す） */
