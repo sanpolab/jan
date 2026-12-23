@@ -4,15 +4,24 @@ window.receiveGift = (eventId, effect) => window.DeepRail.apply({id:eventId,type
 
 ;(function(){
   /* ---- ギフトの割り当て（ここを書きかえれば変えられる） ----
-     効き目：heal 回復 / shield バリア / rapid 連射 / enemy 敵1体 / heavy 長腕の巨人 / eye 五面の眼 / rocket ロケットランチャー（ザコ一掃） */
+     効き目の名前は game.js の effects を見る（zako・fog・jam・mob5・strong・rage・lastboss／heal・ammo・rapid・rocket・support・slow・onepunch） */
   const MAP=[
-    ['enemy', 1,  ['スノーハート','snowheart','snowhearts','雪のハート','ハートミー','ハトミ','heartme','heartme!']],
-    ['heal',  1,  ['バラ','rose','ローズ']],
-    ['rapid', 10, ['アイスバー','icecreambar','icebar','popsicle','アイスキャンディー','アイスキャンディ']],
-    ['shield',20, ['香水','perfume']],
-    ['heavy', 30, ['ドーナッツ','ドーナツ','doughnut','donut']],
-    ['rocket',100,['ハートポーズ','heartpose','heartgesture']],
-    ['eye',   99, ['帽子と口ひげ','hatandmustache','hat&mustache','hatmustache','mustachehat']],
+    /* 妨害 */
+    ['zako',    10, ['うどん脳','udonbrain']],
+    ['fog',     10, ['アイスバー','icecreambar','icebar','popsicle','アイスキャンディー','アイスキャンディ']],
+    ['jam',     20, ['G.O.A.T.バスカー','GOATバスカー','goatbusker','g.o.a.t.busker']],
+    ['mob5',    30, ['ドーナッツ','ドーナツ','doughnut','donut']],
+    ['strong',  99, ['帽子と口ひげ','hatandmustache','hat&mustache','hatmustache','mustachehat']],
+    ['rage',   100, ['ハートポーズ','heartpose','heartgesture']],
+    ['lastboss',199,['ローズハンド','rosehand','handrose']],
+    /* お助け */
+    ['heal',     1, ['バラ','rose','ローズ']],
+    ['ammo',     1, ['TikTok','tiktok','ティックトック']],
+    ['rapid',   10, ['ローザ','rosa']],
+    ['rocket',  20, ['香水','perfume']],
+    ['support', 50, ['天才','genius','youreagenius']],
+    ['slow',    99, ['折り鶴','折鶴','おりづる','papercrane','papercranes']],
+    ['onepunch',199,['ハート','hearts']],
   ];
   const HOLD_MS=20000;   /* ゲームが止まっている時・敵がいっぱいの時に、ギフトを取っておく長さ */
   const HOLD_MAX=80;     /* 取っておく数の上限（あふれたら古いものから捨てる） */
@@ -25,7 +34,7 @@ window.receiveGift = (eventId, effect) => window.DeepRail.apply({id:eventId,type
   function effectOf(name,coins){
     const k=nrm(name); if(!k) return null;
     if(TABLE.has(k)) return TABLE.get(k);
-    for(const [fx,c,names] of MAP){ if(coins!=null && Number(coins)!==c) continue; for(const n of names){ const a=nrm(n); if(a.length>=3 && (k.includes(a)||a.includes(k))) return fx; } }   /* 名前が少し違う時：コイン数も同じなら同じギフトとみなす */
+    for(const [fx,c,names] of MAP){ if(coins==null || Number(coins)!==c) continue; for(const n of names){ const a=nrm(n); if(a.length>=3 && (k.includes(a)||a.includes(k))) return fx; } }   /* 名前が少し違う時：コイン数が同じ時だけ、同じギフトとみなす */
     return null;
   }
 

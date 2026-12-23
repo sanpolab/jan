@@ -83,7 +83,7 @@ if(marine){
 if(river){tunnel.visible=false;water.visible=false}
 function draw(){
  if(river){
-  scene.background=null;scene.fog.color.setHex(0x9faeaa).lerp(new T.Color(0x182937),boat.day);scene.fog.density=.032
+  scene.background=null;scene.fog.color.setHex(0x9faeaa).lerp(new T.Color(0x182937),boat.day);scene.fog.density=.032+.13*Math.min(1,fogT)
   const heat=foes.find(f=>f.key==='dragon')?.heat||0
   sun.intensity=1.56-boat.day*.95
   sun.color.setHex(round===8?0xffb479:0xffdfbb)
@@ -343,7 +343,7 @@ function burst(pos,n){
  let a=part(scene,...pos.toArray(),.06,.06,.17,i%2?orange:cyan)
  bits.push({a,v:new T.Vector3(Math.random()-.5,Math.random()-.4,Math.random()-.5).multiplyScalar(10),life:.45})
  }}
-function reload(){if(!loading&&bullets<32){loading=1.15;sound(180,.22,550)}}
+function reload(){if(!loading&&bullets<32){loading=jamT>0?3.4:1.15;sound(180,.22,550)}}
 function fire(){
  if(loading||cool>0)return
  cool=rapid?.045:.107;recoil=.085;sound(340)
@@ -462,6 +462,7 @@ onkeydown=e=>{
  if(e.code==='KeyP'||e.code==='Escape')screen('pause')
  }}
 const HPMAX=300   /* 船の体力の上限（元は100） */
+let fogT=0,jamT=0,rageT=0,slowT=0,supT=0,supCool=0;const summonQ=[],tracers=[]   /* ギフトの効き目の残り時間・呼び出し待ちの敵・援護射撃の光の線 */
 /* ---- 主（ボス）のギミック：岩・火球・仲間を呼ぶ ／ ステージの流木 ／ ロケット弾 ---- */
 const texL=new T.TextureLoader(),fxTex=n=>{const t=texL.load('fx_'+n+'.webp');t.colorSpace=T.SRGBColorSpace;return t}
 const FX={rock:fxTex('rock'),fire:fxTex('fire'),log:fxTex('log'),rocket:fxTex('rocket'),chips:[0,1,2,3,4,5].map(i=>fxTex('chip'+i))}
@@ -495,7 +496,7 @@ function breakLog(l){
 const shots=[],logs=[],chips=[];let logWait=FXFAST?1.5:9,missile=null
 function sprite(map,add){return new T.Sprite(new T.SpriteMaterial({map,transparent:true,fog:false,depthTest:false,depthWrite:false,blending:add?T.AdditiveBlending:T.NormalBlending}))}
 function drop(list,o){scene.remove(o.m);o.m.material.dispose();const i=list.indexOf(o);if(i>=0)list.splice(i,1)}
-function clearShots(){for(const l of [shots,chips])while(l.length)drop(l,l[0]);for(const l of logs)scene.remove(l.m);logs.length=0;for(const h of hunks)scene.remove(h.m);hunks.length=0;if(missile){scene.remove(missile.m);missile.m.material.dispose();missile=null}if(boom){scene.remove(boom.m);boom.m.material.dispose();boom=null}logWait=FXFAST?1.5:9}
+function clearShots(){fogT=jamT=rageT=slowT=supT=0;summonQ.length=0;for(const t of tracers)scene.remove(t.ln);tracers.length=0;for(const l of [shots,chips])while(l.length)drop(l,l[0]);for(const l of logs)scene.remove(l.m);logs.length=0;for(const h of hunks)scene.remove(h.m);hunks.length=0;if(missile){scene.remove(missile.m);missile.m.material.dispose();missile=null}if(boom){scene.remove(boom.m);boom.m.material.dispose();boom=null}logWait=FXFAST?1.5:9}
 function burst(at,n,size){   /* 木片・岩のかけらが飛び散る */
  for(let i=0;i<n;i++){
   const m=sprite(FX.chips[(Math.random()*6)|0]);m.position.copy(at);m.scale.setScalar(size*(.5+Math.random()*.7));m.renderOrder=997;scene.add(m)
@@ -529,10 +530,11 @@ function shootProps(){   /* 撃った弾が、岩・火球・流木に当たっ�
  }
  return false
 }
-function rocketBlast(){   /* ロケット弾が着いた時：ザコを全部たおす。主は体力の1割だけけずる。飛んでいる岩・火球・流木も消す */
+function slay(f){splatter(f.a.position.clone(),f.key==='hornet');disposeFoe(f);scene.remove(f.a);foes.splice(foes.indexOf(f),1);score+=(f.boss||f.elite?5000:f.max*20)}
+function rocketBlast(all){   /* ロケット弾が着いた時：ザコを全部たおす。主は体力の1割だけけずる。飛んでいる岩・火球・流木も消す */
  for(const f of [...foes]){
-  if(f.boss||f.elite){f.hp=Math.max(1,f.hp-Math.ceil(f.max*.1));f.hit=.075;continue}
-  splatter(f.a.position.clone(),f.key==='hornet');disposeFoe(f);scene.remove(f.a);foes.splice(foes.indexOf(f),1);score+=f.max*20
+  if((f.boss||f.elite)&&!all){f.hp=Math.max(1,f.hp-Math.ceil(f.max*.1));f.hit=.075;continue}
+  slay(f)
  }
  while(shots.length)popShot(shots[0],false)
  for(const l of [...logs])breakLog(l)
@@ -547,6 +549,22 @@ function launchRocket(){
  mix.play('slash',.5,.3,.8)
 }
 function bossGimmicks(dt){
+ /* ギフトで呼ばれた敵：場所が空いたら1体ずつ出す。主は、ほかの主がいなくなるまで待たせる */
+ if(summonQ.length&&foes.length<7){
+  const lord=k=>['stag','diver','oracle','dragon'].includes(k),busy=foes.some(f=>f.elite||f.boss)
+  const i=summonQ.findIndex(k=>!(lord(k)&&busy))
+  if(i>=0&&(summonQ.wait=(summonQ.wait||0)-dt)<=0){spawn(summonQ.splice(i,1)[0]);summonQ.wait=.5}
+ }
+ /* 援護射撃：0.2秒ごとに、敵のどれかを自動で撃つ */
+ if(supT>0&&(supCool-=dt)<=0&&foes.length){
+  supCool=.2
+  const f=foes[(Math.random()*foes.length)|0],to=f.a.position.clone();to.y+=.3
+  const g=new T.BufferGeometry().setFromPoints([new T.Vector3(-2.4,cam.position.y-.7,cam.position.z-1.2),to])
+  const ln=new T.Line(g,new T.LineBasicMaterial({color:0xfff0a0,transparent:true,opacity:.95,fog:false,depthTest:false}));ln.renderOrder=996;scene.add(ln);tracers.push({ln,life:.09})
+  f.hp-=f.elite||f.boss?1:2;f.hit=.075;splatter(to,f.key==='hornet',true);sound(300,.05)
+  if(f.hp<=0)slay(f)
+ }
+ for(let i=tracers.length-1;i>=0;i--){const t=tracers[i];if((t.life-=dt)<=0){scene.remove(t.ln);t.ln.geometry.dispose();t.ln.material.dispose();tracers.splice(i,1)}}
  for(const f of foes){
   if(!f.elite||!f.water)continue
   /* 体力が半分・4分の1になったら、ザコを呼ぶ */
@@ -611,7 +629,7 @@ function bossGimmicks(dt){
   if(k>=1){scene.remove(missile.m);missile.m.material.dispose();missile=null;rocketBlast()}
  }
 }
-const effects={heal:'回復 +75',shield:'バリア 8秒',rapid:'無限連射 8秒',enemy:'敵追加',heavy:'長腕の巨人',eye:'五面の眼',rocket:'ロケットランチャー　ザコ一掃'}
+const effects={heal:'回復 +15',shield:'バリア 8秒',rapid:'無限連射 8秒',enemy:'敵追加',heavy:'長腕の巨人',eye:'五面の眼',rocket:'ロケットランチャー　ザコ一掃',zako:'ザコ出現',fog:'霧 5秒',mob5:'敵5体 出現',strong:'強敵 出現',jam:'弾づまり 10秒',lastboss:'灰燼竜 出現',rage:'激昂 30秒',ammo:'弾 補充',slow:'スロー 15秒',support:'援護射撃 20秒',onepunch:'一撃必殺　全滅'}
 let seen=new Set()
 function apply({type,id}={}){
  if(mode!=='play'||!Object.hasOwn(effects,type)||!id||typeof id!=='string'||seen.has(id))return false
@@ -620,7 +638,19 @@ function apply({type,id}={}){
  spawn(type)
  }
  if(type==='rocket'){if(river)launchRocket();else rocketBlast()}   /* ロケットランチャー */
- if(type==='heal')hp=Math.min(HPMAX,hp+75)
+ const call=k=>{if(summonQ.length<24)summonQ.push(k)},pick=a=>a[(Math.random()*a.length)|0]
+ if(type==='zako')call(pick(['lamprey','ray','veil','squid']))
+ if(type==='mob5')for(let i=0;i<5;i++)call(pick(['crab','shellback','angler','fang','squid']))
+ if(type==='strong')call(pick(['hydra','hydra','hydra','stag','diver','oracle']))   /* 強い敵〜主からランダム（半分は三首沼竜） */
+ if(type==='lastboss')call('dragon')
+ if(type==='fog')fogT+=5
+ if(type==='jam'){jamT+=10;bullets=0;loading=3.4}
+ if(type==='rage')rageT+=30
+ if(type==='ammo'){bullets=32;loading=0}
+ if(type==='slow')slowT+=15
+ if(type==='support')supT+=20
+ if(type==='onepunch'){summonQ.length=0;rocketBlast(true)}
+ if(type==='heal')hp=Math.min(HPMAX,hp+15)
  if(type==='shield')shield=Math.min(30,shield+8)
  if(type==='rapid'){rapid=Math.min(30,rapid+8);loading=0;bullets=32}
  seen.add(id);if(seen.size>2000)seen.delete(seen.values().next().value)
@@ -640,6 +670,8 @@ function tick(dt){
  }
  time+=dt;cool=Math.max(0,cool-real);rapid=Math.max(0,rapid-dt);shield=Math.max(0,shield-dt)
  hurt=Math.max(0,hurt-dt);recoil=Math.max(0,recoil-dt)
+ fogT=Math.max(0,fogT-dt);jamT=Math.max(0,jamT-dt);rageT=Math.max(0,rageT-dt);supT=Math.max(0,supT-dt)
+ if(slowT>0){slowT=Math.max(0,slowT-dt);dt*=.45}   /* スロー中は、ここから下（敵・火球・流木）の時間がゆっくり進む */
  if((note-=dt)<=0)$('msg').textContent=''
  if(loading&&(loading=Math.max(0,loading-real))===0)bullets=32
  if(river&&remaining&&(next-=dt)<=0&&foes.length<4&&!(remaining===1&&round>=4&&foes.length)){
@@ -720,7 +752,7 @@ function tick(dt){
   f.hit=Math.max(0,f.hit-dt)
   if(f.attack<=0){
    f.period=marine.kinds[f.key][5]-(f.elite&&f.hp<=f.max/2?.79:0)-(f.elite&&f.hp<=f.max/4?.5:0)
-   f.attack=f.period
+   f.attack=f.period*(rageT>0?(f.key==='dragon'?.8:.55):1)
   }
   continue
  }
@@ -758,7 +790,7 @@ function tick(dt){
  for(const eye of f.eyes)eye.material.opacity=f.attack<1?.95+.27*Math.sin(time*22):.3
 
  if(f.attack<=0){
- f.attack=b?2.65:3.65;impact=f.ground?.175:.074;if(f.ground)sound(82,.5,25)
+ f.attack=(b?2.65:3.65)*(rageT>0?.55:1);impact=f.ground?.175:.074;if(f.ground)sound(82,.5,25)
  if(!shield&&!boat.evade){hp=Math.max(0,hp-(b?14:8));hurt=.32;sound(95,.3,25)}
  }
  }
