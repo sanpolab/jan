@@ -349,7 +349,7 @@ function fire(){
  cool=rapid?.045:.107;recoil=.085;sound(340)
  if(!rapid&&!--bullets)reload()
  ray.setFromCamera(mouse,cam)
- for(const s of shots)if(ray.ray.distanceToPoint(s.m.position)<s.r*1.8){popShot(s,true);return}   /* 飛んでくる火球に当たったら撃ち落とす */
+ if(shootProps())return   /* 岩・火球・流木に当たったら、そこで弾は止まる */
  let hit=trace()
  const reward=river?.specialHit(ray,hit?.distance??Infinity)
  if(reward){if(reward===5){score+=800;impact=.084}else rapid=5;return}
@@ -462,25 +462,57 @@ onkeydown=e=>{
  if(e.code==='KeyP'||e.code==='Escape')screen('pause')
  }}
 const HPMAX=300   /* 船の体力の上限（元は100） */
-/* ---- 主（ボス）のギミック：火球・仲間を呼ぶ ---- */
-const shots=[]
-const shotGeo=new T.SphereGeometry(1,14,10)
-function clearShots(){for(const s of shots){scene.remove(s.m);s.core.dispose();s.halo.dispose()}shots.length=0}
-function popShot(s,byGun){
- if(byGun){score+=150;splatter(s.m.position.clone(),false,true);mix.play('shell',.3,s.m.position.x/3,1.1)}
- scene.remove(s.m);s.core.dispose();s.halo.dispose();shots.splice(shots.indexOf(s),1)
-}
-function volley(f){   /* 主が火球を飛ばす。撃ち落とさないと船に当たる */
- const n=f.hp<=f.max/2?3:2
+/* ---- 主（ボス）のギミック：岩・火球・仲間を呼ぶ ／ ステージの流木 ／ ロケット弾 ---- */
+const texL=new T.TextureLoader(),fxTex=n=>{const t=texL.load('fx_'+n+'.webp');t.colorSpace=T.SRGBColorSpace;return t}
+const FX={rock:fxTex('rock'),fire:fxTex('fire'),log:fxTex('log'),rocket:fxTex('rocket'),chips:[0,1,2,3,4,5].map(i=>fxTex('chip'+i))}
+const shots=[],logs=[],chips=[];let logWait=9,missile=null
+function sprite(map,add){return new T.Sprite(new T.SpriteMaterial({map,transparent:true,fog:false,depthTest:false,depthWrite:false,blending:add?T.AdditiveBlending:T.NormalBlending}))}
+function drop(list,o){scene.remove(o.m);o.m.material.dispose();const i=list.indexOf(o);if(i>=0)list.splice(i,1)}
+function clearShots(){for(const l of [shots,logs,chips])while(l.length)drop(l,l[0]);if(missile){scene.remove(missile.m);missile.m.material.dispose();missile=null}logWait=9}
+function burst(at,n,size){   /* 木片・岩のかけらが飛び散る */
  for(let i=0;i<n;i++){
-  const core=new T.MeshBasicMaterial({color:0xffe2a8,fog:false,depthTest:false,transparent:true}),halo=new T.MeshBasicMaterial({color:0xff4a12,transparent:true,opacity:.5,blending:T.AdditiveBlending,depthWrite:false,depthTest:false,fog:false})   /* 霧や主の体にかくれないよう、いちばん手前に描く */
-  const m=new T.Group(),a=new T.Mesh(shotGeo,core),b=new T.Mesh(shotGeo,halo);b.scale.setScalar(1.6);a.renderOrder=998;b.renderOrder=999;m.add(a,b)
+  const m=sprite(FX.chips[(Math.random()*6)|0]);m.position.copy(at);m.scale.setScalar(size*(.5+Math.random()*.7));m.renderOrder=997;scene.add(m)
+  chips.push({m,v:new T.Vector3((Math.random()-.5)*7,2+Math.random()*4.5,1+Math.random()*4),spin:(Math.random()-.5)*9,life:.9+Math.random()*.5})
+ }
+}
+function popShot(s,byGun){
+ if(byGun){score+=150;if(s.rock)burst(s.m.position,5,.5);else splatter(s.m.position.clone(),false,true);mix.play('shell',.3,s.m.position.x/3,s.rock?.7:1.1)}
+ drop(shots,s)
+}
+function volley(f){   /* 主が飛ばしてくる。角骸王は岩（2発当てて割る）、ほかは火球（1発）。撃ち落とさないと船に当たる */
+ const rock=f.key==='stag',n=f.hp<=f.max/2?3:2
+ for(let i=0;i<n;i++){
+  const m=sprite(rock?FX.rock:FX.fire,!rock);m.renderOrder=998
   const from=f.a.position.clone();from.y+=1.2;from.x+=(i-(n-1)/2)*1.6
   const to=new T.Vector3((i-(n-1)/2)*.9,cam.position.y-.3,cam.position.z-4.2)
   m.position.copy(from);m.scale.setScalar(.2);scene.add(m)
-  shots.push({m,core,halo,from,to,t:-i*.45,life:3.1,r:.5,arc:1.1+Math.random()*.9})
+  shots.push({m,rock,hp:rock?2:1,from,to,t:-i*.45,life:rock?3.4:3.1,r:.5,arc:(rock?2.2:1.1)+Math.random()*.9,spin:(Math.random()-.5)*(rock?5:1.2)})
  }
- message('火球　撃ち落とせ');nav.say('撃ち落とせ！',2);mix.play('ray',.4,0,.7)
+ message(rock?'岩石　撃ち落とせ':'火球　撃ち落とせ');nav.say('撃ち落とせ！',2);mix.play(rock?'boom':'ray',.4,0,.7)
+}
+function shootProps(){   /* 撃った弾が、岩・火球・流木に当たったか。当たったら true */
+ for(const s of shots)if(s.t>=0&&ray.ray.distanceToPoint(s.m.position)<s.r*1.8){if(--s.hp<=0)popShot(s,true);else{s.flash=.1;burst(s.m.position,2,.3);mix.play('shell',.22,0,.8)}return true}
+ for(const l of logs)if(ray.ray.distanceToPoint(l.m.position)<l.size*.42){
+  l.flash=.08;burst(l.m.position,1,.35);mix.play('shell',.2,l.m.position.x/3,.6)
+  if(--l.hp<=0){score+=400;burst(l.m.position,12,l.size*.5);impact=.12;mix.play('boom',.45,l.m.position.x/3,1.05);message('流木 破壊　＋400');drop(logs,l)}
+  return true
+ }
+ return false
+}
+function rocketBlast(){   /* ロケット弾が着いた時：ザコを全部たおす。主は体力の1割だけけずる。飛んでいる岩・火球・流木も消す */
+ for(const f of [...foes]){
+  if(f.boss||f.elite){f.hp=Math.max(1,f.hp-Math.ceil(f.max*.1));f.hit=.075;continue}
+  splatter(f.a.position.clone(),f.key==='hornet');disposeFoe(f);scene.remove(f.a);foes.splice(foes.indexOf(f),1);score+=f.max*20
+ }
+ while(shots.length)popShot(shots[0],false)
+ for(const l of [...logs]){burst(l.m.position,10,l.size*.5);drop(logs,l)}
+ impact=.3;mix.play('boom',.7,0,.7);$('fx').animate([{background:'#fff3d0',opacity:1},{background:'#ff7a2a',opacity:.75,offset:.25},{opacity:1}],{duration:650})
+}
+function launchRocket(){
+ if(missile){rocketBlast();scene.remove(missile.m);missile.m.material.dispose()}
+ const m=sprite(FX.rocket);m.renderOrder=999;scene.add(m)
+ missile={m,t:0,from:new T.Vector3(1.5,cam.position.y-.9,cam.position.z-1.6),to:new T.Vector3(0,.5,-15)}
+ mix.play('slash',.5,.3,.8)
 }
 function bossGimmicks(dt){
  for(const f of foes){
@@ -494,7 +526,7 @@ function bossGimmicks(dt){
     if(c){message(f.name+'　が 仲間を呼んだ');impact=.14;mix.play('boom',.4,0,.8)}
    }
   }
-  /* 火球：ふだん9秒ごと、体力半分から6.5秒ごと */
+  /* 岩・火球：ふだん9秒ごと、体力半分から6.5秒ごと */
   f.volley=(f.volley??5)-dt
   if(f.volley<=0&&f.a.visible&&!(f.breakTime>0)&&shots.length<6){volley(f);f.volley=f.hp<=f.max/2?6.5:9}
  }
@@ -503,13 +535,41 @@ function bossGimmicks(dt){
   if(s.t<0)continue
   const k=Math.min(1,s.t/s.life)
   s.m.position.lerpVectors(s.from,s.to,k);s.m.position.y+=Math.sin(k*Math.PI)*s.arc
-  s.r=.2+.3*k;s.m.scale.setScalar(s.r*(1+.12*Math.sin(time*26+i)))
+  s.r=.2+.3*k;s.m.scale.setScalar(s.r*(s.rock?2.5:3.1)*(1+(s.rock?0:.1*Math.sin(time*26+i))))
+  s.m.material.rotation+=s.spin*dt;s.flash=Math.max(0,(s.flash||0)-dt);s.m.material.color.setHex(s.flash?0xffb08a:0xffffff)
   if(k>=1){
-   if(!shield){hp=Math.max(0,hp-18);hurt=.34;impact=.16;mix.play('boom',.5,0,.9)}
+   if(!shield){hp=Math.max(0,hp-(s.rock?22:18));hurt=.34;impact=s.rock?.22:.16;mix.play('boom',.5,0,s.rock?.7:.9)}
+   if(s.rock)burst(s.m.position,6,.5)
    popShot(s,false)
   }
  }
- if(!foes.some(f=>f.elite)&&shots.length)clearShots()
+ if(!foes.some(f=>f.elite)&&shots.length)while(shots.length)popShot(shots[0],false)
+ /* 流木：主がいない間、ときどき正面から流れてくる。8発で壊れる。壊せずにぶつかると20ダメージ（左右によければ当たらない） */
+ if(!foes.some(f=>f.elite||f.boss)&&mode==='play'&&(logWait-=dt)<=0&&logs.length<2){
+  logWait=13+Math.random()*9
+  const m=sprite(FX.log),x=[-1.7,0,1.7][(Math.random()*3)|0];m.material.depthTest=true;m.position.set(x,-.95,-46);scene.add(m)
+  logs.push({m,hp:8,size:3.1,x});message('流木　撃って壊せ');nav.say('流木だ、撃て！',2)
+ }
+ for(let i=logs.length-1;i>=0;i--){
+  const l=logs[i],p=l.m.position
+  p.z+=dt*8.2;p.y=-.95+Math.sin(time*2.2+i)*.07;l.m.material.rotation=Math.sin(time*1.3+i)*.07
+  l.m.scale.setScalar(l.size);l.flash=Math.max(0,(l.flash||0)-dt);l.m.material.color.setHex(l.flash?0xffc0a0:0xffffff)
+  if(p.z>cam.position.z-2.6){
+   if(boat.evade)message('流木 回避')
+   else if(!shield){hp=Math.max(0,hp-20);hurt=.4;impact=.26;mix.play('boom',.55,l.x/3,.75);burst(p,8,1.2);message('流木に衝突')}
+   drop(logs,l)
+  }
+ }
+ for(let i=chips.length-1;i>=0;i--){
+  const c=chips[i];c.m.position.addScaledVector(c.v,dt);c.v.y-=dt*9;c.m.material.rotation+=c.spin*dt;c.m.material.opacity=Math.min(1,c.life*3)
+  if((c.life-=dt)<=0)drop(chips,c)
+ }
+ /* ロケット弾：手前から奥へ飛んで、着いたら爆発 */
+ if(missile){
+  missile.t+=dt/.42;const k=Math.min(1,missile.t)
+  missile.m.position.lerpVectors(missile.from,missile.to,k*k);const w=2.4*(1-.82*k);missile.m.scale.set(w,w/3,1);missile.m.material.rotation=2.35
+  if(k>=1){scene.remove(missile.m);missile.m.material.dispose();missile=null;rocketBlast()}
+ }
 }
 const effects={heal:'回復 +75',shield:'バリア 8秒',rapid:'無限連射 8秒',enemy:'敵追加',heavy:'長腕の巨人',eye:'五面の眼',rocket:'ロケットランチャー　ザコ一掃'}
 let seen=new Set()
@@ -519,13 +579,7 @@ function apply({type,id}={}){
  if(foes.length>=8)return false
  spawn(type)
  }
- if(type==='rocket'){   /* ロケットランチャー：ザコを全部たおす。主（ボス）は体力の1割だけけずる */
-  for(const f of [...foes]){
-   if(f.boss||f.elite){f.hp=Math.max(1,f.hp-Math.ceil(f.max*.1));f.hit=.075;continue}
-   splatter(f.a.position.clone(),f.key==='hornet');disposeFoe(f);scene.remove(f.a);foes.splice(foes.indexOf(f),1);score+=f.max*20
-  }
-  impact=.3;mix.play('boom',.7,0,.7);const fl=$('fx');fl.animate([{background:'#fff3d0',opacity:1},{background:'#ff7a2a',opacity:.75,offset:.25},{opacity:1}],{duration:650})
- }
+ if(type==='rocket'){if(river)launchRocket();else rocketBlast()}   /* ロケットランチャー */
  if(type==='heal')hp=Math.min(HPMAX,hp+75)
  if(type==='shield')shield=Math.min(30,shield+8)
  if(type==='rapid'){rapid=Math.min(30,rapid+8);loading=0;bullets=32}
