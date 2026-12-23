@@ -1,0 +1,45 @@
+#switch{color:#ffe299!important;text-decoration:none;padding:9px 16px;border:1px solid #ffe29988;background:#151813ab;margin-top:12px}
+.river #menu{background:linear-gradient(#0517183d,#0212124d 35%,#010906b5 76%,#030d0fe3)}
+.river #heading{font-size:min(14vw,14vh);letter-spacing:.015em;color:ivory}
+.river #menu strong{background:#081d19bf;padding:7px 12px}
+.river #go{background:#ffd47b;margin:4vh 0 2vh}
+.river #hud{inset:3% 4%;font:700 clamp(12px,3.3vw,17px) monospace}
+.river #top{align-items:start;gap:4px}
+.river #top button,.river #stage,.river #pts,.river #bottom>*{padding:8px;background:#051611b8;color:#ffffec!important;border:none}
+.river #pts{order:-1;font-size:1.48em;letter-spacing:.05em}
+.river #track{margin-top:5px;height:4px}
+.river #chain{position:absolute;top:56px;color:#ffe18e;font-size:1.1em}
+.river #msg{top:76%;color:#fff2c1;text-shadow:0 1px 5px #000;background:#04100ef0;line-height:2.2}
+#call{position:absolute;top:57%;width:100%;text-align:center;color:#ffdb68;text-shadow:0 1px 6px black,0 0 3px black;font-size:1.42em}
+#radio{position:absolute;bottom:47px;left:0;font-size:.92em}
+#panel{max-height:54vh;overflow:auto}
+#wheel{position:absolute;width:100%;bottom:14%;display:flex;justify-content:space-between}
+#wheel button{padding:13px 16px;background:#0b1813cc;border:1px solid #e6c586;color:#ffdc87;border-radius:3px}
+#wheel button:active{background:#936633}
+#wheel button:disabled{color:#c0c0a8;border-color:#7e7255}
+.river #focus{position:absolute;right:0;top:calc(100% + 6px);padding:8px 13px}
+.river #rifle{right:10%;bottom:-5%;width:min(55vw,44vh);transform-origin:bottom center}
+.river #aim{color:#ffda81;border-color:#ffda81!important}
+.river #fx{background:radial-gradient(ellipse,transparent 47%,#01150c75)}
+@media(max-height:600px){#radio{display:none}.river #focus{position:static}.river #msg{top:68%}}
+#training{margin:2.2vh 0 0;padding:11px 16px;border:1px solid #dfcc9a85;border-radius:5px;background:#071719e8;color:#fceac7;font:600 16px sans-serif;max-width:91vw}
+.river #training+#go{margin-top:1.6vh}
+@media(max-height:540px){.river #heading{margin:3px 0;font-size:10vh}.river #menu small{display:none}#training{padding:5px}}
+.river #aim{border:0;box-shadow:none;font:500 19px/1 monospace;text-shadow:0 1px 3px #000;color:#ffe7ad}
+.river #aim.counter{color:#7cffff;text-shadow:0 0 5px #0086a1}
+#threat{position:absolute;left:50%;top:20%;transform:translateX(-50%);padding:6px 15px 9px;color:#ffd9a2;background:linear-gradient(90deg,transparent,#0b0c0dd9 18% 82%,transparent);font:bold 15px sans-serif;white-space:nowrap;pointer-events:none}
+#threat.now{color:#ff9b78}
+#threat i{position:absolute;left:0;bottom:1px;width:100%;height:3px;background:currentColor}
+#wheel button.safe{background:#74301d;color:#fff1cb;border-color:#ffbe78;box-shadow:0 0 19px #ff612b55}
+
+#comms{position:fixed;top:15%;left:50%;transform:translateX(-50%);background:#071819d9;color:#ffe3a6;white-space:nowrap;border-left:2px solid #e6b465;padding:6px 10px;font:700 clamp(12px,3vw,16px) sans-serif;pointer-events:none}
+.lockMark{position:fixed;width:clamp(26px,8vw,52px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 1px #ff553e99,inset 0 0 8px #ff260c44;filter:drop-shadow(0 1px 2px #310000);pointer-events:none}
+.lockMark:before,.lockMark:after{content:"";position:absolute;inset:-3px;border:3px solid #ff392c;border-radius:50%;mask:repeating-conic-gradient(#000 0deg 51deg,transparent 51deg 90deg);transform:rotate(19.5deg)}
+.lockMark:after{inset:43%;border:0;background:#ff392c;mask:none;box-shadow:0 0 4px #fff}
+.lockMark.urgent:before{animation:acquire .38s ease-in-out infinite alternate;border-color:#ff6853}
+@keyframes acquire{to{transform:rotate(64.5deg) scale(.8)}}
+@media(max-width:480px){.river #top button{padding:6px 4px}.river #stage{font-size:11px;padding:6px 3px}.river #pts{font-size:14px}}
+.river #sounder{position:fixed;left:0;top:0;will-change:transform;aspect-ratio:1;pointer-events:none;filter:drop-shadow(1px 4px 4px #000b)}
+.river #msg{top:64%;left:50%;width:49%;box-sizing:border-box;white-space:normal;line-height:1.45;padding:4px 8px;text-align:center}
+@media(max-height:600px){.river #msg{top:66%;left:20%;width:60%}}
+.river #msg:empty{display:none}
