@@ -62,6 +62,8 @@ html,body{margin:0;background:transparent;color:#fff;font-family:'Min','Hiragino
 </div>
 <script>
 function fit(){ document.querySelectorAll('.jam .c:not(.m) .tx').forEach(function(t){ t.style.transform=''; var w=t.parentNode.parentNode.clientWidth*.95, s=t.scrollWidth; if(s>w) t.style.transform='scale('+(w/s).toFixed(3)+')'; }); }
+/* 自動更新：版が変わったら、表も自分で読みこみ直す */
+(function(){ var v0=null; setInterval(function(){ fetch('ver.txt?'+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(x){ x=x.trim(); if(!/^\d{4}-\d{6}$/.test(x)) return; if(v0===null){ v0=x; return; } if(x!==v0){ var u=new URL(location.href); u.searchParams.set('_v',x); location.replace(u.href); } }).catch(function(){}); },45000); })();
 addEventListener('load',fit); addEventListener('resize',fit); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fit);
 </script>
 </body></html>
