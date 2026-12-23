@@ -47,7 +47,7 @@ canvas{display:block;width:100%;height:100%}
    ・ギフトの受け取りは TikFinity（このパソコンの中の ws://localhost:21213）。APIキーは使わない
    ・ためし用のキー：0＝人 1＝誰か 2＝追われる人 3＝テケテケ 4＝くねくね 5＝人だったもの 6＝八尺様 7＝殺人鬼 8＝巨体 9＝黄金の紳士 M＝人だったもの Q＝ピエロ W＝口裂け女 E＝溶接マスクの大男 R＝Tレックス A＝一つ目の手 S＝能面グモ D＝三つ面 F＝鳥かご頭 G＝大口 H＝人形首 J＝花面
    ・絵は img フォルダ：frame＝内装（扉の所は透明）、c_＊＝扉の外の景色、door_l / door_r＝扉、h1〜h6＝人、m1〜m6＝人に化けたもの、ほかは名前のとおり */
-const VER='1223-150000';
+const VER='1223-133157';
 const Q=new URLSearchParams(location.search), num=(k,d)=>Q.get(k)!=null?+Q.get(k):d;
 const W=1080, H=1920, AUTO=Q.get('auto')!=='0', MAXP0=15, TOP=num('top',50);
 const LS=1920, LT=1080;   /* 駅のゲームは横向き（1920×1080）。まん中にドア、左右に電車の中 */
@@ -181,7 +181,7 @@ function applyGift(name,coins,who,n,pic){ const k=giftKind(name,coins); n=Math.m
   if(k==='peek'){ S.peek=Math.min(600,(S.peek||0)+10*n); msg((who?cut(who,8)+'さん：':'')+'10秒 正体が見える','#bfe8c8'); se('ok',.5); return; }        /* 大爆笑：のぞき窓 */
   const W_=who?cut(who,8)+'さん：':'';
   if(k==='rose'){ addQueue('human',who,n); return; }   /* バラ（1コイン）でも人が1人来る */                                                                 /* G.O.A.T.バスカー（羊・20コイン）：乗る人が1人来る */
-  if(k==='jamd'){ S.jam=Math.min(600,S.jam+10*n); msg(W_+'ドアが故障した','#ff9a8a'); se('bang',.5); return; }                    /* 香水：10秒、閉ボタンは3回押さないと閉まらない */
+  if(k==='jamd'){ S.jam=Math.min(600,S.jam+10*n); msg(W_+'ドアが故障した　10秒 閉まらない','#ff9a8a'); se('bang',.5); return; }                    /* ビッグな叫び（149コイン）：10秒、ドアが閉まらない */
   if(k==='fastm'){ S.fast=Math.min(99,S.fast+n); msg(W_+'次の駅　足が速くなる','#ff9a8a'); se('thud',.4); return; }              /* ローザ：次の階に来る人ではないものが2倍速 */
   if(k==='needp'||k==='needm'){ let t=0; for(let i=0;i<Math.min(n,10);i++) t+=1+Math.floor(Math.random()*3); const o=S.need; S.need=clamp(S.need+(k==='needp'?t:-t),1,100); save(); msg(W_+'必要な人数 '+o+' → '+S.need,k==='needp'?'#ff9a8a':'#bfe8c8'); se(k==='needp'?'thud':'ok',.45); return; }   /* 小さな王冠＝ふえる、ハートタッチ＝へる */
   if(k==='back'){ for(let i=0;i<Math.min(n,6);i++) addFloors(5,who); return; }                                                   /* 進む？戻る？：5階もどる */
@@ -229,7 +229,7 @@ function pushKind(out,kind,owner,delay){
 
 function startMove(){ S.ghost=S.vis.filter(v=>v.state==='glass'); S.gcorr=S.corr; S.gname=S.cname; S.cname=staName(); for(const v of S.vis) stop(v.snd); S.st='move'; S.t=0; S.ft=0; S.vis=[]; S.pre=false; S.D=1; let step=S.queue.length?1:(AUTO?2+Math.floor(Math.random()*3):1); if(S.express>0){ S.express--; step=5; } S.target=Math.max(1,S.floor-step); S.idle=!S.queue.length&&!AUTO; if(!S.idle){ loopOn('motor',.32); se('bell',.3); }   /* 発車ベル（小さめ）＋ガタンゴトン */ }
 function arrive(){ loopOff('motor'); S.bump=1; S.ghost=[]; if(S.floor<=1){ if(S.pass<S.need){ for(const o of S.vis) stop(o.snd); S.st='over'; S.t=0; S.over=null; S.few=true; S.shake=.6; countOver(); se('shut',.6); return; } S.st='goal'; S.t=0; S.win+=1; save(); se('goal',.7); se('tdoor',.7); return; } if(!S.pre) planStop(); S.st='opening'; S.t=0; se('tdoor',.7); S.lost=0; }
-function pressClose(){ S.press=1; se('btn',.8); if(S.st==='wait'||S.st==='opening'){ if((S.jam>0||S.dark>0)&&++S.jp<(S.dark>0?6:3)){   /* 扉故障の間は3回、停電の間は6回押さないと閉まり始めない */ S.shake=Math.max(S.shake,.2); se('bang',.35); return; } S.jp=0; S.st='closing'; S.t=0; se('tdoor',.55); }   /* ドアが閉まる音（プシュー） */ else if(S.st==='pry'){ if(S.pb&&S.pmode!=='win'){ if(S.t>=S.pryWait) S.pc++; S.G=Math.max(0,S.G-.03); } else S.G=Math.max(0,S.G-.085); S.shake=Math.max(S.shake,.15); } }
+function pressClose(){ S.press=1; se('btn',.8); if(S.st==='wait'||S.st==='opening'){ if(S.jam>0){   /* ドア故障の間（1個で10秒）は、何回押しても閉まらない（2026-12-23。前は3回押せば閉まった） */ S.shake=Math.max(S.shake,.2); se('bang',.35); return; } if(S.dark>0&&++S.jp<6){   /* 停電の間は6回押さないと閉まり始めない */ S.shake=Math.max(S.shake,.2); se('bang',.35); return; } S.jp=0; S.st='closing'; S.t=0; se('tdoor',.55); }   /* ドアが閉まる音（プシュー） */ else if(S.st==='pry'){ if(S.pb&&S.pmode!=='win'){ if(S.t>=S.pryWait) S.pc++; S.G=Math.max(0,S.G-.03); } else S.G=Math.max(0,S.G-.085); S.shake=Math.max(S.shake,.15); } }
 function vp(v){ let p=clamp(v.t/v.dur,0,1); if(v.T.step){ const q=p*5, f=Math.floor(q), e=clamp((q-f-.86)/.14,0,1); p=Math.min(1,(f+e*e*(3-2*e))/5); } if(v.T.rush){ p=p<.5?p*.4:.2+(p-.5)/.5*.8; } return p; }
 const sc=p=>1/(1+(1-p)*KD);
 const shown=v=>v.T.kind==='mon'&&v.type!=='fake'&&!(v.T.morph&&!v.mo);   /* ひと目で化け物と分かる状態か */
@@ -384,7 +384,7 @@ function hudL(tt){ { const k=fudaK(tt); drawFuda(TOX-4,TOY+150,230,-.07,k); draw
   if(S.queue.length) text('外で待っている '+S.queue.length,LX,724,F(40),'#c9c2b0','center',DK,8);
   text('WIN',RX,452,F(50),'#d8d2c4','center',DK,10); text(String(S.win),RX,548,F(108,'Dela'),S.win<0?'#ff6a5a':'#ffd86a','center',DK,14);
   if(S.fuda>0) text('お札 ×'+S.fuda,RX,372,F(42),'#ffd86a','center',DK,8);
-  { const st=[]; if(S.fT>0) st.push(['スピード ×2　あと'+Math.ceil(S.fT)+'秒','#ff8a6a']); if(S.sT>0) st.push(['スロー ×0.5　あと'+Math.ceil(S.sT)+'秒','#8ad0ff']); if(S.dark>0) st.push(['停電　あと'+Math.ceil(S.dark)+'秒','#ff8a6a']); if(S.peek>0) st.push(['見破る　あと'+Math.ceil(S.peek)+'秒','#8dffa6']); if(S.jam>0) st.push(['ドアが故障中　3回押せ　あと'+Math.ceil(S.jam)+'秒','#ff8a6a']); if(S.guard>0) st.push(['無敵　あと'+Math.ceil(S.guard)+'秒','#8dffa6']); if(S.fast>0) st.push(['足2倍　あと'+S.fast+'駅','#ff8a6a']); if(S.express>0) st.push(['次は 5駅進む'+(S.express>1?' ×'+S.express:''),'#8dffa6']); st.forEach((a,i)=>text(a[0],DCX,TOY+52+i*54,F(42),a[1],'center',DK,9)); }
+  { const st=[]; if(S.fT>0) st.push(['スピード ×2　あと'+Math.ceil(S.fT)+'秒','#ff8a6a']); if(S.sT>0) st.push(['スロー ×0.5　あと'+Math.ceil(S.sT)+'秒','#8ad0ff']); if(S.dark>0) st.push(['停電　あと'+Math.ceil(S.dark)+'秒','#ff8a6a']); if(S.peek>0) st.push(['見破る　あと'+Math.ceil(S.peek)+'秒','#8dffa6']); if(S.jam>0) st.push(['ドアが故障中　閉まらない　あと'+Math.ceil(S.jam)+'秒','#ff8a6a']); if(S.guard>0) st.push(['無敵　あと'+Math.ceil(S.guard)+'秒','#8dffa6']); if(S.fast>0) st.push(['足2倍　あと'+S.fast+'駅','#ff8a6a']); if(S.express>0) st.push(['次は 5駅進む'+(S.express>1?' ×'+S.express:''),'#8dffa6']); st.forEach((a,i)=>text(a[0],DCX,TOY+52+i*54,F(42),a[1],'center',DK,9)); }
   const lit=S.press>0||S.st==='closing'||(S.st==='pry'&&Math.floor(tt*8)%2===0), bk=lit?'btn1':'btn0', bs=BLR*2*(1-S.press*.06);
   if(ok(bk)) g.drawImage(IMG[bk],BLX-bs/2,BLY-bs/2,bs,bs);
   const owner=(S.st==='opening'||S.st==='wait')?(S.vis.find(v=>v.owner)||{}).owner:null;
