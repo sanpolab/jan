@@ -467,10 +467,35 @@ const texL=new T.TextureLoader(),fxTex=n=>{const t=texL.load('fx_'+n+'.webp');t.
 const FX={rock:fxTex('rock'),fire:fxTex('fire'),log:fxTex('log'),rocket:fxTex('rocket'),chips:[0,1,2,3,4,5].map(i=>fxTex('chip'+i))}
 const FXFAST=new URLSearchParams(location.search).get('fxfast')==='1'   /* 確かめる時用：流木と岩をすぐ出す */
 const boomTex=fxTex('boom');boomTex.repeat.set(1/6,1/5);let boom=null   /* 爆発の動画（30コマを1枚にならべた絵） */
+/* 立体の丸太：でこぼこの円柱＋樹皮の絵＋年輪の切り口＋折れた枝。横向きで、転がりながら流れてくる */
+const barkTex=fxTex('bark');barkTex.wrapS=barkTex.wrapT=T.RepeatWrapping;barkTex.repeat.set(2,1)
+const logMats=[new T.MeshStandardMaterial({map:barkTex,roughness:.96,metalness:0}),new T.MeshStandardMaterial({map:fxTex('ring'),roughness:.9,metalness:0})];logMats.push(logMats[1])
+function logGeometry(len){
+ const g=new T.CylinderGeometry(.56,.64,len,22,10),p=g.attributes.position
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(z,x),k=1+.09*Math.sin(a*3+y*1.7)+.05*Math.sin(a*7-y*3.1)+.04*Math.sin(y*5.3+a)
+  p.setXYZ(i,x*k,y,z*k)
+ }
+ g.computeVertexNormals();g.rotateZ(Math.PI/2);return g
+}
+const logGeo=logGeometry(5.2),halfGeo=logGeometry(2.4),stubGeo=new T.CylinderGeometry(.07,.16,.7,7)
+function buildLog(geo,stubs){
+ const holder=new T.Group(),body=new T.Mesh(geo,logMats);holder.add(body)
+ for(let i=0;i<stubs;i++){const st=new T.Mesh(stubGeo,logMats[0]),a=i*2.3+1;st.position.set((i-(stubs-1)/2)*1.5,Math.cos(a)*.78,Math.sin(a)*.78);st.rotation.x=a+.35;body.add(st)}
+ holder.userData.body=body;return holder
+}
+const hunks=[]   /* 割れた丸太の半分 */
+function breakLog(l){
+ for(const side of [-1,1]){
+  const m=buildLog(halfGeo,1);m.position.copy(l.m.position);m.position.x+=side*1.75*Math.cos(l.m.rotation.y);m.rotation.y=l.m.rotation.y;m.scale.setScalar(1.4);scene.add(m)
+  hunks.push({m,v:new T.Vector3(side*(2.6+Math.random()*1.5),3.4+Math.random()*1.6,2.2),spin:new T.Vector3(3+Math.random()*3,side*2.2,side*(2+Math.random()*2)),life:1.6})
+ }
+ burst(l.m.position,12,.9);scene.remove(l.m);logs.splice(logs.indexOf(l),1)
+}
 const shots=[],logs=[],chips=[];let logWait=FXFAST?1.5:9,missile=null
 function sprite(map,add){return new T.Sprite(new T.SpriteMaterial({map,transparent:true,fog:false,depthTest:false,depthWrite:false,blending:add?T.AdditiveBlending:T.NormalBlending}))}
 function drop(list,o){scene.remove(o.m);o.m.material.dispose();const i=list.indexOf(o);if(i>=0)list.splice(i,1)}
-function clearShots(){for(const l of [shots,logs,chips])while(l.length)drop(l,l[0]);if(missile){scene.remove(missile.m);missile.m.material.dispose();missile=null}if(boom){scene.remove(boom.m);boom.m.material.dispose();boom=null}logWait=FXFAST?1.5:9}
+function clearShots(){for(const l of [shots,chips])while(l.length)drop(l,l[0]);for(const l of logs)scene.remove(l.m);logs.length=0;for(const h of hunks)scene.remove(h.m);hunks.length=0;if(missile){scene.remove(missile.m);missile.m.material.dispose();missile=null}if(boom){scene.remove(boom.m);boom.m.material.dispose();boom=null}logWait=FXFAST?1.5:9}
 function burst(at,n,size){   /* 木片・岩のかけらが飛び散る */
  for(let i=0;i<n;i++){
   const m=sprite(FX.chips[(Math.random()*6)|0]);m.position.copy(at);m.scale.setScalar(size*(.5+Math.random()*.7));m.renderOrder=997;scene.add(m)
@@ -494,9 +519,12 @@ function volley(f){   /* 主が飛ばしてくる。角骸王は岩（2発当て
 }
 function shootProps(){   /* 撃った弾が、岩・火球・流木に当たったか。当たったら true */
  for(const s of shots)if(s.t>=0&&ray.ray.distanceToPoint(s.m.position)<s.r*1.8){if(--s.hp<=0)popShot(s,true);else{s.flash=.1;burst(s.m.position,2,.3);mix.play('shell',.22,0,.8)}return true}
- for(const l of logs)if(ray.ray.distanceToPoint(l.m.position)<l.size*.42){
-  l.flash=.08;burst(l.m.position,1,.35);mix.play('shell',.2,l.m.position.x/3,.6)
-  if(--l.hp<=0){score+=400;burst(l.m.position,12,l.size*.5);impact=.12;mix.play('boom',.45,l.m.position.x/3,1.05);message('流木 破壊　＋400');drop(logs,l)}
+ for(const l of logs){   /* 丸太は横に長いので、軸の上の7か所で当たりを見る */
+  const c=Math.cos(l.m.rotation.y),sn=Math.sin(l.m.rotation.y),q=new T.Vector3();let near=null
+  for(let i=-3;i<=3;i++){q.set(l.m.position.x+c*i*1.1,l.m.position.y+.2,l.m.position.z-sn*i*1.1);if(ray.ray.distanceToPoint(q)<1.15){near=q.clone();break}}
+  if(!near)continue
+  l.jolt=.12;burst(near,2,.4);mix.play('shell',.2,near.x/3,.6)
+  if(--l.hp<=0){score+=400;impact=.14;mix.play('boom',.45,near.x/3,1.05);message('流木 破壊　＋400');breakLog(l)}
   return true
  }
  return false
@@ -507,7 +535,7 @@ function rocketBlast(){   /* ロケット弾が着いた時：ザコを全部た
   splatter(f.a.position.clone(),f.key==='hornet');disposeFoe(f);scene.remove(f.a);foes.splice(foes.indexOf(f),1);score+=f.max*20
  }
  while(shots.length)popShot(shots[0],false)
- for(const l of [...logs]){burst(l.m.position,10,l.size*.5);drop(logs,l)}
+ for(const l of [...logs])breakLog(l)
  impact=.3;mix.play('boom',.7,0,.7);$('fx').animate([{background:'#fff3d0',opacity:1},{background:'#ff7a2a',opacity:.6,offset:.3},{opacity:1}],{duration:380})
  if(boom){scene.remove(boom.m);boom.m.material.dispose()}
  const m=sprite(boomTex,true);m.renderOrder=1000;m.position.set(0,.6,-13);m.scale.setScalar(22);scene.add(m);boom={m,t:0}
@@ -551,19 +579,22 @@ function bossGimmicks(dt){
  /* 流木：主がいない間、ときどき正面から流れてくる。8発で壊れる。壊せずにぶつかると20ダメージ（左右によければ当たらない） */
  if(!foes.some(f=>f.elite||f.boss)&&mode==='play'&&(logWait-=dt)<=0&&logs.length<2){
   logWait=13+Math.random()*9
-  const m=sprite(FX.log),x=FXFAST?-1.5:(Math.random()<.5?-1.5:1.5);   /* まん中は船のへさきにかくれるので、左右のどちらかを流す */
-  m.material.depthTest=true;m.position.set(x,-.8,-46);scene.add(m)
-  logs.push({m,hp:8,size:3.9,x});message('流木　撃って壊せ');nav.say('流木だ、撃て！',2)
+  const m=buildLog(logGeo,3),x=FXFAST?.4:(Math.random()-.5)*2.4;m.position.set(x,-1.12,-48);m.rotation.y=(Math.random()-.5)*.5;m.scale.setScalar(1.4);scene.add(m)
+  logs.push({m,hp:8,x,roll:1.1+Math.random()*.8,yaw:(Math.random()-.5)*.25});message('流木　撃って壊せ');nav.say('流木だ、撃て！',2)
  }
  for(let i=logs.length-1;i>=0;i--){
   const l=logs[i],p=l.m.position
-  p.z+=dt*8.2;p.y=-.8+Math.sin(time*2.2+i)*.07;l.m.material.rotation=Math.sin(time*1.3+i)*.07
-  l.m.scale.setScalar(l.size);l.flash=Math.max(0,(l.flash||0)-dt);l.m.material.color.setHex(l.flash?0xffc0a0:0xffffff)
-  if(p.z>cam.position.z-2.6){
-   if(boat.evade)message('流木 回避')
-   else if(!shield){hp=Math.max(0,hp-20);hurt=.4;impact=.26;mix.play('boom',.55,l.x/3,.75);burst(p,8,1.2);message('流木に衝突')}
-   drop(logs,l)
+  l.jolt=Math.max(0,(l.jolt||0)-dt)
+  p.z+=dt*8.2;p.y=-1.12+Math.sin(time*2.2+i)*.1+l.jolt*.9;l.m.rotation.y+=l.yaw*dt;l.m.rotation.z=Math.sin(time*1.4+i)*.05
+  l.m.userData.body.rotation.x+=l.roll*dt   /* 転がる */
+  if(p.z>cam.position.z-2.9){
+   if(boat.evade){message('流木 回避');scene.remove(l.m);logs.splice(i,1)}
+   else{if(!shield){hp=Math.max(0,hp-20);hurt=.4;impact=.26;message('流木に衝突')}mix.play('boom',.55,l.x/3,.75);river.spray?.(.8);breakLog(l)}
   }
+ }
+ for(let i=hunks.length-1;i>=0;i--){
+  const h=hunks[i];h.m.position.addScaledVector(h.v,dt);h.v.y-=dt*9.5;h.m.rotation.x+=h.spin.x*dt;h.m.rotation.y+=h.spin.y*dt;h.m.rotation.z+=h.spin.z*dt
+  if((h.life-=dt)<=0||h.m.position.y<-3){scene.remove(h.m);hunks.splice(i,1)}
  }
  for(let i=chips.length-1;i>=0;i--){
   const c=chips[i];c.m.position.addScaledVector(c.v,dt);c.v.y-=dt*9;c.m.material.rotation+=c.spin*dt;c.m.material.opacity=Math.min(1,c.life*3)
