@@ -637,18 +637,25 @@ async function licCheck(raw){ try{ raw=String(raw||'').replace(/\s+/g,''); if(!r
     if(licToday()>a[2]) return {ok:false,why:'exp',u:a[1],e:a[2]}; return {ok:true,u:a[1],e:a[2]}; }catch(_){ return {ok:false,why:'bad'}; } }
 const licWhy=r=>r.why==='none'?'ライセンスキーが入っていません':r.why==='exp'?'ライセンスキーの期限が切れています（'+r.e+' まで）':r.why==='env'?'この開き方ではライセンスキーを確かめられません（https のアドレスで開いてください）':r.why==='user'?'このライセンスキーは @'+r.u+' さん専用です':'ライセンスキーが正しくありません';
 function licFail(r){ LOCK=true; clearTimeout(TF.timer); try{ if(TF.ws){ TF.ws.onclose=null; TF.ws.close(); } }catch(e){} const app=document.getElementById('app'); if(app&&W) app.innerHTML='<div class="st" style="display:block">'+licWhy(r)+'</div>'; }
+/* 2026-12-23：保存の取りこぼしを防ぐ。数字の保存は1.5〜2秒に1回までにしぼっているが、最後に来た分が保存されないまま残ることがあった。
+   しぼった時は「あとで必ず1回保存する」を予約し、ページを閉じる・読みこみ直す前にも まとめて保存する */
+const SVP={}, SVT={};
+function svTrail(k,f){ SVP[k]=f; if(SVT[k]) return; SVT[k]=setTimeout(()=>{ SVT[k]=0; const g=SVP[k]; SVP[k]=null; try{ g&&g(); }catch(e){} },1200); }
+const FLUSH=[];
+function svFlush(){ for(const k in SVP){ const g=SVP[k]; SVP[k]=null; clearTimeout(SVT[k]); SVT[k]=0; try{ g&&g(); }catch(e){} } FLUSH.forEach(f=>{ try{ f(); }catch(e){} }); }
+window.addEventListener('pagehide',svFlush); window.addEventListener('beforeunload',svFlush);
 const BUS={h:{},on(ev,f){(this.h[ev]=this.h[ev]||[]).push(f);},emit(ev,d){(this.h[ev]||[]).forEach(f=>{try{f(d);}catch(e){console.error(e);}});}};
 const TF={urls:['ws://localhost:21213/','ws://127.0.0.1:21213/'],tries:0,ws:null,ok:false,wait:3000,timer:null,streak:{},why:''};
 function tfUI(){ const el=document.getElementById('st'); if(!el) return; if(Q.get('status')==='0'||TF.ok){ el.style.display='none'; return; } el.style.display='block'; el.textContent=(cloudOn()?'つなぎ先':'TikFinity')+'につながっていません'+(TF.why?'：'+TF.why:''); }
 function tfConnect(){ if(LOCK) return; if(LIC&&cloudOn()&&licNorm(CLOUD.user)!==LIC.u){ licFail({why:'user',u:LIC.u}); return; } clearTimeout(TF.timer); try{ if(TF.ws){ TF.ws.onclose=null; TF.ws.close(); } }catch(e){}
   TF.tries++; const url=cloudOn()?'wss://api.tik.tools?uniqueId='+encodeURIComponent(CLOUD.user.replace(/^@/,''))+'&apiKey='+encodeURIComponent(CLOUD.key):TF.urls[TF.tries%2]; let ws;
   try{ ws=new WebSocket(url); }catch(e){ TF.ok=false; tfUI(); TF.timer=setTimeout(tfConnect,TF.wait=Math.min(20000,TF.wait*1.5)); return; }
-  TF.ws=ws; ws.onopen=()=>{ TF.ok=true; TF.tries=0; TF.why=''; TF.wait=3000; tfUI(); };
-  ws.onclose=ev=>{ if(TF.ws!==ws) return; TF.ok=false; TF.wait=Math.min(20000,TF.wait*1.5); TF.why='';
+  TF.ws=ws; TF.t0=Date.now(); TF.tc=0; ws.onopen=()=>{ TF.ok=true; TF.last=Date.now(); TF.tries=0; TF.why=''; TF.wait=3000; tfUI(); };
+  ws.onclose=ev=>{ if(TF.ws!==ws) return; TF.tc=Date.now(); TF.ok=false; TF.wait=Math.min(20000,TF.wait*1.5); TF.why='';
     if(cloudOn()&&ev){ const r=String(ev.reason||''), q=r.toLowerCase(), c=ev.code; TF.why=/not currently live|not live|offline/.test(q)?'いまは配信していないようです':/expired|evaluation|trial/.test(q)?'APIキーの期限が切れています':/limit|too many|concurrent|quota|rate/.test(q)||c===4429?'同時につなげる数の上限です':/key|unauthor|forbidden|auth|invalid/.test(q)||c===4401||c===4403?'APIキーがちがうようです':'';
       const mm=/retry after (\d+)\s*s/i.exec(r); if(mm) TF.wait=Math.min(600,(+mm[1])+3)*1000; }
     tfUI(); TF.timer=setTimeout(tfConnect,TF.wait); };
-  ws.onerror=()=>{}; ws.onmessage=e=>{ let m; try{ m=JSON.parse(e.data); }catch(_){ return; } try{ tfEvent(m); }catch(err){ console.error(err); } }; }
+  ws.onerror=()=>{}; ws.onmessage=e=>{ TF.last=Date.now(); let m; try{ m=JSON.parse(e.data); }catch(_){ return; } try{ tfEvent(m); }catch(err){ console.error(err); } }; }
 const isAdmin=uid=>{ const a=String(Q.get('admin')||CLOUD.user||'').replace(/^@/,'').toLowerCase(); return !!a && String(uid||'').replace(/^@/,'').toLowerCase()===a; };
 function tfEvent(m){ if(LOCK) return; if(LIC){ const tu=(m.data||m||{}).tikfinityUsername; if(tu&&licNorm(tu)!==LIC.u){ licFail({why:'user',u:LIC.u}); return; } }   /* TikFinityが配信者のIDを送ってくる時は、キーの持ち主とちがえば止める */
   const ev=String(m.event||m.type||'').toLowerCase(), d=m.data||m||{}, u=d.user||{}, name=d.nickname||u.nickname||d.uniqueId||u.uniqueId||'だれか', uid=String(d.uniqueId||u.uniqueId||d.userId||u.userId||name);
@@ -662,7 +669,14 @@ function tfEvent(m){ if(LOCK) return; if(LIC){ const tu=(m.data||m||{}).tikfinit
   else if(ev==='follow') BUS.emit('follow',{name,uid,av});
   else if(ev==='member'||ev==='join'||ev==='enter') BUS.emit('join',{name,uid,av});
   else if(ev==='social'){ const t=String(d.displayType||d.label||'').toLowerCase(); if(t.includes('follow')) BUS.emit('follow',{name,uid,av}); } }
-window.OvTF={simulate:m=>tfEvent(m),TF,BUS};
+window.OvTF={simulate:m=>tfEvent(m),TF,BUS}
+/* 2026-12-23：つなぎ先の見張り。10秒ごとに つながりを見て、切れているのに やり直しが動いていない時・つなぎかけのまま20秒たった時・
+   つながっているのに4分なにも届かない時（配信中は視聴者数などが数秒おきに届く）は つなぎ直す */
+TF.last=Date.now(); TF.t0=Date.now(); TF.tc=0;
+setInterval(()=>{ if(LOCK) return; const ws=TF.ws, now=Date.now(); if(!ws) return;
+ if(ws.readyState===1){ if(!cloudOn() && now-TF.last>240000){ TF.last=now; tfConnect(); } return; }
+ if(ws.readyState===0){ if(now-TF.t0>20000) tfConnect(); return; }
+ if(!TF.tc){ TF.tc=now; return; } if(now-TF.tc>(TF.wait||3000)+8000) tfConnect(); },10000);;
 /* せつめいページの「ためす」ボタンや操作を、同じブラウザで開いているほかの部品にも届ける */
 const SEEN=new Set();
 window.addEventListener('storage',e=>{ if(e.key==='ov_test'&&e.newValue){ try{ const o=JSON.parse(e.newValue); if(SEEN.has(o.t)) return; SEEN.add(o.t); tfEvent(o.m); }catch(_){} } if(e.key==='ov_cmd'&&e.newValue){ try{ const c=JSON.parse(e.newValue); if(SEEN.has(c.t)) return; SEEN.add(c.t); BUS.emit('cmd',c); }catch(_){} } });
@@ -723,7 +737,7 @@ function mountRank(box,o){ const kind=o.kind, top=Math.max(1,Math.min(10,o.top||
       const sp=el.querySelector('.val span'), tx=r.v.toLocaleString('ja-JP'); if(sp.textContent!==tx){ sp.textContent=tx; sp.classList.remove('bump'); void sp.offsetWidth; sp.style.display='inline-block'; sp.classList.add('bump'); } });
     for(const [uid,el] of rows) if(!keep.has(uid)){ el.remove(); rows.delete(uid); } };
   const add=(e,amt)=>{ let r=M.get(e.uid); if(!r){ r={uid:e.uid,name:e.name,av:e.av||null,v:0}; M.set(e.uid,r); } r.name=e.name; if(e.av) r.av=e.av; r.v+=amt; draw();
-    if(!o.demo && Date.now()-saveT>2000){ saveT=Date.now(); LS.set(key,{t:Date.now(),l:[...M.values()].sort((a,b)=>b.v-a.v).slice(0,60)}); } };
+    { const sv_=()=>{ saveT=Date.now(); LS.set(key,{t:Date.now(),l:[...M.values()].sort((a,b)=>b.v-a.v).slice(0,60)}); }; if(!o.demo){ if(Date.now()-saveT>2000) sv_(); else svTrail('s1',sv_); } } };
   if(kind==='like') BUS.on('like',e=>add(e,e.n)); else BUS.on('gift',e=>add(e,e.coins*e.n));
   BUS.on('cmd',c=>{ if(c.cmd==='reset'&&(c.kind===kind||c.kind==='all')){ M=new Map(); if(!o.demo) LS.set(key,{t:Date.now(),l:[]}); draw(); } });
   BUS.on('chat',c=>{ if(c.admin && /^\s*(ランキング|rank)\s*(リセット|reset)\s*$/i.test(c.text)){ M=new Map(); LS.set(key,{t:Date.now(),l:[]}); draw(); } });
@@ -765,8 +779,12 @@ function mountJar(box,o){ const SK0=(window.JARS||{})[o.jar]||(window.JARS||{}).
   const getImg=u=>{ if(!u) return null; if(!imgs[u]){ const im=new Image(); im.onload=()=>im.ok=true; im.src=u; imgs[u]=im; } return imgs[u]; };
   const rMax=(NR-NL)*.4, rOf=c=>Math.min(rMax,(c<5?22:c<30?27:c<100?33:c<500?40:50)*SZ);
   const spawn=q=>{ const r=rOf(q.coins), x=NL+r+Math.random()*Math.max(1,NR-NL-2*r); P.push({x,y:-r-Math.random()*40,px:x+(Math.random()-.5)*3,py:-r-8,r,a:Math.random()*6.28,im:getImg(q.pic),c:hue(q.gname||'g'),ch:[...(q.gname||'🎁')][0],o:1,die:0}); total++; cnt.textContent=total.toLocaleString('ja-JP'); };
-  BUS.on('gift',e=>{ if(dead) return; snowK=1; const k=Math.min(e.n,12); for(let i=0;i<k;i++) queue.push({coins:e.coins,pic:e.pic,gname:e.gname}); if(e.n>k){ total+=e.n-k; } if(queue.length>60) queue.splice(0,queue.length-60); });
-  BUS.on('cmd',c=>{ if(c.cmd==='reset'&&(c.kind==='jar'||c.kind==='all')){ P=[]; queue=[]; total=0; cnt.textContent='0'; } });
+  /* 2026-12-23：びんの中身も端末におぼえる（読みこみ直しても たまったギフトが残る。8時間たったら空から）。びんの種類ごとに別べつにおぼえる */
+  const JK='ov_jar_'+(o.jar||'glass'), JKEEP=!o.demo&&!document.body.classList.contains('setup');
+  const jarSave=()=>{ if(!JKEEP||dead) return; LS.set(JK,{t:Date.now(),n:total,l:P.filter(p=>!p.die).slice(-300).map(p=>[Math.round(p.x),Math.round(p.y),Math.round(p.r*10)/10,Math.round(p.a*100)/100,(p.im&&p.im.src)||'',p.c,p.ch])}); };
+  if(JKEEP){ const sv=LS.get(JK,null); if(sv && sv.t && Date.now()-sv.t<8*3600e3 && Array.isArray(sv.l)){ for(const a of sv.l){ if(!a||!(a[2]>0)) continue; P.push({x:a[0],y:a[1],px:a[0],py:a[1],r:a[2],a:a[3]||0,im:getImg(a[4]),c:a[5],ch:a[6]||'🎁',o:1,die:0}); } total=Math.max(sv.n|0,P.length); cnt.textContent=total.toLocaleString('ja-JP'); } FLUSH.push(jarSave); }
+  BUS.on('gift',e=>{ if(dead) return; svTrail(JK,jarSave); setTimeout(jarSave,7000); snowK=1; const k=Math.min(e.n,12); for(let i=0;i<k;i++) queue.push({coins:e.coins,pic:e.pic,gname:e.gname}); if(e.n>k){ total+=e.n-k; } if(queue.length>60) queue.splice(0,queue.length-60); });
+  BUS.on('cmd',c=>{ if(c.cmd==='reset'&&(c.kind==='jar'||c.kind==='all')){ P=[]; queue=[]; total=0; setTimeout(jarSave,50); cnt.textContent='0'; } });
   let acc=0, last=performance.now(), spT=0, purgeT=0, snowK=0, snowT=0;   /* スノードーム：中だけ雪が舞う。ギフトが入ると、少しのあいだ強く舞い上がる */
   const step=dt=>{ for(const p of P){ const vx=(p.x-p.px)*.992, vy=(p.y-p.py)*.992; p.px=p.x; p.py=p.y; p.x+=vx; p.y+=vy+1500*dt*dt; p.a+=vx/p.r; }
     for(let it=0;it<8;it++){ for(let i=0;i<P.length;i++){ const a=P[i]; for(let j=i+1;j<P.length;j++){ const b=P[j], dx=b.x-a.x, dy=b.y-a.y, rr=a.r+b.r; if(Math.abs(dx)>rr||Math.abs(dy)>rr) continue; const d2=dx*dx+dy*dy; if(d2>=rr*rr||d2===0) continue; const d=Math.sqrt(d2), k=(rr-d)/d*.5; a.x-=dx*k; a.y-=dy*k; b.x+=dx*k; b.y+=dy*k; } }
@@ -928,7 +946,7 @@ function mountTower(box,o){ const S_=mkS(o), CW=760, CH=575, BH=CH+110, ROWS=4, 
   const save=()=>{ if(!o.demo) LS.set(key,{t:Date.now(),v:total,laps,goal}); };
   const pos=[]; for(let r=0;r<ROWS;r++) for(let i=0;i<=r;i++) pos.push({x:CW/2+(i-r/2)*GW*.985,y:20+r*GW*.64,lv:0,ph:Math.random()*6});
   let shown=0, party=0, conf=[], bub=[], last=performance.now(), saveT=0;
-  BUS.on('gift',e=>{ if(dead) return; total+=e.coins*e.n; if(Date.now()-saveT>1500){ saveT=Date.now(); save(); } });
+  BUS.on('gift',e=>{ if(dead) return; total+=e.coins*e.n; { const sv_=()=>{ saveT=Date.now(); save(); }; if(true){ if(Date.now()-saveT>1500) sv_(); else svTrail('s2',sv_); } } });
   BUS.on('cmd',c=>{ if(c.cmd==='reset'&&(c.kind==='tower'||c.kind==='all')){ total=0; laps=0; shown=0; save(); } });
   const glass=(p,now)=>{ const x=p.x-GW/2, y=p.y, bx=p.x, by=y+GW*.05, rx=GW*.452, ry=GW*.292;   /* うつわは、だ円の下半分に近い形 */
     if(p.lv>.01){ const top=by+ry*(1-p.lv)*.92+Math.sin(now/600+p.ph)*.8; g.save(); g.beginPath(); g.ellipse(bx,by,rx,ry,0,0,Math.PI); g.closePath(); g.clip(); const gr=g.createLinearGradient(0,top,0,by+ry); gr.addColorStop(0,'rgba(255,226,140,.92)'); gr.addColorStop(1,'rgba(240,170,60,.9)'); g.fillStyle=gr; g.fillRect(bx-rx,top,rx*2,ry); g.fillStyle='rgba(255,246,205,.85)'; g.beginPath(); g.ellipse(bx,top,rx*Math.sqrt(Math.max(.02,1-Math.pow((top-by)/ry,2))),4,0,0,6.283); g.fill();
@@ -999,7 +1017,7 @@ function mountGoals(box,o){ let G=[]; for(const k of ['g1','g2','g3']){ const m=
   const rows=[...box.querySelectorAll('.gr')]; rows.forEach((r,i)=>{ r.querySelector('.gx').textContent=G[i][1]; });
   let total=0; if(!o.demo){ const sv=LS.get('ov_goals',null); if(sv&&sv.t&&Date.now()-sv.t<8*3600e3) total=sv.v||0; } let saveT=0;
   const S_=mkS(o); let first=true; const draw=()=>{ rows.forEach((r,i)=>{ const c=G[i][0], d=total>=c; if(d&&!first&&!r.classList.contains('done')){ S_('win',.7); S_('clap',.5); } r.classList.toggle('done',d); r.querySelector('.gn').textContent=d?'達成！':Math.min(total,c).toLocaleString('ja-JP')+' / '+c.toLocaleString('ja-JP'); r.querySelector('i').style.width=Math.min(100,total/c*100)+'%'; }); first=false; };
-  BUS.on('gift',e=>{ if(dead) return; total+=e.coins*e.n; draw(); if(!o.demo&&Date.now()-saveT>1500){ saveT=Date.now(); LS.set('ov_goals',{t:Date.now(),v:total}); } });
+  BUS.on('gift',e=>{ if(dead) return; total+=e.coins*e.n; draw(); { const sv_=()=>{ saveT=Date.now(); LS.set('ov_goals',{t:Date.now(),v:total}); }; if(!o.demo){ if(Date.now()-saveT>1500) sv_(); else svTrail('s3',sv_); } } });
   BUS.on('cmd',c=>{ if(c.cmd==='reset'&&(c.kind==='goals'||c.kind==='all')){ total=0; if(!o.demo) LS.set('ov_goals',{t:Date.now(),v:0}); draw(); } });
   draw(); return {w:CW,h:CH}; }
 
@@ -1023,7 +1041,7 @@ function mountKing(box,o){ const KS={wa:['_wa',254.6,264.6,163,257,442,206,'#3a2
     if(!top||top!==b.uid){ top=b.uid; box.classList.remove('chg'); void box.offsetWidth; box.classList.add('chg'); }
     if(b.av){ av.style.backgroundImage='url("'+String(b.av).replace(/["\\\n]/g,'')+'")'; av.textContent=''; } else { av.style.backgroundImage=''; av.style.backgroundColor=hue(b.uid); av.textContent=[...b.name][0]||'?'; }
     kn.textContent=b.name; kn.style.fontSize=Math.max(18,Math.min(34,300/Math.max(4,[...b.name].length)))+'px'; kc.textContent=b.v.toLocaleString('ja-JP'); };
-  BUS.on('gift',e=>{ if(dead) return; let r=M.get(e.uid); if(!r){ r={uid:e.uid,name:e.name,av:e.av||null,v:0}; M.set(e.uid,r); } r.name=e.name; if(e.av) r.av=e.av; r.v+=e.coins*e.n; draw(); if(!o.demo&&Date.now()-saveT>2000){ saveT=Date.now(); LS.set('ov_king',{t:Date.now(),l:[...M.values()].sort((a,b)=>b.v-a.v).slice(0,40)}); } });
+  BUS.on('gift',e=>{ if(dead) return; let r=M.get(e.uid); if(!r){ r={uid:e.uid,name:e.name,av:e.av||null,v:0}; M.set(e.uid,r); } r.name=e.name; if(e.av) r.av=e.av; r.v+=e.coins*e.n; draw(); { const sv_=()=>{ saveT=Date.now(); LS.set('ov_king',{t:Date.now(),l:[...M.values()].sort((a,b)=>b.v-a.v).slice(0,40)}); }; if(!o.demo){ if(Date.now()-saveT>2000) sv_(); else svTrail('s4',sv_); } } });
   BUS.on('cmd',c=>{ if(c.cmd==='reset'&&(c.kind==='king'||c.kind==='all')){ M=new Map(); top=null; if(!o.demo) LS.set('ov_king',{t:Date.now(),l:[]}); draw(); } });
   draw(); return {w:CW,h:CH}; }
 
@@ -1033,7 +1051,7 @@ function mountHeart(box,o){ const S_=mkS(o), CW=520, CH=520, BH=CH+84, goal=Math
   const g=box.querySelector('canvas').getContext('2d'); g.scale(2,2); const im=u=>{ const i=new Image(); i.onload=()=>i.ok=true; i.src=u; return i; }, HI=im('img/heartc.webp'), MK=im('img/heartc_m.png'), off=document.createElement('canvas'); off.width=off.height=520; const og=off.getContext('2d');
   const na=box.querySelector('.hn .a'), ns=box.querySelector('.hn small'); let total=0, laps=0, shown=0, party=0, sp=[], bub=[], last=performance.now(), saveT=0;
   if(!o.demo){ const sv=LS.get('ov_heart',null); if(sv&&sv.t&&Date.now()-sv.t<8*3600e3&&sv.goal===goal){ total=sv.v||0; laps=sv.laps||0; } } const save=()=>{ if(!o.demo) LS.set('ov_heart',{t:Date.now(),v:total,laps,goal}); };
-  BUS.on('like',e=>{ if(dead) return; total+=e.n; if(Date.now()-saveT>1500){ saveT=Date.now(); save(); } });
+  BUS.on('like',e=>{ if(dead) return; total+=e.n; { const sv_=()=>{ saveT=Date.now(); save(); }; if(true){ if(Date.now()-saveT>1500) sv_(); else svTrail('s5',sv_); } } });
   BUS.on('cmd',c=>{ if(c.cmd==='reset'&&(c.kind==='heart'||c.kind==='all')){ total=0; laps=0; shown=0; save(); } });
   const T0=83, B0=438;   /* ハートの中の、上のはしと下のはし */
   const frame=now=>{ const dt=Math.min(.05,(now-last)/1000); last=now; const cur=Math.min(total-laps*goal,goal); shown+=(cur-shown)*Math.min(1,dt*3); if(Math.abs(cur-shown)<.5) shown=cur; const f=Math.max(0,Math.min(1,shown/goal));
@@ -1334,13 +1352,18 @@ function mountEgg(box,o){ const S_=mkS(o), CW=420, CH=520; let dead=false; box._
   let lv=KEEP?Math.max(0,Math.min(NLV-1,LS.get('ov_egg_lv',0)|0)):0, GOAL=GOAL0; const setLv=()=>{ GOAL=LVM?Math.round(GOAL0*Math.pow(UP,lv)):GOAL0; if(KEEP) LS.set('ov_egg_lv',lv); };
   box.innerHTML='<div class="fwho"></div><div class="glow"></div><div class="egg"><svg viewBox="0 0 200 260"><path class="k1" d="M40 120 L70 104 L92 128 L118 108"/><path class="k2" d="M118 108 L146 132 L168 116 M92 128 L84 160"/><path class="k3" d="M30 150 L60 170 L84 160 L110 182 L140 164 L172 176"/></svg></div><div class="cre"></div><div class="bar"><i></i></div><div class="fsub" style="top:432px"></div><div class="elv" style="position:absolute;left:0;right:0;top:84px;text-align:center;font-size:24px;font-weight:900;color:#ffe08a;text-shadow:0 2px 0 #000,0 0 8px #000"></div><div class="fres"></div>'; const EXT=funDot(box,o), eggIm=()=>{ const f='img/egg'+(LVM?'_e'+EI[lv]:'')+EXT; box.style.setProperty('--im','url('+f+')'); const im=new Image(); im.onload=()=>box.classList.add('hasE'); im.src=f; const el=box.querySelector('.elv'); if(el) el.textContent=LVM?'Lv.'+(lv+1)+(lv===NLV-1?'　さいごの卵！':''):''; }; setLv(); eggIm();
   const egg=box.querySelector('.egg'), bar=box.querySelector('.bar i'), sub=box.querySelector('.fsub'), res=box.querySelector('.fres'), glow=box.querySelector('.glow'), cre=box.querySelector('.cre'), who=box.querySelector('.fwho'), sleep=ms=>new Promise(r=>setTimeout(r,ms));
-  let n=0, busy=false, lastName='', stage=0; const draw=()=>{ const u=Math.min(1,n/GOAL); bar.style.width=(u*100)+'%'; sub.textContent='いいね '+Math.min(n,GOAL)+' / '+GOAL; const s2=u>=.85?3:u>=.55?2:u>=.25?1:0; if(s2!==stage){ if(s2>stage){ S_('crack',.5); egg.animate([{transform:'rotate(-7deg)'},{transform:'rotate(7deg)'},{transform:'rotate(-4deg)'},{transform:'none'}],{duration:420}); } stage=s2; egg.className='egg'+(s2?' c'+s2:''); } };
-  async function hatch(){ busy=true; { const el=box.querySelector('.elv'); if(el) el.style.opacity=0; } const it=funPick(items); who.textContent=lastName?lastName+' さんの いいねで…':''; egg.animate([{transform:'rotate(-10deg)'},{transform:'rotate(10deg)'},{transform:'rotate(-10deg)'},{transform:'rotate(10deg)'},{transform:'none'}],{duration:900}); S_('crack',.6); await sleep(950); if(dead) return;
+  /* 2026-12-23：たまった いいねの数も端末におぼえる（読みこみ直しても続きから。8時間たったら0から）。前は レベルしか おぼえていなかった */
+  let n=0, busy=false, lastName='', stage=0; if(KEEP){ const sv=LS.get('ov_egg_n',null); if(sv && sv.t && Date.now()-sv.t<8*3600e3 && sv.v>0) n=Math.min(sv.v|0,GOAL*3); }
+  const saveN=()=>{ if(KEEP) LS.set('ov_egg_n',{t:Date.now(),v:n}); }; if(KEEP) FLUSH.push(saveN);
+  const draw=()=>{ const u=Math.min(1,n/GOAL); bar.style.width=(u*100)+'%'; sub.textContent='いいね '+Math.min(n,GOAL)+' / '+GOAL; const s2=u>=.85?3:u>=.55?2:u>=.25?1:0; if(s2!==stage){ if(s2>stage){ S_('crack',.5); egg.animate([{transform:'rotate(-7deg)'},{transform:'rotate(7deg)'},{transform:'rotate(-4deg)'},{transform:'none'}],{duration:420}); } stage=s2; egg.className='egg'+(s2?' c'+s2:''); } };
+  async function hatch0(){ busy=true; { const el=box.querySelector('.elv'); if(el) el.style.opacity=0; } const it=funPick(items); who.textContent=lastName?lastName+' さんの いいねで…':''; egg.animate([{transform:'rotate(-10deg)'},{transform:'rotate(10deg)'},{transform:'rotate(-10deg)'},{transform:'rotate(10deg)'},{transform:'none'}],{duration:900}); S_('crack',.6); await sleep(950); if(dead) return;
     glow.animate([{opacity:0,transform:'scale(.4)'},{opacity:1,transform:'scale(1.1)',offset:.3},{opacity:0,transform:'scale(1.6)'}],{duration:900}); egg.animate([{transform:'scale(1)',opacity:1},{transform:'scale(1.25)',opacity:0}],{duration:350,fill:'forwards'}); const k=funShow(res,it.t); if(!k.bad&&!k.dim){ S_('rush',.75); funConf(box,210,250); } else S_('don',.45); const top=LVM&&lv===NLV-1&&!k.bad; if(top){ funConf(box,120,200); funConf(box,300,200); S_('cheer',.6); } if(o.cre!=='0'){ const big=(parseInt((it.t.match(/win\s*[+＋\-－−]\s*(\d+)/i)||[])[1],10)||0)>=10, cn=k.bad?(big?'reap':'cer'):LVM?'c'+lv:k.dim?'hiyo':(big?'phx':'peg'); if(LVM&&!k.bad) who.textContent=CN[lv]+' が生まれた！'; cre.className='cre'+(k.bad?' bad':''); cre.style.backgroundImage='url(img/egg_'+cn+EXT+')'; cre.animate([{opacity:0,transform:'translateY(60px) scale(.3)'},{opacity:1,transform:'translateY(-14px) scale(1.08)',offset:.6},{opacity:1,transform:'none'}],{duration:520,easing:'ease-out',fill:'forwards'}); cre.animate([{translate:'0 0'},{translate:'0 -12px'},{translate:'0 0'}],{duration:1400,iterations:Infinity,delay:520}); } winFx(it.t); await sleep(top?5200:3600); if(dead) return; cre.getAnimations().forEach(a=>a.cancel()); n=Math.max(0,n-GOAL); if(LVM){ lv=(lv+1)%NLV; setLv(); eggIm(); }
-    res.style.opacity=0; who.textContent=''; stage=0; egg.className='egg'; egg.getAnimations().forEach(a=>a.cancel()); egg.animate([{transform:'translateY(-300px)',opacity:0},{transform:'none',opacity:1}],{duration:500,easing:'cubic-bezier(.3,1.4,.5,1)'}); draw(); { const el=box.querySelector('.elv'); if(el) el.style.opacity=1; } busy=false; if(n>=GOAL) hatch(); }
-  const add=(k,name)=>{ if(dead) return; n+=k; if(name) lastName=String(name).slice(0,12); if(!busy){ draw(); if(n>=GOAL) hatch(); } };
-  BUS.on('like',e=>add(e.n||1,e.name)); BUS.on('cmd',c=>{ if(dead||c.cmd!=='egg') return; if(c.reset){ n=0; if(LVM&&!busy){ lv=0; setLv(); eggIm(); } draw(); return; } if(typeof c.items==='string'&&!busy) items=funItems(c.items,EGG_DEF); add(c.add||Math.ceil(GOAL/4),c.name||'テスト'); });
-  draw(); window.__egg=()=>({n,GOAL,busy,stage,lv}); return {w:CW,h:CH}; }
+    res.style.opacity=0; who.textContent=''; stage=0; egg.className='egg'; egg.getAnimations().forEach(a=>a.cancel()); egg.animate([{transform:'translateY(-300px)',opacity:0},{transform:'none',opacity:1}],{duration:500,easing:'cubic-bezier(.3,1.4,.5,1)'}); draw(); { const el=box.querySelector('.elv'); if(el) el.style.opacity=1; } busy=false; }
+  /* 割れる動きの途中で何か起きても、卵が「動作中」のまま固まらないようにする（固まると、そのあと いいねが来ても反応しなくなる） */
+  async function hatch(){ if(busy) return; try{ await hatch0(); }catch(err){ console.error(err); try{ n=Math.max(0,n-GOAL); res.style.opacity=0; who.textContent=''; stage=0; egg.className='egg'; egg.getAnimations().forEach(a=>a.cancel()); cre.getAnimations().forEach(a=>a.cancel()); const el=box.querySelector('.elv'); if(el) el.style.opacity=1; }catch(_){} } finally{ busy=false; saveN(); } if(!dead){ draw(); if(n>=GOAL) hatch(); } }
+  const add=(k,name)=>{ if(dead) return; n+=k; if(name) lastName=String(name).slice(0,12); svTrail('egg',saveN); if(!busy){ draw(); if(n>=GOAL) hatch(); } };
+  BUS.on('like',e=>add(e.n||1,e.name)); BUS.on('cmd',c=>{ if(dead||c.cmd!=='egg') return; if(c.reset){ n=0; saveN(); if(LVM&&!busy){ lv=0; setLv(); eggIm(); } draw(); return; } if(typeof c.items==='string'&&!busy) items=funItems(c.items,EGG_DEF); add(c.add||Math.ceil(GOAL/4),c.name||'テスト'); });
+  draw(); if(n>=GOAL) hatch(); window.__egg=()=>({n,GOAL,busy,stage,lv}); return {w:CW,h:CH}; }
 
 /* ===== イルミネーション：配信画面のふちに電球がならぶ。ギフトが来るたびに、コインの分だけ電球に光がともっていく。
    ギフトの絵はドット絵（昔のゲーム風）になって、ともす電球まで飛んでいく。全部ともると「点灯！」で全体がきらめく ===== */
@@ -1426,7 +1449,7 @@ function mountZukan(box,o){ const S_=mkS(o), COLS=Math.max(3,Math.min(10,parseIn
     let got=0; cells.forEach((c,i)=>{ const r=list[i], zi=c.querySelector('.zi'), zn=c.querySelector('.zn'), zk=c.querySelector('.zk'); if(r&&!r.miss){ got++; c.className='zc on'+(r.k===newK?' new':''); zi.textContent=''; if(r.pic){ zi.style.backgroundImage='url("'+String(r.pic).replace(/["\\\n]/g,'')+'")'; } else { zi.style.backgroundImage=''; zi.textContent='🎁'; } zn.textContent=r.name; zk.textContent='×'+r.n.toLocaleString('ja-JP'); } else { c.className='zc'; zi.style.backgroundImage=''; zi.textContent='？'; zn.textContent=r?r.name:''; zk.textContent=''; } });
     tb.textContent=got+' / '+NS+' 種'; const all=got>=NS; box.classList.toggle('comp',all); if(all&&!done&&!first){ S_('fanfare',.7); S_('clap',.5); } done=all; first=false; };
   BUS.on('gift',e=>{ if(dead) return; const k=norm(e.gname); let r=G.get(k), isNew=false; if(!r){ r={k,name:e.gname,pic:e.pic||null,coins:e.coins,n:0}; G.set(k,r); isNew=true; } r.n+=e.n; if(e.pic) r.pic=e.pic; draw(isNew?k:null);
-    if(!o.demo&&Date.now()-saveT>1500){ saveT=Date.now(); LS.set('ov_zukan',{t:Date.now(),l:[...G.values()].slice(0,80)}); } });
+    { const sv_=()=>{ saveT=Date.now(); LS.set('ov_zukan',{t:Date.now(),l:[...G.values()].slice(0,80)}); }; if(!o.demo){ if(Date.now()-saveT>1500) sv_(); else svTrail('s6',sv_); } } });
   BUS.on('cmd',c=>{ if(c.cmd==='reset'&&(c.kind==='zukan'||c.kind==='all')){ G=new Map(); done=false; if(!o.demo) LS.set('ov_zukan',{t:Date.now(),l:[]}); draw(); } });
   draw(); return {w:CW,h:CH}; }
 
@@ -1549,7 +1572,7 @@ function mountVote(box,o){ const S_=mkS(o); let O=[]; for(const k of ['o1','o2',
   const draw=()=>{ const c=O.map(()=>0); for(const u in V) if(V[u]<O.length) c[V[u]]++; const tot=c.reduce((a,b)=>a+b,0), mx=Math.max(...c); rows.forEach((r,i)=>{ r.querySelector('.gn').textContent=c[i]+'票'+(tot?'　'+Math.round(c[i]/tot*100)+'%':''); r.querySelector('i').style.width=(tot?c[i]/tot*100:0)+'%'; r.classList.toggle('done',closed&&tot>0&&c[i]===mx); });
     vh.textContent=closed?'投票しめきり　合計 '+tot+'票':'コメントで番号を打ってね'+(end?'　のこり '+Math.max(0,Math.ceil((end-Date.now())/1000))+'秒':'')+'　（合計 '+tot+'票）'; };
   BUS.on('chat',c=>{ if(dead) return; const t=norm(c.text); if(c.admin&&/^(投票|vote)\s*(リセット|reset)$/.test(t)){ V={}; closed=false; end=SEC>0?Date.now()+SEC*1000:0; if(!o.demo) LS.set(key,{t:Date.now(),sig,v:V}); draw(); return; } if(closed) return;
-    let i=-1; const m=/^([1-4])(?:番|ばん)?$/.exec(t); if(m) i=+m[1]-1; else i=O.findIndex(x=>norm(x)===t); if(i<0||i>=O.length) return; if(Object.keys(V).length>20000&&!(c.uid in V)) return; V[c.uid]=i; draw(); if(!o.demo&&Date.now()-saveT>1500){ saveT=Date.now(); LS.set(key,{t:Date.now(),sig,v:V}); } });
+    let i=-1; const m=/^([1-4])(?:番|ばん)?$/.exec(t); if(m) i=+m[1]-1; else i=O.findIndex(x=>norm(x)===t); if(i<0||i>=O.length) return; if(Object.keys(V).length>20000&&!(c.uid in V)) return; V[c.uid]=i; draw(); { const sv_=()=>{ saveT=Date.now(); LS.set(key,{t:Date.now(),sig,v:V}); }; if(!o.demo){ if(Date.now()-saveT>1500) sv_(); else svTrail('s7',sv_); } } });
   BUS.on('cmd',c=>{ if(c.cmd==='reset'&&(c.kind==='vote'||c.kind==='all')){ V={}; closed=false; end=SEC>0?Date.now()+SEC*1000:0; if(!o.demo) LS.set(key,{t:Date.now(),sig,v:V}); draw(); } });
   const tick=()=>{ if(dead) return; if(end&&!closed&&Date.now()>=end){ closed=true; } if(end&&!closed||closed) draw(); setTimeout(tick,500); }; draw(); tick(); window.__vote=()=>({V,closed}); return {w:CW,h:CH}; }
 
@@ -1865,7 +1888,18 @@ if(W){ if(!LIC_PUB||Q.get('demo')==='1') runW();   /* 配置用（見本が出�
   let dn=0; const demo=setInterval(()=>{ dn++; tfEvent(Math.random()<.55?demoGift():demoLike()); },1100); for(let i=0;i<14;i++) tfEvent(i%2?demoGift():demoLike()); window.__ready=true;
 }
 /* 2026-12-21：カードをえらぶ部品だけ、新しい版が出たら自分で読みこみ直す（配信ソフトが古い版をにぎったままになって、直したはずの動きが直らないのを防ぐ）。カードを出している間・ギフトが来てから45秒は待つ。ほかの部品は 途中の数字が消えるので 自動では読みこみ直さない */
-if(W==='pick' && Q.get('demo')!=='1'){ const OV='1222-011700'; let quiet=0; for(const ev of ['gift','cmd']) BUS.on(ev,()=>{ quiet=Date.now(); }); const chk=()=>{ if(Date.now()-quiet<45000) return; try{ const p=window.__pick&&window.__pick(); if(p&&(p.busy||p.q)) return; }catch(e){} fetch(location.origin+location.pathname.replace(/index\.html$/,'')+'ver.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{ t=(t||'').trim(); if(!/^[0-9-]{6,14}$/.test(t)||t===OV) return; let d=''; try{ d=sessionStorage.getItem('ov_upd')||''; }catch(e){} if(d===t) return; try{ sessionStorage.setItem('ov_upd',t); }catch(e){} const u=new URL(location.href); u.searchParams.set('v',t); location.replace(u.toString()); }).catch(()=>{}); }; setTimeout(chk,8000); setInterval(chk,60000); }
+if(W && Q.get('demo')!=='1'){ const OV='1223-191723';
+ /* 2026-12-23：全部の部品を自動更新にした。新しい版が出たら自分で読みこみ直す。
+    ①開いてすぐ（3秒後）に1回たしかめる（配信ソフトが古い版をにぎったままでも、開き直せば新しくなる）
+    ②そのあとは1分ごと。ギフト・いいね・操作が来てから45秒は待ち、動いている途中の部品（カード・ガチャなど）は終わるまで待つ
+    読みこみ直す前に、数字はまとめて保存する（svFlush）。途中の状態を おぼえない部品（SAFEにないもの）は、①の時だけ読みこみ直す */
+ const SAFE={win:1,coin:1,like:1,gift:1,jar:1,card:1,egg:1,advent:1,combo:1,zukan:1,tower:1,king:1,heart:1,goals:1,chat:1,follow:1,welcome:1,thanks:1,vip:1,fire:1,rain:1,mosaic:1,time:1,count:1,pick:1,tree:1};
+ let quiet=0, born=Date.now(); for(const ev of ['gift','like','cmd','follow']) BUS.on(ev,()=>{ quiet=Date.now(); });
+ const chk=first=>{ if(!first){ if(!SAFE[W]) return; if(Date.now()-quiet<45000) return; try{ const p=window.__pick&&window.__pick(); if(p&&(p.busy||p.q)) return; const e=window.__egg&&window.__egg(); if(e&&e.busy) return; }catch(e){} }
+  fetch(location.origin+location.pathname.replace(/index\.html$/,'')+'ver.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{ t=(t||'').trim(); if(!/^[0-9-]{6,14}$/.test(t)||t===OV) return;
+   let d=''; try{ d=sessionStorage.getItem('ov_upd')||''; }catch(e){} if(d===t) return; try{ sessionStorage.setItem('ov_upd',t); }catch(e){}
+   try{ svFlush(); }catch(e){} const u=new URL(location.href); u.searchParams.set('v',t); location.replace(u.toString()); }).catch(()=>{}); };
+ setTimeout(()=>chk(true),3000); setInterval(()=>chk(false),60000); }
 </script>
 </body>
 </html>
