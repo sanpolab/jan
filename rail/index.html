@@ -7,5 +7,11 @@
 <div id="menu"><strong>DEEP RAIL　//　01</strong><h1 id="heading">深層軌道</h1><div id="info">水没した地下輸送線を抜け、最深部の怪異を破壊せよ</div><button id="go">出撃する　▶</button><small>ドラッグ・左長押しで連射　／　赤く光る部分が弱点<br>R・弾数タップで装填　／　P 一時停止　／　G ギフトテスト</small><a id="switch" href="?view=river">水路編　／　沈黙の水路　▶</a><a href="gallery.html" style="color:#89ffff;margin-top:16px">怪異図鑑　↗</a></div>
 <script src="three.min.js"></script><script src="creatures.js"></script><script src="detailing.js"></script><script src="route.js"></script><script src="hulks.js"></script><script src="actors.js"></script><script src="channel.js"></script><script src="river.js"></script><script src="bank.js"></script><script src="mix.js"></script><script src="dragon.js"></script><script src="anatomy.js"></script><script src="kings.js"></script><script src="shoal.js"></script><script src="depths.js"></script><script src="sonar.js"></script><script src="mount.js"></script><script src="lookout.js"></script><script src="game.js"></script><script src="bridge.js"></script>
 
-<style>#wet{z-index:2;pointer-events:none;width:100vw;height:100vh}</style>
+<style>/* 照準を見やすく：大きい輪＋十字＋まん中の赤い点（黒いふち付き） */
+#aim{width:66px!important;height:66px!important;border:3px solid #fff!important;border-radius:50%;font-size:0!important;color:transparent!important;text-shadow:none!important;box-shadow:0 0 0 2px #000,inset 0 0 0 2px #000,0 0 16px 2px #000!important;background:radial-gradient(circle,#ff3020 0 4px,#000 4px 6px,transparent 6.5px)}
+.river #aim{border-color:#ffe27a!important}.river #aim.counter{border-color:#6ff!important}
+#aim::before,#aim::after{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);filter:drop-shadow(0 0 1.5px #000) drop-shadow(0 0 1.5px #000)}
+#aim::before{width:4px;height:96px;background:linear-gradient(#fff 0 30px,transparent 30px 66px,#fff 66px)}
+#aim::after{width:96px;height:4px;background:linear-gradient(90deg,#fff 0 30px,transparent 30px 66px,#fff 66px)}
+</style><style>#wet{z-index:2;pointer-events:none;width:100vw;height:100vh}</style>
 </html>

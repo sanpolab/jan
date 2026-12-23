@@ -4,13 +4,14 @@ window.receiveGift = (eventId, effect) => window.DeepRail.apply({id:eventId,type
 
 ;(function(){
   /* ---- ギフトの割り当て（ここを書きかえれば変えられる） ----
-     効き目：heal 回復 / shield バリア / rapid 連射 / enemy 敵1体 / heavy 長腕の巨人 / eye 五面の眼 */
+     効き目：heal 回復 / shield バリア / rapid 連射 / enemy 敵1体 / heavy 長腕の巨人 / eye 五面の眼 / rocket ロケットランチャー（ザコ一掃） */
   const MAP=[
     ['enemy', 1,  ['スノーハート','snowheart','snowhearts','雪のハート','ハートミー','ハトミ','heartme','heartme!']],
     ['heal',  1,  ['バラ','rose','ローズ']],
     ['rapid', 10, ['アイスバー','icecreambar','icebar','popsicle','アイスキャンディー','アイスキャンディ']],
     ['shield',20, ['香水','perfume']],
     ['heavy', 30, ['ドーナッツ','ドーナツ','doughnut','donut']],
+    ['rocket',100,['ハートポーズ','heartpose','heartgesture']],
     ['eye',   99, ['帽子と口ひげ','hatandmustache','hat&mustache','hatmustache','mustachehat']],
   ];
   const HOLD_MS=20000;   /* ゲームが止まっている時・敵がいっぱいの時に、ギフトを取っておく長さ */

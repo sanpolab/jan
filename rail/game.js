@@ -151,7 +151,7 @@ function spawn(kind='hornet'){
  a.position.set(0,0,-28)
 
  if(ground)message(name+'　／　'+bestiary[key][6]+'を狙え')
- foes.push({key,weak,skin,w,h,a,body,eyes,ground,boss,max,hp:max,seed:Math.random()*6.28,attack:boss?4:5.5,hit:0})
+ foes.push({key,weak,skin,w,h,a,body,eyes,ground,boss,max:boss?max*2:max,hp:boss?max*2:max,seed:Math.random()*6.28,attack:boss?4:5.5,hit:0})
  const f=foes.at(-1);f.step=0;f.move=(boss||key==="arm")?Hulks.build(f):rig(f);if(boss||key==="arm")dampRig(a,f,"move",.036);f.move(0,0)
 }
 function disposeFoe(f){
@@ -458,13 +458,20 @@ onkeydown=e=>{
  if(e.code==='KeyG')$('test').click()
  if(e.code==='KeyP'||e.code==='Escape')screen('pause')
  }}
-const effects={heal:'回復 +25',shield:'バリア 8秒',rapid:'無限連射 8秒',enemy:'敵追加',heavy:'長腕の巨人',eye:'五面の眼'}
+const effects={heal:'回復 +25',shield:'バリア 8秒',rapid:'無限連射 8秒',enemy:'敵追加',heavy:'長腕の巨人',eye:'五面の眼',rocket:'ロケットランチャー　ザコ一掃'}
 let seen=new Set()
 function apply({type,id}={}){
  if(mode!=='play'||!Object.hasOwn(effects,type)||!id||typeof id!=='string'||seen.has(id))return false
  if(type==='enemy'||type==='heavy'||type==='eye'){
  if(foes.length>=8)return false
  spawn(type)
+ }
+ if(type==='rocket'){   /* ロケットランチャー：ザコを全部たおす。主（ボス）は体力の1割だけけずる */
+  for(const f of [...foes]){
+   if(f.boss||f.elite){f.hp=Math.max(1,f.hp-Math.ceil(f.max*.1));f.hit=.075;continue}
+   splatter(f.a.position.clone(),f.key==='hornet');disposeFoe(f);scene.remove(f.a);foes.splice(foes.indexOf(f),1);score+=f.max*20
+  }
+  impact=.3;mix.play('boom',.7,0,.7);const fl=$('fx');fl.animate([{background:'#fff3d0',opacity:1},{background:'#ff7a2a',opacity:.75,offset:.25},{opacity:1}],{duration:650})
  }
  if(type==='heal')hp=Math.min(100,hp+25)
  if(type==='shield')shield=Math.min(30,shield+8)
