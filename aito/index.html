@@ -236,7 +236,7 @@ try{ const D='{"gem100b": {"id": null, "name": "ハートミー", "coins": 1, "c
 try{ if(localStorage.getItem('aito_gv')!=='22'){ localStorage.removeItem('aito_gifts'); localStorage.removeItem('aito_gdef'); localStorage.setItem('aito_gv','22'); } }catch(e){}
 /* あいと さんに渡す用（aito）。メダルスター（kuro3）と同じ見た目・確率・段数。ギフトだけちがう：ハートミー＝玉×100、ハートポーズ（100）＝玉×100、ラムネ（200）＝3段目から、マネーガン（500）＝2倍タイム、銀河＝玉×1000。kuro3 を直しても、こちらは自動では変わらない */ 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1222-180000';
+const VER='1223-130948';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -384,10 +384,11 @@ function play(k,v){ if(!actx || !sndBuf[k] || !OPTS.se) return; const now=actx.c
 window.addEventListener('pointerdown',()=>{ audioInit(); if(actx && actx.state==='suspended') actx.resume(); },{passive:true});
 
 /* ===== ギフトで起きること ===== */
-const GEMS={gem1:[1,0],gem1b:[1,0],gem5:[5,1],gem10:[10,2],gem30:[30,5],gem40:[40,5],gem100:[100,3],gem100b:[100,3],gem200:[200,3],gem500:[500,4],gem1000:[1000,4],gem1500:[1500,4],gem2000:[2000,4]};
+/* 2026-12-23（あいと）：gem100b（ハートミー）＝赤玉10個（type 7。赤玉は およそ1000分の1）。効果の名前は端末の設定をそのまま使えるよう変えていない */
+const GEMS={gem1:[1,0],gem1b:[1,0],gem5:[5,1],gem10:[10,2],gem30:[30,5],gem40:[40,5],gem100:[100,3],gem100b:[10,7],gem200:[200,3],gem500:[500,4],gem1000:[1000,4],gem1500:[1500,4],gem2000:[2000,4]};
 function qLeft(){ let n=0; for(const b of S.q) n+=b.n; return n; }
 function addGems(n,type,by,quiet){ const x2=S.x2T>0; if(x2) n*=2; const room=CFG.qMax-qLeft(); n=Math.min(n,room); if(n<=0){ logAdd((by||'だれか')+' の玉（いっぱいで入らなかった）','#9a927f'); return; } S.q.push({n,t:type,by:by||null});
-  if(!quiet){ logAdd((by||'だれか')+' が 玉 ×'+n+(x2?'（2倍）':''),x2?'#8fc7ff':GOLD); if(n>=100){ banner('玉 ×'+n+'！',GOLD,(by||'だれか')+' さん'); se('cheer',.5,1); S.flash=Math.max(S.flash,.15); } else if(n>=10) se('swing',.3,.3); } }
+  if(!quiet){ logAdd((by||'だれか')+' が '+(type===7?'赤玉':'玉')+' ×'+n+(x2?'（2倍）':''),x2?'#8fc7ff':GOLD); if(n>=100){ banner((type===7?'赤玉 ×':'玉 ×')+n+'！',GOLD,(by||'だれか')+' さん'); se('cheer',.5,1); S.flash=Math.max(S.flash,.15); } else if(n>=10) se('swing',.3,.3); } }
 const FROMN=10;   /* 途中の段から入れる玉の数（この版は10個。2倍タイムの間は20個） */
 function fromStage(i,by){ i=Math.min(i,LAST); const d=DISH[i], k=FROMN*(S.x2T>0?2:1); for(let j=0;j<k;j++) flyTo(i,4,by,d.x+pick([-1,1])*rand(380,460),d.y-rand(150,220),.6+j*.07); logAdd((by||'だれか')+' が '+NAME[i]+' に玉を'+k+'個 直接入れた','#9fe7ff'); banner(NAME[i]+' から スタート！','#9fe7ff',(by||'だれか')+' さん'); se('swing',.4,.2); if(i===LAST) se('jean',.5,.5); }
 const Game={
@@ -423,8 +424,8 @@ const Game={
 const GEMN=(()=>{ try{ return JSON.parse(localStorage.getItem('aito_cnt')||'{}')||{}; }catch(e){ return {}; } })();
 const gemN=k=>clamp((GEMN[k]|0)||GEMS[k][0],1,2000);
 function gemSet(k,v){ v=clamp(parseInt(v,10)||0,0,2000); if(v) GEMN[k]=v; else delete GEMN[k]; try{ localStorage.setItem('aito_cnt',JSON.stringify(GEMN)); }catch(e){} gemSync(); }
-function gemLbl(){ const o={}; for(const k in GEMS) o[k]='玉×'+gemN(k); return o; }
-function gemSync(){ for(const k in GEMS){ const n=gemN(k), nm='玉×'+n; try{ const f=FX_LIST.find(x=>x[0]===k); if(f){ f[2]=nm; f[3]='玉が'+n+'個、1段目に入る'; } TBL_NAME[k]=nm; }catch(e){} const b=document.querySelector('#tp [data-a="'+k+'"]'); if(b) b.textContent=nm; } }
+function gemLbl(){ const o={}; for(const k in GEMS) o[k]=(GEMS[k][1]===7?'赤玉×':'玉×')+gemN(k); return o; }
+function gemSync(){ for(const k in GEMS){ const n=gemN(k), nm=(GEMS[k][1]===7?'赤玉×':'玉×')+n; try{ const f=FX_LIST.find(x=>x[0]===k); if(f){ f[2]=nm; f[3]=(GEMS[k][1]===7?'赤い玉が':'玉が')+n+'個、1段目に入る'; } TBL_NAME[k]=nm; }catch(e){} const b=document.querySelector('#tp [data-a="'+k+'"]'); if(b) b.textContent=nm; } }
 for(const k in GEMS) Game[k]=n=>addGems(gemN(k),GEMS[k][1],n);
 
 /* ===== 進める ===== */
@@ -602,7 +603,7 @@ const FX_LIST=[
  ['gem30','jam','玉×30','玉が30個入る',n=>Game.gem30(n)],
  ['gem40','jam','玉×40','玉が40個入る',n=>Game.gem40(n)],
  ['gem100','jam','玉×100','玉が100個入る',n=>Game.gem100(n)],
- ['gem100b','jam','玉×100','玉が100個入る（2つ目のギフト用）',n=>Game.gem100b(n)],
+ ['gem100b','jam','赤玉×10','赤い玉が10個入る（ハートミー用。赤玉は およそ1000分の1）',n=>Game.gem100b(n)],
  ['gem200','jam','玉×200','玉が200個入る',n=>Game.gem200(n)],
  ['gem500','jam','玉×500','玉が500個入る',n=>Game.gem500(n)],
  ['gem1000','jam','玉×1000','玉が1000個入る',n=>Game.gem1000(n)],
@@ -745,7 +746,7 @@ function pickDraw(){ const tb=document.getElementById('pickTabs'); tb.innerHTML=
     b.appendChild(gi); b.appendChild(sp); b.appendChild(em); b.addEventListener('click',()=>{ TF.map[pickFx[0]]={id:null,name:e[0],coins:e[1],ci:i,pic:null}; tfSave(); document.getElementById('pick').hidden=true; cfgBuild(); }); fr.appendChild(b); });
   g.appendChild(fr); if(!g.children.length){ const d=document.createElement('p'); d.textContent='見つかりませんでした'; g.appendChild(d); } }
 /* ギフト表に出す名前（自分で変えた分だけ入る）。TBL_NAME=元の名前 */
-const TBL_NAME={"gem1": "玉×1", "gem1b": "玉×1", "gem5": "玉×5", "gem10": "玉×10", "gem30": "玉×30", "gem40": "玉×40", "gem100": "玉×100", "gem100b": "玉×100", "gem200": "玉×200", "gem500": "玉×500", "gem1000": "玉×1000", "gem1500": "玉×1500", "gem2000": "玉×2000", "from2": "2段目から×10", "from3": "3段目から×10", "from4": "4段目から", "from5": "FINALから", "red1": "赤玉×10", "gold1": "金の玉×1", "gold10": "金の玉×10", "gold20": "金の玉×20", "gold30": "金の玉×30", "shake": "皿をゆらす", "cap": "FINALにフタ", "dbl": "確変モード", "x2": "玉数2倍タイム", "wipe": "全消し"}; let LBL={}; try{ LBL=JSON.parse(localStorage.getItem('aito_lbl')||'{}')||{}; }catch(e){ LBL={}; } function lblSave(){ try{ localStorage.setItem('aito_lbl',JSON.stringify(LBL)); }catch(e){} }
+const TBL_NAME={"gem1": "玉×1", "gem1b": "玉×1", "gem5": "玉×5", "gem10": "玉×10", "gem30": "玉×30", "gem40": "玉×40", "gem100": "玉×100", "gem100b": "赤玉×10", "gem200": "玉×200", "gem500": "玉×500", "gem1000": "玉×1000", "gem1500": "玉×1500", "gem2000": "玉×2000", "from2": "2段目から×10", "from3": "3段目から×10", "from4": "4段目から", "from5": "FINALから", "red1": "赤玉×10", "gold1": "金の玉×1", "gold10": "金の玉×10", "gold20": "金の玉×20", "gold30": "金の玉×30", "shake": "皿をゆらす", "cap": "FINALにフタ", "dbl": "確変モード", "x2": "玉数2倍タイム", "wipe": "全消し"}; let LBL={}; try{ LBL=JSON.parse(localStorage.getItem('aito_lbl')||'{}')||{}; }catch(e){ LBL={}; } function lblSave(){ try{ localStorage.setItem('aito_lbl',JSON.stringify(LBL)); }catch(e){} }
 let tblCols=7; try{ tblCols=parseInt(localStorage.getItem('aito_tblcols'),10)||7; }catch(e){}
 function tblUrl(){ const parts=[]; for(const f of FX_LIST){ const b=TF.map[f[0]]; if(!b || !b.name || b.off) continue; parts.push(f[0]+'.'+(b.ci!=null?b.ci:'n'+encodeURIComponent(b.name))+(b.coins!=null?'.'+b.coins:'')); }
   const base=new URL('./gifts.html',location.href); return base.origin+base.pathname+'?cols='+tblCols+'#o='+(OPT.followOn?1:0)+(OPT.likeOn?1:0)+(OPT.coinOn?1:0)+(OPT.chatOn?1:0)+'&g='+parts.join(',')+(()=>{ const LB=Object.assign(gemLbl(),LBL), l=Object.keys(LB).filter(k=>LB[k]&&TBL_NAME[k]).map(k=>k+'.'+encodeURIComponent(encodeURIComponent(LB[k]))); return l.length?'&l='+l.join(','):''; })(); }
