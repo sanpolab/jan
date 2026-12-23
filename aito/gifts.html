@@ -54,7 +54,7 @@ const q=new URLSearchParams(location.search), cols=Math.max(3,Math.min(13,parseI
 document.documentElement.style.setProperty('--cols',cols);
 let last='', CATN=0, CATL=null; const nrm=t=>String(t||'').trim().toLowerCase().replace(/\s+/g,'').replace(/！/g,'!').replace(/？/g,'?').replace(/[〜～]/g,'~').replace(/[．。]/g,'.'); fetch('./gifts_cat.json').then(r=>r.json()).then(j=>{ CATL=j; CATN=j.length; last=''; build(); }).catch(()=>{});
 /* 割り当ての読みこみ元：①同じブラウザでゲームを開いていればその設定（変えると自動で反映）②なければURLの # 以降に書かれた設定 */
-function fromHash(){ const h=new URLSearchParams(location.hash.replace(/^#/,'')), g=h.get('g'), o=h.get('o'), m={}; if(g) for(const part of g.split(',')){ const a=part.split('.'); if(a.length<2) continue; const e={id:null,name:'',coins:a[2]!=null&&a[2]!==''?Number(a[2]):null,ci:null}; if(a[1][0]==='n'){ try{ e.name=decodeURIComponent(a[1].slice(1)); }catch(_){ e.name=a[1].slice(1); } } else { e.ci=parseInt(a[1],10); e.name=(CATL&&CATL[e.ci])?CATL[e.ci][0]:'#'+e.ci; } m[a[0]]=e; }
+function fromHash(){ const h=new URLSearchParams(location.hash.replace(/^#/,'')), g=h.get('g'), o=h.get('o'), m={}; if(g) for(const part of g.split(',')){ const a=part.split('.'); if(a.length<2) continue; const e={id:null,name:'',coins:a[2]!=null&&a[2]!==''?Number(a[2]):null,ci:null}; if(a[1][0]==='n'){ try{ e.name=decodeURIComponent(a[1].slice(1)); }catch(_){ e.name=a[1].slice(1); } } else { e.ci=parseInt(a[1],10); e.name=(CATL&&CATL[e.ci])?CATL[e.ci][0]:'#'+e.ci; } /* 2026-12-23：古いアドレスのままでも、ハートポーズ→歌うキノコ、ラムネ→サングラス に入れかえて出す */ if(a[0]==='gem100' && e.ci===85){ e.ci=63; e.coins=99; e.name=(CATL&&CATL[63])?CATL[63][0]:'歌うキノコ'; } if(a[0]==='from3' && e.ci===133){ e.ci=null; e.coins=199; e.name='サングラス'; } m[a[0]]=e; }
   const lb={}, l=h.get('l'); if(l) for(const part of l.split(',')){ const p=part.indexOf('.'); if(p<1) continue; try{ lb[part.slice(0,p)]=decodeURIComponent(part.slice(p+1)); }catch(_){} } return {m, lb, op:o?{followOn:o[0]==='1',likeOn:o[1]==='1',coinOn:o[2]!=='0',chatOn:o[3]!=='0'}:null}; }
 function load(){ let m={}, src='local'; try{ m=JSON.parse(localStorage.getItem('aito_gifts')||'{}')||{}; }catch(e){} if(!Object.keys(m).some(k=>m[k]&&m[k].name)){ m=fromHash().m; src='hash'; } if(window.__sample) m=window.__sample; SRC=src; return m; }
 let SRC='local';
@@ -67,6 +67,7 @@ function build(){ const m=load(); if(CATL) for(const k in m){ const b=m[k]; if(b
   if(op.likeOn) free('<svg viewBox="0 0 100 100"><path d="M50 90C20 68 6 52 6 33 6 18 17 8 30 8c8 0 15 4 20 11 5-7 12-11 20-11 13 0 24 10 24 25 0 19-14 35-44 57z" fill="#ff3b5c"/><text x="50" y="57" text-anchor="middle" font-size="27" font-weight="900" fill="#fff" font-family="MPR,sans-serif">1000</text></svg>','玉×3','gem1');
   for(const f of FX){ const b=m[f[0]]; if(!showAll && any && !(b&&b.name)) continue; const c=document.createElement('div'); c.className='c '+f[1]; if(f[3]) c.dataset.grp=f[3];
     const pair=document.createElement('div'); pair.className='pair'; const gd=document.createElement('div'); gd.className='g';
+    { const NP={'サングラス':'./img/gift_sunglasses.png'}; if(b && b.ci==null && !b.pic && NP[b.name]) b.pic=NP[b.name]; }   /* 絵の一覧にないギフト（サングラス）は、名前から絵を出す */
     if(b&&b.ci!=null){ const d2=document.createElement('div'); d2.className='sp'; const rows=CATN?Math.ceil(CATN/24):20; d2.style.backgroundSize='2400% '+(rows*100)+'%'; d2.style.backgroundPosition=((b.ci%24)/23*100)+'% '+(rows>1?(Math.floor(b.ci/24)/(rows-1)*100):0)+'%'; gd.appendChild(d2); }
     else if(b&&b.pic){ const im=document.createElement('img'); im.src=b.pic; im.alt=b.name||''; im.referrerPolicy='no-referrer'; im.onerror=()=>{ gd.innerHTML=''; gd.classList.add('txt'); const t=document.createElement('div'); t.className='t'; t.textContent=b.name||'？'; gd.appendChild(t); }; gd.appendChild(im); }
     else if(b&&b.name){ gd.classList.add('txt'); const t=document.createElement('div'); t.className='t'; t.textContent=b.name; gd.appendChild(t); }
@@ -116,6 +117,9 @@ function scrollFit(){ if(q.get('fit')==='1' || q.get('scroll')==='0') return; co
   if(!sRaf){ const step=t=>{ const dt=Math.min(.1,(t-(sPrev||t))/1000); sPrev=t; for(const k of STRK){ if(!k.loop) continue; k.x-=k.v*dt; if(k.x<=-k.loop) k.x+=k.loop; k.el.style.transform='translate3d('+k.x.toFixed(1)+'px,0,0)'; } sRaf=requestAnimationFrame(step); }; sRaf=requestAnimationFrame(step); } }
 window.addEventListener('resize',scrollFit);
 build(); window.addEventListener('storage',build); window.addEventListener('hashchange',build); setInterval(build,2000);
+
+/* 自動更新（2026-12-23）：新しい版が出たら、ギフト表も自分で読みこみ直す（1分ごとに ver.txt を見る） */
+(function(){ let v0=''; const chk=()=>{ fetch('./ver.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{ t=(t||'').trim(); if(!/^[0-9-]{6,12}$/.test(t)) return; if(!v0){ v0=t; return; } if(t!==v0){ const u=new URLSearchParams(location.search); u.set('v',t); location.replace(location.pathname+'?'+u.toString()+location.hash); } }).catch(()=>{}); }; chk(); setInterval(chk,60000); })();
 </script>
 </body>
 </html>

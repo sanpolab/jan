@@ -236,7 +236,7 @@ try{ const D='{"gem100b": {"id": null, "name": "ハートミー", "coins": 1, "c
 try{ if(localStorage.getItem('aito_gv')!=='22'){ localStorage.removeItem('aito_gifts'); localStorage.removeItem('aito_gdef'); localStorage.setItem('aito_gv','22'); } }catch(e){}
 /* あいと さんに渡す用（aito）。メダルスター（kuro3）と同じ見た目・確率・段数。ギフトだけちがう：ハートミー＝玉×100、ハートポーズ（100）＝玉×100、ラムネ（200）＝3段目から、マネーガン（500）＝2倍タイム、銀河＝玉×1000。kuro3 を直しても、こちらは自動では変わらない */ 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1223-154339';
+const VER='1223-154848';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
