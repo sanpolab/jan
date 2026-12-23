@@ -467,6 +467,9 @@ let fogT=0,jamT=0,rageT=0,slowT=0,supT=0,supCool=0;const summonQ=[],tracers=[]  
 const texL=new T.TextureLoader(),fxTex=n=>{const t=texL.load('fx_'+n+'.webp');t.colorSpace=T.SRGBColorSpace;return t}
 const FX={rock:fxTex('rock'),fire:fxTex('fire'),log:fxTex('log'),rocket:fxTex('rocket'),chips:[0,1,2,3,4,5].map(i=>fxTex('chip'+i))}
 const FXFAST=new URLSearchParams(location.search).get('fxfast')==='1'   /* 確かめる時用：流木と岩をすぐ出す */
+const boatTex=fxTex('boat');boatTex.repeat.set(1/6,1/4);const tracerTex=fxTex('tracer'),beamTex=fxTex('beam');beamTex.repeat.set(1/6,1/5)
+let gunboat=null,beam=null,cannon=null   /* 援護の砲艇・砲撃の光・一撃必殺の大砲 */
+const cannonEl=document.createElement('img');cannonEl.src='fx_cannon.webp';cannonEl.style.cssText='position:fixed;left:50%;bottom:0;width:min(86vw,150vh);transform:translate(-50%,110%);pointer-events:none;z-index:1;filter:brightness(.82)';document.body.append(cannonEl)
 const boomTex=fxTex('boom');boomTex.repeat.set(1/6,1/5);let boom=null   /* 爆発の動画（30コマを1枚にならべた絵） */
 /* 立体の丸太：でこぼこの円柱＋樹皮の絵＋年輪の切り口＋折れた枝。横向きで、転がりながら流れてくる */
 const barkTex=fxTex('bark');barkTex.wrapS=barkTex.wrapT=T.RepeatWrapping;barkTex.repeat.set(2,1)
@@ -496,7 +499,7 @@ function breakLog(l){
 const shots=[],logs=[],chips=[];let logWait=FXFAST?1.5:9,missile=null
 function sprite(map,add){return new T.Sprite(new T.SpriteMaterial({map,transparent:true,fog:false,depthTest:false,depthWrite:false,blending:add?T.AdditiveBlending:T.NormalBlending}))}
 function drop(list,o){scene.remove(o.m);o.m.material.dispose();const i=list.indexOf(o);if(i>=0)list.splice(i,1)}
-function clearShots(){fogT=jamT=rageT=slowT=supT=0;summonQ.length=0;for(const t of tracers)scene.remove(t.ln);tracers.length=0;for(const l of [shots,chips])while(l.length)drop(l,l[0]);for(const l of logs)scene.remove(l.m);logs.length=0;for(const h of hunks)scene.remove(h.m);hunks.length=0;if(missile){scene.remove(missile.m);missile.m.material.dispose();missile=null}if(boom){scene.remove(boom.m);boom.m.material.dispose();boom=null}logWait=FXFAST?1.5:9}
+function clearShots(){fogT=jamT=rageT=slowT=supT=0;summonQ.length=0;for(const t of tracers)scene.remove(t.ln);tracers.length=0;if(gunboat){scene.remove(gunboat.m);gunboat=null}if(beam){scene.remove(beam.m);beam=null}cannon=null;cannonEl.style.transform='translate(-50%,110%)';for(const l of [shots,chips])while(l.length)drop(l,l[0]);for(const l of logs)scene.remove(l.m);logs.length=0;for(const h of hunks)scene.remove(h.m);hunks.length=0;if(missile){scene.remove(missile.m);missile.m.material.dispose();missile=null}if(boom){scene.remove(boom.m);boom.m.material.dispose();boom=null}logWait=FXFAST?1.5:9}
 function burst(at,n,size){   /* 木片・岩のかけらが飛び散る */
  for(let i=0;i<n;i++){
   const m=sprite(FX.chips[(Math.random()*6)|0]);m.position.copy(at);m.scale.setScalar(size*(.5+Math.random()*.7));m.renderOrder=997;scene.add(m)
@@ -555,16 +558,40 @@ function bossGimmicks(dt){
   const i=summonQ.findIndex(k=>!(lord(k)&&busy))
   if(i>=0&&(summonQ.wait=(summonQ.wait||0)-dt)<=0){spawn(summonQ.splice(i,1)[0]);summonQ.wait=.5}
  }
- /* 援護射撃：0.2秒ごとに、敵のどれかを自動で撃つ */
- if(supT>0&&(supCool-=dt)<=0&&foes.length){
+ /* 援護射撃：味方の砲艇が左から並んできて、0.2秒ごとに敵のどれかを撃つ */
+ if(supT>0&&!gunboat){const m=sprite(boatTex);m.material.depthTest=true;m.renderOrder=0;scene.add(m);gunboat={m,x:-11,f:0}}
+ if(gunboat){
+  const want=supT>0?-3.7:-12;gunboat.x+=(want-gunboat.x)*Math.min(1,dt*2.2);gunboat.f+=dt*12
+  const i=(gunboat.f|0)%24;gunboat.m.material.map.offset.set((i%6)/6,1-(1+((i/6)|0))/4)
+  gunboat.m.position.set(gunboat.x,-.62+Math.sin(time*2.6)*.07,-7.4);gunboat.m.scale.set(4.6,4.6*216/384,1);gunboat.m.material.rotation=Math.sin(time*1.9)*.025
+  if(supT<=0&&gunboat.x<-10.5){scene.remove(gunboat.m);gunboat.m.material.dispose();gunboat=null}
+ }
+ if(supT>0&&gunboat&&gunboat.x>-5&&(supCool-=dt)<=0&&foes.length){
   supCool=.2
   const f=foes[(Math.random()*foes.length)|0],to=f.a.position.clone();to.y+=.3
-  const g=new T.BufferGeometry().setFromPoints([new T.Vector3(-2.4,cam.position.y-.7,cam.position.z-1.2),to])
-  const ln=new T.Line(g,new T.LineBasicMaterial({color:0xfff0a0,transparent:true,opacity:.95,fog:false,depthTest:false}));ln.renderOrder=996;scene.add(ln);tracers.push({ln,life:.09})
+  const from=gunboat.m.position.clone();from.x+=1.75;from.y+=.95
+  const a2=from.clone().project(cam),b2=to.clone().project(cam),mid=from.clone().lerp(to,.5)
+  const len=Math.hypot((b2.x-a2.x)*cam.aspect,b2.y-a2.y)*cam.position.distanceTo(mid)*Math.tan(cam.fov*Math.PI/360)
+  const ln=sprite(tracerTex,true);ln.renderOrder=996;ln.position.copy(mid);ln.scale.set(Math.max(.6,len),.22,1);ln.material.rotation=Math.atan2(b2.y-a2.y,(b2.x-a2.x)*cam.aspect);scene.add(ln);tracers.push({ln,life:.1})
   f.hp-=f.elite||f.boss?1:2;f.hit=.075;splatter(to,f.key==='hornet',true);sound(300,.05)
   if(f.hp<=0)slay(f)
  }
- for(let i=tracers.length-1;i>=0;i--){const t=tracers[i];if((t.life-=dt)<=0){scene.remove(t.ln);t.ln.geometry.dispose();t.ln.material.dispose();tracers.splice(i,1)}}
+ for(let i=tracers.length-1;i>=0;i--){const t=tracers[i];if((t.life-=dt)<=0){scene.remove(t.ln);t.ln.material.dispose();tracers.splice(i,1)}}
+ /* 一撃必殺：大砲がせり上がる→撃つ（主もふくめて全滅）→下がる */
+ if(cannon){
+  cannon.t+=dt;const t=cannon.t,up=Math.min(1,t/.35),kick=t>.5?Math.max(0,1-(t-.5)/.25):0,down=t>1.9?Math.min(1,(t-1.9)/.4):0
+  cannonEl.style.transform=`translate(-50%,${(1-up)*110+kick*14+down*110}%)`
+  if(t>=.5&&!cannon.fired){
+   cannon.fired=true;rocketBlast(true);impact=.42;mix.play('boom',.9,0,.5)
+   if(beam){scene.remove(beam.m);beam.m.material.dispose()}
+   const m=sprite(beamTex,true);m.renderOrder=1001;m.position.set(0,cam.position.y+.25,cam.position.z-5);const h=2*5*Math.tan(cam.fov*Math.PI/360)*1.12;m.scale.set(h*4/3*Math.max(1,cam.aspect/1.333),h,1);scene.add(m);beam={m,t:0}
+  }
+  if(t>=2.3){cannonEl.style.transform='translate(-50%,110%)';cannon=null}
+ }
+ if(beam){
+  beam.t+=dt*13;const i=Math.min(29,beam.t|0);beamTex.offset.set((i%6)/6,1-(1+((i/6)|0))/5)
+  if(beam.t>=30){scene.remove(beam.m);beam.m.material.dispose();beam=null}
+ }
  for(const f of foes){
   if(!f.elite||!f.water)continue
   /* 体力が半分・4分の1になったら、ザコを呼ぶ */
@@ -649,7 +676,7 @@ function apply({type,id}={}){
  if(type==='ammo'){bullets=32;loading=0}
  if(type==='slow')slowT+=15
  if(type==='support')supT+=20
- if(type==='onepunch'){summonQ.length=0;rocketBlast(true)}
+ if(type==='onepunch'){summonQ.length=0;if(river){if(!cannon)cannon={t:0,fired:false}}else rocketBlast(true)}
  if(type==='heal')hp=Math.min(HPMAX,hp+15)
  if(type==='shield')shield=Math.min(30,shield+8)
  if(type==='rapid'){rapid=Math.min(30,rapid+8);loading=0;bullets=32}
