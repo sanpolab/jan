@@ -216,7 +216,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
     <h3>玉を入れる</h3>
     <button class="j" data-a="gem1">玉×1</button><button class="j" data-a="gem5">玉×5</button><button class="j" data-a="gem10">玉×10</button><button class="j" data-a="gem40">玉×40</button><button class="j" data-a="gem200">玉×200</button><button class="j" data-a="gem30">玉×30</button><button class="j" data-a="gem100">玉×100</button><button class="j" data-a="gem500">玉×500</button>
     <h3>とちゅうの段から入れる</h3>
-    <button class="j" data-a="from2">2段目から</button><button class="j" data-a="from3">3段目から</button><button class="j" data-a="from4">FINALから</button>
+    <button class="j" data-a="from2">2段目から</button><button class="j" data-a="from3">3段目から</button><button class="j" data-a="from4">4段目から</button><button class="j" data-a="from5">FINALから</button>
     <h3>そのほか</h3>
     <button class="j" data-a="dbl">確変モード<br>当たり穴が2つ</button><button class="j" data-a="x2">玉数2倍タイム<br>玉が2倍</button><button class="j" data-a="shake">皿をゆらす</button><button class="h" data-a="cap">フタ<br>FINALの当たりをふさぐ</button><button class="h" data-a="wipe">全消し</button>
     <h3>無料（コメント・いいね・フォロー）</h3>
@@ -236,7 +236,7 @@ try{ if(localStorage.getItem('shiro_m2') && !localStorage.getItem('shiro_m4')){ 
 try{ if(localStorage.getItem('shiro_gv')!=='42'){ localStorage.removeItem('shiro_gifts'); localStorage.removeItem('shiro_gdef'); localStorage.setItem('shiro_gv','42'); } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1217-134355';
+const VER='1223-224651';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -254,9 +254,10 @@ const TAU=Math.PI*2, GOLD='#e9c46a', GOLDD='#a9812f', RUBY='#ff3b5c';
 /* ななめ上から見た形にするため、たて方向を KY 倍につぶして描く（計算はまん丸の皿のまま） */
 const KY=.5;
 /* ?st=4 を付けると4段版（穴は各段6個・当たり1個）。付けなければ今までの5段版 */
-const ST4=true, WK=(()=>{ const m=/[?&]wk=([0-9.]+)/.exec(location.search); return m?Math.max(.5,+m[1]):1; })();   /* にぃに用（2026-12-16）：4段・穴は上から 6・5・6・3。大当たりは4段目（FINAL）だけ。確率は下の WKD（段ごとの倍率）で合わせている（WK・GWK は 1 のまま） */
+/* 2026-12-23（にぃにさんの依頼）：5段・穴は上から 5・4・3・4・3 に。大当たりはFINALだけ。全体でおよそ900分の1（下の WKD で合わせる）。皿の回り方はランダム（速さと向きが勝手に変わる。回転を見て投げるタイミングを合わせられないように） */
+const ST4=false, WK=(()=>{ const m=/[?&]wk=([0-9.]+)/.exec(location.search); return m?Math.max(.5,+m[1]):1; })();   /* にぃに用（2026-12-16）：4段・穴は上から 6・5・6・3。大当たりは4段目（FINAL）だけ。確率は下の WKD（段ごとの倍率）で合わせている（WK・GWK は 1 のまま） */
 /* 5段版の穴の数（上から）と、段ごとの当たり穴の入りやすさ。WKD は「当たり穴が玉を引きよせる強さ・落ちる範囲」の倍率で、穴の数を変えても通る割合が前と同じになるように合わせてある（見た目は同じ） */
-const NH5=[5,4,4,3,3], WKD=(()=>{ const m=/[?&]wkd=([0-9.,]+)/.exec(location.search), a=m?m[1].split(',').map(Number):[]; return a.length===4&&a.every(x=>x>=.47&&x<=1.5)?a:[.893,.857,.893,1]; })();   /* にぃに用：段ごとの倍率（上から1〜4段目）。2026-12-17：見た目の穴は上から 6・5・6・3、中身（通る割合）は 7分の1・6分の1・7分の1・3分の1 に合わせてある（1段目から大当たりまで およそ882分の1）。4〜6万個ずつ測った値：縦 14.4%・16.7%・14.3%・33.3%（約871分の1）、横 14.5%・16.7%・14.5%・33.4%（約854分の1）、金の玉も同じ（約872分の1）。前は 穴6・6・6・3で [.893,.893,.893,.789]（7分の1×3・4分の1） */
+const NH5=[5,4,3,4,3], WKD=(()=>{ const m=/[?&]wkd=([0-9.,]+)/.exec(location.search), a=m?m[1].split(',').map(Number):[]; return a.length===5&&a.every(x=>x>=.47&&x<=1.5)?a:[.953,.953,.953,.953,.953]; })();   /* 2026-12-23：5段・穴 5・4・3・4・3 で およそ900分の1。3万個ずつ測った値：縦 18.6%・23.3%・32.4%・23.4%・32.6%（約935分の1）、横 19.4%・23.4%・32.7%・23.7%・32.0%（約891分の1）、金の玉 約873分の1。倍率1（何もしない）だと約707分の1 */   /* にぃに用：段ごとの倍率（上から1〜4段目）。2026-12-17：見た目の穴は上から 6・5・6・3、中身（通る割合）は 7分の1・6分の1・7分の1・3分の1 に合わせてある（1段目から大当たりまで およそ882分の1）。4〜6万個ずつ測った値：縦 14.4%・16.7%・14.3%・33.3%（約871分の1）、横 14.5%・16.7%・14.5%・33.4%（約854分の1）、金の玉も同じ（約872分の1）。前は 穴6・6・6・3で [.893,.893,.893,.789]（7分の1×3・4分の1） */
 /* この版の確率：5段・穴は上から 3・4・4・3・3。WKD＝段ごとの「当たり穴が玉を引きよせる強さ・落ちる範囲」の倍率（1より小さいほど当たりにくい。穴の見た目は同じ）。いまは全段 .5（いちばん絞った設定）。段ごとに玉を6万個ずつ流して測った値：4段目通過は縦画面で約2560分の1・横画面で約2470分の1、FINAL通過は縦画面で約1万7400分の1・横画面で約1万6800分の1。アドレスに &wkd=数字を5つ（カンマ区切り） を付けると、ためしに変えられる */
 /* GWK＝金の玉だけにさらに掛ける倍率（1＝銀の玉と同じ） */
 const GWK=(()=>{ const m=/[?&]gwk=([0-9.]+)/.exec(location.search); return m?Math.max(.5,+m[1]):1; })();
@@ -299,7 +300,9 @@ function burst(x,y,col,n,v){ for(let i=0;i<n;i++){ const a=rand(0,TAU), sp=rand(
 const se=(k,v,gap)=>{ if(S.lastSe[k] && T-S.lastSe[k]<(gap||.12)) return; S.lastSe[k]=T; play(k,v); };
 
 /* ===== 皿の上の計算。玉の位置は「皿といっしょに回る目線」で持っておき、描く時に皿の回転ぶん回す ===== */
-const ang=i=>DISH[i].a0+DISH[i].w*T;
+const ROT=DISH.map(d=>({a:d.a0+Math.random()*6.283,w:d.w,tw:d.w,t:0}));   /* 皿ごとの今の向き・速さ。速さと向きは 0.8〜3.2秒ごとにランダムに変わる */
+function rotStep(dt){ for(const r of ROT){ r.t-=dt; if(r.t<=0){ r.t=.8+Math.random()*2.4; r.tw=(Math.random()<.5?-1:1)*(.12+Math.random()*.6); } r.w+=(r.tw-r.w)*Math.min(1,dt*2.2); r.a+=r.w*dt; } }
+const ang=i=>ROT[i].a;
 const holePos=(d,k)=>{ const a=k*TAU/d.nh; return [Math.cos(a)*d.rh,Math.sin(a)*d.rh]; };
 const toScreen=(d,x,y)=>{ const a=ang(d.i), c=Math.cos(a), s=Math.sin(a); return [d.x+x*c-y*s,d.y+(x*s+y*c)*KY]; };
 const isWin=(d,k)=>k===0 || (S.dblT>0 && k===(d.nh>>1) && (!S.kx || S.kx.step>d.i));   /* 当たりの穴はふだん1つだけ。確変の間だけ2つになる */
@@ -407,7 +410,7 @@ function gemSync(){ for(const k in GEMS){ const n=gemN(k), nm='玉×'+n; try{ co
 for(const k in GEMS) Game[k]=n=>addGems(gemN(k),GEMS[k][1],n);
 
 /* ===== 進める ===== */
-function update(dt){ T+=dt; if(AG.src && !S.jp && !S.gems.some(q=>q.fate>0 || (q.st==='fall' && q.win && q.d===LAST)) && !S.fly.some(f=>f.fate>0)) agStop(1.5); if(S.shake>0) S.shake=Math.max(0,S.shake-dt); if(S.flash>0) S.flash=Math.max(0,S.flash-dt); if(S.ban){ S.ban.t-=dt; if(S.ban.t<=0) S.ban=null; } if(S.jp){ S.jp.t-=dt; if(S.jp.t<=0) S.jp=null; }
+function update(dt){ T+=dt; rotStep(dt); if(AG.src && !S.jp && !S.gems.some(q=>q.fate>0 || (q.st==='fall' && q.win && q.d===LAST)) && !S.fly.some(f=>f.fate>0)) agStop(1.5); if(S.shake>0) S.shake=Math.max(0,S.shake-dt); if(S.flash>0) S.flash=Math.max(0,S.flash-dt); if(S.ban){ S.ban.t-=dt; if(S.ban.t<=0) S.ban=null; } if(S.jp){ S.jp.t-=dt; if(S.jp.t<=0) S.jp=null; }
   if(S.capT>0) S.capT=Math.max(0,S.capT-dt); if(S.dblT>0){ S.dblT=Math.max(0,S.dblT-dt); if(S.dblT<=0) logAdd('確変モード おわり','#b9b2a3'); } if(S.x2T>0){ S.x2T=Math.max(0,S.x2T-dt); if(S.x2T<=0) logAdd('玉数2倍タイム おわり','#b9b2a3'); }
   /* 確変に入った時の演出：①帯が走る ②「確変」がドンと出る ③上の段から順に、2つ目の当たり穴に火がつく */
   if(S.kx){ const k=S.kx, t0=k.t; k.t+=dt; if(t0<.28 && k.t>=.28){ S.flash=.7; S.shake=.8; play('rush',.85); play('jajean',.7); play('cheer',.6);   /* 確変・2倍に入った瞬間の気持ちいい音 */ burst(W/2,H/2,k.kind==='x2'?'#4aa3ff':RUBY,140,1300); }
