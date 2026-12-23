@@ -48,7 +48,7 @@ canvas{display:block;width:100%;height:100%}
    ・ギフトの受け取りは TikFinity（このパソコンの中の ws://localhost:21213）。APIキーは使わない
    ・ためし用のキー：0＝人 1＝誰か 2＝追われる人 3＝テケテケ 4＝くねくね 5＝人だったもの 6＝八尺様 7＝殺人鬼 8＝巨体 9＝黄金の紳士 M＝人だったもの Q＝ピエロ W＝口裂け女 E＝溶接マスクの大男 R＝Tレックス A＝一つ目の手 S＝能面グモ D＝三つ面 F＝鳥かご頭 G＝大口 H＝人形首 J＝花面
    ・絵は img フォルダ：frame＝内装（扉の所は透明）、c_＊＝扉の外の景色、door_l / door_r＝扉、h1〜h6＝人、m1〜m6＝人に化けたもの、ほかは名前のとおり */
-const VER='1223-231500';
+const VER='1223-233600';
 const Q=new URLSearchParams(location.search), num=(k,d)=>Q.get(k)!=null?+Q.get(k):d;
 const W=1080, H=1920, AUTO=Q.get('auto')!=='0', MAXP0=15, TOP=num('top',50);
 const SQ=Q.get('tall')!=='1', CY0=SQ?140:0, VH=SQ?1380:H;   /* ?tall=1 で前の縦長にもどせる */
@@ -438,13 +438,16 @@ function tfEvent(m){ if(TITLE) return; if(PAUSE){ if(PENDQ.length<2000) PENDQ.pu
 let CLOUD={on:false,user:'',key:''}; try{ const t=JSON.parse(localStorage.getItem('gomuelev_cloud')||'null'); if(t) Object.assign(CLOUD,t); else for(const k of ['gomuelev_cloud','ov_cloud','kuro3_cloud','kuro7_cloud','jewe'+'l_cloud','rocket_cloud','tsumi_cloud','bike_cloud','trap_cloud','gmerge_cloud','neko_cloud']){ const t=JSON.parse(localStorage.getItem(k)||'null'); if(t&&t.on&&t.key&&t.user){ CLOUD={on:true,user:String(t.user),key:String(t.key)}; break; } } }catch(e){}
 const cloudOn=()=>!!(CLOUD.on&&CLOUD.user&&CLOUD.key), srcName=()=>cloudOn()?'tik.tools':'TikFinity';
 TF.why=''; TF.got=0; TF.since=Date.now();
+/* Chromeは、このページからパソコンの中（TikFinity）へつなぐのに許可がいる。ブロックされている時は、そのことを出す */
+TF.lna=null; try{ navigator.permissions.query({name:'local-network-access'}).then(r=>{ TF.lna=r.state; r.onchange=()=>{ TF.lna=r.state; if(!TF.ok&&!cloudOn()){ TF.why=lnaWhy(); TF.wait=3000; tfConnect(); } tfUI(); }; if(!TF.ok&&!cloudOn()) TF.why=lnaWhy(); tfUI(); },()=>{}); }catch(e){}
+function lnaWhy(){ return TF.lna==='denied'?'Chromeがブロック中。アドレスバー左のマーク→「サイトの設定」→「ローカル ネットワークへのアクセス」を許可にして、読みこみ直してください':TF.lna==='prompt'?'Chromeに「ローカル ネットワーク…」の許可を聞かれたら「許可」を押してください。TikFinity のアプリ版も開いておいてください':'このパソコンで TikFinity のアプリ版を開いてください'; }
 function tfUI(){ const t=TF.ok?('ギフトの受け取り：'+srcName()+' につながっています'+(TF.got?'（届いた知らせ '+TF.got+'）':'')):('ギフトの受け取り：'+srcName()+' につながっていません'+(TF.why?'（'+TF.why+'）':'')); for(const id of ['cst','cstT']){ const el=$(id); if(el){ el.textContent=t; el.className=TF.ok?'ok':'ng'; if(id==='cstT') el.style.color=TF.ok?'#8dffa6':'#ff8a90'; } } const b=$('cst2'); if(b){ b.hidden=TF.ok||TITLE||Date.now()-TF.since<8000; b.textContent=srcName()+' につながっていません'+(TF.why?'：'+TF.why:''); } }
 function tfConnect(){ clearTimeout(TF.timer); try{ if(TF.ws){ TF.ws.onclose=null; TF.ws.close(); } }catch(e){} let ws; TF.tries++; const url=cloudOn()?'wss://api.tik.tools?uniqueId='+encodeURIComponent(CLOUD.user.replace(/^@/,''))+'&apiKey='+encodeURIComponent(CLOUD.key):TF.urls[TF.tries%2];
   try{ ws=new WebSocket(url); }catch(e){ TF.ok=false; tfUI(); TF.timer=setTimeout(tfConnect,TF.wait); return; } TF.ws=ws;
   ws.onopen=()=>{ TF.ok=true; TF.why=''; TF.wait=3000; tfUI(); };
   ws.onclose=ev=>{ if(TF.ws!==ws) return; if(TF.ok) TF.since=Date.now(); TF.ok=false; TF.wait=Math.min(20000,TF.wait*1.5); TF.why='';
     if(cloudOn()&&ev){ const r=String(ev.reason||''), q=r.toLowerCase(), c=ev.code; TF.why=/not currently live|not live|offline/.test(q)?'いまは配信していないようです':/expired|evaluation|trial/.test(q)?'APIキーの期限が切れています':/limit|too many|concurrent|quota|rate/.test(q)||c===4429||c===1013?'同時につなげる数の上限です':/key|unauthor|forbidden|auth|invalid/.test(q)||c===4401||c===4403?'APIキーがちがうようです':''; const mm=/retry after (\d+)\s*s/i.exec(r); if(mm) TF.wait=Math.min(600,(+mm[1])+3)*1000; }
-    else if(!cloudOn()) TF.why='このパソコンで TikFinity のアプリ版を開いてください';
+    else if(!cloudOn()) TF.why=lnaWhy();
     tfUI(); TF.timer=setTimeout(tfConnect,TF.wait); };
   ws.onerror=()=>{}; ws.onmessage=e=>{ TF.got++; let m; try{ m=JSON.parse(e.data); }catch(_){ return; } try{ tfEvent(m); }catch(_){} }; }
 setInterval(tfUI,2000);
