@@ -237,7 +237,7 @@ try{ if(localStorage.getItem('kuro3_gv')!=='22'){ localStorage.removeItem('kuro3
 try{ if(!localStorage.getItem('kuro3_mgr1')){ localStorage.setItem('kuro3_mgr1','1'); const m=JSON.parse(localStorage.getItem('kuro3_gifts')||'null'); if(m && !m.red1){ const n={"red1": {"id": null, "name": "ハートミー", "coins": 1, "ci": 0, "pic": null, "alt": ["ハトミ", "Heart Me", "HeartMe"]}}; for(const k in m) n[k]=m[k]; localStorage.setItem('kuro3_gifts',JSON.stringify(n)); } } }catch(e){}   /* 2026-12-19：ハートミー（1コイン）＝赤玉×1 を追加 */
 try{ if(!localStorage.getItem('kuro3_mgx2')){ localStorage.setItem('kuro3_mgx2','1'); const m=JSON.parse(localStorage.getItem('kuro3_gifts')||'null'); if(m && (!(m.x2 && m.x2.name) || /マネーガン|money ?gun/i.test(m.x2.name))){ m.x2={"id": null, "name": "進撃グローブ", "coins": 299, "ci": 161, "pic": null, "alt": ["進黄グローブ", "ボクシンググローブ", "ボクシング・グローブ", "グローブ", "Boxing Gloves", "Boxing Glove", "Boxing gloves"]}; localStorage.setItem('kuro3_gifts',JSON.stringify(m)); } } }catch(e){}   /* 2026-12-21：玉数2倍タイムのギフトを マネーガン（500）から 299コインのグローブに */ 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1223-105457';
+const VER='1223-110416';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -323,7 +323,7 @@ const SWK_U=(()=>{ const m=/[?&]swk=([0-9.]+)/.exec(location.search); return m?+
 let SWK=SWK_U||SWKV[SMODE][0], SEL=SEL_U||SWKV[SMODE][1];
 function smodeSet(m){ SMODE=m==='100'?'100':'1000'; SWK=SWK_U||SWKV[SMODE][0]; SEL=SEL_U||SWKV[SMODE][1];
  try{ localStorage.setItem('kuro3_smode',SMODE); }catch(e){} banner('銀の玉：'+SMODE+'分の1','#e6dcc3','リモコンで切りかえ'); logAdd('銀の玉の確率を およそ'+SMODE+'分の1 にした','#e6dcc3'); }
-const STK_ON=false;   /* 連覇の表示。見た目の確認がすむまで切っておく */
+const STK_ON=true;
 let STK=(()=>{ try{ const v=JSON.parse(localStorage.getItem('kuro3_stk')||'null'); if(v && typeof v.n==='number') return v; }catch(e){} return {d:'',by:null,n:0}; })();
 function gmodeSet(m){ m='5000'; GMODE=m==='1500'?'1500':'5000'; if(!GWK_U) GWK=GWKV[GMODE]; try{ localStorage.setItem('kuro3_gmode',GMODE); }catch(e){} banner('金の玉：'+GMODE+'分の1','#ffd76a','リモコンで切りかえ'); logAdd('金の玉の確率を およそ'+GMODE+'分の1 にした','#ffd76a'); }
 const GLOT=false,   /* 2026-12-12：抽選はやめて、金の玉もふつうの玉と同じ動き・同じ確率に戻した（仕組みは残してあるが使っていない） */
@@ -589,7 +589,8 @@ function draw(){ const sx=S.shake>0?rand(-1,1)*S.shake*16:0, sy=S.shake>0?rand(-
     for(let i=0;i<5;i++){ if(ST>=2) break; gem(S.jp.type===9?9:S.jp.type===7?7:3,W/2-360+i*180,H/2-(nm?360:290)+Math.sin(T*3+i)*10,44,T*.8+i); }
  if(ST>=2){ const a=clamp((t-.25)/.22,0,1), z=1+2.2*(1-a)*(1-a), sz=PL?170:RB?160:RD?150:140; g.save(); g.globalAlpha=k*a; g.translate(W/2,H/2-365+(PL?Math.sin(T*4)*5:0)); g.scale(z,z); g.transform(1,0,-.16,1,0,0); fancy(ST+'連覇',0,0,sz,PL?'pl':RB?'rb':RD?'rd':'gd'); g.restore(); g.globalAlpha=k;
   if(PL||RB){ for(let i=0;i<(PL?14:8);i++){ const an=i*2.399+T*(.6+i*.03), rr2=(PL?330:300)+60*Math.sin(T*2+i), x=W/2+Math.cos(an)*rr2*1.5, y=H/2-365+Math.sin(an)*rr2*.32, r=(PL?13:10)*(.6+.4*Math.sin(T*7+i*1.7)); g.save(); g.translate(x,y); g.rotate(T*2+i); g.fillStyle=RB?'hsl('+((i*45+T*200)%360)+',100%,70%)':(i%2?'#fff':'#ffe08a'); g.beginPath(); for(let j=0;j<8;j++){ const q2=j%2?r*.32:r*1.6; g.lineTo(Math.cos(j*TAU/8)*q2,Math.sin(j*TAU/8)*q2); } g.closePath(); g.fill(); g.restore(); } } }; if(S.jp.type===9) txt('金の玉で',W/2,H/2-(nm?100:190),64,'#ffe08a','center','#3a2500',FONTD);
-    const y0=H/2+(nm?200:120); if(JP.text) txt(JP.text,W/2,y0,74,'#fff','center','#000',FONTD);
+    if(ST>=2){ for(let i=0;i<5;i++) gem(S.jp.type===9?9:S.jp.type===7?7:3,W/2-360+i*180,H/2+(nm?222:150)+Math.sin(T*3+i)*10,44,T*.8+i); }   /* 連覇の時は、入った色の玉を「大当たり」の下に出す（上は「◯連覇」の文字） */
+    const y0=H/2+(nm?200:120)+(ST>=2?125:0); if(JP.text) txt(JP.text,W/2,y0,74,'#fff','center','#000',FONTD);
     if(JP.win) txt('Win '+(JP.win>0?'＋':'−')+fmt(Math.abs(JP.win)),W/2,y0+(JP.text?90:0),50,JP.win>0?'#9fe7ff':RUBY,'center','#000',FONTD);
     g.globalAlpha=1; }
 }
