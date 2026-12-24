@@ -47,7 +47,7 @@ html,body{margin:0;height:100%;background:#050304;overflow:hidden}
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1224-234500'; document.getElementById('ver').textContent=VER;
+const VER='1224-235500'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 const stage=document.getElementById('stage'); function fit(){ const s=Math.min(innerWidth/1920,innerHeight/880); stage.style.transform='scale('+s+') translate(-50%,-50%)'; } addEventListener('resize',fit); fit();
@@ -87,6 +87,7 @@ const scene=new THREE.Scene(); const cam=new THREE.PerspectiveCamera(Q('fov')?+Q
   const pm=new THREE.PMREMGenerator(renderer); scene.environment=pm.fromScene(rs,.03).texture; pm.dispose(); }
 scene.add(new THREE.AmbientLight(0xfff2d8,.35));
 const sun=new THREE.DirectionalLight(0xfff4e0,2.2); sun.position.set(6,16,9); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:1,far:40}); sun.shadow.bias=-.0005; scene.add(sun);
+const dawn=new THREE.DirectionalLight(0xff9a3c,Q('dl')?+Q('dl'):2.6); dawn.position.set(-14,5,-6); scene.add(dawn); const cool=new THREE.DirectionalLight(0x4466ff,.9); cool.position.set(12,6,-4); scene.add(cool);
 const follow=new THREE.PointLight(0xffe6b0,30,9,2); scene.add(follow);
 
 const M={
@@ -106,7 +107,7 @@ function plateTex(kind){ const k=KIND[kind], c=document.createElement('canvas');
   g.lineWidth=14; g.strokeStyle=(kind==='out'||kind==='chest')?'rgba(255,255,255,.75)':'rgba(40,0,10,.85)'; g.strokeText(k.tx,256,118); g.fillStyle=k.ink; g.fillText(k.tx,256,118);
   const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; return t; }
 const GATES=[], TGRP=[], FGRP=[];
-const VAL_H=Q('vh')?+Q('vh'):.62, VAL_W=5.2, NOTCH=.62, BLOCK_H=1.1, MT_H=1.3, WBR=.36, DEPTH=Q('dp')?+Q('dp'):2.0, FJ_RS=[.8,.8,.92], FJ_HS=(Q('fhs')||'.5,.41,.66').split(',').map(Number), FJ_C=Q('fc')?+Q('fc'):.9;   /* WBR＝穴1つぶんのうち、山（壁）がしめる割合 */   /* VAL_H＝谷の深さ（左右のはしの高さ）、NOTCH＝真ん中の切れ目の半分のはば */
+const VAL_H=Q('vh')?+Q('vh'):.62, VAL_W=5.2, NOTCH=.62, BLOCK_H=1.1, MT_H=1.3, WBR=.36, DEPTH=Q('dp')?+Q('dp'):2.0, FJ_RS=[.95,.95,.97], FJ_HS=(Q('fhs')||'.66,.44,.74').split(',').map(Number), FJ_C=Q('fc')?+Q('fc'):.9;   /* WBR＝穴1つぶんのうち、山（壁）がしめる割合 */   /* VAL_H＝谷の深さ（左右のはしの高さ）、NOTCH＝真ん中の切れ目の半分のはば */
 const valY=x=>{ const u=Math.min(1,Math.abs(x)/VAL_W); return VAL_H*u*u*(1.5-.5*u); };
 const wrapA=a=>{ a%=TAU; if(a>Math.PI) a-=TAU; if(a<-Math.PI) a+=TAU; return a; };
 /* 輪の形の部品を作る（prof＝[半径,高さ] の並び。高さには谷の形が足される。gap を入れると真ん中だけ切れる） */
@@ -121,16 +122,21 @@ function mountainGeo(wx,wz,h){ const N=48, M=18, pos=[], col=[], uv=[], idx=[], 
   const top=pos.length/3; pos.push(0,h*.94,0); col.push(.42,.45,.55); uv.push(.5,1); for(let i=0;i<N;i++){ const p=M*(N+1)+i; idx.push(p,top,p+1); }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals(); return g; }
 /* 真ん中にそびえる立体の富士山（穴の輪といっしょに回るので、山肌が流れて立体に見える） */
-function fujiGeo(R,h){ const N=120, M=44, pos=[], uv=[], idx=[], nz=(a,y)=>Math.sin(a*7+y*5)*.45+Math.sin(a*13-y*9+1.1)*.3+Math.sin(a*23+y*17+.4)*.25;
-  for(let j=0;j<=M;j++){ const y=j/M, pr=.085+.915*Math.pow(1-y,2.05); for(let i=0;i<=N;i++){ const a=i/N*TAU, r=R*pr*(1+.05*nz(a,y)*(.25+.75*y)*(1-.55*y)); pos.push(Math.cos(a)*r,h*y*(1+.03*nz(a*.5+1,y)*y),Math.sin(a)*r); uv.push(i/N*3,.03+.95*Math.pow(y,.6)); } }
+function fujiGeo(R,h){ const N=200, M=72, pos=[], uv=[], col=[], idx=[], n1=(a,y)=>Math.sin(a*7+y*5)*.45+Math.sin(a*13-y*9+1.1)*.3+Math.sin(a*23+y*17+.4)*.25;
+  /* 山肌：山頂から放射状にのびる尾根と谷（下へ行くほど深く、ゆるくうねる） */
+  const ridge=(a,y)=>{ const w=a+.25*Math.sin(y*6+a*3), r1=Math.abs(Math.sin(w*9)), r2=Math.abs(Math.sin(w*17+1.7)), r3=Math.abs(Math.sin(w*31+.6)); return (r1*.5+r2*.3+r3*.2); };
+  for(let j=0;j<=M;j++){ const y=j/M, pr=.07+.93*Math.pow(1-y,2.25); for(let i=0;i<=N;i++){ const a=i/N*TAU, rg=ridge(a,y), dp=(.02+.1*(1-y))*(.35+.65*Math.min(1,y*5)), r=R*pr*(1+dp*(rg-.55)+.03*n1(a,y)*(1-y));
+      pos.push(Math.cos(a)*r,h*y*(1+.025*n1(a*.5+1,y)*y),Math.sin(a)*r); uv.push(i/N*4,.03+.95*Math.pow(y,.6));
+      const snowL=.5+.07*n1(a*1.3+2,y)+.1*(rg-.5), sn=clamp((y-snowL)/.07,0,1), sh=.5+.55*rg;   /* 谷は暗く、尾根は明るく。雪は尾根に沿ってギザギザに下りる */
+      col.push(lerp(.7*sh,1.75,sn),lerp(.72*sh,1.8,sn),lerp(.8*sh,1.95,sn)); } }
   for(let j=0;j<M;j++) for(let i=0;i<N;i++){ const p=j*(N+1)+i, q=p+N+1; idx.push(p,q,p+1, p+1,q,q+1); }
-  const top=pos.length/3; pos.push(0,h*.95,0); uv.push(.5,1); for(let i=0;i<N;i++){ const p=M*(N+1)+i; idx.push(p,top,p+1); }
-  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals(); return g; }
+  const top=pos.length/3; pos.push(0,h*.93,0); uv.push(.5,1); col.push(1.2,1.25,1.4); for(let i=0;i<N;i++){ const p=M*(N+1)+i; idx.push(p,top,p+1); }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); g.setIndex(idx); g.computeVertexNormals(); return g; }
 function quad(p0,p1,p2,p3,mat){ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute([...p0,...p1,...p2,...p3],3)); g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,1],2)); g.setIndex([0,1,2,0,2,3]); g.computeVertexNormals(); const m=new THREE.Mesh(g,mat); m.receiveShadow=true; return m; }
 function ringMesh(k,prof,mat,gap){ const T=TIER[k], N=240, pos=[], idx=[], uv=[], P=prof.length; for(let i=0;i<=N;i++){ const a=i/N*TAU, da=wrapA(a-LAUNCH_A); for(let j=0;j<P;j++){ const r=prof[j][0], x=da*(T.r+W_TRACK*.5); pos.push(Math.cos(a)*r,T.y+prof[j][1]+valY(x),Math.sin(a)*r); uv.push(i/N,prof[j][2]!==undefined?prof[j][2]:j/(P-1)); } }
   for(let i=0;i<N;i++){ const am=(i+.5)/N*TAU, xm=wrapA(am-LAUNCH_A)*(T.r+BAY); if(gap && Math.abs(xm)<gap) continue; for(let j=0;j<P-1;j++){ const p=i*P+j, q=(i+1)*P+j; idx.push(p,p+1,q, q,p+1,q+1); } }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals(); const m=new THREE.Mesh(g,mat); m.receiveShadow=true; return m; }   /* [段][穴] ＝ {a:角度, kind, lamp:光る部品} */
-function build(){ const PT={}, TL=new THREE.TextureLoader(); let left=0; const tex=(f,rx)=>{ left++; const t=TL.load('./img/'+f+'.webp',()=>{ if(--left===0) window.__tex=true; }); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; if(rx){ t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(rx,1); } return t; }; const BT={}; for(const k in KIND) BT[k]=tex('b_'+k); M.track.map=tex('lane',8); M.track.needsUpdate=true; M.lip.map=M.track.map; M.lip.needsUpdate=true; M.rail.map=tex('rail',22); M.rail.needsUpdate=true; M.fuji=new THREE.MeshLambertMaterial({map:tex('mt',1),color:new THREE.Color(FJ_C,FJ_C,FJ_C*1.06)}); const PKB=tex('pk_back'), PKS=tex('pk_side',2); M.goldB=new THREE.MeshBasicMaterial({color:0xd9a93c}); const grad=(vert)=>{ const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d'), gr=vert?g.createLinearGradient(0,64,0,0):g.createLinearGradient(0,0,64,0); gr.addColorStop(0,'rgba(0,0,0,1)'); gr.addColorStop(.45,'rgba(60,60,60,1)'); gr.addColorStop(1,'rgba(255,255,255,1)'); g.fillStyle=gr; g.fillRect(0,0,64,64); const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t; }; const GRU=grad(false), GRV=grad(true); M.deck=new THREE.MeshBasicMaterial({color:0x132a6e}); for(const k in KIND){ if(k==='q'){ PT[k]=plateTex(k); continue; } left++; PT[k]=TL.load('./img/p_'+k+'.webp',()=>{ if(--left===0) window.__tex=true; }); PT[k].colorSpace=THREE.SRGBColorSpace; PT[k].anisotropy=8; }
+function build(){ const PT={}, TL=new THREE.TextureLoader(); let left=0; const tex=(f,rx)=>{ left++; const t=TL.load('./img/'+f+'.webp',()=>{ if(--left===0) window.__tex=true; }); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; if(rx){ t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(rx,1); } return t; }; const BT={}; for(const k in KIND) BT[k]=tex('b_'+k); M.track.map=tex('lane',8); M.track.needsUpdate=true; M.lip.map=M.track.map; M.lip.needsUpdate=true; M.rail.map=tex('rail',22); M.rail.needsUpdate=true; M.fuji=new THREE.MeshLambertMaterial({map:tex('mt',1),vertexColors:true,color:new THREE.Color(FJ_C,FJ_C,FJ_C*1.04)}); const PKB=tex('pk_back'), PKS=tex('pk_side',2); M.goldB=new THREE.MeshBasicMaterial({color:0xd9a93c}); const grad=(vert)=>{ const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d'), gr=vert?g.createLinearGradient(0,64,0,0):g.createLinearGradient(0,0,64,0); gr.addColorStop(0,'rgba(0,0,0,1)'); gr.addColorStop(.45,'rgba(60,60,60,1)'); gr.addColorStop(1,'rgba(255,255,255,1)'); g.fillStyle=gr; g.fillRect(0,0,64,64); const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t; }; const GRU=grad(false), GRV=grad(true); M.deck=new THREE.MeshBasicMaterial({color:0x132a6e}); for(const k in KIND){ if(k==='q'){ PT[k]=plateTex(k); continue; } left++; PT[k]=TL.load('./img/p_'+k+'.webp',()=>{ if(--left===0) window.__tex=true; }); PT[k].colorSpace=THREE.SRGBColorSpace; PT[k].anisotropy=8; }
   /* 土台 */
   const base=new THREE.Mesh(new THREE.CylinderGeometry(TIER[0].r+W_TRACK+.45,TIER[0].r+W_TRACK+.9,.9,128),M.lacquer); base.position.y=-.45; base.visible=false;
   const floor=new THREE.Mesh(new THREE.CircleGeometry(40,64),new THREE.MeshBasicMaterial({color:0x050304})); floor.visible=false; floor.rotation.x=-Math.PI/2; floor.position.y=-.9; scene.add(floor);
