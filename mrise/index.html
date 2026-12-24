@@ -19,7 +19,12 @@ html,body{margin:0;height:100%;background:#050304;overflow:hidden}
 #pop{left:50%;top:30%;transform:translate(-50%,-50%) scale(.6);font-family:DELA,'Mochiy Pop One',sans-serif;font-size:130px;opacity:0;white-space:nowrap;}
 #pop.show{animation:pop 1.5s cubic-bezier(.2,1.5,.4,1) forwards}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}30%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
-#sea{position:absolute;left:0;right:0;bottom:0;height:880px;pointer-events:none;background:url(./img/bg.webp) center 30%/cover no-repeat;-webkit-mask-image:radial-gradient(ellipse 60% 92% at 50% 4%,transparent 86%,#000 100%);mask-image:radial-gradient(ellipse 60% 92% at 50% 4%,transparent 86%,#000 100%);opacity:0;transition:opacity .6s}
+#sea{position:absolute;left:0;right:0;bottom:0;height:880px;pointer-events:none;opacity:0;transition:opacity .6s;-webkit-mask-image:radial-gradient(ellipse 62% 92% at 50% 4%,transparent 84%,#000 100%);mask-image:radial-gradient(ellipse 62% 92% at 50% 4%,transparent 84%,#000 100%)}
+#sea i{position:absolute;left:0;right:0;background:url(./img/sea.webp) 0 0/auto 100% repeat-x}
+#sea i.a{bottom:40px;height:330px;animation:seaA 240s linear infinite;opacity:.95}
+#sea i.b{bottom:-70px;height:400px;animation:seaB 150s linear infinite}
+@keyframes seaA{to{background-position-x:3416px}}
+@keyframes seaB{to{background-position-x:-4141px}}
 #flash{position:absolute;inset:0;background:#fff8e0;opacity:0;pointer-events:none}
 #vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;background:#000}
 #win{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(ellipse at center,rgba(40,24,0,.82),rgba(0,0,0,.94))}
@@ -40,7 +45,7 @@ html,body{margin:0;height:100%;background:#050304;overflow:hidden}
 </style></head><body>
 <div id="stage">
   <canvas id="cv" width="1920" height="880"></canvas>
-  <div id="sea"></div>
+  <div id="sea"><i class="a"></i><i class="b"></i></div>
   <div class="hud" id="stageNo">1段目</div>
   <div class="hud" id="wait">待ち<b id="waitN">0</b>玉</div>
   <div class="hud" id="who"></div>
@@ -53,7 +58,7 @@ html,body{margin:0;height:100%;background:#050304;overflow:hidden}
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1225-033500'; document.getElementById('ver').textContent=VER;
+const VER='1225-034500'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 const stage=document.getElementById('stage'); function fit(){ const s=Math.min(innerWidth/1920,innerHeight/880); stage.style.transform='scale('+s+') translate(-50%,-50%)'; } addEventListener('resize',fit); fit();
