@@ -7,7 +7,7 @@
 @font-face{font-family:DELA;src:url(./font/dela.woff2) format('woff2');font-display:block}
 @font-face{font-family:MPR;src:url(./font/mpr.woff2) format('woff2');font-weight:900;font-display:block}
 html,body{margin:0;height:100%;background:#050304;overflow:hidden}
-#stage{position:fixed;left:50%;top:50%;width:1920px;height:880px;transform-origin:0 0;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#1c1408 0%,#0a0605 55%,#030202 100%)}
+#stage{position:fixed;left:50%;top:50%;width:1920px;height:880px;transform-origin:0 0;overflow:hidden;background:radial-gradient(ellipse at 50% 108%,#ffb347 0%,#ff5a1f 18%,#a3160a 42%,#3d0705 70%,#1a0303 100%)}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 .hud{position:absolute;font-family:JS,'Noto Serif CJK JP','Noto Serif JP','Yu Mincho',serif;font-weight:900;color:#fff6dc;pointer-events:none}
 #who{right:26px;bottom:14px;width:640px;height:114px;background:url(./img/f_band.webp) center/100% 100% no-repeat;font-size:30px;line-height:112px;white-space:nowrap;text-align:left;padding-left:100px;box-sizing:border-box;overflow:hidden}
@@ -47,7 +47,7 @@ html,body{margin:0;height:100%;background:#050304;overflow:hidden}
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1224-183600'; document.getElementById('ver').textContent=VER;
+const VER='1224-185200'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 const stage=document.getElementById('stage'); function fit(){ const s=Math.min(innerWidth/1920,innerHeight/880); stage.style.transform='scale('+s+') translate(-50%,-50%)'; } addEventListener('resize',fit); fit();
@@ -116,7 +116,7 @@ function ringMesh(k,prof,mat,gap){ const T=TIER[k], N=240, pos=[], idx=[], uv=[]
 function build(){ const PT={}, TL=new THREE.TextureLoader(); let left=0; const tex=(f,rx)=>{ left++; const t=TL.load('./img/'+f+'.webp',()=>{ if(--left===0) window.__tex=true; }); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; if(rx){ t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(rx,1); } return t; }; const BT={}; for(const k in KIND) BT[k]=tex('b_'+k); M.track.map=tex('lane',10); M.track.needsUpdate=true; for(const k in KIND){ if(k==='q'){ PT[k]=plateTex(k); continue; } left++; PT[k]=TL.load('./img/p_'+k+'.webp',()=>{ if(--left===0) window.__tex=true; }); PT[k].colorSpace=THREE.SRGBColorSpace; PT[k].anisotropy=8; }
   /* 土台 */
   const base=new THREE.Mesh(new THREE.CylinderGeometry(TIER[0].r+W_TRACK+.45,TIER[0].r+W_TRACK+.9,.9,128),M.lacquer); base.position.y=-.45; base.receiveShadow=true; scene.add(base);
-  const floor=new THREE.Mesh(new THREE.CircleGeometry(40,64),new THREE.MeshBasicMaterial({color:0x050304})); floor.rotation.x=-Math.PI/2; floor.position.y=-.9; scene.add(floor);
+  const floor=new THREE.Mesh(new THREE.CircleGeometry(40,64),new THREE.MeshBasicMaterial({color:0x050304})); floor.visible=false; floor.rotation.x=-Math.PI/2; floor.position.y=-.9; scene.add(floor);
   TIER.forEach((T,k)=>{ const n=T.holes.length, yb=T.y; GATES[k]=[]; const tg=new THREE.Group(); scene.add(tg); TGRP[k]=tg; const fg=new THREE.Group(); scene.add(fg); FGRP[k]=fg;
     /* ── 動かない部分：玉がゆれる谷のレーン（真ん中がいちばん低い）と、手前の青いふち、穴の輪との間の青い仕切り（真ん中だけ切れている） ── */
     const ri=T.r+BAY+.06, ro=T.r+W_TRACK;
@@ -125,19 +125,21 @@ function build(){ const PT={}, TL=new THREE.TextureLoader(); let left=0; const t
     fg.add(ringMesh(k,[[ri-.02,-.3],[ri,.2],[ri+.06,.25],[ri+.13,.2],[ri+.16,0]],M.rail,NOTCH));
     /* ── 回る部分：穴の輪 ── */
     const wf=new THREE.Mesh(new THREE.RingGeometry(T.r-.02,ri,128,1),M.hole); wf.rotation.x=-Math.PI/2; wf.position.y=yb-.02; tg.add(wf);
-    const drum=new THREE.Mesh(new THREE.CylinderGeometry(T.r,T.r,H_DRUM,128,1,true),new THREE.MeshBasicMaterial({map:tex('wall',Math.max(2,Math.round(TAU*T.r/(H_DRUM*3)))),color:0xd8d8d8})); drum.position.y=yb+H_DRUM/2; scene.add(drum);
+    const drum=new THREE.Mesh(new THREE.CylinderGeometry(T.r,T.r,H_DRUM,128,1,true),new THREE.MeshBasicMaterial({color:0x5a1408})); drum.position.y=yb+H_DRUM/2; scene.add(drum);
     const band=new THREE.Mesh(new THREE.TorusGeometry(T.r+.01,.04,12,160),M.gold); band.rotation.x=Math.PI/2; band.position.y=yb+H_DRUM-.02; scene.add(band);
-    const top=new THREE.Mesh(new THREE.CircleGeometry(T.r,128),M.hole); top.rotation.x=-Math.PI/2; top.position.y=yb+H_DRUM-.004; scene.add(top);
+    const top=new THREE.Mesh(new THREE.CircleGeometry(T.r,128),new THREE.MeshBasicMaterial({color:0x3a0c06})); top.rotation.x=-Math.PI/2; top.position.y=yb+H_DRUM-.004; scene.add(top);
     if(k===TIER.length-1){ const st=new THREE.Mesh(new THREE.OctahedronGeometry(.75,0),new THREE.MeshPhysicalMaterial({color:0xffd24a,metalness:1,roughness:.08,emissive:0xff9a00,emissiveIntensity:.35})); st.position.y=yb+H_DRUM+1.0; st.scale.y=1.35; tg.add(st); build.star=st; }
-    const aw=TAU/n, rm=T.r+BAY/2, pitch=aw*rm, wb=pitch*.2, gw=pitch-2*wb-.04, db=(gw/2+wb/2+.02)/rm;
+    const aw=TAU/n, rm=T.r+BAY/2, pitch=aw*rm, wb=pitch*.3, gw=pitch-wb-.04;
+    const wm=new THREE.MeshStandardMaterial({map:BT.out,emissiveMap:BT.out,emissive:0xffffff,emissiveIntensity:.5,roughness:.3,metalness:.1,envMapIntensity:.3});
     for(let i=0;i<n;i++){ const a=i*aw, kind=T.holes[i], K=KIND[kind], G=new THREE.Group(); G.position.set(Math.cos(a)*T.r,yb,Math.sin(a)*T.r); G.rotation.y=-a+Math.PI/2;   /* この部品の中では、手前（+z）が外がわ */
-      const lm=new THREE.MeshStandardMaterial({map:BT[kind],emissiveMap:BT[kind],emissive:0xffffff,emissiveIntensity:kind==='out'?.45:.8,roughness:.3,metalness:.1,envMapIntensity:.3});
-      /* 穴の両わきの、出っぱったブロック（凸） */
-      for(const sd of [-1,1]){ const bx=new THREE.Mesh(new THREE.BoxGeometry(wb,BLOCK_H,BAY),lm); bx.position.set(sd*(gw/2+wb/2+.02),BLOCK_H/2,BAY/2+.02); bx.castShadow=true; G.add(bx);
-}
-      const fl=new THREE.Mesh(new THREE.PlaneGeometry(gw,BAY),new THREE.MeshBasicMaterial({color:K.c,transparent:true,opacity:0})); fl.rotation.x=-Math.PI/2; fl.position.set(0,.01,BAY/2); G.add(fl);
+      const lm=new THREE.MeshStandardMaterial({map:BT[kind],emissiveMap:BT[kind],emissive:0xffffff,emissiveIntensity:kind==='out'?.0:.8,roughness:.3,metalness:.1,envMapIntensity:.3,color:kind==='out'?0x000000:0xffffff});
+      /* 穴の奥の板（当たり系は色つきで光る。ハズレは黒） */
+      const bk=new THREE.Mesh(new THREE.PlaneGeometry(gw,BLOCK_H),lm); bk.position.set(0,BLOCK_H/2,.02); G.add(bk);
+      /* となりの穴との間の、出っぱった1枚の壁 */
+      { const W=new THREE.Group(); W.rotation.y=-aw/2; const bx=new THREE.Mesh(new THREE.BoxGeometry(wb,BLOCK_H,BAY),wm); bx.position.set(0,BLOCK_H/2,BAY/2+.02); bx.castShadow=true; W.add(bx); const WW=new THREE.Group(); WW.position.set(-Math.sin(aw/2)*T.r*0,0,0); G.add(W); W.position.set(Math.sin(aw/2)*T.r,0,-(1-Math.cos(aw/2))*T.r); }
+      const fl=new THREE.Mesh(new THREE.PlaneGeometry(gw,BAY),new THREE.MeshBasicMaterial({color:K.c,transparent:true,opacity:kind==='out'?0:.35})); fl.rotation.x=-Math.PI/2; fl.position.set(0,.01,BAY/2); G.add(fl);
       const pw=Math.min(pitch*.74,2.2), ph=kind==='q'?pw*224/512:pw/3, pl=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph),new THREE.MeshBasicMaterial({map:PT[kind],transparent:true,toneMapped:false})); pl.position.set(0,BLOCK_H+.12+ph*.5,.5); pl.rotation.x=-.5; G.add(pl);
-      tg.add(G); GATES[k].push({G,a,kind,lm,fl,base:kind==='out'?.45:.8}); }
+      tg.add(G); GATES[k].push({G,a,kind,lm,fl,base:kind==='out'?0:.8}); }
   });
   /* 発射口：金の筒。玉はここから右へ出てくる */
   const L=new THREE.Group(); const body=new THREE.Mesh(new THREE.CylinderGeometry(.62,.62,1.5,48),M.gold); body.position.y=.75; body.castShadow=true; L.add(body);
