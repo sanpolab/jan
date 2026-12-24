@@ -7,7 +7,7 @@
 @font-face{font-family:DELA;src:url(./font/dela.woff2) format('woff2');font-display:block}
 @font-face{font-family:MPR;src:url(./font/mpr.woff2) format('woff2');font-weight:900;font-display:block}
 html,body{margin:0;height:100%;background:#050304;overflow:hidden}
-#stage{position:fixed;left:50%;top:50%;width:1920px;height:880px;transform-origin:0 0;overflow:hidden;background:radial-gradient(ellipse at 50% 108%,#ffb347 0%,#ff5a1f 18%,#a3160a 42%,#3d0705 70%,#1a0303 100%)}
+#stage{position:fixed;left:50%;top:50%;width:1920px;height:880px;transform-origin:0 0;overflow:hidden;background:#1a0503 url(./img/bg.webp) center 35%/cover no-repeat}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 .hud{position:absolute;font-family:JS,'Noto Serif CJK JP','Noto Serif JP','Yu Mincho',serif;font-weight:900;color:#fff6dc;pointer-events:none}
 #who{right:26px;bottom:14px;width:640px;height:114px;background:url(./img/f_band.webp) center/100% 100% no-repeat;font-size:30px;line-height:112px;white-space:nowrap;text-align:left;padding-left:100px;box-sizing:border-box;overflow:hidden}
@@ -47,7 +47,7 @@ html,body{margin:0;height:100%;background:#050304;overflow:hidden}
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1224-185200'; document.getElementById('ver').textContent=VER;
+const VER='1224-190600'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 const stage=document.getElementById('stage'); function fit(){ const s=Math.min(innerWidth/1920,innerHeight/880); stage.style.transform='scale('+s+') translate(-50%,-50%)'; } addEventListener('resize',fit); fit();
@@ -91,10 +91,10 @@ const follow=new THREE.PointLight(0xffe6b0,30,9,2); scene.add(follow);
 
 const M={
   lacquer:new THREE.MeshPhysicalMaterial({color:0x0b0b0e,roughness:.22,metalness:.4,clearcoat:1,clearcoatRoughness:.12}),
-  track:new THREE.MeshLambertMaterial({color:0xffffff,emissive:0x0a0a40,side:THREE.DoubleSide}),
+  track:new THREE.MeshLambertMaterial({color:0xffffff,emissive:0x1a0805,side:THREE.DoubleSide}),
   gold:new THREE.MeshStandardMaterial({color:0xe2b24a,roughness:.22,metalness:1}),
   goldMat:new THREE.MeshStandardMaterial({color:0xc9983a,roughness:.42,metalness:1}),
-  hole:new THREE.MeshBasicMaterial({color:0x000000}), wall:new THREE.MeshStandardMaterial({color:0x050506,roughness:.9,metalness:0,envMapIntensity:.1}), rail:new THREE.MeshStandardMaterial({color:0x2a3cff,roughness:.3,metalness:.2,emissive:0x1020c0,emissiveIntensity:.8,side:THREE.DoubleSide}), lip:new THREE.MeshStandardMaterial({color:0x1420b8,roughness:.32,metalness:.25,emissive:0x060a50,emissiveIntensity:.6,side:THREE.DoubleSide,envMapIntensity:.6}),
+  hole:new THREE.MeshBasicMaterial({color:0x000000}), wall:new THREE.MeshStandardMaterial({color:0x050506,roughness:.9,metalness:0,envMapIntensity:.1}), rail:new THREE.MeshBasicMaterial({color:0xf2f2f2,side:THREE.DoubleSide,toneMapped:false}), lip:new THREE.MeshStandardMaterial({color:0xffffff,roughness:.35,metalness:.3,emissive:0x2a0a04,emissiveIntensity:1,side:THREE.DoubleSide,envMapIntensity:.5}),
   glass:new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.05,metalness:0,transparent:true,opacity:.2,clearcoat:1}),
 };
 function plateTex(kind){ const k=KIND[kind], c=document.createElement('canvas'); c.width=512; c.height=224; const g=c.getContext('2d');
@@ -110,36 +110,36 @@ const VAL_H=Q('vh')?+Q('vh'):.62, VAL_W=5.2, NOTCH=.62, BLOCK_H=1.1;   /* VAL_H�
 const valY=x=>{ const u=Math.min(1,Math.abs(x)/VAL_W); return VAL_H*u*u*(1.5-.5*u); };
 const wrapA=a=>{ a%=TAU; if(a>Math.PI) a-=TAU; if(a<-Math.PI) a+=TAU; return a; };
 /* 輪の形の部品を作る（prof＝[半径,高さ] の並び。高さには谷の形が足される。gap を入れると真ん中だけ切れる） */
-function ringMesh(k,prof,mat,gap){ const T=TIER[k], N=240, pos=[], idx=[], uv=[], P=prof.length; for(let i=0;i<=N;i++){ const a=i/N*TAU, da=wrapA(a-LAUNCH_A); for(let j=0;j<P;j++){ const r=prof[j][0], x=da*(T.r+W_TRACK*.5); pos.push(Math.cos(a)*r,T.y+prof[j][1]+valY(x),Math.sin(a)*r); uv.push(i/N,j/(P-1)); } }
+function ringMesh(k,prof,mat,gap){ const T=TIER[k], N=240, pos=[], idx=[], uv=[], P=prof.length; for(let i=0;i<=N;i++){ const a=i/N*TAU, da=wrapA(a-LAUNCH_A); for(let j=0;j<P;j++){ const r=prof[j][0], x=da*(T.r+W_TRACK*.5); pos.push(Math.cos(a)*r,T.y+prof[j][1]+valY(x),Math.sin(a)*r); uv.push(i/N,prof[j][2]!==undefined?prof[j][2]:j/(P-1)); } }
   for(let i=0;i<N;i++){ const am=(i+.5)/N*TAU, xm=wrapA(am-LAUNCH_A)*(T.r+BAY); if(gap && Math.abs(xm)<gap) continue; for(let j=0;j<P-1;j++){ const p=i*P+j, q=(i+1)*P+j; idx.push(p,p+1,q, q,p+1,q+1); } }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals(); const m=new THREE.Mesh(g,mat); m.receiveShadow=true; return m; }   /* [段][穴] ＝ {a:角度, kind, lamp:光る部品} */
-function build(){ const PT={}, TL=new THREE.TextureLoader(); let left=0; const tex=(f,rx)=>{ left++; const t=TL.load('./img/'+f+'.webp',()=>{ if(--left===0) window.__tex=true; }); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; if(rx){ t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(rx,1); } return t; }; const BT={}; for(const k in KIND) BT[k]=tex('b_'+k); M.track.map=tex('lane',10); M.track.needsUpdate=true; for(const k in KIND){ if(k==='q'){ PT[k]=plateTex(k); continue; } left++; PT[k]=TL.load('./img/p_'+k+'.webp',()=>{ if(--left===0) window.__tex=true; }); PT[k].colorSpace=THREE.SRGBColorSpace; PT[k].anisotropy=8; }
+function build(){ const PT={}, TL=new THREE.TextureLoader(); let left=0; const tex=(f,rx)=>{ left++; const t=TL.load('./img/'+f+'.webp',()=>{ if(--left===0) window.__tex=true; }); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; if(rx){ t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(rx,1); } return t; }; const BT={}; for(const k in KIND) BT[k]=tex('b_'+k); M.track.map=tex('lane',14); M.track.needsUpdate=true; M.lip.map=M.track.map; M.lip.needsUpdate=true; M.rail.map=tex('rail',22); M.rail.needsUpdate=true; const PK=tex('pocket'); for(const k in KIND){ if(k==='q'){ PT[k]=plateTex(k); continue; } left++; PT[k]=TL.load('./img/p_'+k+'.webp',()=>{ if(--left===0) window.__tex=true; }); PT[k].colorSpace=THREE.SRGBColorSpace; PT[k].anisotropy=8; }
   /* 土台 */
-  const base=new THREE.Mesh(new THREE.CylinderGeometry(TIER[0].r+W_TRACK+.45,TIER[0].r+W_TRACK+.9,.9,128),M.lacquer); base.position.y=-.45; base.receiveShadow=true; scene.add(base);
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(TIER[0].r+W_TRACK+.45,TIER[0].r+W_TRACK+.9,.9,128),M.lacquer); base.position.y=-.45; base.visible=false;
   const floor=new THREE.Mesh(new THREE.CircleGeometry(40,64),new THREE.MeshBasicMaterial({color:0x050304})); floor.visible=false; floor.rotation.x=-Math.PI/2; floor.position.y=-.9; scene.add(floor);
   TIER.forEach((T,k)=>{ const n=T.holes.length, yb=T.y; GATES[k]=[]; const tg=new THREE.Group(); scene.add(tg); TGRP[k]=tg; const fg=new THREE.Group(); scene.add(fg); FGRP[k]=fg;
     /* ── 動かない部分：玉がゆれる谷のレーン（真ん中がいちばん低い）と、手前の青いふち、穴の輪との間の青い仕切り（真ん中だけ切れている） ── */
     const ri=T.r+BAY+.06, ro=T.r+W_TRACK;
     fg.add(ringMesh(k,[[ri,0],[ri+.5,0],[ro-.6,.0],[ro-.25,.03]],M.track,null));
     fg.add(ringMesh(k,[[ro-.25,.03],[ro-.05,.09],[ro+.1,.2],[ro+.2,.36],[ro+.28,.4],[ro+.34,.36],[ro+.36,-1.2]],M.lip,null));
-    fg.add(ringMesh(k,[[ri-.02,-.3],[ri,.2],[ri+.06,.25],[ri+.13,.2],[ri+.16,0]],M.rail,NOTCH));
+    fg.add(ringMesh(k,[[ri-.02,-.3,1],[ri,.26,1],[ri+.06,.32,.96],[ri+.13,.28,.8],[ri+.18,0,.02]],M.rail,NOTCH));
     /* ── 回る部分：穴の輪 ── */
     const wf=new THREE.Mesh(new THREE.RingGeometry(T.r-.02,ri,128,1),M.hole); wf.rotation.x=-Math.PI/2; wf.position.y=yb-.02; tg.add(wf);
-    const drum=new THREE.Mesh(new THREE.CylinderGeometry(T.r,T.r,H_DRUM,128,1,true),new THREE.MeshBasicMaterial({color:0x5a1408})); drum.position.y=yb+H_DRUM/2; scene.add(drum);
-    const band=new THREE.Mesh(new THREE.TorusGeometry(T.r+.01,.04,12,160),M.gold); band.rotation.x=Math.PI/2; band.position.y=yb+H_DRUM-.02; scene.add(band);
-    const top=new THREE.Mesh(new THREE.CircleGeometry(T.r,128),new THREE.MeshBasicMaterial({color:0x3a0c06})); top.rotation.x=-Math.PI/2; top.position.y=yb+H_DRUM-.004; scene.add(top);
-    if(k===TIER.length-1){ const st=new THREE.Mesh(new THREE.OctahedronGeometry(.75,0),new THREE.MeshPhysicalMaterial({color:0xffd24a,metalness:1,roughness:.08,emissive:0xff9a00,emissiveIntensity:.35})); st.position.y=yb+H_DRUM+1.0; st.scale.y=1.35; tg.add(st); build.star=st; }
+    const WH=BLOCK_H+.06, drum=new THREE.Mesh(new THREE.CylinderGeometry(T.r,T.r,WH,128,1,true),new THREE.MeshBasicMaterial({color:0x070404})); drum.position.y=yb+WH/2; tg.add(drum);
+    const band=new THREE.Mesh(new THREE.TorusGeometry(T.r+.01,.04,12,160),M.gold); band.rotation.x=Math.PI/2; band.position.y=yb+WH; tg.add(band);
+    const top=new THREE.Mesh(new THREE.CircleGeometry(T.r,128),new THREE.MeshBasicMaterial({map:tex('lane',1),color:0x9a8a84})); top.rotation.x=-Math.PI/2; top.position.y=yb+WH-.004; tg.add(top);
+    if(k===TIER.length-1){ const st=new THREE.Mesh(new THREE.OctahedronGeometry(.75,0),new THREE.MeshPhysicalMaterial({color:0xffd24a,metalness:1,roughness:.08,emissive:0xff9a00,emissiveIntensity:.35})); st.position.y=yb+WH+1.0; st.scale.y=1.35; tg.add(st); build.star=st; }
     const aw=TAU/n, rm=T.r+BAY/2, pitch=aw*rm, wb=pitch*.3, gw=pitch-wb-.04;
     const wm=new THREE.MeshStandardMaterial({map:BT.out,emissiveMap:BT.out,emissive:0xffffff,emissiveIntensity:.5,roughness:.3,metalness:.1,envMapIntensity:.3});
     for(let i=0;i<n;i++){ const a=i*aw, kind=T.holes[i], K=KIND[kind], G=new THREE.Group(); G.position.set(Math.cos(a)*T.r,yb,Math.sin(a)*T.r); G.rotation.y=-a+Math.PI/2;   /* この部品の中では、手前（+z）が外がわ */
-      const lm=new THREE.MeshStandardMaterial({map:BT[kind],emissiveMap:BT[kind],emissive:0xffffff,emissiveIntensity:kind==='out'?.0:.8,roughness:.3,metalness:.1,envMapIntensity:.3,color:kind==='out'?0x000000:0xffffff});
+      const lm=new THREE.MeshBasicMaterial({map:PK,color:0xffffff}); const gl=new THREE.MeshBasicMaterial({map:BT[kind],transparent:true,opacity:kind==='out'?0:.55,blending:THREE.AdditiveBlending,depthWrite:false}); lm.emissiveIntensity=0;
       /* 穴の奥の板（当たり系は色つきで光る。ハズレは黒） */
-      const bk=new THREE.Mesh(new THREE.PlaneGeometry(gw,BLOCK_H),lm); bk.position.set(0,BLOCK_H/2,.02); G.add(bk);
+      const bk=new THREE.Mesh(new THREE.PlaneGeometry(gw,BLOCK_H),lm); bk.position.set(0,BLOCK_H/2,.02); G.add(bk); const bg2=new THREE.Mesh(new THREE.PlaneGeometry(gw*.86,BLOCK_H*.86),gl); bg2.position.set(0,BLOCK_H/2,.03); G.add(bg2);
       /* となりの穴との間の、出っぱった1枚の壁 */
       { const W=new THREE.Group(); W.rotation.y=-aw/2; const bx=new THREE.Mesh(new THREE.BoxGeometry(wb,BLOCK_H,BAY),wm); bx.position.set(0,BLOCK_H/2,BAY/2+.02); bx.castShadow=true; W.add(bx); const WW=new THREE.Group(); WW.position.set(-Math.sin(aw/2)*T.r*0,0,0); G.add(W); W.position.set(Math.sin(aw/2)*T.r,0,-(1-Math.cos(aw/2))*T.r); }
       const fl=new THREE.Mesh(new THREE.PlaneGeometry(gw,BAY),new THREE.MeshBasicMaterial({color:K.c,transparent:true,opacity:kind==='out'?0:.35})); fl.rotation.x=-Math.PI/2; fl.position.set(0,.01,BAY/2); G.add(fl);
       const pw=Math.min(pitch*.74,2.2), ph=kind==='q'?pw*224/512:pw/3, pl=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph),new THREE.MeshBasicMaterial({map:PT[kind],transparent:true,toneMapped:false})); pl.position.set(0,BLOCK_H+.12+ph*.5,.5); pl.rotation.x=-.5; G.add(pl);
-      tg.add(G); GATES[k].push({G,a,kind,lm,fl,base:kind==='out'?0:.8}); }
+      tg.add(G); GATES[k].push({G,a,kind,lm,gl,fl,base:kind==='out'?0:.8}); }
   });
   /* 発射口：金の筒。玉はここから右へ出てくる */
   const L=new THREE.Group(); const body=new THREE.Mesh(new THREE.CylinderGeometry(.62,.62,1.5,48),M.gold); body.position.y=.75; body.castShadow=true; L.add(body);
@@ -170,9 +170,9 @@ function startRun(c,k){ const T=TIER[k], kind=draw1(c.type,k,c.force&&c.force[k]
 const WSPD=Q('ws')?+Q('ws'):.34;   /* 穴の輪が回る速さ（1段目） */
 function next(){ if(S.cur || !S.q.length || S.winT>0) return; const c=S.q.shift(); S.cur=c; ball.material=ballMat[c.type]; ball.visible=true; ball.scale.setScalar(1); startRun(c,0); }
 function pop(tx,col){ const p=$('pop'); p.innerHTML='<img src="./img/up.webp" style="height:300px">'; p.style.color=col; p.classList.remove('show'); void p.offsetWidth; p.classList.add('show'); }
-function lamp(k,hi,v){ const g=GATES[k][hi]; if(g.kind!=='out') g.lm.emissiveIntensity=Math.min(1.6,v*.6); }
+function lamp(k,hi,v){ const g=GATES[k][hi]; if(g.kind!=='out') g.gl.opacity=Math.min(1,v*.3); }
 function update(dt){ S.t+=dt; for(let i=0;i<TGRP.length;i++){ S.wa[i]+=S.ww[i]*dt; TGRP[i].rotation.y=-S.wa[i]; } if(build.star){ build.star.rotation.y+=dt*.8; }
-  for(const row of GATES) for(const g of row){ if(g.kind!=='out' && !g.hot) g.lm.emissiveIntensity=g.base*(.8+.2*Math.sin(S.t*3+g.a*3)); }
+  for(const row of GATES) for(const g of row){ if(g.kind!=='out' && !g.hot) g.gl.opacity=.5+.12*Math.sin(S.t*3+g.a*3); }
   if(S.winT>0){ S.winT-=dt; if(S.winT<=0){ $('win').classList.remove('show'); } }
   const c=S.cur; if(!c){ next(); return; } const T=TIER[c.k]; c.t+=dt;
   if(c.ph==='run'){ const ro=T.r+W_TRACK-BR-.1, rn=T.r+BAY+BR+.16, n=T.holes.length, aw=TAU/n;
