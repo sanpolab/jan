@@ -58,7 +58,7 @@ html,body{margin:0;height:100%;background:#050304;overflow:hidden}
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1225-034500'; document.getElementById('ver').textContent=VER;
+const VER='1225-035500'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 const stage=document.getElementById('stage'); function fit(){ const s=Math.min(innerWidth/1920,innerHeight/880); stage.style.transform='scale('+s+') translate(-50%,-50%)'; } addEventListener('resize',fit); fit();
@@ -155,7 +155,7 @@ function summitGeo(R,h){ const N=160, pos=[], uv=[], col=[], idx=[], nz=(a,s)=>M
   const top=pos.length/3; pos.push(0,h*.45,0); uv.push(.5,.1); col.push(1.3,1.35,1.5); for(let i=0;i<N;i++){ const p=(rings.length-1)*(N+1)+i; idx.push(p,top,p+1); }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); g.setIndex(idx); g.computeVertexNormals(); return g; }
 /* ルーレットの盤：届いた絵を上から貼った、ふちの立ち上がった皿。真ん中が少し高く、仕切りが出っぱっている */
-const SEA_K=Q('sea')?+Q('sea'):0; const RL_R=Q('rr')?+Q('rr'):3.7, RL_SEG=['jp','out','chest','out','chest','out','chest','out'];   /* 絵の真上のマスから時計回り */
+const SEA_K=Q('sea')?+Q('sea'):2; const RL_R=Q('rr')?+Q('rr'):3.7, RL_SEG=['jp','out','chest','out','chest','out','chest','out'];   /* 絵の真上のマスから時計回り */
 const rlSegA=i=>Math.PI/2-i*TAU/8;   /* 盤の中での、マスiの真ん中の向き */
 function rouletteBuild(tex){ const G=new THREE.Group(), N=96, prof=[[0,.34],[.1,.34],[.14,.2],[.5,.1],[.78,.04],[.86,.03],[.9,.1],[.93,.2],[1,.22]], pos=[], uv=[], idx=[], P=prof.length;
   for(let i=0;i<=N;i++){ const a=i/N*TAU; for(let j=0;j<P;j++){ const r=prof[j][0]*RL_R, rr=Math.min(prof[j][0],1); pos.push(Math.cos(a)*r,prof[j][1]*RL_R*.5,Math.sin(a)*r); uv.push(.5+Math.cos(a)*rr*.497,.5+Math.sin(a)*rr*.497); } }
@@ -240,7 +240,13 @@ const PIN=k=>Math.min(DEPTH,TIER[k].r*.42)*.5;   /* 玉が穴の中で止まる�
 function geo(k){ const T=TIER[k], n=T.holes.length, aw=TAU/n, pitch=aw*(T.r+BAY/2), wb=pitch*WBR, gw=pitch-wb-.04; return {T,n,aw,pitch,wb,gw}; }
 /* その時刻に、真ん中の切れ目の正面にあるのが「壁」か「穴」か。d＝いちばん近い穴の真ん中からのずれ（長さ） */
 function front(k,wa){ const g=geo(k), f=((LAUNCH_A-wa)/g.aw%1+1.5)%1-.5; return {d:Math.abs(f)*g.pitch,f,g}; }
-function startRun(c,k){ const T=TIER[k], kind=draw1(c.type,k,c.force&&c.force[k]), idx=[]; T.holes.forEach((h,i)=>{ if(h===kind) idx.push(i); }); const sg=k%2?-1:1, g=geo(k), W0=WSPD*(7.35/(T.r+BAY/2))*.8;
+/* 効果音（クルーンとコイン落としで使っている音を流用）。同じ音は少し間をあけて、重なってうるさくならないようにする */
+const SND=['swing','heavy','bad','jean','fanfare','cheer','clap','m_in','m_rain','s_lvup','s_spin','s_roll','s_don','s_jpc'], sndBuf={}, SE_LAST={}; let actx=null, seGain=null; window.__se=[]; window.__snd=sndBuf;
+function audioInit(){ if(actx){ if(actx.state==='suspended') actx.resume().catch(()=>{}); return; } try{ actx=new (window.AudioContext||window.webkitAudioContext)(); seGain=actx.createGain(); seGain.gain.value=Q('vol')?+Q('vol'):.8; const hs=actx.createBiquadFilter(); hs.type='highshelf'; hs.frequency.value=5000; hs.gain.value=-6; seGain.connect(hs); hs.connect(actx.destination);
+  for(const k of SND) fetch('./snd/'+k+'.mp3').then(r=>r.arrayBuffer()).then(b=>actx.decodeAudioData(b)).then(b=>{ sndBuf[k]=b; }).catch(()=>{}); }catch(e){} }
+function se(k,v,gap){ if(window.__se.length<400) window.__se.push(k); if(!actx || !sndBuf[k] || window.__frozen) return; const now=actx.currentTime; if(SE_LAST[k] && now-SE_LAST[k]<(gap||.08)) return; SE_LAST[k]=now; try{ const sr=actx.createBufferSource(), gn=actx.createGain(); sr.buffer=sndBuf[k]; gn.gain.value=v==null?.6:v; sr.connect(gn); gn.connect(seGain); sr.start(); }catch(e){} }
+audioInit(); addEventListener('pointerdown',audioInit,true); addEventListener('keydown',audioInit,true);
+function startRun(c,k){ c.sq=-1; se('swing',.5); const T=TIER[k], kind=draw1(c.type,k,c.force&&c.force[k]), idx=[]; T.holes.forEach((h,i)=>{ if(h===kind) idx.push(i); }); const sg=k%2?-1:1, g=geo(k), W0=WSPD*(7.35/(T.r+BAY/2))*.8;
   /* 先に「どの穴に入るか」を決める。玉は切れ目に着くたびに、正面が壁ならはじかれ、穴なら必ず入る。
      そうなるよう「着く時刻」を組む：最後に着く時にねらいの穴が真正面、その前に着く時はぜんぶ壁の正面。穴が開いているのに入らない、は起きない */
   let plan=null; for(let tr=0;tr<6000 && !plan;tr++){ const lo=tr<4000?.72:.5, hiW=tr<4000?1.35:1.9, m=tr>5500?1:pick([1,2,2,3,3,3,4]), arr=[rand(6.5,tr<4000?10.5:15)], B=[]; for(let q=1;q<m;q++){ const tau=rand(1.0,1.75); B.push({tau,A:rand(.55,1.0),R:rand(.45,.8)}); arr.push(arr[q-1]+tau); }
@@ -258,14 +264,14 @@ function update(dt){ S.t+=dt; { const c0=S.cur, on=(c0&&c0.k>=SEA_K&&!/^rl(vid|w
   const c=S.cur; if(!c){ next(); return; } const T=TIER[c.k]; c.t+=dt;
   if(c.ph==='run'){ const ro=T.r+W_TRACK-BR-.1, rn=T.r+BAY+BR+.05;
     if(c.t<c.Ds){ /* 谷の中を、ふり子のように左右にゆれる。だんだん小さくなって、真ん中の切れ目に寄っていく */
-      const u=c.t/c.Ds, env=Math.pow(1-u,1.45), sw=Math.cos(c.t*TAU/SWING_T); c.a=LAUNCH_A+c.p0*env*sw; const ap=clamp((c.t-(c.Ds-.7))/.7,0,1); c.rho=lerp(lerp(rn+.95,ro,Math.pow(env,.6)),rn,ap*ap*(3-2*ap)); }   /* ゆれている間は仕切りから玉1個ぶん離れている。最後の0.7秒で切れ目へ転がりこむ */
+      const u=c.t/c.Ds, env=Math.pow(1-u,1.45), sw=Math.cos(c.t*TAU/SWING_T); c.a=LAUNCH_A+c.p0*env*sw; const ap=clamp(c.t/.45,0,1); c.rho=lerp(T.r+W_TRACK*.6,rn+.03,ap*ap*(3-2*ap)); }   /* 筒を出たらすぐ奥の仕切りに寄って、そのまま仕切りに沿ってゆれる */
     else { /* 切れ目に着いた時、正面が壁だった：回ってくる壁に押されて、横と手前にはじかれ、谷をころがって戻ってくる */
-      let q=0; while(q<c.arr.length-2 && c.t>=c.arr[q+1]) q++; const b=c.B[q]; if(b && c.t<c.D){ const s0=clamp((c.t-c.arr[q])/b.tau,0,1), e=Math.sin(Math.PI*Math.pow(s0,.72)); c.rho=rn+b.R*e; c.a=LAUNCH_A+Math.sign(S.ww[c.k])*b.A*e/c.rho; } else { c.rho=rn; c.a=LAUNCH_A; } }
-    c.y=T.y+BR+valY((c.a-LAUNCH_A)*c.rho); if(c.t>=c.D){ c.ph='in'; c.t=0; c.loc=wrapA(GATES[c.k][c.hi].a+(c.a-LAUNCH_A)); c.r0=c.rho; } }
+      let q=0; while(q<c.arr.length-2 && c.t>=c.arr[q+1]) q++; const b=c.B[q]; if(c.sq!==q){ c.sq=q; if(b && c.t<c.D) se('heavy',.4); } if(b && c.t<c.D){ const s0=clamp((c.t-c.arr[q])/b.tau,0,1), e=Math.sin(Math.PI*Math.pow(s0,.72)); c.rho=rn+b.R*e; c.a=LAUNCH_A+Math.sign(S.ww[c.k])*b.A*e/c.rho; } else { c.rho=rn; c.a=LAUNCH_A; } }
+    c.y=T.y+BR+valY((c.a-LAUNCH_A)*c.rho); if(c.t>=c.D){ se('m_in',.5); c.ph='in'; c.t=0; c.loc=wrapA(GATES[c.k][c.hi].a+(c.a-LAUNCH_A)); c.r0=c.rho; } }
   else if(c.ph==='in'){ const u=clamp(c.t/.5,0,1); c.a=c.loc+S.wa[c.k]; c.rho=lerp(c.r0,T.r-PIN(c.k),u*u*(3-2*u)); c.y=T.y+BR+.12*Math.sin(Math.PI*Math.min(1,u*1.6))*(u<.62?1:0); if(u>=1){ c.t=0; S.stat[c.k+c.kind]=(S.stat[c.k+c.kind]||0)+1; const g=GATES[c.k][c.hi]; g.hot=true;
-      if(c.kind==='out'){ c.ph='out'; }
-      else if(c.kind==='up' && c.k===TIER.length-1){ c.ph='rlup'; pop('UP!','#ff3355'); }
-      else if(c.kind==='up'){ c.ph='up'; pop('UP!','#ff3355'); beam.material.color.set(0xff3050); }
+      if(c.kind==='out'){ c.ph='out'; se('bad',.35); }
+      else if(c.kind==='up' && c.k===TIER.length-1){ c.ph='rlup'; pop('UP!','#ff3355'); se('s_lvup',.6); se('jean',.5); }
+      else if(c.kind==='up'){ c.ph='up'; se('s_lvup',.55); pop('UP!','#ff3355'); beam.material.color.set(0xff3050); }
       else if(c.kind==='chest'){ c.ph='win'; win(c,'宝箱 GET'); }
       else if(c.kind==='jp'){ c.ph='rlup'; pop('UP!','#ff3355'); }
       else { c.ph='win'; win(c,'？？？'); } } }
@@ -282,19 +288,19 @@ function update(dt){ S.t+=dt; { const c0=S.cur, on=(c0&&c0.k>=SEA_K&&!/^rl(vid|w
   else if(c.ph==='rlvid'){ if(S.vidDone || c.t>18){ const v=$('vid'); v.pause(); v.style.display='none'; const RL=build.rl; RL.visible=true; RL.scale.setScalar(1); ball.visible=true; S.flash=1;
       const seg=(c.force&&c.force[3]!==undefined)?c.force[3]:Math.floor(Math.random()*8), R=S.rl={seg,t:0,w0:rand(6.5,8),Tb:RL_T*.68};
       /* 盤の回り方（だんだんおそくなる）を先に決めて、止まった時にねらいのマスが手前に来るようにする */
-      R.wA=tt=>{ const u=clamp(tt/RL_T,0,1); return R.w0*RL_T/3*(1-Math.pow(1-u,3))+.22*tt; }; R.a0=LAUNCH_A-rlSegA(seg)-R.wA(RL_T)+rand(-.12,.12); R.turn=rand(15,19); c.ph='rl'; c.t=0; ball.scale.setScalar(.85); } }
+      R.wA=tt=>{ const u=clamp(tt/RL_T,0,1); return R.w0*RL_T/3*(1-Math.pow(1-u,3))+.22*tt; }; R.a0=LAUNCH_A-rlSegA(seg)-R.wA(RL_T)+rand(-.12,.12); R.turn=rand(15,19); c.ph='rl'; c.t=0; se('s_spin',.55); ball.scale.setScalar(.85); } }
   else if(c.ph==='rl'){ const R=S.rl, RL=build.rl, wa=R.a0+R.wA(c.t), rIn=RL_R*.36, rOut=RL_R*.88, sy=r=>{ const x=r/RL_R; return RL.position.y+RL_R*.5*(x<.5?lerp(.2,.1,clamp((x-.14)/.36,0,1)):x<.78?lerp(.1,.04,(x-.5)/.28):.035)+BR*.85; }; RL.rotation.y=-wa; RL.scale.setScalar(1); build.rlGlow.rotation.z=wa*1.6; S.plFace=1; build.rlGlow.material.opacity=.45+.3*Math.sin(c.t*9)+(c.t>RL_T?.3:0);
     if(c.t<R.Tb){ /* 玉は盤と逆向きにふちを走り、だんだんおそくなって、仕切りにはじかれながら内がわへ */
       const u=c.t/R.Tb, e=1-Math.pow(1-u,2.6), end=R.a0+R.wA(R.Tb)+rlSegA(R.seg); c.a=end+R.turn*(1-e); c.rho=lerp(rOut,rIn,Math.pow(u,3)); const hop=u>.55?Math.abs(Math.sin((c.a-wa)*4))*.22*(1-u)*3:0; c.y=sy(c.rho)+hop+(c.t<.5?(1-c.t/.5)*3.2*(1-c.t/.5):0); }
     else { const k2=c.t-R.Tb; c.a=wa+rlSegA(R.seg)+.16*Math.exp(-k2*2.2)*Math.sin(k2*9); c.rho=rIn; c.y=sy(rIn); }
-    if(c.t>=RL_T && !R.fl){ R.fl=1; S.flash=1; } if(c.t>=RL_T+1.3){ const res=RL_SEG[R.seg]; if(res==='out'){ pop('ハズレ','#fff'); c.ph='rlend'; c.t=0; } else { c.kind=res; c.ph='rlwin'; win(c,res==='jp'?'JACKPOT':'宝箱 GET'); } } }
+    if(c.t>=3.5 && !R.s2){ R.s2=1; se('s_spin',.45); } if(c.t>=RL_T-4.5 && !R.s3){ R.s3=1; se('s_roll',.6); } if(c.t>=RL_T && !R.fl){ R.fl=1; S.flash=1; se('s_don',.7); } if(c.t>=RL_T+1.3){ const res=RL_SEG[R.seg]; if(res==='out'){ pop('ハズレ','#fff'); se('bad',.45); c.ph='rlend'; c.t=0; } else { c.kind=res; c.ph='rlwin'; win(c,res==='jp'?'JACKPOT':'宝箱 GET'); } } }
   else if(c.ph==='rlwin'){ if(S.winT<=0){ build.rl.visible=false; done(); } }
   else if(c.ph==='rlend'){ if(c.t>1.4){ build.rl.visible=false; done(); } }
   else if(c.ph==='win'){ c.a=c.loc+S.wa[c.k]; lamp(c.k,c.hi,2.2+1.5*Math.sin(c.t*30)); if(S.winT<=0){ GATES[c.k][c.hi].hot=false; lamp(c.k,c.hi,GATES[c.k][c.hi].base); done(); } }
   if(S.cur){ ball.position.set(Math.cos(c.a)*c.rho,c.y,Math.sin(c.a)*c.rho); }
 }
 function done(){ ball.visible=false; S.cur=null; hud(); }
-function win(c,title){ $('win').style.background=c.kind==='jp'?'#000 url(./img/jp_bg.webp) center/cover no-repeat':''; document.querySelector('#win .chest').style.display=c.kind==='chest'?'block':'none'; S.winT=Q('shot')?999:6; document.querySelector('#win .t1').textContent=title; $('winName').textContent=c.by+' さん'; $('winBall').innerHTML='<i style="background:'+BALL[c.type].css+'"></i>'+BALL[c.type].n+'で 入賞'; $('win').classList.add('show'); }
+function win(c,title){ if(c.kind==='jp'){ se('s_jpc',.7); se('fanfare',.6); se('cheer',.6); se('clap',.5); se('m_rain',.55); } else { se('fanfare',.6); se('cheer',.5); } $('win').style.background=c.kind==='jp'?'#000 url(./img/jp_bg.webp) center/cover no-repeat':''; document.querySelector('#win .chest').style.display=c.kind==='chest'?'block':'none'; S.winT=Q('shot')?999:6; document.querySelector('#win .t1').textContent=title; $('winName').textContent=c.by+' さん'; $('winBall').innerHTML='<i style="background:'+BALL[c.type].css+'"></i>'+BALL[c.type].n+'で 入賞'; $('win').classList.add('show'); }
 /* カメラ：玉を外がわから追いかける */
 function camera(dt){ const c=S.cur, k=c?c.k:0, T=TIER[k]; let ty=T.y, kk=k; if(c && c.ph==='up' && c.t>.5){ kk=k+1; ty=TIER[kk].y; }
   const f=dt>=1?1:1-Math.exp(-dt*3.2); S.camY+=(ty-S.camY)*f; S.camR+=(TIER[kk].r-S.camR)*f; if(S.camH===undefined){ S.camH=CAMHS[0]; S.camL=CAMLYS[0]; } S.camH+=(CAMHS[kk]-S.camH)*f; S.camL+=(CAMLYS[kk]-S.camL)*f; const A=LAUNCH_A;
