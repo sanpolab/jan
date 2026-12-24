@@ -7,7 +7,7 @@
 @font-face{font-family:DELA;src:url(./font/dela.woff2) format('woff2');font-display:block}
 @font-face{font-family:MPR;src:url(./font/mpr.woff2) format('woff2');font-weight:900;font-display:block}
 html,body{margin:0;height:100%;background:#050304;overflow:hidden}
-#stage{position:fixed;left:50%;top:50%;width:1920px;height:880px;transform-origin:0 0;overflow:hidden;background:#1a0503 url(./img/bg.webp) center 35%/cover no-repeat}
+#stage{position:fixed;left:50%;top:50%;width:1920px;height:880px;transform-origin:0 0;overflow:hidden;background:#070a1a url(./img/bg.webp) center top/cover no-repeat}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 .hud{position:absolute;font-family:JS,'Noto Serif CJK JP','Noto Serif JP','Yu Mincho',serif;font-weight:900;color:#fff6dc;pointer-events:none}
 #who{right:26px;bottom:14px;width:640px;height:114px;background:url(./img/f_band.webp) center/100% 100% no-repeat;font-size:30px;line-height:112px;white-space:nowrap;text-align:left;padding-left:100px;box-sizing:border-box;overflow:hidden}
@@ -47,7 +47,7 @@ html,body{margin:0;height:100%;background:#050304;overflow:hidden}
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1224-190600'; document.getElementById('ver').textContent=VER;
+const VER='1224-193800'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 const stage=document.getElementById('stage'); function fit(){ const s=Math.min(innerWidth/1920,innerHeight/880); stage.style.transform='scale('+s+') translate(-50%,-50%)'; } addEventListener('resize',fit); fit();
@@ -91,10 +91,10 @@ const follow=new THREE.PointLight(0xffe6b0,30,9,2); scene.add(follow);
 
 const M={
   lacquer:new THREE.MeshPhysicalMaterial({color:0x0b0b0e,roughness:.22,metalness:.4,clearcoat:1,clearcoatRoughness:.12}),
-  track:new THREE.MeshLambertMaterial({color:0xffffff,emissive:0x1a0805,side:THREE.DoubleSide}),
+  track:new THREE.MeshLambertMaterial({color:0xffffff,emissive:0x0a0d24,side:THREE.DoubleSide}),
   gold:new THREE.MeshStandardMaterial({color:0xe2b24a,roughness:.22,metalness:1}),
   goldMat:new THREE.MeshStandardMaterial({color:0xc9983a,roughness:.42,metalness:1}),
-  hole:new THREE.MeshBasicMaterial({color:0x000000}), wall:new THREE.MeshStandardMaterial({color:0x050506,roughness:.9,metalness:0,envMapIntensity:.1}), rail:new THREE.MeshBasicMaterial({color:0xf2f2f2,side:THREE.DoubleSide,toneMapped:false}), lip:new THREE.MeshStandardMaterial({color:0xffffff,roughness:.35,metalness:.3,emissive:0x2a0a04,emissiveIntensity:1,side:THREE.DoubleSide,envMapIntensity:.5}),
+  hole:new THREE.MeshBasicMaterial({color:0x000000}), wall:new THREE.MeshStandardMaterial({color:0x050506,roughness:.9,metalness:0,envMapIntensity:.1}), rail:new THREE.MeshBasicMaterial({color:0xf2f2f2,side:THREE.DoubleSide,toneMapped:false}), lip:new THREE.MeshStandardMaterial({color:0xffffff,roughness:.35,metalness:.3,emissive:0x070a1c,emissiveIntensity:1,side:THREE.DoubleSide,envMapIntensity:.5}),
   glass:new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.05,metalness:0,transparent:true,opacity:.2,clearcoat:1}),
 };
 function plateTex(kind){ const k=KIND[kind], c=document.createElement('canvas'); c.width=512; c.height=224; const g=c.getContext('2d');
@@ -113,7 +113,7 @@ const wrapA=a=>{ a%=TAU; if(a>Math.PI) a-=TAU; if(a<-Math.PI) a+=TAU; return a; 
 function ringMesh(k,prof,mat,gap){ const T=TIER[k], N=240, pos=[], idx=[], uv=[], P=prof.length; for(let i=0;i<=N;i++){ const a=i/N*TAU, da=wrapA(a-LAUNCH_A); for(let j=0;j<P;j++){ const r=prof[j][0], x=da*(T.r+W_TRACK*.5); pos.push(Math.cos(a)*r,T.y+prof[j][1]+valY(x),Math.sin(a)*r); uv.push(i/N,prof[j][2]!==undefined?prof[j][2]:j/(P-1)); } }
   for(let i=0;i<N;i++){ const am=(i+.5)/N*TAU, xm=wrapA(am-LAUNCH_A)*(T.r+BAY); if(gap && Math.abs(xm)<gap) continue; for(let j=0;j<P-1;j++){ const p=i*P+j, q=(i+1)*P+j; idx.push(p,p+1,q, q,p+1,q+1); } }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals(); const m=new THREE.Mesh(g,mat); m.receiveShadow=true; return m; }   /* [段][穴] ＝ {a:角度, kind, lamp:光る部品} */
-function build(){ const PT={}, TL=new THREE.TextureLoader(); let left=0; const tex=(f,rx)=>{ left++; const t=TL.load('./img/'+f+'.webp',()=>{ if(--left===0) window.__tex=true; }); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; if(rx){ t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(rx,1); } return t; }; const BT={}; for(const k in KIND) BT[k]=tex('b_'+k); M.track.map=tex('lane',14); M.track.needsUpdate=true; M.lip.map=M.track.map; M.lip.needsUpdate=true; M.rail.map=tex('rail',22); M.rail.needsUpdate=true; const PK=tex('pocket'); for(const k in KIND){ if(k==='q'){ PT[k]=plateTex(k); continue; } left++; PT[k]=TL.load('./img/p_'+k+'.webp',()=>{ if(--left===0) window.__tex=true; }); PT[k].colorSpace=THREE.SRGBColorSpace; PT[k].anisotropy=8; }
+function build(){ const PT={}, TL=new THREE.TextureLoader(); let left=0; const tex=(f,rx)=>{ left++; const t=TL.load('./img/'+f+'.webp',()=>{ if(--left===0) window.__tex=true; }); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; if(rx){ t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(rx,1); } return t; }; const BT={}; for(const k in KIND) BT[k]=tex('b_'+k); M.track.map=tex('lane',8); M.track.needsUpdate=true; M.lip.map=M.track.map; M.lip.needsUpdate=true; M.rail.map=tex('rail',22); M.rail.needsUpdate=true; const PK=tex('pocket'); for(const k in KIND){ if(k==='q'){ PT[k]=plateTex(k); continue; } left++; PT[k]=TL.load('./img/p_'+k+'.webp',()=>{ if(--left===0) window.__tex=true; }); PT[k].colorSpace=THREE.SRGBColorSpace; PT[k].anisotropy=8; }
   /* 土台 */
   const base=new THREE.Mesh(new THREE.CylinderGeometry(TIER[0].r+W_TRACK+.45,TIER[0].r+W_TRACK+.9,.9,128),M.lacquer); base.position.y=-.45; base.visible=false;
   const floor=new THREE.Mesh(new THREE.CircleGeometry(40,64),new THREE.MeshBasicMaterial({color:0x050304})); floor.visible=false; floor.rotation.x=-Math.PI/2; floor.position.y=-.9; scene.add(floor);
@@ -163,10 +163,17 @@ function hud(){ $('waitN').textContent=S.q.length; const c=S.cur; $('who').style
 const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 function draw1(type,k,force){ if(force) return force; const o=ODDS[type][k]; let r=Math.random(); for(const key in o){ r-=o[key]; if(r<0) return key; } return 'out'; }
 const SWING_T=Q('st')?+Q('st'):3.3, tubeA=k=>LAUNCH_A+TUBE_X/(TIER[k].r+W_TRACK*.6);
-function startRun(c,k){ const T=TIER[k], kind=draw1(c.type,k,c.force&&c.force[k]), idx=[]; T.holes.forEach((h,i)=>{ if(h===kind) idx.push(i); }); const sg=k%2?-1:1, n=T.holes.length, W0=WSPD*(7.35/(T.r+BAY/2))*.8;
-  /* 先に「どの穴に入るか」を決める。玉が真ん中でじらされたあと、その穴がちょうど前に来た時に入るよう、時間（と輪の速さを少し）合わせる */
-  let D=11, hi=idx[0], w=W0, best=1e9; for(let tr=0;tr<600;tr++){ const Dx=rand(9,tr<400?13.5:20), h=pick(idx); let d=((LAUNCH_A-GATES[k][h].a-S.wa[k])*sg)%TAU; if(d<0) d+=TAU; for(let m=0;m<4;m++){ const ww=(d+m*TAU)/Dx, e=Math.abs(Math.log(ww/W0)); if(e<best){ best=e; D=Dx; hi=h; w=ww; } } if(best<.12) break; }
-  const Dt=rand(2.6,4.2); S.ww[k]=sg*w; Object.assign(c,{k,kind,hi,D,Ds:D-Dt,sg,p0:tubeA(k)-LAUNCH_A-.05,ph:'run',t:0,a:tubeA(k),rho:T.r+W_TRACK-BR-.05,y:T.y+BR}); ball.scale.setScalar(1); hud(); }
+function geo(k){ const T=TIER[k], n=T.holes.length, aw=TAU/n, pitch=aw*(T.r+BAY/2), wb=pitch*.3, gw=pitch-wb-.04; return {T,n,aw,pitch,wb,gw}; }
+/* その時刻に、真ん中の切れ目の正面にあるのが「壁」か「穴」か。d＝いちばん近い穴の真ん中からのずれ（長さ） */
+function front(k,wa){ const g=geo(k), f=((LAUNCH_A-wa)/g.aw%1+1.5)%1-.5; return {d:Math.abs(f)*g.pitch,f,g}; }
+function startRun(c,k){ const T=TIER[k], kind=draw1(c.type,k,c.force&&c.force[k]), idx=[]; T.holes.forEach((h,i)=>{ if(h===kind) idx.push(i); }); const sg=k%2?-1:1, g=geo(k), W0=WSPD*(7.35/(T.r+BAY/2))*.8;
+  /* 先に「どの穴に入るか」を決める。玉は切れ目に着くたびに、正面が壁ならはじかれ、穴なら必ず入る。
+     そうなるよう「着く時刻」を組む：最後に着く時にねらいの穴が真正面、その前に着く時はぜんぶ壁の正面。穴が開いているのに入らない、は起きない */
+  let plan=null; for(let tr=0;tr<6000 && !plan;tr++){ const lo=tr<4000?.72:.5, hiW=tr<4000?1.35:1.9, m=tr>5500?1:pick([1,2,2,3,3,3,4]), arr=[rand(6.5,tr<4000?10.5:15)], B=[]; for(let q=1;q<m;q++){ const tau=rand(1.0,1.75); B.push({tau,A:rand(.55,1.0),R:rand(.45,.8)}); arr.push(arr[q-1]+tau); }
+    const D=arr[m-1], h=pick(idx); let d=((LAUNCH_A-GATES[k][h].a-S.wa[k])*sg)%TAU; if(d<0) d+=TAU;
+    for(let mm=0;mm<4 && !plan;mm++){ const w=(d+mm*TAU)/D; if(w<lo*W0 || w>hiW*W0) continue; let ok=true; for(let q=0;q<m-1;q++){ if(front(k,S.wa[k]+sg*w*arr[q]).d < g.gw/2-.12){ ok=false; break; } } if(ok) plan={arr,B,D,hi:h,w,m}; } }
+  if(!plan){ const h=idx[0]; let d=((LAUNCH_A-GATES[k][h].a-S.wa[k])*sg)%TAU; if(d<0) d+=TAU; const D=9; plan={arr:[D],B:[],D,hi:h,w:(d+TAU)/D,m:1}; S.fallback=(S.fallback||0)+1; }
+  S.ww[k]=sg*plan.w; Object.assign(c,{k,kind,hi:plan.hi,D:plan.D,Ds:plan.arr[0],arr:plan.arr,B:plan.B,sg,p0:tubeA(k)-LAUNCH_A-.05,ph:'run',t:0,a:tubeA(k),rho:T.r+W_TRACK-BR-.05,y:T.y+BR}); ball.scale.setScalar(1); hud(); }
 const WSPD=Q('ws')?+Q('ws'):.34;   /* 穴の輪が回る速さ（1段目） */
 function next(){ if(S.cur || !S.q.length || S.winT>0) return; const c=S.q.shift(); S.cur=c; ball.material=ballMat[c.type]; ball.visible=true; ball.scale.setScalar(1); startRun(c,0); }
 function pop(tx,col){ const p=$('pop'); p.innerHTML='<img src="./img/up.webp" style="height:300px">'; p.style.color=col; p.classList.remove('show'); void p.offsetWidth; p.classList.add('show'); }
@@ -175,12 +182,11 @@ function update(dt){ S.t+=dt; for(let i=0;i<TGRP.length;i++){ S.wa[i]+=S.ww[i]*d
   for(const row of GATES) for(const g of row){ if(g.kind!=='out' && !g.hot) g.gl.opacity=.5+.12*Math.sin(S.t*3+g.a*3); }
   if(S.winT>0){ S.winT-=dt; if(S.winT<=0){ $('win').classList.remove('show'); } }
   const c=S.cur; if(!c){ next(); return; } const T=TIER[c.k]; c.t+=dt;
-  if(c.ph==='run'){ const ro=T.r+W_TRACK-BR-.1, rn=T.r+BAY+BR+.16, n=T.holes.length, aw=TAU/n;
+  if(c.ph==='run'){ const ro=T.r+W_TRACK-BR-.1, rn=T.r+BAY+BR+.05;
     if(c.t<c.Ds){ /* 谷の中を、ふり子のように左右にゆれる。だんだん小さくなって、真ん中の切れ目に寄っていく */
-      const u=c.t/c.Ds, env=Math.pow(1-u,1.45), sw=Math.cos(c.t*TAU/SWING_T); c.a=LAUNCH_A+c.p0*env*sw; c.rho=lerp(rn+.25,ro,Math.pow(env,.6)); }
-    else { /* じらし：切れ目の所で、通りすぎるブロックに押されたり、穴に入りかけて戻されたりする */
-      const u=clamp((c.t-c.Ds)/(c.D-c.Ds),0,1), fr=((LAUNCH_A-S.wa[c.k])/aw%1+1.5)%1-.5, pk=Math.cos(fr*TAU), last=u>1-(.55*aw/Math.abs(S.ww[c.k]))/(c.D-c.Ds)?1:0;
-      const lean=Math.max(0,pk), push=Math.max(0,-pk); c.rho=rn+.25*(1-Math.min(1,u*3))-lean*lean*.2+push*.1; c.a=LAUNCH_A+(-c.sg*Math.sin(fr*TAU)*.13*(1-lean*.5))/c.rho; }
+      const u=c.t/c.Ds, env=Math.pow(1-u,1.45), sw=Math.cos(c.t*TAU/SWING_T); c.a=LAUNCH_A+c.p0*env*sw; const ap=clamp((c.t-(c.Ds-.7))/.7,0,1); c.rho=lerp(lerp(rn+.95,ro,Math.pow(env,.6)),rn,ap*ap*(3-2*ap)); }   /* ゆれている間は仕切りから玉1個ぶん離れている。最後の0.7秒で切れ目へ転がりこむ */
+    else { /* 切れ目に着いた時、正面が壁だった：回ってくる壁に押されて、横と手前にはじかれ、谷をころがって戻ってくる */
+      let q=0; while(q<c.arr.length-2 && c.t>=c.arr[q+1]) q++; const b=c.B[q]; if(b && c.t<c.D){ const s0=clamp((c.t-c.arr[q])/b.tau,0,1), e=Math.sin(Math.PI*Math.pow(s0,.72)); c.rho=rn+b.R*e; c.a=LAUNCH_A+Math.sign(S.ww[c.k])*b.A*e/c.rho; } else { c.rho=rn; c.a=LAUNCH_A; } }
     c.y=T.y+BR+valY((c.a-LAUNCH_A)*c.rho); if(c.t>=c.D){ c.ph='in'; c.t=0; c.loc=wrapA(GATES[c.k][c.hi].a+(c.a-LAUNCH_A)); c.r0=c.rho; } }
   else if(c.ph==='in'){ const u=clamp(c.t/.5,0,1); c.a=c.loc+S.wa[c.k]; c.rho=lerp(c.r0,T.r+BR*.95,u*u*(3-2*u)); c.y=T.y+BR+.12*Math.sin(Math.PI*Math.min(1,u*1.6))*(u<.62?1:0); if(u>=1){ c.t=0; S.stat[c.k+c.kind]=(S.stat[c.k+c.kind]||0)+1; const g=GATES[c.k][c.hi]; g.hot=true;
       if(c.kind==='out'){ c.ph='out'; }
@@ -197,7 +203,7 @@ function update(dt){ S.t+=dt; for(let i=0;i<TGRP.length;i++){ S.wa[i]+=S.ww[i]*d
   if(S.cur){ ball.position.set(Math.cos(c.a)*c.rho,c.y,Math.sin(c.a)*c.rho); }
 }
 function done(){ ball.visible=false; S.cur=null; hud(); }
-function win(c,title){ document.querySelector('#win .chest').style.display=c.kind==='chest'?'block':'none'; S.winT=Q('shot')?999:6; document.querySelector('#win .t1').textContent=title; $('winName').textContent=c.by+' さん'; $('winBall').innerHTML='<i style="background:'+BALL[c.type].css+'"></i>'+BALL[c.type].n+'で 入賞'; $('win').classList.add('show'); }
+function win(c,title){ $('win').style.background=c.kind==='jp'?'#000 url(./img/jp_bg.webp) center/cover no-repeat':''; document.querySelector('#win .chest').style.display=c.kind==='chest'?'block':'none'; S.winT=Q('shot')?999:6; document.querySelector('#win .t1').textContent=title; $('winName').textContent=c.by+' さん'; $('winBall').innerHTML='<i style="background:'+BALL[c.type].css+'"></i>'+BALL[c.type].n+'で 入賞'; $('win').classList.add('show'); }
 /* カメラ：玉を外がわから追いかける */
 function camera(dt){ const c=S.cur, k=c?c.k:0, T=TIER[k]; let ty=T.y, kk=k; if(c && c.ph==='up' && c.t>.5){ kk=k+1; ty=TIER[kk].y; }
   const f=dt>=1?1:1-Math.exp(-dt*3.2); S.camY+=(ty-S.camY)*f; S.camR+=(TIER[kk].r-S.camR)*f; const A=LAUNCH_A;
@@ -212,7 +218,7 @@ function frame(now){ const dt=Math.min(.05,(now-last)/1000); last=now; if(!windo
 /* 点検用：時間を手で進める */
 window.__step=(sec)=>{ const n=Math.ceil(sec/(1/60)); for(let i=0;i<n;i++){ update(sec/n); camera(sec/n); } renderer.render(scene,cam); };
 window.__add=(n,type,by,force)=>{ addBalls(n,type,by); if(force) S.q[S.q.length-1].force=force; };
-window.__S=S; window.__wide=()=>{ cam.position.set(0,13.5,15.5); cam.lookAt(0,1.6,0); renderer.render(scene,cam); };
+window.__S=S; window.__upd=update; window.__planTest=(k,n)=>{ S.fallback=0; let bad=0, mm=[0,0,0,0,0], wmin=9, wmax=0; for(let i=0;i<n;i++){ S.wa[k]=Math.random()*TAU; const c={type:'silver'}; startRun(c,k); mm[c.arr.length]++; const w=Math.abs(S.ww[k]); wmin=Math.min(wmin,w); wmax=Math.max(wmax,w); const g=geo(k); for(let q=0;q<c.arr.length-1;q++) if(front(k,S.wa[k]+S.ww[k]*c.arr[q]).d<g.gw/2-.12) bad++; if(front(k,S.wa[k]+S.ww[k]*c.D).d>.05) bad++; const hk=Math.round(((LAUNCH_A-(S.wa[k]+S.ww[k]*c.D))/g.aw%g.n+g.n))%g.n; if(TIER[k].holes[hk]!==c.kind) bad++; } S.cur=null; return {bad,fallback:S.fallback,mm,wmin,wmax}; }; window.__wide=()=>{ cam.position.set(0,13.5,15.5); cam.lookAt(0,1.6,0); renderer.render(scene,cam); };
 window.__sim=(type,n)=>{ const r={}; for(let i=0;i<n;i++){ let k=0, res; for(;;){ res=draw1(type,k); if(res==='up' && k<2){ k++; continue; } break; } r[k+res]=(r[k+res]||0)+1; } return r; };
 document.getElementById('tp').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; addBalls(1,b.dataset.t,'テスト'); if(b.dataset.f) S.q[S.q.length-1].force=['up','chest']; }); if(Q('ui')==='0') document.getElementById('tp').style.display='none';
 document.fonts.ready.then(()=>{ /* 文字の形が読めてから札を作り直す */ window.__ready=true; });
