@@ -47,7 +47,7 @@ html,body{margin:0;height:100%;background:#050304;overflow:hidden}
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1224-195800'; document.getElementById('ver').textContent=VER;
+const VER='1224-214000'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 const stage=document.getElementById('stage'); function fit(){ const s=Math.min(innerWidth/1920,innerHeight/880); stage.style.transform='scale('+s+') translate(-50%,-50%)'; } addEventListener('resize',fit); fit();
@@ -111,15 +111,15 @@ const valY=x=>{ const u=Math.min(1,Math.abs(x)/VAL_W); return VAL_H*u*u*(1.5-.5*
 const wrapA=a=>{ a%=TAU; if(a>Math.PI) a-=TAU; if(a<-Math.PI) a+=TAU; return a; };
 /* 輪の形の部品を作る（prof＝[半径,高さ] の並び。高さには谷の形が足される。gap を入れると真ん中だけ切れる） */
 /* 穴と穴の間の壁：小さな富士山（すそは四角に近く広がって壁の役目をし、上は丸くすぼまって雪をかぶる） */
-function mountainGeo(wx,wz,h){ const N=48, M=18, pos=[], col=[], idx=[], nz=(a,y)=>Math.sin(a*5+y*7)*.5+Math.sin(a*11-y*4+1.3)*.3+Math.sin(a*17+y*13+.7)*.2, C=new THREE.Color();
+function mountainGeo(wx,wz,h){ const N=48, M=18, pos=[], col=[], uv=[], idx=[], nz=(a,y)=>Math.sin(a*5+y*7)*.5+Math.sin(a*11-y*4+1.3)*.3+Math.sin(a*17+y*13+.7)*.2, C=new THREE.Color();
   for(let j=0;j<=M;j++){ const y=j/M, pr=.24+.76*Math.pow(1-y,1.35), e=lerp(5,2,Math.pow(y,.45)), A=pr*wx/2, B=pr*wz/2;
     for(let i=0;i<=N;i++){ const a=i/N*TAU, c=Math.abs(Math.cos(a)), sn=Math.abs(Math.sin(a)); let r=1/Math.pow(Math.pow(c/A,e)+Math.pow(sn/B,e),1/e); r*=1+.07*nz(a,y)*Math.min(1,y*4)*(1-y*.5);
       pos.push(Math.cos(a)*r,y*h,Math.sin(a)*r); const snow=.6+.08*nz(a*1.0+2,y)+.06*Math.sin(a*9);
       if(y>snow) C.setRGB(.5,.53,.6).lerp(new THREE.Color(.3,.35,.5),clamp((1-y)*1.2,0,.5)); else C.setRGB(.008,.012,.035).lerp(new THREE.Color(.05,.07,.15),clamp(y/snow,0,1)*.9+.1*nz(a,y*2));
-      col.push(C.r,C.g,C.b); } }
+      col.push(C.r,C.g,C.b); uv.push(i/N,.04+y*.95); } }
   for(let j=0;j<M;j++) for(let i=0;i<N;i++){ const p=j*(N+1)+i, q=p+N+1; idx.push(p,q,p+1, p+1,q,q+1); }
-  const top=pos.length/3; pos.push(0,h*.94,0); col.push(.42,.45,.55); for(let i=0;i<N;i++){ const p=M*(N+1)+i; idx.push(p,top,p+1); }
-  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); g.setIndex(idx); g.computeVertexNormals(); return g; }
+  const top=pos.length/3; pos.push(0,h*.94,0); col.push(.42,.45,.55); uv.push(.5,1); for(let i=0;i<N;i++){ const p=M*(N+1)+i; idx.push(p,top,p+1); }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals(); return g; }
 function ringMesh(k,prof,mat,gap){ const T=TIER[k], N=240, pos=[], idx=[], uv=[], P=prof.length; for(let i=0;i<=N;i++){ const a=i/N*TAU, da=wrapA(a-LAUNCH_A); for(let j=0;j<P;j++){ const r=prof[j][0], x=da*(T.r+W_TRACK*.5); pos.push(Math.cos(a)*r,T.y+prof[j][1]+valY(x),Math.sin(a)*r); uv.push(i/N,prof[j][2]!==undefined?prof[j][2]:j/(P-1)); } }
   for(let i=0;i<N;i++){ const am=(i+.5)/N*TAU, xm=wrapA(am-LAUNCH_A)*(T.r+BAY); if(gap && Math.abs(xm)<gap) continue; for(let j=0;j<P-1;j++){ const p=i*P+j, q=(i+1)*P+j; idx.push(p,p+1,q, q,p+1,q+1); } }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals(); const m=new THREE.Mesh(g,mat); m.receiveShadow=true; return m; }   /* [段][穴] ＝ {a:角度, kind, lamp:光る部品} */
@@ -140,7 +140,7 @@ function build(){ const PT={}, TL=new THREE.TextureLoader(); let left=0; const t
     const top=new THREE.Mesh(new THREE.CircleGeometry(T.r,128),new THREE.MeshBasicMaterial({map:tex('lane',1),color:0x9a8a84})); top.rotation.x=-Math.PI/2; top.position.y=yb+WH-.004; tg.add(top);
     if(k===TIER.length-1){ const st=new THREE.Mesh(new THREE.OctahedronGeometry(.75,0),new THREE.MeshPhysicalMaterial({color:0xffd24a,metalness:1,roughness:.08,emissive:0xff9a00,emissiveIntensity:.35})); st.position.y=yb+WH+1.0; st.scale.y=1.35; tg.add(st); build.star=st; }
     const aw=TAU/n, rm=T.r+BAY/2, pitch=aw*rm, wb=pitch*.3, gw=pitch-wb-.04;
-    const wm=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8,metalness:0,envMapIntensity:.25}), mg=mountainGeo(wb*1.28,BAY*1.3,MT_H);
+    const wm=new THREE.MeshBasicMaterial({map:tex('mt',1),color:0xe6e6ee,toneMapped:false}), mg=mountainGeo(wb*1.28,BAY*1.3,MT_H);
     for(let i=0;i<n;i++){ const a=i*aw, kind=T.holes[i], K=KIND[kind], G=new THREE.Group(); G.position.set(Math.cos(a)*T.r,yb,Math.sin(a)*T.r); G.rotation.y=-a+Math.PI/2;   /* この部品の中では、手前（+z）が外がわ */
       const lm=new THREE.MeshBasicMaterial({map:PK,color:0xffffff}); const gl=new THREE.MeshBasicMaterial({map:BT[kind],transparent:true,opacity:kind==='out'?0:.55,blending:THREE.AdditiveBlending,depthWrite:false}); lm.emissiveIntensity=0;
       /* 穴の奥の板（当たり系は色つきで光る。ハズレは黒） */
