@@ -47,7 +47,7 @@ html,body{margin:0;height:100%;background:#050304;overflow:hidden}
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1224-214000'; document.getElementById('ver').textContent=VER;
+const VER='1224-224500'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 const stage=document.getElementById('stage'); function fit(){ const s=Math.min(innerWidth/1920,innerHeight/880); stage.style.transform='scale('+s+') translate(-50%,-50%)'; } addEventListener('resize',fit); fit();
@@ -56,8 +56,8 @@ const stage=document.getElementById('stage'); function fit(){ const s=Math.min(i
    段ごとの穴の並び（見た目）と、入る確率（中身）。確率は「その段に来た玉が、どの種類の穴に入るか」。
    玉の色ごとに確率を変えられる（銀・赤・金）。 */
 const TIER=[
-  {r:7.0,y:0,   holes:['out','out','up','out','out','out','up','out','out','out','up','out','out','out','up','out']},
-  {r:4.6,y:1.7, holes:['out','chest','out','out','up','out','out','chest','out','out','out','out']},
+  {r:7.0,y:0,   holes:['out','out','up','out','out','out','out','up','out','out','out','out','up','out','out','out','out','up','out','out']},
+  {r:4.6,y:1.7, holes:['out','chest','out','out','out','up','out','out','chest','out','out','out','out','out']},
   {r:2.2,y:3.4, holes:['out','q','out','jp','out','q','out','q']},
 ];
 const ODDS={   /* 仮の数字 */
@@ -106,7 +106,7 @@ function plateTex(kind){ const k=KIND[kind], c=document.createElement('canvas');
   g.lineWidth=14; g.strokeStyle=(kind==='out'||kind==='chest')?'rgba(255,255,255,.75)':'rgba(40,0,10,.85)'; g.strokeText(k.tx,256,118); g.fillStyle=k.ink; g.fillText(k.tx,256,118);
   const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; return t; }
 const GATES=[], TGRP=[], FGRP=[];
-const VAL_H=Q('vh')?+Q('vh'):.62, VAL_W=5.2, NOTCH=.62, BLOCK_H=1.1, MT_H=1.3;   /* VAL_H＝谷の深さ（左右のはしの高さ）、NOTCH＝真ん中の切れ目の半分のはば */
+const VAL_H=Q('vh')?+Q('vh'):.62, VAL_W=5.2, NOTCH=.62, BLOCK_H=1.1, MT_H=1.3, WBR=.36;   /* WBR＝穴1つぶんのうち、山（壁）がしめる割合 */   /* VAL_H＝谷の深さ（左右のはしの高さ）、NOTCH＝真ん中の切れ目の半分のはば */
 const valY=x=>{ const u=Math.min(1,Math.abs(x)/VAL_W); return VAL_H*u*u*(1.5-.5*u); };
 const wrapA=a=>{ a%=TAU; if(a>Math.PI) a-=TAU; if(a<-Math.PI) a+=TAU; return a; };
 /* 輪の形の部品を作る（prof＝[半径,高さ] の並び。高さには谷の形が足される。gap を入れると真ん中だけ切れる） */
@@ -135,20 +135,20 @@ function build(){ const PT={}, TL=new THREE.TextureLoader(); let left=0; const t
     fg.add(ringMesh(k,[[ri-.02,-.3,1],[ri,.26,1],[ri+.06,.32,.96],[ri+.13,.28,.8],[ri+.18,0,.02]],M.rail,NOTCH));
     /* ── 回る部分：穴の輪 ── */
     const wf=new THREE.Mesh(new THREE.RingGeometry(T.r-.02,ri,128,1),M.hole); wf.rotation.x=-Math.PI/2; wf.position.y=yb-.02; tg.add(wf);
-    const WH=BLOCK_H+.06, drum=new THREE.Mesh(new THREE.CylinderGeometry(T.r,T.r,WH,128,1,true),new THREE.MeshBasicMaterial({color:0x070404})); drum.position.y=yb+WH/2; tg.add(drum);
+    const WH=BLOCK_H+.06, drum=new THREE.Mesh(new THREE.CylinderGeometry(T.r,T.r,WH,128,1,true),new THREE.MeshBasicMaterial({color:0x132a6e})); drum.position.y=yb+WH/2; tg.add(drum);
     const band=new THREE.Mesh(new THREE.TorusGeometry(T.r+.01,.04,12,160),M.gold); band.rotation.x=Math.PI/2; band.position.y=yb+WH; tg.add(band);
-    const top=new THREE.Mesh(new THREE.CircleGeometry(T.r,128),new THREE.MeshBasicMaterial({map:tex('lane',1),color:0x9a8a84})); top.rotation.x=-Math.PI/2; top.position.y=yb+WH-.004; tg.add(top);
+    const top=new THREE.Mesh(new THREE.CircleGeometry(T.r,128),new THREE.MeshBasicMaterial({map:tex('lane',3),color:0xffffff,toneMapped:false})); top.rotation.x=-Math.PI/2; top.position.y=yb+WH-.004; tg.add(top);
     if(k===TIER.length-1){ const st=new THREE.Mesh(new THREE.OctahedronGeometry(.75,0),new THREE.MeshPhysicalMaterial({color:0xffd24a,metalness:1,roughness:.08,emissive:0xff9a00,emissiveIntensity:.35})); st.position.y=yb+WH+1.0; st.scale.y=1.35; tg.add(st); build.star=st; }
-    const aw=TAU/n, rm=T.r+BAY/2, pitch=aw*rm, wb=pitch*.3, gw=pitch-wb-.04;
-    const wm=new THREE.MeshBasicMaterial({map:tex('mt',1),color:0xe6e6ee,toneMapped:false}), mg=mountainGeo(wb*1.28,BAY*1.3,MT_H);
+    const aw=TAU/n, rm=T.r+BAY/2, pitch=aw*rm, wb=pitch*WBR, gw=pitch-wb-.04;
+    const wm=new THREE.MeshBasicMaterial({map:tex('mt',1),color:0xe6e6ee,toneMapped:false}), mg=mountainGeo(wb*1.2,BAY*1.3,MT_H);
     for(let i=0;i<n;i++){ const a=i*aw, kind=T.holes[i], K=KIND[kind], G=new THREE.Group(); G.position.set(Math.cos(a)*T.r,yb,Math.sin(a)*T.r); G.rotation.y=-a+Math.PI/2;   /* この部品の中では、手前（+z）が外がわ */
-      const lm=new THREE.MeshBasicMaterial({map:PK,color:0xffffff}); const gl=new THREE.MeshBasicMaterial({map:BT[kind],transparent:true,opacity:kind==='out'?0:.55,blending:THREE.AdditiveBlending,depthWrite:false}); lm.emissiveIntensity=0;
+      const lm=new THREE.MeshBasicMaterial({map:PK,color:0xffffff}); const gl=new THREE.MeshBasicMaterial({map:BT[kind==='out'?'q':kind],transparent:true,opacity:kind==='out'?.5:.55,blending:THREE.AdditiveBlending,depthWrite:false}); lm.emissiveIntensity=0;
       /* 穴の奥の板（当たり系は色つきで光る。ハズレは黒） */
-      const bk=new THREE.Mesh(new THREE.PlaneGeometry(gw,BLOCK_H),lm); bk.position.set(0,BLOCK_H/2,.02); G.add(bk); const bg2=new THREE.Mesh(new THREE.PlaneGeometry(gw*.86,BLOCK_H*.86),gl); bg2.position.set(0,BLOCK_H/2,.03); G.add(bg2);
+      const bk=new THREE.Mesh(new THREE.PlaneGeometry(gw,BLOCK_H),lm); bk.position.set(0,BLOCK_H/2,.02); G.add(bk); const bg2=new THREE.Mesh(new THREE.PlaneGeometry(gw*(kind==='out'?.96:.86),BLOCK_H*(kind==='out'?.96:.86)),gl); bg2.position.set(0,BLOCK_H/2,.03); G.add(bg2);
       /* となりの穴との間の、出っぱった1枚の壁 */
       { const W=new THREE.Group(); W.rotation.y=-aw/2; const bx=new THREE.Mesh(mg,wm); bx.position.set(0,0,BAY/2-.02); bx.castShadow=true; W.add(bx); const WW=new THREE.Group(); WW.position.set(-Math.sin(aw/2)*T.r*0,0,0); G.add(W); W.position.set(Math.sin(aw/2)*T.r,0,-(1-Math.cos(aw/2))*T.r); }
       const fl=new THREE.Mesh(new THREE.PlaneGeometry(gw,BAY),new THREE.MeshBasicMaterial({color:K.c,transparent:true,opacity:kind==='out'?0:.35})); fl.rotation.x=-Math.PI/2; fl.position.set(0,.01,BAY/2); G.add(fl);
-      const pw=Math.min(pitch*.74,2.2), ph=kind==='q'?pw*224/512:pw/3, pl=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph),new THREE.MeshBasicMaterial({map:PT[kind],transparent:true,toneMapped:false})); pl.position.set(0,BLOCK_H+.12+ph*.5,.5); pl.rotation.x=-.5; G.add(pl);
+      const pw=Math.min(pitch*.8,2.2), ph=kind==='q'?pw*224/512:pw/3, pl=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph),new THREE.MeshBasicMaterial({map:PT[kind],transparent:true,toneMapped:false})); pl.position.set(0,BLOCK_H+.12+ph*.5,.5); pl.rotation.x=-.5; G.add(pl);
       tg.add(G); GATES[k].push({G,a,kind,lm,gl,fl,base:kind==='out'?0:.8}); }
   });
   /* 発射口：金の筒。玉はここから右へ出てくる */
@@ -173,7 +173,7 @@ function hud(){ $('waitN').textContent=S.q.length; const c=S.cur; $('who').style
 const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 function draw1(type,k,force){ if(force) return force; const o=ODDS[type][k]; let r=Math.random(); for(const key in o){ r-=o[key]; if(r<0) return key; } return 'out'; }
 const SWING_T=Q('st')?+Q('st'):3.3, tubeA=k=>LAUNCH_A+TUBE_X/(TIER[k].r+W_TRACK*.6);
-function geo(k){ const T=TIER[k], n=T.holes.length, aw=TAU/n, pitch=aw*(T.r+BAY/2), wb=pitch*.3, gw=pitch-wb-.04; return {T,n,aw,pitch,wb,gw}; }
+function geo(k){ const T=TIER[k], n=T.holes.length, aw=TAU/n, pitch=aw*(T.r+BAY/2), wb=pitch*WBR, gw=pitch-wb-.04; return {T,n,aw,pitch,wb,gw}; }
 /* その時刻に、真ん中の切れ目の正面にあるのが「壁」か「穴」か。d＝いちばん近い穴の真ん中からのずれ（長さ） */
 function front(k,wa){ const g=geo(k), f=((LAUNCH_A-wa)/g.aw%1+1.5)%1-.5; return {d:Math.abs(f)*g.pitch,f,g}; }
 function startRun(c,k){ const T=TIER[k], kind=draw1(c.type,k,c.force&&c.force[k]), idx=[]; T.holes.forEach((h,i)=>{ if(h===kind) idx.push(i); }); const sg=k%2?-1:1, g=geo(k), W0=WSPD*(7.35/(T.r+BAY/2))*.8;
