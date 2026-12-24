@@ -47,7 +47,7 @@ html,body{margin:0;height:100%;background:#050304;overflow:hidden}
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1224-230600'; document.getElementById('ver').textContent=VER;
+const VER='1224-232000'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 const stage=document.getElementById('stage'); function fit(){ const s=Math.min(innerWidth/1920,innerHeight/880); stage.style.transform='scale('+s+') translate(-50%,-50%)'; } addEventListener('resize',fit); fit();
@@ -106,7 +106,7 @@ function plateTex(kind){ const k=KIND[kind], c=document.createElement('canvas');
   g.lineWidth=14; g.strokeStyle=(kind==='out'||kind==='chest')?'rgba(255,255,255,.75)':'rgba(40,0,10,.85)'; g.strokeText(k.tx,256,118); g.fillStyle=k.ink; g.fillText(k.tx,256,118);
   const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; return t; }
 const GATES=[], TGRP=[], FGRP=[];
-const VAL_H=Q('vh')?+Q('vh'):.62, VAL_W=5.2, NOTCH=.62, BLOCK_H=1.1, MT_H=1.3, WBR=.36;   /* WBR＝穴1つぶんのうち、山（壁）がしめる割合 */   /* VAL_H＝谷の深さ（左右のはしの高さ）、NOTCH＝真ん中の切れ目の半分のはば */
+const VAL_H=Q('vh')?+Q('vh'):.62, VAL_W=5.2, NOTCH=.62, BLOCK_H=1.1, MT_H=1.3, WBR=.36, DEPTH=Q('dp')?+Q('dp'):2.0;   /* WBR＝穴1つぶんのうち、山（壁）がしめる割合 */   /* VAL_H＝谷の深さ（左右のはしの高さ）、NOTCH＝真ん中の切れ目の半分のはば */
 const valY=x=>{ const u=Math.min(1,Math.abs(x)/VAL_W); return VAL_H*u*u*(1.5-.5*u); };
 const wrapA=a=>{ a%=TAU; if(a>Math.PI) a-=TAU; if(a<-Math.PI) a+=TAU; return a; };
 /* 輪の形の部品を作る（prof＝[半径,高さ] の並び。高さには谷の形が足される。gap を入れると真ん中だけ切れる） */
@@ -124,7 +124,7 @@ function quad(p0,p1,p2,p3,mat){ const g=new THREE.BufferGeometry(); g.setAttribu
 function ringMesh(k,prof,mat,gap){ const T=TIER[k], N=240, pos=[], idx=[], uv=[], P=prof.length; for(let i=0;i<=N;i++){ const a=i/N*TAU, da=wrapA(a-LAUNCH_A); for(let j=0;j<P;j++){ const r=prof[j][0], x=da*(T.r+W_TRACK*.5); pos.push(Math.cos(a)*r,T.y+prof[j][1]+valY(x),Math.sin(a)*r); uv.push(i/N,prof[j][2]!==undefined?prof[j][2]:j/(P-1)); } }
   for(let i=0;i<N;i++){ const am=(i+.5)/N*TAU, xm=wrapA(am-LAUNCH_A)*(T.r+BAY); if(gap && Math.abs(xm)<gap) continue; for(let j=0;j<P-1;j++){ const p=i*P+j, q=(i+1)*P+j; idx.push(p,p+1,q, q,p+1,q+1); } }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals(); const m=new THREE.Mesh(g,mat); m.receiveShadow=true; return m; }   /* [段][穴] ＝ {a:角度, kind, lamp:光る部品} */
-function build(){ const PT={}, TL=new THREE.TextureLoader(); let left=0; const tex=(f,rx)=>{ left++; const t=TL.load('./img/'+f+'.webp',()=>{ if(--left===0) window.__tex=true; }); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; if(rx){ t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(rx,1); } return t; }; const BT={}; for(const k in KIND) BT[k]=tex('b_'+k); M.track.map=tex('lane',8); M.track.needsUpdate=true; M.lip.map=M.track.map; M.lip.needsUpdate=true; M.rail.map=tex('rail',22); M.rail.needsUpdate=true; const PKB=tex('pk_back'); M.deck=new THREE.MeshBasicMaterial({color:0x132a6e}); for(const k in KIND){ if(k==='q'){ PT[k]=plateTex(k); continue; } left++; PT[k]=TL.load('./img/p_'+k+'.webp',()=>{ if(--left===0) window.__tex=true; }); PT[k].colorSpace=THREE.SRGBColorSpace; PT[k].anisotropy=8; }
+function build(){ const PT={}, TL=new THREE.TextureLoader(); let left=0; const tex=(f,rx)=>{ left++; const t=TL.load('./img/'+f+'.webp',()=>{ if(--left===0) window.__tex=true; }); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; if(rx){ t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(rx,1); } return t; }; const BT={}; for(const k in KIND) BT[k]=tex('b_'+k); M.track.map=tex('lane',8); M.track.needsUpdate=true; M.lip.map=M.track.map; M.lip.needsUpdate=true; M.rail.map=tex('rail',22); M.rail.needsUpdate=true; const PKB=tex('pk_back'), PKS=tex('pk_side',2); M.goldB=new THREE.MeshBasicMaterial({color:0xd9a93c}); const grad=(vert)=>{ const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d'), gr=vert?g.createLinearGradient(0,64,0,0):g.createLinearGradient(0,0,64,0); gr.addColorStop(0,'rgba(0,0,0,1)'); gr.addColorStop(.45,'rgba(60,60,60,1)'); gr.addColorStop(1,'rgba(255,255,255,1)'); g.fillStyle=gr; g.fillRect(0,0,64,64); const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t; }; const GRU=grad(false), GRV=grad(true); M.deck=new THREE.MeshBasicMaterial({color:0x132a6e}); for(const k in KIND){ if(k==='q'){ PT[k]=plateTex(k); continue; } left++; PT[k]=TL.load('./img/p_'+k+'.webp',()=>{ if(--left===0) window.__tex=true; }); PT[k].colorSpace=THREE.SRGBColorSpace; PT[k].anisotropy=8; }
   /* 土台 */
   const base=new THREE.Mesh(new THREE.CylinderGeometry(TIER[0].r+W_TRACK+.45,TIER[0].r+W_TRACK+.9,.9,128),M.lacquer); base.position.y=-.45; base.visible=false;
   const floor=new THREE.Mesh(new THREE.CircleGeometry(40,64),new THREE.MeshBasicMaterial({color:0x050304})); floor.visible=false; floor.rotation.x=-Math.PI/2; floor.position.y=-.9; scene.add(floor);
@@ -144,14 +144,18 @@ function build(){ const PT={}, TL=new THREE.TextureLoader(); let left=0; const t
     const wm=new THREE.MeshBasicMaterial({map:tex('mt',1),color:0xe6e6ee,toneMapped:false}), mg=mountainGeo(wb*1.2,BAY*1.3,MT_H);
     for(let i=0;i<n;i++){ const a=i*aw, kind=T.holes[i], K=KIND[kind], G=new THREE.Group(); G.position.set(Math.cos(a)*T.r,yb,Math.sin(a)*T.r); G.rotation.y=-a+Math.PI/2;   /* この部品の中では、手前（+z）が外がわ */
       /* 穴：奥行きのある本物のくぼみ（床・天井・左右の壁・奥の壁）。奥に行くほど少しすぼまる */
-      const D=Math.min(.95,T.r*.32), a2=gw/2, b2=a2*(T.r-D)/T.r*.97, H=BLOCK_H, kc=new THREE.Color(K.c);
-      const lm=new THREE.MeshStandardMaterial({color:kind==='out'?0x101014:kc.clone().multiplyScalar(.35),emissive:kind==='out'?0x000000:K.e,emissiveIntensity:kind==='out'?0:.18,roughness:.22,metalness:.55,envMapIntensity:.9,side:THREE.DoubleSide});
-      const fm=new THREE.MeshBasicMaterial({color:kind==='out'?0x0b0b10:kc.clone().multiplyScalar(.3),side:THREE.DoubleSide});
-      const bm=new THREE.MeshBasicMaterial({map:PKB,color:kind==='out'?0xdddddd:0xffffff,side:THREE.DoubleSide});
-      const gl=new THREE.MeshBasicMaterial({map:BT[kind],transparent:true,opacity:kind==='out'?0:.6,blending:THREE.AdditiveBlending,depthWrite:false});
-      G.add(quad([-a2,.012,0],[a2,.012,0],[b2,.012,-D],[-b2,.012,-D],fm)); G.add(quad([-a2,H,0],[a2,H,0],[b2,H,-D],[-b2,H,-D],lm));
-      G.add(quad([-a2,0,0],[-b2,0,-D],[-b2,H,-D],[-a2,H,0],lm)); G.add(quad([a2,0,0],[b2,0,-D],[b2,H,-D],[a2,H,0],lm));
-      G.add(quad([-b2,0,-D],[b2,0,-D],[b2,H,-D],[-b2,H,-D],bm)); const bg2=quad([-b2*.96,H*.03,-D+.012],[b2*.96,H*.03,-D+.012],[b2*.96,H*.97,-D+.012],[-b2*.96,H*.97,-D+.012],gl); G.add(bg2);
+      const D=Math.min(DEPTH,T.r*.42), a2=gw/2, b2=a2*(T.r-D)/T.r*.9, H=BLOCK_H, Hb=H*.86, kc=new THREE.Color(K.c), out=kind==='out';
+      const lm=new THREE.MeshBasicMaterial({map:PKS,color:out?0x8a8a8a:kc.clone().lerp(new THREE.Color(0xffffff),.45),side:THREE.DoubleSide});   /* 左右の壁・天井・床：奥へ流れる和柄 */
+      const bm=new THREE.MeshBasicMaterial({map:PKB,color:0xffffff,side:THREE.DoubleSide});
+      const gl=new THREE.MeshBasicMaterial({map:BT[kind],transparent:true,opacity:out?0:.6,blending:THREE.AdditiveBlending,depthWrite:false});
+      const gc=out?0xffb040:K.c, gmU=new THREE.MeshBasicMaterial({map:GRU,color:gc,transparent:true,opacity:out?.4:.85,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}), gmV=new THREE.MeshBasicMaterial({map:GRV,color:gc,transparent:true,opacity:out?.4:.85,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+      const F=[[-a2,.012,0],[a2,.012,0],[b2,.012,-D],[-b2,.012,-D]], C=[[-a2,H,0],[a2,H,0],[b2,Hb,-D],[-b2,Hb,-D]], L=[[-a2,0,0],[-b2,0,-D],[-b2,Hb,-D],[-a2,H,0]], R=[[a2,0,0],[b2,0,-D],[b2,Hb,-D],[a2,H,0]];
+      G.add(quad(...F,lm)); G.add(quad(...C,lm)); G.add(quad(...L,lm)); G.add(quad(...R,lm));
+      /* 奥から手前へ弱くなる光（奥行きが見えるように） */
+      const sh=(q,d)=>q.map(v=>[v[0]*.995,v[1]+d,v[2]]); G.add(quad(...sh(F,.004),gmV)); G.add(quad(...sh(C,-.004),gmV)); G.add(quad(...L.map(v=>[v[0]+.004,v[1],v[2]]),gmU)); G.add(quad(...R.map(v=>[v[0]-.004,v[1],v[2]]),gmU));
+      G.add(quad([-b2,0,-D],[b2,0,-D],[b2,Hb,-D],[-b2,Hb,-D],bm)); const bg2=quad([-b2*.96,Hb*.03,-D+.012],[b2*.96,Hb*.03,-D+.012],[b2*.96,Hb*.97,-D+.012],[-b2*.96,Hb*.97,-D+.012],gl); G.add(bg2);
+      /* 奥へ続く金の枠（トンネルのように3つ） */
+      for(const f of [.34,.67,1]){ const w2=lerp(a2,b2,f), h2=lerp(H,Hb,f), z=-D*f+.005, t=.035; for(const sx of [-1,1]){ const fr=new THREE.Mesh(new THREE.BoxGeometry(t,h2,t),M.goldB); fr.position.set(sx*(w2-t/2),h2/2,z); G.add(fr); } for(const yy of [t/2+.012,h2-t/2]){ const ft=new THREE.Mesh(new THREE.BoxGeometry(w2*2,t,t),M.goldB); ft.position.set(0,yy,z); G.add(ft); } }
       /* 穴のふちの金の枠 */
       for(const sx of [-1,1]){ const fr=new THREE.Mesh(new THREE.BoxGeometry(.05,H,.06),M.gold); fr.position.set(sx*a2,H/2,.01); G.add(fr); } { const ft=new THREE.Mesh(new THREE.BoxGeometry(gw+.05,.05,.06),M.gold); ft.position.set(0,H,.01); G.add(ft); }
       /* 穴と穴の間の壁の板（山の後ろ） */
@@ -184,6 +188,7 @@ function hud(){ $('waitN').textContent=S.q.length; const c=S.cur; $('who').style
 const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 function draw1(type,k,force){ if(force) return force; const o=ODDS[type][k]; let r=Math.random(); for(const key in o){ r-=o[key]; if(r<0) return key; } return 'out'; }
 const SWING_T=Q('st')?+Q('st'):3.3, tubeA=k=>LAUNCH_A+TUBE_X/(TIER[k].r+W_TRACK*.6);
+const PIN=k=>Math.min(DEPTH,TIER[k].r*.42)*.5;   /* 玉が穴の中で止まる深さ */
 function geo(k){ const T=TIER[k], n=T.holes.length, aw=TAU/n, pitch=aw*(T.r+BAY/2), wb=pitch*WBR, gw=pitch-wb-.04; return {T,n,aw,pitch,wb,gw}; }
 /* その時刻に、真ん中の切れ目の正面にあるのが「壁」か「穴」か。d＝いちばん近い穴の真ん中からのずれ（長さ） */
 function front(k,wa){ const g=geo(k), f=((LAUNCH_A-wa)/g.aw%1+1.5)%1-.5; return {d:Math.abs(f)*g.pitch,f,g}; }
@@ -209,15 +214,15 @@ function update(dt){ S.t+=dt; for(let i=0;i<TGRP.length;i++){ S.wa[i]+=S.ww[i]*d
     else { /* 切れ目に着いた時、正面が壁だった：回ってくる壁に押されて、横と手前にはじかれ、谷をころがって戻ってくる */
       let q=0; while(q<c.arr.length-2 && c.t>=c.arr[q+1]) q++; const b=c.B[q]; if(b && c.t<c.D){ const s0=clamp((c.t-c.arr[q])/b.tau,0,1), e=Math.sin(Math.PI*Math.pow(s0,.72)); c.rho=rn+b.R*e; c.a=LAUNCH_A+Math.sign(S.ww[c.k])*b.A*e/c.rho; } else { c.rho=rn; c.a=LAUNCH_A; } }
     c.y=T.y+BR+valY((c.a-LAUNCH_A)*c.rho); if(c.t>=c.D){ c.ph='in'; c.t=0; c.loc=wrapA(GATES[c.k][c.hi].a+(c.a-LAUNCH_A)); c.r0=c.rho; } }
-  else if(c.ph==='in'){ const u=clamp(c.t/.5,0,1); c.a=c.loc+S.wa[c.k]; c.rho=lerp(c.r0,T.r-.32,u*u*(3-2*u)); c.y=T.y+BR+.12*Math.sin(Math.PI*Math.min(1,u*1.6))*(u<.62?1:0); if(u>=1){ c.t=0; S.stat[c.k+c.kind]=(S.stat[c.k+c.kind]||0)+1; const g=GATES[c.k][c.hi]; g.hot=true;
+  else if(c.ph==='in'){ const u=clamp(c.t/.5,0,1); c.a=c.loc+S.wa[c.k]; c.rho=lerp(c.r0,T.r-PIN(c.k),u*u*(3-2*u)); c.y=T.y+BR+.12*Math.sin(Math.PI*Math.min(1,u*1.6))*(u<.62?1:0); if(u>=1){ c.t=0; S.stat[c.k+c.kind]=(S.stat[c.k+c.kind]||0)+1; const g=GATES[c.k][c.hi]; g.hot=true;
       if(c.kind==='out'){ c.ph='out'; }
       else if(c.kind==='up'){ c.ph='up'; pop('UP!','#ff3355'); beam.material.color.set(0xff3050); }
       else if(c.kind==='chest'){ c.ph='win'; win(c,'宝箱 GET'); }
       else if(c.kind==='jp'){ c.ph='win'; win(c,'JACKPOT'); }
       else { c.ph='win'; win(c,'？？？'); } } }
-  else if(c.ph==='out'){ const u=clamp(c.t/.7,0,1); c.a=c.loc+S.wa[c.k]; ball.scale.setScalar(1-u*.85); c.rho=T.r-.32-u*.3; if(u>=1){ GATES[c.k][c.hi].hot=false; done(); } }
+  else if(c.ph==='out'){ const u=clamp(c.t/.7,0,1); c.a=c.loc+S.wa[c.k]; ball.scale.setScalar(1-u*.85); c.rho=T.r-PIN(c.k)-u*.35; if(u>=1){ GATES[c.k][c.hi].hot=false; done(); } }
   else if(c.ph==='up'){ const g=GATES[c.k][c.hi]; lamp(c.k,c.hi,2.2+1.5*Math.sin(c.t*30)); c.a=c.loc+S.wa[c.k];
-    if(c.t<1.5){ const u=c.t/1.5, e=u*u*(3-2*u); c.rho=lerp(T.r-.32,T.r+BAY*.6,Math.min(1,u*4)); c.y=T.y+BR+e*(H_DRUM+.9); ball.scale.setScalar(u<.8?1:1-(u-.8)/.2); beam.material.opacity=.38*Math.sin(Math.PI*Math.min(1,u*1.15)); beam.scale.y=H_DRUM+1.4; beam.position.set(Math.cos(c.a)*c.rho,T.y+(H_DRUM+1.4)/2,Math.sin(c.a)*c.rho); }
+    if(c.t<1.5){ const u=c.t/1.5, e=u*u*(3-2*u); c.rho=lerp(T.r-PIN(c.k),T.r+BAY*.6,Math.min(1,u*4)); c.y=T.y+BR+e*(H_DRUM+.9); ball.scale.setScalar(u<.8?1:1-(u-.8)/.2); beam.material.opacity=.38*Math.sin(Math.PI*Math.min(1,u*1.15)); beam.scale.y=H_DRUM+1.4; beam.position.set(Math.cos(c.a)*c.rho,T.y+(H_DRUM+1.4)/2,Math.sin(c.a)*c.rho); }
     else if(c.t<2.1){ beam.material.opacity=0; ball.scale.setScalar(0); }
     else { g.hot=false; lamp(c.k,c.hi,g.base); startRun(c,c.k+1); } }
   else if(c.ph==='win'){ c.a=c.loc+S.wa[c.k]; lamp(c.k,c.hi,2.2+1.5*Math.sin(c.t*30)); if(S.winT<=0){ GATES[c.k][c.hi].hot=false; lamp(c.k,c.hi,GATES[c.k][c.hi].base); done(); } }
