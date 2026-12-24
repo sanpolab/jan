@@ -19,6 +19,7 @@ html,body{margin:0;height:100%;background:#050304;overflow:hidden}
 #pop{left:50%;top:30%;transform:translate(-50%,-50%) scale(.6);font-family:DELA,'Mochiy Pop One',sans-serif;font-size:130px;opacity:0;white-space:nowrap;}
 #pop.show{animation:pop 1.5s cubic-bezier(.2,1.5,.4,1) forwards}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}30%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
+#sea{position:absolute;left:0;right:0;bottom:0;height:880px;pointer-events:none;background:url(./img/bg.webp) center 30%/cover no-repeat;-webkit-mask-image:radial-gradient(ellipse 60% 92% at 50% 4%,transparent 86%,#000 100%);mask-image:radial-gradient(ellipse 60% 92% at 50% 4%,transparent 86%,#000 100%);opacity:0;transition:opacity .6s}
 #flash{position:absolute;inset:0;background:#fff8e0;opacity:0;pointer-events:none}
 #vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;background:#000}
 #win{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(ellipse at center,rgba(40,24,0,.82),rgba(0,0,0,.94))}
@@ -39,6 +40,7 @@ html,body{margin:0;height:100%;background:#050304;overflow:hidden}
 </style></head><body>
 <div id="stage">
   <canvas id="cv" width="1920" height="880"></canvas>
+  <div id="sea"></div>
   <div class="hud" id="stageNo">1段目</div>
   <div class="hud" id="wait">待ち<b id="waitN">0</b>玉</div>
   <div class="hud" id="who"></div>
@@ -51,7 +53,7 @@ html,body{margin:0;height:100%;background:#050304;overflow:hidden}
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1225-031500'; document.getElementById('ver').textContent=VER;
+const VER='1225-033500'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 const stage=document.getElementById('stage'); function fit(){ const s=Math.min(innerWidth/1920,innerHeight/880); stage.style.transform='scale('+s+') translate(-50%,-50%)'; } addEventListener('resize',fit); fit();
@@ -148,7 +150,7 @@ function summitGeo(R,h){ const N=160, pos=[], uv=[], col=[], idx=[], nz=(a,s)=>M
   const top=pos.length/3; pos.push(0,h*.45,0); uv.push(.5,.1); col.push(1.3,1.35,1.5); for(let i=0;i<N;i++){ const p=(rings.length-1)*(N+1)+i; idx.push(p,top,p+1); }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); g.setIndex(idx); g.computeVertexNormals(); return g; }
 /* ルーレットの盤：届いた絵を上から貼った、ふちの立ち上がった皿。真ん中が少し高く、仕切りが出っぱっている */
-const RL_R=Q('rr')?+Q('rr'):3.7, RL_SEG=['jp','out','chest','out','chest','out','chest','out'];   /* 絵の真上のマスから時計回り */
+const SEA_K=Q('sea')?+Q('sea'):0; const RL_R=Q('rr')?+Q('rr'):3.7, RL_SEG=['jp','out','chest','out','chest','out','chest','out'];   /* 絵の真上のマスから時計回り */
 const rlSegA=i=>Math.PI/2-i*TAU/8;   /* 盤の中での、マスiの真ん中の向き */
 function rouletteBuild(tex){ const G=new THREE.Group(), N=96, prof=[[0,.34],[.1,.34],[.14,.2],[.5,.1],[.78,.04],[.86,.03],[.9,.1],[.93,.2],[1,.22]], pos=[], uv=[], idx=[], P=prof.length;
   for(let i=0;i<=N;i++){ const a=i/N*TAU; for(let j=0;j<P;j++){ const r=prof[j][0]*RL_R, rr=Math.min(prof[j][0],1); pos.push(Math.cos(a)*r,prof[j][1]*RL_R*.5,Math.sin(a)*r); uv.push(.5+Math.cos(a)*rr*.497,.5+Math.sin(a)*rr*.497); } }
@@ -245,7 +247,7 @@ const WSPD=Q('ws')?+Q('ws'):.34;   /* 穴の輪が回る速さ（1段目） */
 function next(){ if(S.cur || !S.q.length || S.winT>0) return; const c=S.q.shift(); S.cur=c; ball.material=ballMat[c.type]; ball.visible=true; ball.scale.setScalar(1); startRun(c,c.startK||0); }
 function pop(tx,col){ const p=$('pop'); p.innerHTML=tx==='UP!'?'<img src="./img/up.webp" style="height:300px">':'<img src="./img/p_out.webp" style="height:200px">'; p.style.color=col; p.classList.remove('show'); void p.offsetWidth; p.classList.add('show'); }
 function lamp(k,hi,v){ const g=GATES[k][hi]; if(g.kind!=='out') g.gl.opacity=Math.min(1,v*.3); }
-function update(dt){ S.t+=dt; if(S.flash>0){ S.flash=Math.max(0,S.flash-dt*2.2); $('flash').style.opacity=S.flash*S.flash; } for(let i=0;i<TGRP.length;i++){ S.wa[i]+=S.ww[i]*dt; TGRP[i].rotation.y=-S.wa[i]; } 
+function update(dt){ S.t+=dt; { const c0=S.cur, on=(c0&&c0.k>=SEA_K&&!/^rl(vid|win|end)?$/.test(c0.ph))?1:0; if(S.seaOn!==on){ S.seaOn=on; $('sea').style.opacity=on; } } if(S.flash>0){ S.flash=Math.max(0,S.flash-dt*2.2); $('flash').style.opacity=S.flash*S.flash; } for(let i=0;i<TGRP.length;i++){ S.wa[i]+=S.ww[i]*dt; TGRP[i].rotation.y=-S.wa[i]; } 
   for(const row of GATES) for(const g of row){ if(g.kind!=='out' && !g.hot) g.gl.opacity=.5+.12*Math.sin(S.t*3+g.a*3); }
   if(S.winT>0){ S.winT-=dt; if(S.winT<=0){ $('win').classList.remove('show'); } }
   const c=S.cur; if(!c){ next(); return; } const T=TIER[c.k]; c.t+=dt;
