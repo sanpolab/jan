@@ -58,7 +58,7 @@ html,body{margin:0;height:100%;background:#050304;overflow:hidden}
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1225-035500'; document.getElementById('ver').textContent=VER;
+const VER='1225-041500'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 const stage=document.getElementById('stage'); function fit(){ const s=Math.min(innerWidth/1920,innerHeight/880); stage.style.transform='scale('+s+') translate(-50%,-50%)'; } addEventListener('resize',fit); fit();
@@ -241,18 +241,22 @@ function geo(k){ const T=TIER[k], n=T.holes.length, aw=TAU/n, pitch=aw*(T.r+BAY/
 /* その時刻に、真ん中の切れ目の正面にあるのが「壁」か「穴」か。d＝いちばん近い穴の真ん中からのずれ（長さ） */
 function front(k,wa){ const g=geo(k), f=((LAUNCH_A-wa)/g.aw%1+1.5)%1-.5; return {d:Math.abs(f)*g.pitch,f,g}; }
 /* 効果音（クルーンとコイン落としで使っている音を流用）。同じ音は少し間をあけて、重なってうるさくならないようにする */
-const SND=['swing','heavy','bad','jean','fanfare','cheer','clap','m_in','m_rain','s_lvup','s_spin','s_roll','s_don','s_jpc'], sndBuf={}, SE_LAST={}; let actx=null, seGain=null; window.__se=[]; window.__snd=sndBuf;
+const SND=['roll','swing','heavy','bad','jean','fanfare','cheer','clap','m_in','m_rain','s_lvup','s_spin','s_roll','s_don','s_jpc'], sndBuf={}, SE_LAST={}; let actx=null, seGain=null; window.__se=[]; window.__snd=sndBuf;
 function audioInit(){ if(actx){ if(actx.state==='suspended') actx.resume().catch(()=>{}); return; } try{ actx=new (window.AudioContext||window.webkitAudioContext)(); seGain=actx.createGain(); seGain.gain.value=Q('vol')?+Q('vol'):.8; const hs=actx.createBiquadFilter(); hs.type='highshelf'; hs.frequency.value=5000; hs.gain.value=-6; seGain.connect(hs); hs.connect(actx.destination);
   for(const k of SND) fetch('./snd/'+k+'.mp3').then(r=>r.arrayBuffer()).then(b=>actx.decodeAudioData(b)).then(b=>{ sndBuf[k]=b; }).catch(()=>{}); }catch(e){} }
 function se(k,v,gap){ if(window.__se.length<400) window.__se.push(k); if(!actx || !sndBuf[k] || window.__frozen) return; const now=actx.currentTime; if(SE_LAST[k] && now-SE_LAST[k]<(gap||.08)) return; SE_LAST[k]=now; try{ const sr=actx.createBufferSource(), gn=actx.createGain(); sr.buffer=sndBuf[k]; gn.gain.value=v==null?.6:v; sr.connect(gn); gn.connect(seGain); sr.start(); }catch(e){} }
+let rollSrc=null, rollGain=null, rollPrev=null; function rollTick(dt){ if(!actx || !sndBuf.roll || window.__frozen) return; if(!rollSrc){ try{ rollSrc=actx.createBufferSource(); rollSrc.buffer=sndBuf.roll; rollSrc.loop=true; rollSrc.loopStart=.2; rollSrc.loopEnd=.2+2.95; rollGain=actx.createGain(); rollGain.gain.value=0; rollSrc.connect(rollGain); rollGain.connect(seGain); rollSrc.start(); }catch(e){ return; } }
+  const c=S.cur; let v=0; if(c && ball.visible && (c.ph==='run'||c.ph==='rl')){ const p=ball.position; if(rollPrev && dt>0) v=Math.hypot(p.x-rollPrev.x,p.z-rollPrev.z)/dt; rollPrev={x:p.x,z:p.z}; } else rollPrev=null;
+  const tg=clamp(v/5,0,1)*ROLL_V; rollGain.gain.value+=(tg-rollGain.gain.value)*Math.min(1,dt*10); rollSrc.playbackRate.value=1.25+clamp(v/8,0,1)*.5; window.__roll=+rollGain.gain.value.toFixed(3); }
+const ROLL_V=Q('rv')?+Q('rv'):.3;
 audioInit(); addEventListener('pointerdown',audioInit,true); addEventListener('keydown',audioInit,true);
 function startRun(c,k){ c.sq=-1; se('swing',.5); const T=TIER[k], kind=draw1(c.type,k,c.force&&c.force[k]), idx=[]; T.holes.forEach((h,i)=>{ if(h===kind) idx.push(i); }); const sg=k%2?-1:1, g=geo(k), W0=WSPD*(7.35/(T.r+BAY/2))*.8;
   /* 先に「どの穴に入るか」を決める。玉は切れ目に着くたびに、正面が壁ならはじかれ、穴なら必ず入る。
      そうなるよう「着く時刻」を組む：最後に着く時にねらいの穴が真正面、その前に着く時はぜんぶ壁の正面。穴が開いているのに入らない、は起きない */
-  let plan=null; for(let tr=0;tr<6000 && !plan;tr++){ const lo=tr<4000?.72:.5, hiW=tr<4000?1.35:1.9, m=tr>5500?1:pick([1,2,2,3,3,3,4]), arr=[rand(6.5,tr<4000?10.5:15)], B=[]; for(let q=1;q<m;q++){ const tau=rand(1.0,1.75); B.push({tau,A:rand(.55,1.0),R:rand(.45,.8)}); arr.push(arr[q-1]+tau); }
+  let plan=null; for(let tr=0;tr<6000 && !plan;tr++){ const lo=tr<4000?.72:.5, hiW=tr<4000?1.35:1.9, m=tr>5500?1:(Math.random()<.04?1:pick([2,3,3,4,4,5,5,6,7])), arr=[rand(1.1,1.7)], B=[]; for(let q=1;q<m;q++){ const dir=Math.random()<.72?1:-1, A=dir>0?rand(1.0,2.6):rand(.8,1.5), tau=.6+A*.45+rand(0,.3); B.push({tau,A,dir,R:rand(.03,.2)}); arr.push(arr[q-1]+tau); }
     const D=arr[m-1], h=pick(idx); let d=((LAUNCH_A-GATES[k][h].a-S.wa[k])*sg)%TAU; if(d<0) d+=TAU;
     for(let mm=0;mm<4 && !plan;mm++){ const w=(d+mm*TAU)/D; if(w<lo*W0 || w>hiW*W0) continue; let ok=true; for(let q=0;q<m-1;q++){ if(front(k,S.wa[k]+sg*w*arr[q]).d < g.gw/2-.12){ ok=false; break; } } if(ok) plan={arr,B,D,hi:h,w,m}; } }
-  if(!plan){ const h=idx[0]; let d=((LAUNCH_A-GATES[k][h].a-S.wa[k])*sg)%TAU; if(d<0) d+=TAU; const D=9; plan={arr:[D],B:[],D,hi:h,w:(d+TAU)/D,m:1}; S.fallback=(S.fallback||0)+1; }
+  if(!plan){ const h=idx[0]; let d=((LAUNCH_A-GATES[k][h].a-S.wa[k])*sg)%TAU; if(d<0) d+=TAU; const D=3; plan={arr:[D],B:[],D,hi:h,w:(d+TAU)/D,m:1}; S.fallback=(S.fallback||0)+1; }
   S.ww[k]=sg*plan.w; Object.assign(c,{k,kind,hi:plan.hi,D:plan.D,Ds:plan.arr[0],arr:plan.arr,B:plan.B,sg,p0:tubeA(k)-LAUNCH_A-.05,ph:'run',t:0,a:tubeA(k),rho:T.r+W_TRACK-BR-.05,y:T.y+BR}); ball.scale.setScalar(1); hud(); }
 const WSPD=Q('ws')?+Q('ws'):.34;   /* 穴の輪が回る速さ（1段目） */
 function next(){ if(S.cur || !S.q.length || S.winT>0) return; const c=S.q.shift(); S.cur=c; ball.material=ballMat[c.type]; ball.visible=true; ball.scale.setScalar(1); startRun(c,c.startK||0); }
@@ -264,9 +268,9 @@ function update(dt){ S.t+=dt; { const c0=S.cur, on=(c0&&c0.k>=SEA_K&&!/^rl(vid|w
   const c=S.cur; if(!c){ next(); return; } const T=TIER[c.k]; c.t+=dt;
   if(c.ph==='run'){ const ro=T.r+W_TRACK-BR-.1, rn=T.r+BAY+BR+.05;
     if(c.t<c.Ds){ /* 谷の中を、ふり子のように左右にゆれる。だんだん小さくなって、真ん中の切れ目に寄っていく */
-      const u=c.t/c.Ds, env=Math.pow(1-u,1.45), sw=Math.cos(c.t*TAU/SWING_T); c.a=LAUNCH_A+c.p0*env*sw; const ap=clamp(c.t/.45,0,1); c.rho=lerp(T.r+W_TRACK*.6,rn+.03,ap*ap*(3-2*ap)); }   /* 筒を出たらすぐ奥の仕切りに寄って、そのまま仕切りに沿ってゆれる */
+      const u=c.t/c.Ds; c.a=LAUNCH_A+c.p0*Math.cos(u*Math.PI/2);   /* 筒から谷をころがり落ちて、勢いよく切れ目へ */ const ap=clamp(c.t/.45,0,1); c.rho=lerp(T.r+W_TRACK*.6,rn+.03,ap*ap*(3-2*ap)); }   /* 筒を出たらすぐ奥の仕切りに寄って、そのまま仕切りに沿ってゆれる */
     else { /* 切れ目に着いた時、正面が壁だった：回ってくる壁に押されて、横と手前にはじかれ、谷をころがって戻ってくる */
-      let q=0; while(q<c.arr.length-2 && c.t>=c.arr[q+1]) q++; const b=c.B[q]; if(c.sq!==q){ c.sq=q; if(b && c.t<c.D) se('heavy',.4); } if(b && c.t<c.D){ const s0=clamp((c.t-c.arr[q])/b.tau,0,1), e=Math.sin(Math.PI*Math.pow(s0,.72)); c.rho=rn+b.R*e; c.a=LAUNCH_A+Math.sign(S.ww[c.k])*b.A*e/c.rho; } else { c.rho=rn; c.a=LAUNCH_A; } }
+      let q=0; while(q<c.arr.length-2 && c.t>=c.arr[q+1]) q++; const b=c.B[q]; if(c.sq!==q){ c.sq=q; if(b && c.t<c.D) se('heavy',.4); } if(b && c.t<c.D){ const s0=clamp((c.t-c.arr[q])/b.tau,0,1), e=Math.sin(Math.PI*Math.pow(s0,.72)); c.rho=rn+b.R*e; c.a=LAUNCH_A+Math.sign(S.ww[c.k])*(b.dir||1)*b.A*e/c.rho; } else { c.rho=rn; c.a=LAUNCH_A; } }
     c.y=T.y+BR+valY((c.a-LAUNCH_A)*c.rho); if(c.t>=c.D){ se('m_in',.5); c.ph='in'; c.t=0; c.loc=wrapA(GATES[c.k][c.hi].a+(c.a-LAUNCH_A)); c.r0=c.rho; } }
   else if(c.ph==='in'){ const u=clamp(c.t/.5,0,1); c.a=c.loc+S.wa[c.k]; c.rho=lerp(c.r0,T.r-PIN(c.k),u*u*(3-2*u)); c.y=T.y+BR+.12*Math.sin(Math.PI*Math.min(1,u*1.6))*(u<.62?1:0); if(u>=1){ c.t=0; S.stat[c.k+c.kind]=(S.stat[c.k+c.kind]||0)+1; const g=GATES[c.k][c.hi]; g.hot=true;
       if(c.kind==='out'){ c.ph='out'; se('bad',.35); }
@@ -314,7 +318,7 @@ const RL_CD=Q('rcd')?+Q('rcd'):10, RL_CH=Q('rch')?+Q('rch'):5.8; const CAMD=Q('c
 let last=performance.now();
 const _q=new THREE.Quaternion();
 function faceCam(){ const L=rouletteBuild.PL; if(!L||!build.rl||!build.rl.visible) return; build.rl.updateMatrixWorld(true); for(const [H,pl] of L){ H.getWorldQuaternion(_q); pl.quaternion.copy(_q.invert().multiply(cam.quaternion)); } }
-function frame(now){ const dt=Math.min(.05,(now-last)/1000); last=now; if(!window.__frozen){ update(dt); camera(dt); faceCam(); renderer.render(scene,cam); } requestAnimationFrame(frame); }
+function frame(now){ const dt=Math.min(.05,(now-last)/1000); last=now; if(!window.__frozen){ update(dt); camera(dt); faceCam(); rollTick(dt); renderer.render(scene,cam); } requestAnimationFrame(frame); }
 /* 点検用：時間を手で進める */
 window.__step=(sec)=>{ const n=Math.ceil(sec/(1/60)); for(let i=0;i<n;i++){ update(sec/n); camera(sec/n); } faceCam(); renderer.render(scene,cam); };
 window.__add=(n,type,by,force)=>{ addBalls(n,type,by); if(force) S.q[S.q.length-1].force=force; };
