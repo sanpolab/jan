@@ -51,7 +51,7 @@ html,body{margin:0;height:100%;background:#050304;overflow:hidden}
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1225-011500'; document.getElementById('ver').textContent=VER;
+const VER='1225-015500'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 const stage=document.getElementById('stage'); function fit(){ const s=Math.min(innerWidth/1920,innerHeight/880); stage.style.transform='scale('+s+') translate(-50%,-50%)'; } addEventListener('resize',fit); fit();
@@ -157,7 +157,8 @@ function rouletteBuild(tex){ const G=new THREE.Group(), N=96, prof=[[0,.34],[.1,
   const dish=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide,toneMapped:false})); G.add(dish);
   const under=new THREE.Mesh(new THREE.CylinderGeometry(RL_R*1.015,RL_R*.5,RL_R*.36,96,1,true),M.gold); under.position.y=RL_R*.108-RL_R*.18; G.add(under); const bot=new THREE.Mesh(new THREE.CircleGeometry(RL_R*.5,48),M.goldMat); bot.rotation.x=Math.PI/2; bot.position.y=RL_R*.108-RL_R*.36; G.add(bot); const lipR=new THREE.Mesh(new THREE.TorusGeometry(RL_R*1.0,.05,12,96),M.gold); lipR.rotation.x=Math.PI/2; lipR.position.y=RL_R*.11; G.add(lipR);
   for(let i=0;i<8;i++){ const a=rlSegA(i)+TAU/16, d=new THREE.Mesh(new THREE.BoxGeometry(RL_R*.74,.1,.05),M.gold); d.position.set(Math.cos(a)*RL_R*.51,.11*RL_R*.5+.09,Math.sin(a)*RL_R*.51); d.rotation.y=-a; d.rotation.z=-.115; G.add(d); }
-  for(let i=0;i<8;i++){ const a=rlSegA(i), k=RL_SEG[i], pl=new THREE.Mesh(new THREE.PlaneGeometry(RL_R*.5,RL_R*.5/3),new THREE.MeshBasicMaterial({map:rouletteBuild.PT[k],transparent:true,toneMapped:false,side:THREE.DoubleSide})); const H=new THREE.Group(); H.position.set(Math.cos(a)*RL_R*1.0,RL_R*.11+RL_R*.11,Math.sin(a)*RL_R*1.0); H.rotation.y=-a+Math.PI/2; H.add(pl); G.add(H); (rouletteBuild.PL=rouletteBuild.PL||[]).push([H,pl]); }
+  /* マスの名前は盤の面に寝かせて入れる（外がわから読める向き） */
+  for(let i=0;i<8;i++){ const a=rlSegA(i), k=RL_SEG[i], w=RL_R*.5, rc=RL_R*.7, pl=new THREE.Mesh(new THREE.PlaneGeometry(w,w/3),new THREE.MeshBasicMaterial({map:rouletteBuild.PT[k],transparent:true,toneMapped:false,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4})); const H=new THREE.Group(); H.position.set(Math.cos(a)*rc,RL_R*.027+.03,Math.sin(a)*rc); H.rotation.y=-a+Math.PI/2; pl.rotation.x=-Math.PI/2+.107; H.add(pl); G.add(H); }
   const boss=new THREE.Mesh(new THREE.SphereGeometry(RL_R*.11,32,20),M.gold); boss.position.y=.34*RL_R*.5; boss.scale.y=.7; G.add(boss); return G; }
 function quad(p0,p1,p2,p3,mat){ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute([...p0,...p1,...p2,...p3],3)); g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,1],2)); g.setIndex([0,1,2,0,2,3]); g.computeVertexNormals(); const m=new THREE.Mesh(g,mat); m.receiveShadow=true; return m; }
 function ringMesh(k,prof,mat,gap){ const T=TIER[k], N=240, pos=[], idx=[], uv=[], P=prof.length; for(let i=0;i<=N;i++){ const a=i/N*TAU, da=wrapA(a-LAUNCH_A); for(let j=0;j<P;j++){ const r=prof[j][0], x=da*(T.r+W_TRACK*.5); pos.push(Math.cos(a)*r,T.y+prof[j][1]+valY(x),Math.sin(a)*r); uv.push(i/N,prof[j][2]!==undefined?prof[j][2]:j/(P-1)); } }
@@ -275,10 +276,10 @@ function update(dt){ S.t+=dt; if(S.flash>0){ S.flash=Math.max(0,S.flash-dt*2.2);
       const seg=(c.force&&c.force[3]!==undefined)?c.force[3]:Math.floor(Math.random()*8), R=S.rl={seg,t:0,w0:rand(6.5,8),Tb:RL_T*.68};
       /* 盤の回り方（だんだんおそくなる）を先に決めて、止まった時にねらいのマスが手前に来るようにする */
       R.wA=tt=>{ const u=clamp(tt/RL_T,0,1); return R.w0*RL_T/3*(1-Math.pow(1-u,3))+.22*tt; }; R.a0=LAUNCH_A-rlSegA(seg)-R.wA(RL_T)+rand(-.12,.12); R.turn=rand(15,19); c.ph='rl'; c.t=0; ball.scale.setScalar(.85); } }
-  else if(c.ph==='rl'){ const R=S.rl, RL=build.rl, wa=R.a0+R.wA(c.t), rIn=RL_R*.8, rOut=RL_R*.88; RL.rotation.y=-wa; RL.scale.setScalar(1); build.rlGlow.rotation.z=wa*1.6; S.plFace=1; build.rlGlow.material.opacity=.45+.3*Math.sin(c.t*9)+(c.t>RL_T?.3:0);
+  else if(c.ph==='rl'){ const R=S.rl, RL=build.rl, wa=R.a0+R.wA(c.t), rIn=RL_R*.36, rOut=RL_R*.88, sy=r=>{ const x=r/RL_R; return RL.position.y+RL_R*.5*(x<.5?lerp(.2,.1,clamp((x-.14)/.36,0,1)):x<.78?lerp(.1,.04,(x-.5)/.28):.035)+BR*.85; }; RL.rotation.y=-wa; RL.scale.setScalar(1); build.rlGlow.rotation.z=wa*1.6; S.plFace=1; build.rlGlow.material.opacity=.45+.3*Math.sin(c.t*9)+(c.t>RL_T?.3:0);
     if(c.t<R.Tb){ /* 玉は盤と逆向きにふちを走り、だんだんおそくなって、仕切りにはじかれながら内がわへ */
-      const u=c.t/R.Tb, e=1-Math.pow(1-u,2.6), end=R.a0+R.wA(R.Tb)+rlSegA(R.seg); c.a=end+R.turn*(1-e); c.rho=lerp(rOut,rIn,Math.pow(u,3)); const hop=u>.55?Math.abs(Math.sin((c.a-wa)*4))*.22*(1-u)*3:0; c.y=RL.position.y+.03*RL_R*.5+BR*.85+hop+(c.t<.5?(1-c.t/.5)*3.2*(1-c.t/.5):0); }
-    else { const k2=c.t-R.Tb; c.a=wa+rlSegA(R.seg)+.16*Math.exp(-k2*2.2)*Math.sin(k2*9); c.rho=rIn; c.y=RL.position.y+.03*RL_R*.5+BR*.85; }
+      const u=c.t/R.Tb, e=1-Math.pow(1-u,2.6), end=R.a0+R.wA(R.Tb)+rlSegA(R.seg); c.a=end+R.turn*(1-e); c.rho=lerp(rOut,rIn,Math.pow(u,3)); const hop=u>.55?Math.abs(Math.sin((c.a-wa)*4))*.22*(1-u)*3:0; c.y=sy(c.rho)+hop+(c.t<.5?(1-c.t/.5)*3.2*(1-c.t/.5):0); }
+    else { const k2=c.t-R.Tb; c.a=wa+rlSegA(R.seg)+.16*Math.exp(-k2*2.2)*Math.sin(k2*9); c.rho=rIn; c.y=sy(rIn); }
     if(c.t>=RL_T && !R.fl){ R.fl=1; S.flash=1; } if(c.t>=RL_T+1.3){ const res=RL_SEG[R.seg]; if(res==='out'){ pop('ハズレ','#fff'); c.ph='rlend'; c.t=0; } else { c.kind=res; c.ph='rlwin'; win(c,res==='jp'?'JACKPOT':'宝箱 GET'); } } }
   else if(c.ph==='rlwin'){ if(S.winT<=0){ build.rl.visible=false; done(); } }
   else if(c.ph==='rlend'){ if(c.t>1.4){ build.rl.visible=false; done(); } }
@@ -295,7 +296,7 @@ function camera(dt){ const c=S.cur, k=c?c.k:0, T=TIER[k]; let ty=T.y, kk=k; if(c
   build.tube.visible=true; const R=S.camR+W_TRACK+CAMD; cam.position.set(Math.cos(A)*R,S.camY+S.camH,Math.sin(A)*R); cam.lookAt(Math.cos(A)*(S.camR+CAML),S.camY+S.camL,Math.sin(A)*(S.camR+CAML));
   { const t=build.tube, rr=S.camR+W_TRACK*.6, ta2=A+TUBE_X/rr; t.position.set(Math.cos(ta2)*rr,S.camY+valY(TUBE_X)-.25,Math.sin(ta2)*rr); t.rotation.y=-ta2; }
   follow.position.set(Math.cos(A)*(S.camR+W_TRACK+1.5),S.camY+2.6,Math.sin(A)*(S.camR+W_TRACK+1.5)); }
-const RL_CD=Q('rcd')?+Q('rcd'):10, RL_CH=Q('rch')?+Q('rch'):4.4; const CAMD=Q('cd')?+Q('cd'):4.3, CAMH=Q('ch')?+Q('ch'):2.15, CAML=Q('cl')?+Q('cl'):.6, CAMLY=Q('ly')?+Q('ly'):1.0;
+const RL_CD=Q('rcd')?+Q('rcd'):10, RL_CH=Q('rch')?+Q('rch'):5.8; const CAMD=Q('cd')?+Q('cd'):4.3, CAMH=Q('ch')?+Q('ch'):2.15, CAML=Q('cl')?+Q('cl'):.6, CAMLY=Q('ly')?+Q('ly'):1.0;
 
 let last=performance.now();
 const _q=new THREE.Quaternion();
