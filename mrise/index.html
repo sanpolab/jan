@@ -58,7 +58,7 @@ html,body{margin:0;height:100%;background:#050304;overflow:hidden}
 #win .t3{position:relative;margin-top:0;line-height:1.15;white-space:nowrap;font-family:JS,'Noto Serif CJK JP',serif;font-weight:900;font-size:72px;color:#fff;text-shadow:0 0 16px #ffb300,0 5px 0 #2a1600}
 #win .t4{position:relative;margin-top:10px;font-family:JS,'Noto Serif CJK JP',serif;font-weight:900;font-size:44px;color:#ffe9a3;padding:8px 44px 10px;border:2px solid #e9c46a;border-radius:40px;background:rgba(12,7,2,.75)}
 #win .t4 i{display:inline-block;width:38px;height:38px;border-radius:50%;margin-right:14px;vertical-align:-6px;box-shadow:inset -5px -6px 9px rgba(0,0,0,.45),0 0 14px rgba(255,255,255,.4)}
-#tp{position:absolute;left:230px;bottom:16px;display:flex;gap:12px}#tp{flex-wrap:wrap;max-width:1060px}#tp button{font:900 22px MPR,sans-serif;color:#fff6dc;background:rgba(12,8,4,.88);border:2px solid #a9812f;border-radius:14px;padding:10px 16px;touch-action:manipulation}#tp button:active{background:#a9812f;color:#1a1002}
+#tp{position:absolute;left:230px;bottom:16px;display:flex;gap:12px}#tp{flex-wrap:wrap;max-width:1180px}#tp button{font:900 22px MPR,sans-serif;color:#fff6dc;background:rgba(12,8,4,.88);border:2px solid #a9812f;border-radius:14px;padding:10px 16px;touch-action:manipulation}#tp button:active{background:#a9812f;color:#1a1002}
 #note{left:40px;bottom:30px;font-size:20px;color:#8d8062;font-family:MPR,sans-serif}
 </style></head><body>
 <div id="stage">
@@ -71,13 +71,13 @@ html,body{margin:0;height:100%;background:#050304;overflow:hidden}
   <div id="flash"></div>
   <div class="hud" id="x2"><b>2倍タイム</b> 残り <span id="x2n">60</span>秒</div>
   <div class="hud" id="note">試作 ver <span id="ver"></span></div>
-  <div id="tp"><button data-t="silver">銀の玉を発射</button><button data-t="red">赤玉を発射</button><button data-t="gold">金の玉を発射</button><button data-t="silver" data-f="1">テスト：必ず宝箱まで行く玉</button><button data-t="silver" data-f="2">テスト：ルーレットまで行く玉</button><button data-t="silver" data-f="3">テスト：ジャックポット確定の玉</button><button data-t="silver" data-f="4">テスト：リトライに入る玉</button><button data-g="1">テスト：ハートポーズ（100コイン）が届く</button><button data-x2="1">テスト：2倍タイム（1分）</button><span id="glast"></span></div>
+  <div id="tp"><button data-t="silver">銀の玉を発射</button><button data-t="red">赤玉を発射</button><button data-t="gold">金の玉を発射</button><button data-t="silver" data-f="1">テスト：必ず宝箱まで行く玉</button><button data-t="silver" data-f="2">テスト：ルーレットまで行く玉</button><button data-t="silver" data-f="3">テスト：ジャックポット確定の玉</button><button data-t="silver" data-f="4">テスト：リトライに入る玉</button><button data-g="ハートミー|1">テスト：ハートミーが届く（赤玉）</button><button data-g="歌うキノコ|99">テスト：歌うキノコが届く（銀の玉）</button><button data-g="ハートポーズ|100">テスト：ハートポーズが届く（金の玉）</button><button data-g="マネーガン|500">テスト：マネーガンが届く（2倍タイム）</button><span id="glast"></span></div>
   <video id="vid" playsinline preload="auto" src="./vid/rl_in.mp4"></video>
   <div id="win"><div class="ray"></div><img class="burst" src="./img/kx_burst.webp" alt=""><img class="chest" src="./img/chest.webp" alt=""><div class="wtx"><div class="t1">宝箱 GET</div><div class="t3" id="winName"></div><div class="t4" id="winBall"></div></div></div>
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1225-170000'; document.getElementById('ver').textContent=VER;
+const VER='1225-174500'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 /* 画面の形：ふつうは細い横長（1920×880）。アドレスに full=1 を付けると1画面まるまる（横長の画面なら1920×1080、縦長の画面なら1080×1920。full=yoko / full=tate で決め打ちもできる） */
@@ -89,16 +89,16 @@ const stage=document.getElementById('stage'); stage.style.width=SW+'px'; stage.s
    玉の色ごとに確率を変えられる（銀・赤・金）。 */
 const TIER=[
   {r:7.0,y:0,   holes:['out','out','up','out','out','out','out','up','out','retry','out','out','up','out','out','out','out','up','out','out']},
-  {r:4.6,y:1.7, holes:['out','chest','out','out','out','up','out','out','chest','out','out','out','out','out']},
+  {r:4.6,y:1.7, holes:['out','chest','out','out','out','up','out','out','chest','out','out','out','up','out']},
   {r:2.2,y:3.4, holes:['out','up','out','out','up','out','out','up']},
 ];
-/* 確率（2026-12-25 メダルスターの指定）
-   ・1段目：UP 28.5%、リトライ 5%（もう一度1段目から）、のこりハズレ → リトライこみで 2段目に上がるのは 30%
-   ・2段目：宝箱 3分の1、UP 8%、のこりハズレ → 1玉で宝箱に当たるのは およそ10分の1
-   ・3段目：UP 25% → 4段目（山頂のルーレット）に行けるのは およそ167玉に1回
-   ・4段目（ルーレット）：JACKPOT 60分の1、宝箱 30%、のこりハズレ → 1玉でJACKPOTは 1万分の1
+/* 確率（2026-12-25 夕方 メダルスターの指定：宝箱は20分の1、2段目は宝箱が約3分の1でUP穴は2つ、JACKPOTは1万分の1）
+   ・1段目：UP 14.25%、リトライ 5%（もう一度1段目から）、のこりハズレ → リトライこみで 2段目に上がるのは 15%
+   ・2段目：宝箱 3分の1、UP 14%（穴2つ）、のこりハズレ → 1玉で宝箱に当たるのは およそ20分の1
+   ・3段目：UP 25% → 4段目（山頂のルーレット）に行けるのは およそ190玉に1回
+   ・4段目（ルーレット）：JACKPOT 52.5分の1、宝箱 30%、のこりハズレ → 1玉でJACKPOTは 1万分の1
    玉の色（銀・赤・金）で確率は変えていない */
-const P_T=[{up:.285,retry:.05,out:.665},{chest:1/3,up:.08,out:1-1/3-.08},{up:.25,out:.75}], ODDS={silver:P_T,red:P_T,gold:P_T}, RL_ODDS={jp:1/60,chest:.30};
+const P_T=[{up:.1425,retry:.05,out:.8075},{chest:1/3,up:.14,out:1-1/3-.14},{up:.25,out:.75}], ODDS={silver:P_T,red:P_T,gold:P_T}, RL_ODDS={jp:1/52.5,chest:.30};
 const W_TRACK=2.2, BAY=.7, BR=.4, H_DRUM=1.7;
 const KIND={
   out:  {tx:'ハズレ',  c:0x2b2f3a, e:0x11141c, plate:['#f4f4f4','#bfc3cc'], ink:'#14161c'},
@@ -352,12 +352,15 @@ function win(c,title){ sendWin(c); if(c.kind==='jp'){ se('s_jpc',.7); se('fanfar
 /* カメラ：玉を外がわから追いかける */
 function camera(dt){ const c=S.cur, k=c?c.k:0, T=TIER[k]; let ty=T.y, kk=k; if(c && c.ph==='up' && c.t>.5){ kk=k+1; ty=TIER[kk].y; }
   const f=dt>=1?1:1-Math.exp(-dt*3.2); S.camY+=(ty-S.camY)*f; S.camR+=(TIER[kk].r-S.camR)*f; if(S.camH===undefined){ S.camH=CAMHS[0]; S.camL=CAMLYS[0]; } S.camH+=(CAMHS[kk]-S.camH)*f; S.camL+=(CAMLYS[kk]-S.camL)*f; if(S.camX===undefined) S.camX=CAMXS[0]; S.camX+=(CAMXS[kk]-S.camX)*f; const A=LAUNCH_A;
-  for(let i=0;i<TGRP.length;i++){ TGRP[i].visible=FGRP[i].visible=i===k || i===kk || (kk===TIER.length-1 && i===kk-1); if(FUJI[i]) FUJI[i].visible=i===kk;   /* 真ん中の富士山は今いる段のぶんだけ出す（下の段の山が上の段にめりこんで見えないように）。3段目は下の2段目の輪も景色として見せる */ for(const g of GATES[i]) g.G.visible=Math.cos(g.a+S.wa[i]-A)>-.05; }
+  for(let i=0;i<TGRP.length;i++){ TGRP[i].visible=FGRP[i].visible=FULL?true:(i===k || i===kk || (kk===TIER.length-1 && i===kk-1)); if(FUJI[i]) FUJI[i].visible=FULL?i===TIER.length-1:i===kk;   /* 真ん中の富士山は今いる段のぶんだけ出す（下の段の山が上の段にめりこんで見えないように）。3段目は下の2段目の輪も景色として見せる */ for(const g of GATES[i]) g.G.visible=Math.cos(g.a+S.wa[i]-A)>-.05; }
   if(c && (c.ph==='rl'||c.ph==='rlwin'||c.ph==='rlend')){ build.tube.visible=false; const RL=build.rl, t=c.ph==='rl'?c.t:(c.ph==='rlup'?0:RL_T+1), u=clamp(t/RL_T,0,1), sw=(1-u)*(1-u), ang=A+1.1*Math.sin(t*.75)*sw+.5*sw, dist=lerp(RL_CD,RL_CD*.93,Math.pow(u,2.2)), hh=lerp(RL_CH,RL_CH*.9,Math.pow(u,1.6)), tp=new THREE.Vector3(Math.cos(ang)*dist*KDR,RL.position.y+hh*KDR+.5*Math.sin(t*1.7)*sw,Math.sin(ang)*dist); if(c.ph==='rlup'){ cam.position.lerp(tp,dt>=1?1:1-Math.exp(-dt*5)); } else cam.position.copy(tp); cam.lookAt(Math.cos(A)*RL_R*.25*u,RL.position.y+.1,Math.sin(A)*RL_R*.25*u); follow.position.set(cam.position.x*.6,cam.position.y+1,cam.position.z*.6); return; }
-  build.tube.visible=true; const R=S.camR+W_TRACK+(CAMD+S.camX)*KD; cam.position.set(Math.cos(A)*R,S.camY+S.camH*KH,Math.sin(A)*R); cam.lookAt(Math.cos(A)*(S.camR+CAML),S.camY+S.camL+KLY,Math.sin(A)*(S.camR+CAML));
+  build.tube.visible=true;
+  if(FULL){ /* まるまる版：3つの段がぜんぶ見える、動かないカメラ */ cam.position.set(Math.cos(A)*F_R,F_H,Math.sin(A)*F_R); cam.lookAt(0,F_LY,0); { const t=build.tube, rr=S.camR+W_TRACK*.6, ta2=A+TUBE_X/rr; t.position.set(Math.cos(ta2)*rr,S.camY+valY(TUBE_X)-.25,Math.sin(ta2)*rr); t.rotation.y=-ta2; } follow.position.set(Math.cos(A)*(S.camR+W_TRACK+1.5),S.camY+2.6,Math.sin(A)*(S.camR+W_TRACK+1.5)); return; }
+  const R=S.camR+W_TRACK+(CAMD+S.camX)*KD; cam.position.set(Math.cos(A)*R,S.camY+S.camH*KH,Math.sin(A)*R); cam.lookAt(Math.cos(A)*(S.camR+CAML),S.camY+S.camL+KLY,Math.sin(A)*(S.camR+CAML));
   { const t=build.tube, rr=S.camR+W_TRACK*.6, ta2=A+TUBE_X/rr; t.position.set(Math.cos(ta2)*rr,S.camY+valY(TUBE_X)-.25,Math.sin(ta2)*rr); t.rotation.y=-ta2; }
   follow.position.set(Math.cos(A)*(S.camR+W_TRACK+1.5),S.camY+2.6,Math.sin(A)*(S.camR+W_TRACK+1.5)); }
-const KDR=Q('kdr')?+Q('kdr'):(TATE?2.5:1); const RL_CD=Q('rcd')?+Q('rcd'):8.3, RL_CH=Q('rch')?+Q('rch'):5.6; const CAMD=Q('cd')?+Q('cd'):4.3, CAMH=Q('ch')?+Q('ch'):2.15, CAML=Q('cl')?+Q('cl'):.6, CAMLY=Q('ly')?+Q('ly'):1.0;
+const F_R=Q('fr')?+Q('fr'):(TATE?30:19), F_H=Q('fh')?+Q('fh'):(TATE?36:12.5), F_LY=Q('fly')?+Q('fly'):(TATE?1.0:.8);
+const KDR=Q('kdr')?+Q('kdr'):1; const RL_CD=Q('rcd')?+Q('rcd'):(TATE?10.4:FULL?6.9:7.1), RL_CH=Q('rch')?+Q('rch'):(TATE?15:FULL?4.7:3.8);   /* 山頂のルーレットは、画面のはしぎりぎりまで大きく映す */ const CAMD=Q('cd')?+Q('cd'):4.3, CAMH=Q('ch')?+Q('ch'):2.15, CAML=Q('cl')?+Q('cl'):.6, CAMLY=Q('ly')?+Q('ly'):1.0;
 
 let last=performance.now();
 const _q=new THREE.Quaternion();
@@ -375,13 +378,22 @@ function x2On(){ return (S.x2||0)>Date.now(); }
 function x2UI(){ const on=x2On(); $('x2').style.display=on?'block':'none'; if(on) $('x2n').textContent=Math.max(1,Math.ceil((S.x2-Date.now())/1000)); }
 setInterval(x2UI,250);
 /* ───── TikTokのギフトを受け取る（TikFinity。このパソコンの中の ws://localhost:21213。APIキーは使わない） ─────
-   ハートポーズ（100コイン）1個で 銀の玉1発。名前がちがって届いても、100コインで名前に「ハート／heart」が入っていれば同じものとして数える */
+   ギフト表（2026-12-25 メダルスターの指定）：
+   ・ハートミー（1コイン）＝赤玉1発　・歌うキノコ（99コイン）＝銀の玉1発　・ハートポーズ（100コイン）＝金の玉1発　・マネーガン（500コイン）＝2倍タイム1分
+   名前が少しちがって届いても、コイン数が同じで名前に決まった字が入っていれば同じものとして数える（ハートミーだけは名前がぴったりの時だけ） */
 const nrm=x=>{ let t=String(x||''); try{ t=t.normalize('NFKC'); }catch(e){} return t.toLowerCase().replace(/[\s　_\-・.!！'’]/g,''); };
-const G_NAMES=['ハートポーズ','heartpose','heartgesture','handhearts','handheart','ハンドハート','ハートのポーズ'].map(nrm), G_COIN=100;
-function isBallGift(name,coins){ const k=nrm(name); if(k && G_NAMES.includes(k)) return true; if(+coins===G_COIN && k && (k.includes('ハート')||k.includes('heart'))) return true; return false; }
+const GIFTS=[
+  {k:'gold',  coin:100, names:['ハートポーズ','heartpose','heartgesture','handhearts','handheart','ハンドハート','ハートのポーズ'], has:['ハート','heart']},
+  {k:'silver',coin:99,  names:['歌うキノコ','歌うきのこ','うたうキノコ','うたうきのこ','singingmushroom','singingmushrooms'], has:['キノコ','きのこ','mushroom']},
+  {k:'red',   coin:1,   names:['ハートミー','ハトミ','heartme'], has:[]},
+  {k:'x2',    coin:500, names:['マネーガン','moneygun'], has:['マネー','money']},
+];
+for(const g of GIFTS){ g.names=g.names.map(nrm); g.has=g.has.map(nrm); }
+function giftKind(name,coins){ const k=nrm(name); if(!k) return null; for(const g of GIFTS) if(g.names.includes(k)) return g.k; for(const g of GIFTS) if(+coins===g.coin && g.has.some(h=>k.includes(h))) return g.k; return null; }
 const TF={ws:null,ok:false,wait:3000,tries:0,streak:{},urls:['ws://localhost:21213/','ws://127.0.0.1:21213/']}, GLOG=[]; window.__glog=GLOG;
-function applyGift(gname,coins,name,n){ const hit=isBallGift(gname,coins); GLOG.unshift([String(gname||'（名前なし）').slice(0,28),+coins||0,hit?1:0,n,Date.now()]); if(GLOG.length>40) GLOG.length=40; const gl=$('glast'); if(gl) gl.textContent='最後に届いたギフト：'+GLOG[0][0]+'（'+GLOG[0][1]+'コイン）×'+n+(hit?' → 玉'+(n*(x2On()?2:1))+'発':' → 対象外');
-  if(!hit) return 0; const balls=Math.min(n*(x2On()?2:1),2000); addBalls(balls,'silver',name); return balls; }
+function applyGift(gname,coins,name,n){ const kind=giftKind(gname,coins), dbl=x2On(), balls=kind&&kind!=='x2'?Math.min(n*(dbl?2:1),2000):0; GLOG.unshift([String(gname||'（名前なし）').slice(0,28),+coins||0,kind||'',n,Date.now()]); if(GLOG.length>40) GLOG.length=40; const gl=$('glast'); if(gl) gl.textContent='最後に届いたギフト：'+GLOG[0][0]+'（'+GLOG[0][1]+'コイン）×'+n+(kind==='x2'?' → 2倍タイム':kind?' → '+BALL[kind].n+' '+balls+'発':' → 対象外');
+  if(!kind) return 0; if(kind==='x2'){ startX2(60); return 0; }   /* マネーガン：その時から1分。2倍タイム中にもう一度届いたら、そこからまた1分 */
+  addBalls(balls,kind,name); return balls; }
 function tfEvent(m){ const ev=String(m.event||m.type||'').toLowerCase(), d=m.data||m||{}, u=d.user||{}, name=d.nickname||u.nickname||d.uniqueId||u.uniqueId||'だれか', key=d.uniqueId||u.uniqueId||name;
   if(ev!=='gift') return; const gd=d.giftDetails||d.extendedGiftInfo||d.gift||{}, id=d.giftId!=null?d.giftId:(gd.id!=null?gd.id:gd.giftId), coins=d.diamondCount!=null?d.diamondCount:(gd.diamondCount!=null?gd.diamondCount:gd.diamond_count), gname=d.giftName||gd.giftName||gd.name||'', gtype=d.giftType!=null?d.giftType:gd.giftType, rc=Math.max(1,parseInt(d.repeatCount,10)||1), end=!!d.repeatEnd;
   let n=rc; if(gtype===1){ const k=key+'|'+id, now=Date.now(), st=TF.streak[k], dup=!!(st && st.end && end && rc===st.c && now-st.t<800), lastC=(st && !st.end && now-st.t<7000)?st.c:0; n=dup?0:(rc>lastC?rc-lastC:(rc<lastC?rc:((!end && st && now-st.t>1500)?rc:0))); TF.streak[k]={c:rc,t:now,end}; }   /* 連続ギフトは、増えた分だけ数える */
@@ -405,7 +417,7 @@ function mark(par){ const P='important', set=(el,o)=>{ for(const k in o) el.styl
   set(n,{position:'absolute',inset:'0','z-index':'91',display:'block',visibility:'visible',opacity:String(MARK_OP),'pointer-events':'none','background-image':'url("data:image/svg+xml;utf8,'+encodeURIComponent(svg)+'")','background-repeat':'repeat','background-size':'760px 300px','mix-blend-mode':'normal',transform:'none',filter:'none'}); }
 const MARK_OP=.035;
 mark(stage); setInterval(()=>mark(stage),2000);
-document.getElementById('tp').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; if(b.dataset.g){ window.__gift('ハートポーズ',100,'テスト',1); return; } if(b.dataset.x2){ startX2(); return; } addBalls(1,b.dataset.t,'テスト'); if(b.dataset.f) S.q[S.q.length-1].force=b.dataset.f==='4'?['retry']:b.dataset.f==='3'?['up','up','up',0]:b.dataset.f==='2'?['up','up','up']:['up','chest']; }); if(Q('ui')==='0'){ document.getElementById('tp').style.display='none'; document.getElementById('note').style.display='none'; }
+document.getElementById('tp').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; if(b.dataset.g){ const a=b.dataset.g.split('|'); window.__gift(a[0],+a[1],'テスト',1); return; } if(b.dataset.x2){ startX2(); return; } addBalls(1,b.dataset.t,'テスト'); if(b.dataset.f) S.q[S.q.length-1].force=b.dataset.f==='4'?['retry']:b.dataset.f==='3'?['up','up','up',0]:b.dataset.f==='2'?['up','up','up']:['up','chest']; }); if(Q('ui')==='0'){ document.getElementById('tp').style.display='none'; document.getElementById('note').style.display='none'; }
 document.fonts.ready.then(()=>{ /* 文字の形が読めてから札を作り直す */ window.__ready=true; });
 Promise.all([document.fonts.load("900 40px JS"),document.fonts.load("40px DELA")]).catch(()=>{}).then(()=>{ build(); window.__built=true; if(Q('demo')){ const NM=['たぬ吉','ぽんた','みけ','そら','りく','はな']; setInterval(()=>{ if(S.q.length<3) addBalls(1,pick(['silver','silver','silver','red','gold']),pick(NM)); },1500); } requestAnimationFrame(frame); });
 </script>
