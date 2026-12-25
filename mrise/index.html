@@ -39,7 +39,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}   /* ゲ�
 #glast{align-self:center;font:700 18px MPR,sans-serif;color:#cfe8d4;text-shadow:0 0 4px #000}
 #stage.full #vid{object-fit:contain}
 #stage.tate #who{top:98px;width:1036px}#stage.tate #x2{left:22px;width:380px}#stage.tate #tp{left:20px;bottom:110px;max-width:1040px}
-#stage.tate #win{flex-direction:column!important}#stage.tate #win .chest{height:560px;margin:0 0 10px}
+#stage.tate #win{flex-direction:column!important}#stage.tate #win .chest{height:800px;margin:0 0 26px}#stage.tate #win .t1{font-size:132px}#stage.tate #win .burst{width:auto;max-width:none;height:2400px}#win .burst{-webkit-mask-image:radial-gradient(ellipse 50% 50% at center,#000 52%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at center,#000 52%,transparent 100%)}
 .xx{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;overflow:hidden;background:radial-gradient(ellipse at center,rgba(120,10,20,.88),rgba(10,0,2,.95));z-index:40}
 .xx.show{display:flex;animation:xfin .3s ease-out}.xx.out{animation:xfout .5s ease-in forwards}
 @keyframes xfin{from{opacity:0}to{opacity:1}}@keyframes xfout{to{opacity:0}}
@@ -87,7 +87,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}   /* ゲ�
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1225-184500'; document.getElementById('ver').textContent=VER;
+const VER='1225-190000'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 /* 画面の形：ふつうは細い横長（1920×880）。アドレスに full=1 を付けると1画面まるまる（横長の画面なら1920×1080、縦長の画面なら1080×1920。full=yoko / full=tate で決め打ちもできる） */

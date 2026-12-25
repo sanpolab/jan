@@ -28,7 +28,9 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}
 #box{position:relative;flex:none;display:flex;align-items:center;justify-content:center;gap:10px;width:1920px;height:1080px;flex-direction:row}
 #box.tate{width:1080px;height:1920px;flex-direction:column}
 .chest{position:relative;height:620px;filter:drop-shadow(0 0 50px rgba(255,190,60,.7));animation:pulse 1.1s ease-in-out infinite alternate}
-#box.tate .chest{height:640px}
+#box.tate .chest{height:800px;margin-bottom:26px}#box.tate .t1{font-size:132px}#box.tate .t4{font-size:58px;margin-top:30px}
+/* 縦画面：光の絵を画面の高さいっぱいに広げて、横長の帯に見えないようにする */
+#w.tate .burst{width:auto;max-width:none;height:128vh}.burst{-webkit-mask-image:radial-gradient(ellipse 50% 50% at center,#000 52%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at center,#000 52%,transparent 100%)}
 .wtx{position:relative;display:flex;flex-direction:column;align-items:center}
 .t1{font-family:JS,'Noto Serif CJK JP',serif;font-weight:900;font-size:120px;letter-spacing:.5em;text-indent:.5em;color:#fff3c4;text-shadow:0 0 18px #ffb300,0 4px 0 #2a1600}
 .t2i{width:860px;margin:4px 0 0;filter:drop-shadow(0 0 30px rgba(255,190,60,.7));animation:pulse 1.1s ease-in-out infinite alternate}
@@ -52,12 +54,12 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}
 <script>
 'use strict';
 /* 全画面の「おめでとう」だけを出すページ。ふだんは何も描かない（すきとおっている）。ゲーム本体かリモコンから合図が来た時だけ出す */
-const VER='1225-184500';
+const VER='1225-190000';
 const Q=new URLSearchParams(location.search), room=(Q.get('room')||'').replace(/[^A-Za-z0-9]/g,'').slice(0,40), $=id=>document.getElementById(id);
 const BALL={silver:['銀の玉','radial-gradient(circle at 35% 30%,#fff,#b9bfca 55%,#6d7480)'],red:['赤玉','radial-gradient(circle at 35% 30%,#ffc0c8,#ff1f3d 55%,#8a0018)'],gold:['金の玉','radial-gradient(circle at 35% 30%,#fff6c9,#ffc93a 55%,#9a6a12)']};
 /* 縦画面に固定（配信が縦なので）。横長で使いたい時だけ、アドレスに yoko=1 を付ける */
 const isTate=()=>Q.get('yoko')!=='1';
-function fit(){ const tate=isTate(), b=$('box'); b.classList.toggle('tate',tate); const W=tate?1080:1920, H=tate?1920:1080; b.style.transform='scale('+Math.min(innerWidth/W,innerHeight/H)+')'; } addEventListener('resize',fit); fit();
+function fit(){ const tate=isTate(), b=$('box'); $('w').classList.toggle('tate',tate); b.classList.toggle('tate',tate); const W=tate?1080:1920, H=tate?1920:1080; b.style.transform='scale('+Math.min(innerWidth/W,innerHeight/H)+')'; } addEventListener('resize',fit); fit();
 let hideT=0, seen={}; window.__shown=0;
 const X2_TATE=()=>isTate(), X2_VW=()=>innerWidth, X2_VH=()=>innerHeight;
 /* ───── 2倍タイムが始まった時の全画面の知らせ（4秒ほど） ───── */
