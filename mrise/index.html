@@ -87,7 +87,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}   /* ゲ�
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1226-000500'; document.getElementById('ver').textContent=VER;
+const VER='1226-001500'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 /* 画面の形：ふつうは細い横長（1920×880）。アドレスに full=1 を付けると1画面まるまる（横長の画面なら1920×1080、縦長の画面なら1080×1920。full=yoko / full=tate で決め打ちもできる） */
@@ -274,6 +274,7 @@ const ball2=ball.clone(); ball2.visible=false; scene.add(ball2); const beam2=new
 const S={wa:[0,1,2],ww:[.4,-.4,.4],q:[],cur:null,t:0,camA:LAUNCH_A,camY:0,camR:TIER[0].r,tier:0,winT:0,stat:{}};
 const $=id=>document.getElementById(id);
 let PSEQ=1;
+let RELOAD=false;
 function addBalls(n,type,by,pair){ for(let i=0;i<n;i++){ const o={type:type||'silver',by:by||'だれか'}; if(pair) o.pair=PSEQ+(i>>1); S.q.push(o); } if(pair) PSEQ+=Math.ceil(n/2); hud(); }   /* pair＝2発ずつ組にして、続けてレーンに出す（金の玉） */
 function hud(){ $('waitN').textContent=S.q.length; const c=S.cur; $('who').style.display=c?'block':'none'; if(c){ $('who').innerHTML='<i style="background:'+BALL[c.type].css+'"></i><b>'+esc(c.by)+'</b> さんの'+BALL[c.type].n; }
   $('stageNo').textContent=((c?c.k:0)+1)+'段目'; }
@@ -334,7 +335,9 @@ function startGroup(cs,k){ const T=TIER[k], sg=k%2?-1:1, g=geo(k), W0=WSPD*(7.35
 function startRun(c,k){ startGroup([c],k); }
 const DC=Q('dc')?+Q('dc'):.45, SINK=Q('sink')?+Q('sink'):.25;   /* DC＝山の中心と玉が当たる時の横のずれ。SINK＝切れ目で玉が奥へ入りこむ深さ */
 const WSPD=Q('ws')?+Q('ws'):.34;   /* 穴の輪が回る速さ（1段目） */
-function next(){ if((S.balls&&S.balls.length) || !S.q.length || S.winT>0) return; const c=S.q.shift(), cs=[c]; if(c.pair && S.q[0] && S.q[0].pair===c.pair) cs.push(S.q.shift());   /* 金の玉の2発は、続けて同じレーンに出す */ cs.forEach((b,i)=>{ b.m=BALLS[i]; b.bm=BEAMS[i]; b.m.material=ballMat[b.type]; b.m.visible=!i; b.m.scale.setScalar(1); }); S.balls=cs; S.cur=c; startGroup(cs,c.startK||0); }
+/* 新しい版が出ていたら、玉と玉の間で読みこみ直す。待ちの玉と2倍タイムの残りは、この画面の中におぼえておいて、読みこみ直したあとに戻す（待ちがたまっていても更新できる） */
+function saveReload(){ try{ sessionStorage.setItem('mrise_q',JSON.stringify({t:Date.now(),x2:S.x2||0,q:S.q.slice(0,4000).map(o=>[o.type,o.by,o.pair||0])})); }catch(e){} location.reload(); }
+function next(){ if((S.balls&&S.balls.length) || S.winT>0) return; if(RELOAD && !window.__frozen){ RELOAD=false; saveReload(); return; } if(!S.q.length) return; const c=S.q.shift(), cs=[c]; if(c.pair && S.q[0] && S.q[0].pair===c.pair) cs.push(S.q.shift());   /* 金の玉の2発は、続けて同じレーンに出す */ cs.forEach((b,i)=>{ b.m=BALLS[i]; b.bm=BEAMS[i]; b.m.material=ballMat[b.type]; b.m.visible=!i; b.m.scale.setScalar(1); }); S.balls=cs; S.cur=c; startGroup(cs,c.startK||0); }
 function pop(tx,col){ const p=$('pop'); p.innerHTML=tx==='UP!'?'<img src="./img/up.webp" style="height:300px">':tx==='RETRY'?'<img src="./img/retry.webp" style="height:300px">':'<img src="./img/p_out.webp" style="height:200px">'; p.style.color=col; p.classList.remove('show'); void p.offsetWidth; p.classList.add('show'); }
 function lamp(k,hi,v){ const g=GATES[k][hi]; if(g.kind!=='out') g.gl.opacity=Math.min(1,v*.3); }
 function update(dt){ S.t+=dt; const HOLD=S.winT>0 && (S.balls||[]).some(b=>b.ph==='run'||b.ph==='in');   /* おめでとうが出ている間は、まだレーンにいる玉と輪を止めて待つ */ { const c0=S.cur, on=(c0&&c0.k>=SEA_K&&!/^rl(vid|win|end)?$/.test(c0.ph))?1:0; if(S.seaOn!==on){ S.seaOn=on; $('sea').style.opacity=on; } } if(S.flash>0){ S.flash=Math.max(0,S.flash-dt*2.2); $('flash').style.opacity=S.flash*S.flash; } for(let i=0;i<TGRP.length;i++){ S.wa[i]+=S.ww[i]*(HOLD?0:dt); TGRP[i].rotation.y=-S.wa[i]; } 
@@ -489,8 +492,8 @@ function remoteCmd(m){ if(!m || m.a!=='cmd') return; const id=String(m.t||''); r
   else if(c.startsWith('gift:')){ const a=c.slice(5).split('|'); window.__gift(a[0],+a[1]||0,'テスト',1); } }
 if(ROOM){ try{ new BroadcastChannel('mrisec_'+ROOM).onmessage=e=>remoteCmd(e.data); }catch(e){} const conn=h=>{ let es; try{ es=new EventSource('https://'+h+'/mrc'+ROOM+'/sse'); }catch(e){ return; } es.onmessage=e=>{ try{ const d=JSON.parse(e.data); if(d && d.message) remoteCmd(JSON.parse(d.message)); }catch(_){} }; es.onerror=()=>{ if(es.readyState===2) setTimeout(()=>conn(h),5000); }; }; ['ntfy.sh','ntfy.envs.net','ntfy.adminforge.de'].forEach(conn); }
 /* 新しい版が出たら、玉が出ていない時に自動で読みこみ直す */
-let RELOAD=false; setInterval(()=>{ fetch('ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{ t=t.trim(); if(/^\d{4}-\d{6}$/.test(t) && t!==VER) RELOAD=true; }).catch(()=>{}); },45000);
-setInterval(()=>{ if(RELOAD && !S.cur && !S.q.length && !window.__frozen) location.reload(); },1000);
+setInterval(()=>{ fetch('ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{ t=t.trim(); if(/^\d{4}-\d{6}$/.test(t) && t!==VER) RELOAD=true; }).catch(()=>{}); },45000);
+try{ const t=JSON.parse(sessionStorage.getItem('mrise_q')||'null'); sessionStorage.removeItem('mrise_q'); if(t && Date.now()-t.t<120000){ for(const a of t.q){ const o={type:BALL[a[0]]?a[0]:'silver',by:String(a[1]||'だれか')}; if(a[2]){ o.pair=+a[2]; PSEQ=Math.max(PSEQ,o.pair+1); } S.q.push(o); } if(t.x2>Date.now()) S.x2=t.x2; hud(); } }catch(e){}   /* 読みこみ直す前の待ちの玉を戻す */
 
 /* ───── © メダルスター の表記と、ごく薄い「AI学習禁止」の表記。設定やアドレスでは消せない。消されたり隠されたりしても2秒ごとに出し直す ───── */
 function mark(par,mid,up){ const P='important', set=(el,o)=>{ for(const k in o) el.style.setProperty(k,o[k],P); };
