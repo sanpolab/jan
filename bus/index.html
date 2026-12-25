@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
+<meta name="copyright" content="(c) 2026 かりねこ. AI学習・複製・改変・再配布を禁止 / No AI training">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>深夜のバス</title>
 <style>
@@ -47,7 +48,7 @@ canvas{display:block;width:100%;height:100%}
    ・ギフトの受け取りは TikFinity（このパソコンの中の ws://localhost:21213）。APIキーは使わない
    ・ためし用のキー：0＝人 1＝誰か 2＝追われる人 3＝テケテケ 4＝くねくね 5＝人だったもの 6＝八尺様 7＝殺人鬼 8＝巨体 9＝黄金の紳士 M＝人だったもの Q＝ピエロ W＝口裂け女 E＝溶接マスクの大男 R＝Tレックス A＝一つ目の手 S＝能面グモ D＝三つ面 F＝鳥かご頭 G＝大口 H＝人形首 J＝花面
    ・絵は img フォルダ：frame＝内装（扉の所は透明）、c_＊＝扉の外の景色、door_l / door_r＝扉、h1〜h6＝人、m1〜m6＝人に化けたもの、ほかは名前のとおり */
-const VER='1226-035500';
+const VER='1226-043000';
 const Q=new URLSearchParams(location.search), num=(k,d)=>Q.get(k)!=null?+Q.get(k):d;
 const W=1080, H=1920, AUTO=Q.get('auto')!=='0', MAXP0=15, TOP=num('top',50);
 const PORT=Q.get('yoko')!=='1', LS=PORT?1080:1920, LT=PORT?1920:1080;   /* 2026-12-25：縦画面（1080×1920）がふつう。?yoko=1 で前の横画面 */   /* 駅のゲームは横向き（1920×1080）。まん中にドア、左右に電車の中 */
@@ -221,21 +222,23 @@ const TIER=[[['noface','baba','noface','teke','kune','clown','kuchi','kakashi','
 function tier(n){ const deep=1-S.floor/TOP; return pick(TIER[n][Math.random()<deep*.9?1:0]); }
 /* ---- ギフト → 来るもの（コイン数で分ける。あとで自由に変えられる） ---- */
 /* 決まったギフト：名前で見分ける（名前が届かない時はコイン数で見分ける） */
-const GIFT=[['mash',0,['帽子と口ひげ','hatandmustache','hat&mustache','hatmustache','mustachehat']],
-  ['fast',0,['ローズハンド','rosehand','handrose']],['slow',0,['愛してる','iloveyou','loveyou']],['winm',0,['スノーペンギン','snowpenguin','雪のペンギン']],['winp',0,['コーギー','corgi']],['dark',0,['天才','genius','youreagenius','talent']],['off',0,['ハートタッチ','hearttouch']],['fuda',0,['ハートポーズ','heartpose','heartgesture']],['peek',0,['アイスバー','icecreambar','icebar','popsicle','icelolly','icepop','アイスキャンディー','アイスキャンディ','アイスバ']],['jamd',0,['ビッグな叫び','ビックな叫び','bigshout','shoutout']],['facer',0,['ローザ','rosa']],['needp',0,['歌うキノコ','singingmushroom','singingmushrooms']],['back',0,['運命を受け入れる','運命をうけいれる','運命を受けいれる','acceptfate','acceptyourfate','acceptdestiny','embracefate','embracedestiny']],['guard',0,['香水','perfume']],['express',0,['G.O.A.T.バスカー','GOATバスカー','goatbusker','g.o.a.t.busker','g.o.a.tbusker']],['reaper',0,['ドーナッツ','ドーナツ','doughnut','donut']],['needm',0,['折り鶴','折鶴','おりづる','papercrane','papercranes']],['heartme',0,['スノーハート','snowheart','snowhearts','雪のハート','ハートミー','ハトミ','heartme','heartme!']],['rose',0,['バラ','rose','ローズ']]];   /* 2つ目の数＝名前が届かなかった時に、このコイン数ならこれ（0＝コイン数では決めない） */
+const GIFT=[['mash',0,['G.O.A.T.バスカー','GOATバスカー','goatbusker','g.o.a.t.busker','g.o.a.tbusker']],['dark',0,['天才','genius','youreagenius','talent']],['reaper',0,['帽子と口ひげ','hatandmustache','hat&mustache','hatmustache','mustachehat']],
+  ['boss',0,['小さな王冠','littlecrown','smallcrown','minicrown']],['jamd',0,['応援するカニ','ビーチのカニ','カニ','crab','cheeringcrab','beachcrab']],['fast',0,['クラッカー','パーティークラッカー','partypopper','confetti','cracker']],['needp',0,['歌うキノコ','歌うきのこ','singingmushroom','singingmushrooms']],['winm',0,['コーギー','corgi']],
+  ['rose',0,['GG','gg']],['express',0,['香水','perfume']],['needm',0,['風船ガム','bubblegum']],['guard',0,['ハートポーズ','heartpose','heartgesture']],['heartme',0,['バラ','rose','ローズ']]];   /* バス版の割り当て（2026-12-26 に決め直し）。2つ目の数＝名前が届かなかった時に、このコイン数ならこれ（0＝コイン数では決めない） */
 const nrm=x=>{ let t=String(x||''); try{ t=t.normalize('NFKC'); }catch(e){} return t.toLowerCase().replace(/[\s　_\-・.!！'’]/g,''); };   /* 半角カナ・全角英字・記号のちがいは同じ名前として扱う */
-const GCOIN={mash:99,fast:199,slow:199,winm:249,winp:299,dark:50,off:99,fuda:100,peek:10,jamd:149,facer:10,needp:99,back:20,guard:20,express:20,reaper:30,needm:99,heartme:1,rose:1};   /* 表のギフトのコイン数。名前が少しちがって届いた時の見分けに使う */
+const GCOIN={mash:20,dark:50,reaper:99,boss:99,jamd:199,fast:100,needp:99,winm:299,rose:1,express:20,needm:99,guard:100,heartme:1};   /* 表のギフトのコイン数。名前が少しちがって届いた時の見分けに使う */
 function giftKind(name,coins){ const k=nrm(name); if(k) for(const q of GIFT) if(q[2].some(a=>nrm(a)===k)) return q[0]; if(k) for(const q of GIFT) if(GCOIN[q[0]]===+coins&&q[2].some(a=>{ a=nrm(a); return a.length>=4&&(k.includes(a)||(k.length>=4&&a.includes(k))); })) return q[0];   /* 名前に余分な字が付いて届いた時：コイン数も同じなら同じギフトとみなす */ if(!k) for(const q of GIFT) if(q[1]&&q[1]===coins) return q[0]; return null; }
 function addFloors(n,who){ S.floor=Math.min(99,S.floor+n); msg((who?cut(who,8)+'さん：':'')+'＋'+n+'停　遠くなった','#ff9a8a'); S.bump=1; se('thud',.4); }
 function cutFloors(n,who){ S.floor=Math.max(1,S.floor-n); if(S.st==='move'&&S.target>S.floor) S.target=S.floor; msg((who?cut(who,8)+'さん：':'')+'−'+n+'停　近くなった','#bfe8c8'); S.bump=1; se('ok',.4); }
-function setSpeed(x,who){ logLine(who,x>1?'スピード2倍にした！':'スローにした！',x>1,1); if(x>1) S.fT=Math.min(1800,S.fT+60); else S.sT=Math.min(1800,S.sT+60); msg((who?cut(who,8)+'さん：':'')+'1分間 スピード×'+x,x>1?'#ff8a6a':'#8ad0ff'); se('bang',.4); }
+function setSpeed(x,who){ logLine(who,x>1?'スピード2倍にした！':'スローにした！',x>1,1); if(x>1) S.fT=Math.min(1800,S.fT+30); else S.sT=Math.min(1800,S.sT+60); msg((who?cut(who,8)+'さん：':'')+(x>1?'30秒間':'1分間')+' スピード×'+x,x>1?'#ff8a6a':'#8ad0ff'); se('bang',.4); }
 function applyGift(name,coins,who,n,pic){ const k=giftKind(name,coins); n=Math.min(n,k==='snow'?5000:30);
                                       /* 恋のメガネ：乗せる人を1人追加 */
   if(k==='facer'){ addQueue(pic?'face':'nm',who,n,pic); return; }                          /* ローザ：投げた人のアイコンが顔になった、人ではないもの（アイコンが届かない時はふつうの1体） */
   if(k==='donut'){ addQueue('nm',who,n); return; }                                         /* ドーナッツ：人ではないもの1体 */
-  if(k==='mash'){ addQueue('mash',who,n); return; }                                      /* 帽子と口ひげ：連打しないといけない相手 */
+  if(k==='mash'){ addQueue('mash',who,n); return; }
+  if(k==='boss'){ addQueue('t2',who,n); return; }   /* 小さな王冠：強い組（ボスキャラ）が1体 */                                      /* 帽子と口ひげ：連打しないといけない相手 */
   if(k==='fast'){ setSpeed(2,who); return; } if(k==='slow'){ setSpeed(.5,who); return; }    /* ローズハンド＝2倍、愛してる＝0.5倍 */
-  if(k==='winm'||k==='winp'){ const dn=(k==='winp'?1:-1)*n; S.win+=dn; save(); S.flash=.5; logLine(who,(dn>0?'＋':'−')+Math.abs(dn)+' WIN！',dn<0,1); msg((who?cut(who,8)+'さん：':'')+'WIN '+(dn>0?'＋':'−')+Math.abs(dn),dn>0?'#ffd86a':'#ff6a5a'); se(dn>0?'gold':'thud',.5); return; }   /* マネーガン＝WIN−1、だいすき＝WIN＋1 */
+  if(k==='winm'||k==='winp'){ const dn=(k==='winp'?1:-3)*n; S.win+=dn; save(); S.flash=.5; logLine(who,(dn>0?'＋':'−')+Math.abs(dn)+' WIN！',dn<0,1); msg((who?cut(who,8)+'さん：':'')+'WIN '+(dn>0?'＋':'−')+Math.abs(dn),dn>0?'#ffd86a':'#ff6a5a'); se(dn>0?'gold':'thud',.5); return; }   /* マネーガン＝WIN−1、だいすき＝WIN＋1 */
   if(k==='dark'){ logLine(who,'停電させた！',true,n); S.dark=Math.min(600,(S.dark||0)+10*n); msg((who?cut(who,8)+'さん：':'')+'停電','#ff9a8a'); se('thud',.5); return; }                 /* 天才：10秒 停電 */
   if(k==='off'){ logLine(who,'乗客を降ろした！',true,n); let t=0; for(let i=0;i<Math.min(n,10);i++) t+=1+Math.floor(Math.random()*3); t=Math.min(t,S.pass); S.pass-=t; msg((who?cut(who,8)+'さん：':'')+'乗客が '+t+'人 降りた','#ff9a8a'); se('open',.5); return; }   /* 風船ガム：乗せた人が1〜3人へる */
   if(k==='fuda'){ logLine(who,'お札を貼った！',false,n); S.fuda=Math.min(99,(S.fuda||0)+n); msg((who?cut(who,8)+'さん：':'')+'お札 ＋'+n,'#bfe8c8'); se('ok',.5); return; }      /* 天才：お札（人ではないものを1回ふせぐ） */
@@ -442,7 +445,7 @@ function draw(){ const tt=window.__tt!=null?window.__tt:performance.now()/1000; 
   if(S.st==='goal'){ const k=clamp((S.t-.9)/.5,0,1)*clamp((6-S.t)/.5,0,1); g.globalAlpha=k; text('終点に到着',W/2,OY+OH*.32,F(150),'#fff6d8','center','#3a2a05',18); text(S.pass>=S.need?'全員 助けた！':S.pass+'人を 助けた',W/2,OY+OH*.32+170,F(80),'#fff','center','#3a2a05',14); text('WIN ＋1',W/2,OY+OH*.32+290,F(72,'Dela'),'#ffd86a','center','#3a2a05',14); g.globalAlpha=1; }
   if(S.flash>0){ g.fillStyle=S.gold>0&&S.st!=='over'?`rgba(255,236,170,${S.flash*.6})`:`rgba(255,255,255,${S.flash*.75})`; g.fillRect(0,0,W,H); }
   if(S.st==='over'){ OG.fillStyle=`rgba(0,0,0,${clamp(S.t/.25,0,1)*.9})`; OG.fillRect(0,0,LS,LT); }   /* つかまった時は、左右の電車も暗くする */
-  OG.drawImage(C2,AX,AY,W*K,H*K); if(S.reap&&S.reap.vid) drawTearV(); g=G0; }
+  OG.drawImage(C2,AX,AY,W*K,H*K); if(S.reap&&S.reap.vid) drawTearV(); stamp(); g=G0; }
 /* 縦画面の、ドアのまわりの壁。枠の絵の上の鉄板を、上下に折り返しながら敷きつめて作る（1回だけ） */
 const BRI=num('bri',.17);   /* 電車の中の明るさ（2026-12-25 に少し明るく。?bri=0 で元の暗さ） */
 /* 動かない絵（壁・枠）にも、ドアの外と同じ粗さと色の減らし方をかける（作る時に1回だけ） */
@@ -474,29 +477,35 @@ function drawFuda(x,y,h,rot,k){ if(!k||!ok('ofuda')) return; const im=IMG.ofuda,
 /* 電光掲示板（ドアの上）。1段目＝つぎの駅と終点まで、2段目＝いいねの残り。枠は、電車の絵にもともとある表示板のふちを引きのばして使う */
 const LEDB=PORT?{x:36,y:160,w:1008,h:172,c:20}:{x:560,y:34,w:800,h:184,c:20}, LEDC=document.createElement('canvas'), LEDG=LEDC.getContext('2d'); LEDC.width=LEDB.w-LEDB.c*2; LEDC.height=LEDB.h-LEDB.c*2;
 const LEDM=(()=>{ const c=document.createElement('canvas'); c.width=c.height=6; const x=c.getContext('2d'); x.fillStyle='#fff'; x.beginPath(); x.arc(3,3,2.4,0,6.3); x.fill(); return c; })();
-/* ---- ギフト表を画面の中に入れる（2026-12-26）。上に妨害（2段）、右の壁にお助け（たて並び）。?gt=0 で消せる ---- */
-const GTON=PORT&&Q.get('gt')!=='0'; let GTC=null; const GTV=['kuchi','giant','icon','kage','h1','h2','baba']; if(GTON){ need('gifticons'); need('gt_snow'); need('gt_rose'); for(const k of GTV) need('v_'+k); }
-const GTJ=[[['v','kuchi'],'化け物（フォローでも）',[-1,0],2],[['v','giant'],'強キャラ連打',[2]],[['v','icon'],'アイコン化け物',[3]],[['door'],'扉故障10秒',[4]],[['v','kage'],'停電10秒',[5]],
-           [['v','h1','−'],'乗客−1〜3',[6]],[['v','h2','＋'],'定員＋1〜3',[7]],[['v','baba'],'スピード2倍',[8]],[['txt','◀5','#ffb347'],'バス停5つもどる',[9]],[['fuda'],'無敵解除',[10]],[['txt','−1','#ff5040'],'WIN −1',[11]]];
-const GTH=[[-2,'人間','1人来る'],[13,'見破る','10秒'],[14,'お札','1回ふせぐ'],[15,'無敵','30秒'],[16,'定員','−1〜3'],[17,'スロー','1分'],[18,'進む','バス停5つ'],[19,'WIN','＋1']];
-function giftTable(){ if(!GTON) return; if(!GTC){ if(!ok('gifticons')||!ok('gt_snow')||!ok('gt_rose')||!ok('door_lb')||!ok('ofuda')||GTV.some(k=>!ok('v_'+k))) return; const c=document.createElement('canvas'); c.width=LS; c.height=LT; const x=c.getContext('2d'), GI=IMG.gifticons;
-    const ico=(i,X,Y,S)=>{ x.save(); x.shadowColor='rgba(0,0,0,.8)'; x.shadowBlur=6; x.shadowOffsetY=2; if(i===-1) x.drawImage(IMG.gt_snow,X,Y,S,S); else if(i===-2) x.drawImage(IMG.gt_rose,X,Y,S,S); else x.drawImage(GI,i*192,0,192,192,X,Y,S,S); x.restore(); };
+/* ---- ギフト表を画面の中に入れる（2026-12-26）。上に妨害（5列×2段）、右の壁にお助け（たて並び）。?gt=0 で消せる ----
+   絵の並び（img/gifticons_b.webp）：0バラ 1羊 2天才 3帽子と口ひげ 4小さな王冠 5カニ 6クラッカー 7歌うキノコ 8コーギー 9GG 10香水 11風船ガム 12ハートポーズ。-3＝フォロー */
+const GTON=PORT&&Q.get('gt')!=='0'; let GTC=null; const GTV=['icon','kuchi','giant','kage','trex','baba','h2']; if(GTON){ need('gifticons_b'); for(const k of GTV) need('v_'+k); }
+const GTJ=[[['v','icon'],'アイコン化け物',[-3]],[['v','kuchi'],'化け物',[0]],[['v','giant'],'強キャラ連打',[1]],[['v','kage'],'停電10秒',[2]],[['fuda'],'無敵解除',[3]],
+           [['v','trex'],'ボスキャラ',[4]],[['door'],'扉故障10秒',[5]],[['v','baba'],'スピード2倍30秒',[6]],[['v','h2','＋'],'定員＋1〜3',[7]],[['txt','−3','#ff5040'],'WIN −3',[8]]];
+const GTH=[[9,'人間','1人来る'],[10,'進む','バス停5つ'],[11,'定員','−1〜3'],[12,'無敵','30秒 重ねOK']];
+function giftTable(){ if(!GTON) return; if(!GTC){ if(!ok('gifticons_b')||!ok('door_lb')||!ok('ofuda')||GTV.some(k=>!ok('v_'+k))) return; const c=document.createElement('canvas'); c.width=LS; c.height=LT; const x=c.getContext('2d'), GI=IMG.gifticons_b;
+    const ico=(i,X,Y,S)=>{ x.save(); x.shadowColor='rgba(0,0,0,.8)'; x.shadowBlur=6; x.shadowOffsetY=2; if(i===-3){ const r=S*.42, cx=X+S/2, cy=Y+S/2; x.fillStyle='#2fd35a'; x.beginPath(); x.arc(cx-r*.12,cy-r*.42,r*.44,0,6.3); x.fill(); x.beginPath(); x.ellipse(cx-r*.12,cy+r*.72,r*.82,r*.62,0,Math.PI,0); x.fill(); x.fillRect(cx+r*.62,cy+r*.1,r*.5,r*.14); x.fillRect(cx+r*.8,cy-r*.08,r*.14,r*.5); } else x.drawImage(GI,i*192,0,192,192,X,Y,S,S); x.restore(); };
     const tx=(s,X,Y,px,col,mw,al)=>{ x.font=FS(px); x.textAlign=al||'left'; x.textBaseline='middle'; x.lineJoin='round'; x.lineWidth=Math.max(4,px*.24); x.strokeStyle='#000'; x.strokeText(s,X,Y,mw); x.fillStyle=col; x.fillText(s,X,Y,mw); };
     const cell=(X,Y,w,h,rgb)=>{ const gr=x.createLinearGradient(0,Y,0,Y+h); gr.addColorStop(0,'rgba(26,24,30,.94)'); gr.addColorStop(1,'rgba(6,6,9,.94)'); x.fillStyle=gr; x.beginPath(); if(x.roundRect) x.roundRect(X,Y,w,h,9); else x.rect(X,Y,w,h); x.fill(); x.lineWidth=2.5; x.strokeStyle=`rgba(${rgb},.9)`; x.stroke(); };
-    /* 上：妨害。6列×2段（最初のマスだけ2列ぶん）。参考の配信と同じく「起きることの絵＋文字＋ギフト」 */
-    const X0=6, Y0=6, CW=(LS-12)/6, CH2=71; let col=0, row=0;
+    const X0=6, Y0=6, CW=(LS-12)/5, CH2=71; let col=0, row=0;
     const pic=(t,X,Y,w,h)=>{ x.save(); x.beginPath(); x.rect(X,Y,w,h); x.clip();
       if(t[0]==='v'){ const m=VM[t[1]], im=IMG['v_'+t[1]], sy=m.ch*(m.fy-m.bh), sh=m.ch*m.bh*.5, dw=m.cw*h/sh; x.filter='brightness(1.35)'; x.drawImage(im,0,sy,m.cw,sh,X+w/2-dw/2,Y,dw,h); x.filter='none'; if(t[2]){ x.font=FS(34); x.textAlign='center'; x.textBaseline='middle'; x.lineWidth=7; x.strokeStyle='#000'; x.strokeText(t[2],X+w-14,Y+18); x.fillStyle=t[2]==='−'?'#ff5040':'#8dffa6'; x.fillText(t[2],X+w-14,Y+18); } }
       else if(t[0]==='door'){ const im=IMG.door_lb; x.filter='brightness(1.5)'; x.drawImage(im,0,120,334,334*h/w,X,Y,w,h); x.filter='none'; }
-      else if(t[0]==='fuda'){ const im=IMG.ofuda, dh=h*1.9, dw=dh*im.naturalWidth/im.naturalHeight; x.drawImage(im,X+w/2-dw/2,Y+1,dw,dh); x.strokeStyle='#e0262e'; x.lineWidth=6; x.lineCap='round'; x.beginPath(); x.moveTo(X+8,Y+6); x.lineTo(X+w-8,Y+h-6); x.moveTo(X+w-8,Y+6); x.lineTo(X+8,Y+h-6); x.stroke(); }
-      else { x.font=FS(40); x.textAlign='center'; x.textBaseline='middle'; x.lineJoin='round'; x.lineWidth=8; x.strokeStyle='#000'; x.strokeText(t[1],X+w/2,Y+h*.42,w); x.fillStyle=t[2]; x.fillText(t[1],X+w/2,Y+h*.42,w); }
+      else if(t[0]==='fuda'){ const im=IMG.ofuda, dh=h*1.9, dw=dh*im.naturalWidth/im.naturalHeight; x.drawImage(im,X+w/2-dw/2,Y+1,dw,dh); x.strokeStyle='#e0262e'; x.lineWidth=6; x.lineCap='round'; x.beginPath(); x.moveTo(X+12,Y+6); x.lineTo(X+w-12,Y+h-6); x.moveTo(X+w-12,Y+6); x.lineTo(X+12,Y+h-6); x.stroke(); }
+      else { x.font=FS(42); x.textAlign='center'; x.textBaseline='middle'; x.lineJoin='round'; x.lineWidth=8; x.strokeStyle='#000'; x.strokeText(t[1],X+w/2,Y+h*.42,w); x.fillStyle=t[2]; x.fillText(t[1],X+w/2,Y+h*.42,w); }
       x.restore(); };
-    for(const it of GTJ){ const sp=it[3]||1, X=X0+col*CW+2, Y=Y0+row*(CH2+2), w=CW*sp-4, gs=CH2-18; cell(X,Y,w,CH2,'224,38,46'); pic(it[0],X+4,Y+3,sp>1?92:74,CH2-6); let ix=X+w-4-gs*it[2].length+(it[2].length-1)*8; for(const i of it[2]){ ico(i,ix,Y+2,gs); ix+=gs-8; } tx(it[1],X+w/2,Y+CH2-13,sp>1?24:22,'#fff',w-8,'center'); col+=sp; if(col>=6){ col=0; row++; } }
-    /* 右の壁：お助け。たてに8つ */
-    const PX0=878, PW=196, RH=59, PY0=560, PH=RH*GTH.length+14; x.fillStyle='rgba(0,0,0,.62)'; x.beginPath(); if(x.roundRect) x.roundRect(PX0,PY0,PW,PH,16); else x.rect(PX0,PY0,PW,PH); x.fill(); x.lineWidth=2.5; x.strokeStyle='rgba(47,191,79,.85)'; x.stroke();
-    GTH.forEach((it,k)=>{ const Y=PY0+7+k*RH; if(k){ x.fillStyle='rgba(255,255,255,.10)'; x.fillRect(PX0+10,Y-1,PW-20,2); } ico(it[0],PX0+6,Y+3,RH-6); tx(it[1],PX0+66,Y+RH*.30,25,'#8dffa6',PW-72); tx(it[2],PX0+66,Y+RH*.72,19,'#fff',PW-72); });
-    GTC=c; }
+    for(const it of GTJ){ const X=X0+col*CW+2, Y=Y0+row*(CH2+2), w=CW-4, gs=CH2-12; cell(X,Y,w,CH2,'224,38,46'); pic(it[0],X+6,Y+3,92,CH2-6); ico(it[2][0],X+w-gs-6,Y+1,gs); tx(it[1],X+w/2,Y+CH2-13,24,'#fff',w-10,'center'); col++; if(col>=5){ col=0; row++; } }
+    const PX0=878, PW=196, RH=96, PY0=566, PH=RH*GTH.length+14; x.fillStyle='rgba(0,0,0,.62)'; x.beginPath(); if(x.roundRect) x.roundRect(PX0,PY0,PW,PH,16); else x.rect(PX0,PY0,PW,PH); x.fill(); x.lineWidth=2.5; x.strokeStyle='rgba(47,191,79,.85)'; x.stroke();
+    GTH.forEach((it,k)=>{ const Y=PY0+7+k*RH; if(k){ x.fillStyle='rgba(255,255,255,.10)'; x.fillRect(PX0+10,Y-1,PW-20,2); } ico(it[0],PX0+4,Y+10,76); tx(it[1],PX0+86,Y+RH*.34,32,'#8dffa6',PW-92); tx(it[2],PX0+86,Y+RH*.70,23,'#fff',PW-92); });
+    GTC=c; window.__gtc=c; }
   g.drawImage(GTC,0,0); }
+/* ---- ©かりねこ の表記と、うっすら「AI学習禁止」＋ざらざら（2026-12-26）。配信の画面そのものに焼きこむ ---- */
+let STAMP=null, NOISE=null; const MARKA=num('mka',.05), NOISA=num('nza',.07);
+function stamp(){ if(!STAMP){ const c=document.createElement('canvas'); c.width=LS; c.height=LT; const x=c.getContext('2d'); x.save(); x.translate(LS/2,LT/2); x.rotate(-.28); x.fillStyle='#fff'; x.textAlign='center'; x.textBaseline='middle';
+      for(let r=-9;r<=9;r++){ const y=r*150, o=(r%2)*260; x.font=FS(r%2?34:44); for(let q=-2;q<=2;q++) x.fillText(r%2?'©かりねこ　無断複製・AI学習禁止':'AI学習禁止　NO AI TRAINING',q*720+o,y); } x.restore(); STAMP=c;
+      NOISE=[0,1,2].map(()=>{ const n=document.createElement('canvas'); n.width=n.height=256; const nx=n.getContext('2d'), d=nx.createImageData(256,256); for(let i=0;i<d.data.length;i+=4){ const v=Math.random()*255; d.data[i]=d.data[i+1]=d.data[i+2]=v; d.data[i+3]=255; } nx.putImageData(d,0,0); return n; }); }
+  OG.save(); OG.globalAlpha=MARKA; OG.drawImage(STAMP,0,0); OG.globalAlpha=NOISA; OG.globalCompositeOperation='overlay'; const n=NOISE[Math.floor(Math.random()*3)], ox=-Math.floor(Math.random()*256), oy=-Math.floor(Math.random()*256); OG.imageSmoothingEnabled=false; for(let y=oy;y<LT;y+=512) for(let xx=ox;xx<LS;xx+=512) OG.drawImage(n,xx,y,512,512); OG.imageSmoothingEnabled=true; OG.restore();
+  OG.save(); OG.font=F(34); OG.textAlign='right'; OG.textBaseline='alphabetic'; OG.shadowColor='rgba(0,0,0,.9)'; OG.shadowBlur=6; OG.shadowOffsetY=2; OG.fillStyle='rgba(243,227,182,.92)'; OG.fillText('©かりねこ',LS-22,LT-22); OG.restore(); }
 function ledBoard(tt,mv,nm){ const B=LEDB, C=B.c, w=LEDC.width, h=LEDC.height;
   g.save(); g.shadowColor='rgba(0,0,0,.8)'; g.shadowBlur=28; g.shadowOffsetY=12; g.fillStyle='#060708'; g.fillRect(B.x+4,B.y+4,B.w-8,B.h-8); g.restore();
   if(ok('train')){ const im=IMG.train, sx=713, sy=135, sw=495, sh=76, c=12, X=[sx,sx+c,sx+sw-c], Wd=[c,sw-2*c,c], Y=[sy,sy+c,sy+sh-c], Hd=[c,sh-2*c,c], DX=[B.x,B.x+C,B.x+B.w-C], DW2=[C,B.w-2*C,C], DY=[B.y,B.y+C,B.y+B.h-C], DH=[C,B.h-2*C,C]; for(let i=0;i<3;i++) for(let j=0;j<3;j++) if(!(i===1&&j===1)) g.drawImage(im,X[i],Y[j],Wd[i],Hd[j],DX[i],DY[j],DW2[i],DH[j]); }
@@ -553,8 +562,8 @@ $('volP').addEventListener('click',e=>{ e.stopPropagation(); volAdj(1); });
 $('toTtl').addEventListener('click',e=>{ e.stopPropagation(); toTitle(); }); $('ttlGo').addEventListener('click',e=>{ e.stopPropagation(); goStart(); });
 for(const id of ['ctl','ttl','tp']) $(id).addEventListener('pointerdown',e=>e.stopPropagation());
 /* テストの板。ボタンを押すと、そのギフトが1個来たのと同じことが起きる（ギフトの受け取りと同じ道を通す） */
-const TESTS={j:[['ハートミー','弱い組が1体',()=>applyGift('ハートミー',1,'テスト',1)],['フォロー','弱い組が1体',()=>addQueue('nm0','テスト',1)],['いいね1000回','弱い組が1体',()=>addQueue('nm0','みんな',1)],['ローザ','顔つき',()=>applyGift('ローザ',10,'テスト',1,testFace())],['ドーナッツ','敵が1体',()=>applyGift('ドーナッツ',30,'テスト',1)],['帽子と口ひげ','ボス（連打50回）',()=>applyGift('帽子と口ひげ',99,'テスト',1)],['香水','ドア故障10秒',()=>applyGift('香水',20,'テスト',1)],['キャップ','停電10秒',()=>applyGift('キャップ',99,'テスト',1)],['ハートタッチ','乗客−1〜3',()=>applyGift('ハートタッチ',99,'テスト',1)],['小さな王冠','定員＋1〜3',()=>applyGift('小さな王冠',99,'テスト',1)],['ローズハンド','2倍速1分',()=>applyGift('ローズハンド',199,'テスト',1)],['運命を受け入れる','バス停5つもどる',()=>applyGift('運命を受け入れる',20,'テスト',1)],['マネーガン','WIN −1',()=>applyGift('マネーガン',500,'テスト',1)]],
-  h:[['バラ','人間が1人',()=>applyGift('バラ',1,'テスト',1)],['アイスバー','見破る10秒',()=>applyGift('アイスバー',10,'テスト',1)],['天才','お札',()=>applyGift('天才',50,'テスト',1)],['花冠','無敵30秒',()=>applyGift('花冠',199,'テスト',1)],['風船ガム','定員−1〜3',()=>applyGift('風船ガム',99,'テスト',1)],['愛してる','スロー1分',()=>applyGift('愛してる',199,'テスト',1)],['羊（G.O.A.T.バスカー）','バス停5つ進む',()=>applyGift('G.O.A.T.バスカー',20,'テスト',1)],['だいすき','WIN ＋1',()=>applyGift('だいすき',500,'テスト',1)]],
+const TESTS={j:[['フォロー','アイコン化け物',()=>addQueue('face','テスト',1,testFace())],['バラ','化け物',()=>applyGift('バラ',1,'テスト',1)],['G.O.A.T.バスカー（羊）','強キャラ連打',()=>applyGift('G.O.A.T.バスカー',20,'テスト',1)],['天才','停電10秒',()=>applyGift('天才',50,'テスト',1)],['帽子と口ひげ','無敵解除',()=>applyGift('帽子と口ひげ',99,'テスト',1)],['小さな王冠','ボスキャラ',()=>applyGift('小さな王冠',99,'テスト',1)],['応援するカニ','扉故障10秒',()=>applyGift('応援するカニ',199,'テスト',1)],['クラッカー','スピード2倍30秒',()=>applyGift('クラッカー',100,'テスト',1)],['歌うキノコ','定員＋1〜3',()=>applyGift('歌うキノコ',99,'テスト',1)],['コーギー','WIN −3',()=>applyGift('コーギー',299,'テスト',1)],['いいね1000回','テケテケ',()=>addQueue('teke','みんな',1)]],
+  h:[['GG','人間が1人',()=>applyGift('GG',1,'テスト',1)],['香水','バス停5つ進む',()=>applyGift('香水',20,'テスト',1)],['風船ガム','定員−1〜3',()=>applyGift('風船ガム',99,'テスト',1)],['ハートポーズ','無敵30秒',()=>applyGift('ハートポーズ',100,'テスト',1)]],
   o:[['正体を出す人','ギフトなしでも出る',()=>addQueue('morph','テスト',1)],['ふつうの敵','強さランダム',()=>addQueue('nm','テスト',1)],['顔のない運転手','運転手そっくり',()=>addQueue('noface','テスト',1)],['ターボババア','速い',()=>addQueue('baba','テスト',1)],['バスガイド','途中でおばけに',()=>addQueue('guide','テスト',1)],['雪女','新',()=>addQueue('yuki','テスト',1)],['赤い傘の女','新',()=>addQueue('kasa','テスト',1)],['二宮金次郎','新',()=>addQueue('kinjiro','テスト',1)],['ろくろ首','新',()=>addQueue('rokuro','テスト',1)],['黒い影','連打',()=>addQueue('kage','テスト',1)],['いいね1000回','テケテケ',()=>tfEvent({event:'like',data:{likeCount:1000}})],['ミケ','小さい',()=>addQueue('neko','テスト',1)],['柴犬','小さい',()=>addQueue('inu','テスト',1)],['レインコートの子','新しい敵',()=>addQueue('kappa','テスト',1)],['無敵解除','死神が切る',()=>applyGift('ハート',199,'テスト',1)],['内臓の模型','新しい敵',()=>addQueue('mokei','テスト',1)],['軽トラック','強い敵',()=>addQueue('keitora','テスト',1)],['かかし','新しい敵',()=>addQueue('kakashi','テスト',1)],['マネキンの束','新しい敵',()=>addQueue('mane','テスト',1)],['袋のかたまり','新しい敵',()=>addQueue('fukuro','テスト',1)],['巨大なやつ','前の強キャラ',()=>addQueue('giant','テスト',1)],['乗せた人 ＋1','人数だけ足す',()=>{ if(S.pass<S.need) S.pass++; }],['あと3停にする','ゴール前まで飛ぶ',()=>{ S.floor=Math.min(S.floor,3); if(S.target>S.floor) S.target=S.floor; }]]};
 let TFACE=null; function testFace(){ if(TFACE) return TFACE; const c=document.createElement('canvas'); c.width=c.height=160; const x=c.getContext('2d'); x.fillStyle='#e8c39c'; x.fillRect(0,0,160,160); x.fillStyle='#2b211a'; x.fillRect(0,0,160,44); x.fillStyle='#1c1c1c'; x.beginPath(); x.arc(56,78,9,0,7); x.arc(104,78,9,0,7); x.fill(); x.strokeStyle='#8a2a2a'; x.lineWidth=6; x.beginPath(); x.arc(80,98,30,.25,2.89); x.stroke(); return TFACE=c.toDataURL(); }   /* 顔つきを試す時の、仮の顔 */
 (function(){ const tp=$('tp'), ttl={j:'妨害',h:'お助け',o:'そのほか'}; for(const k of ['j','h','o']){ const h=document.createElement('h3'); h.className=k; h.textContent=ttl[k]; tp.appendChild(h); const g=document.createElement('div'); g.className='g '+k; for(const [n,d,fn] of TESTS[k]){ const b=document.createElement('button'); b.type='button'; b.innerHTML=n+'<small>'+d+'</small>'; b.addEventListener('click',e=>{ e.stopPropagation(); if(TITLE) return; wake(); fn(); }); g.appendChild(b); } tp.appendChild(g); } const h=document.createElement('h3'); h.textContent='届いたギフト（新しい順・○＝反応した）'; tp.appendChild(h); const l=document.createElement('div'); l.id='glog'; l.style.cssText='font:700 3.2vmin/1.5 sans-serif;padding:0 2vmin 3vmin;text-align:left'; tp.appendChild(l); })();
@@ -583,7 +592,7 @@ function tfEvent(m){ if(TITLE) return; if(PAUSE){ if(PENDQ.length<2000) PENDQ.pu
   if(ev==='gift'){ const gd=d.giftDetails||d.extendedGiftInfo||d.gift||{}, id=d.giftId!=null?d.giftId:(gd.id!=null?gd.id:gd.giftId), coins=d.diamondCount!=null?d.diamondCount:(gd.diamondCount!=null?gd.diamondCount:gd.diamond_count), gname=d.giftName||gd.giftName||gd.name||'', gtype=d.giftType!=null?d.giftType:gd.giftType, rc=Math.max(1,parseInt(d.repeatCount,10)||1), end=!!d.repeatEnd;
     let n=rc; if(gtype===1){ const k=key+'|'+id, now=Date.now(), st=TF.streak[k], dup=!!(st && st.end && end && rc===st.c && now-st.t<800), lastC=(st && !st.end && now-st.t<7000)?st.c:0; n=dup?0:(rc>lastC?rc-lastC:(rc<lastC?rc:((!end && st && now-st.t>1500)?rc:0))); TF.streak[k]={c:rc,t:now,end}; }   /* 連続ギフトは、増えた分だけ数える */
     if(n>0) tfGift({id,coins,gname,pic:picOf(d,u)},name,Math.min(n,5000)); }
-  else if(ev==='follow'){ addQueue('nm0',name,1); }
+  else if(ev==='follow'){ const pc=picOf(d,u); addQueue(pc?'face':'nm0',name,1,pc); }   /* フォロー：その人のアイコンが顔の化け物（アイコンが届かない時は弱い組が1体） */
   else if(ev==='like'){ TF.likes=(TF.likes||0)+Math.max(1,parseInt(d.likeCount,10)||1); while(TF.likes>=1000){ TF.likes-=1000; addQueue('teke','みんな',1); msg('いいね1000回！ テケテケ 出現','#ff9a8a'); }   /* いいね1000回ごとにテケテケ */ } }   /* フォロー：人ではないもの */
 function tfConnect(){ let ws; TF.tries++; try{ ws=new WebSocket(TF.urls[TF.tries%2]); }catch(e){ setTimeout(tfConnect,TF.wait); return; } TF.ws=ws; ws.onopen=()=>{ TF.ok=true; TF.wait=3000; }; ws.onclose=()=>{ TF.ok=false; TF.wait=Math.min(20000,TF.wait*1.5); setTimeout(tfConnect,TF.wait); }; ws.onerror=()=>{}; ws.onmessage=e=>{ try{ tfEvent(JSON.parse(e.data)); }catch(_){} }; }
 if(Q.get('notf')!=='1') tfConnect();
