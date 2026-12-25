@@ -16,7 +16,7 @@
 @font-face{font-family:JS;src:url(./font/js.woff2) format('woff2');font-weight:900;font-display:block}
 @font-face{font-family:DELA;src:url(./font/dela.woff2) format('woff2');font-display:block}
 @font-face{font-family:MPR;src:url(./font/mpr.woff2) format('woff2');font-weight:900;font-display:block}
-html,body{margin:0;height:100%;background:#050304;overflow:hidden}
+html,body{margin:0;height:100%;background:transparent;overflow:hidden}   /* ゲームの外がわは透明（配信ソフトで黒い枠が出ないように） */
 #stage{position:fixed;left:50%;top:50%;width:1920px;height:880px;transform-origin:0 0;overflow:hidden;background:#070a1a url(./img/bg.webp) center 30%/cover no-repeat}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 .hud{position:absolute;font-family:JS,'Noto Serif CJK JP','Noto Serif JP','Yu Mincho',serif;font-weight:900;color:#fff6dc;pointer-events:none}
@@ -87,7 +87,7 @@ html,body{margin:0;height:100%;background:#050304;overflow:hidden}
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1225-183000'; document.getElementById('ver').textContent=VER;
+const VER='1225-184500'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 /* 画面の形：ふつうは細い横長（1920×880）。アドレスに full=1 を付けると1画面まるまる（横長の画面なら1920×1080、縦長の画面なら1080×1920。full=yoko / full=tate で決め打ちもできる） */
@@ -288,7 +288,17 @@ let rollSrc=null, rollGain=null, rollPrev=null; function rollTick(dt){ if(!actx 
   const tg=clamp(v/5,0,1)*ROLL_V; rollGain.gain.value+=(tg-rollGain.gain.value)*Math.min(1,dt*10); rollSrc.playbackRate.value=1.25+clamp(v/8,0,1)*.5; window.__roll=+rollGain.gain.value.toFixed(3); }
 const ROLL_V=Q('rv')?+Q('rv'):.3;
 audioInit(); addEventListener('pointerdown',audioInit,true); addEventListener('keydown',audioInit,true);
-function startRun(c,k){ c.sq=-1; se('swing',.5); const T=TIER[k], kind=draw1(c.type,k,c.force&&c.force[k]), idx=[]; T.holes.forEach((h,i)=>{ if(h===kind) idx.push(i); }); const sg=k%2?-1:1, g=geo(k), W0=WSPD*(7.35/(T.r+BAY/2))*.8;
+
+/* ───── 指定の効果音だけ鳴らす（2026-12-25 夕方）。ほかの効果音は止めたまま ─────
+   ・玉が筒から出る時：オーバーレイのイルミネーションでギフトが置かれる時の音（card）
+   ・2倍タイムに入った時：クルーンの2倍タイムと同じ音（rush・jajean・cheer）
+   ・山頂のルーレット：オーバーレイのルーレットと同じ音（回っている間は gara、止まった時に jakon・jean） */
+const FXN=['card','rush','jajean','cheer','gara','jakon','jean'], fxBuf={}, FX_LAST={}; let fxCtx=null, fxGain=null; window.__fx=[]; window.__fxBuf=fxBuf;
+function fxInit(){ if(Q('mute')==='1') return; if(fxCtx){ if(fxCtx.state==='suspended') fxCtx.resume().catch(()=>{}); return; } try{ fxCtx=new (window.AudioContext||window.webkitAudioContext)(); fxGain=fxCtx.createGain(); fxGain.gain.value=Q('vol')?+Q('vol'):.8; fxGain.connect(fxCtx.destination);
+  for(const k of FXN) fetch('./snd/fx_'+k+'.mp3').then(r=>r.arrayBuffer()).then(b=>fxCtx.decodeAudioData(b)).then(b=>{ fxBuf[k]=b; }).catch(()=>{}); }catch(e){} }
+function sfx(k,v,gap){ if(window.__planning) return; if(window.__fx.length<400) window.__fx.push(k); if(!fxCtx || !fxBuf[k] || window.__frozen) return; const now=fxCtx.currentTime; if(FX_LAST[k] && now-FX_LAST[k]<(gap||.08)) return; FX_LAST[k]=now; try{ const sr=fxCtx.createBufferSource(), gn=fxCtx.createGain(); sr.buffer=fxBuf[k]; gn.gain.value=v==null?.6:v; sr.connect(gn); gn.connect(fxGain); sr.start(); }catch(e){} }
+fxInit(); addEventListener('pointerdown',fxInit,true); addEventListener('keydown',fxInit,true);
+function startRun(c,k){ c.sq=-1; se('swing',.5); if(k===(c.startK||0)) sfx('card',.4);   /* 筒から出る時の音 */ const T=TIER[k], kind=draw1(c.type,k,c.force&&c.force[k]), idx=[]; T.holes.forEach((h,i)=>{ if(h===kind) idx.push(i); }); const sg=k%2?-1:1, g=geo(k), W0=WSPD*(7.35/(T.r+BAY/2))*.8;
   /* 先に「どの穴に入るか」を決める。玉は切れ目に着くたびに、正面が壁ならはじかれ、穴なら必ず入る。
      そうなるよう「着く時刻」を組む：最後に着く時にねらいの穴が真正面、その前に着く時はぜんぶ壁の正面。穴が開いているのに入らない、は起きない */
   /* 山に当たる時刻は「山の手前の斜面がちょうど切れ目に来る瞬間」にそろえる。玉は斜面に当たって、山の進む向きへ押し出される */
@@ -344,7 +354,7 @@ function update(dt){ S.t+=dt; { const c0=S.cur, on=(c0&&c0.k>=SEA_K&&!/^rl(vid|w
     if(c.t<R.Tb){ /* 玉は盤と逆向きにふちを走り、だんだんおそくなって、仕切りにはじかれながら内がわへ */
       const u=c.t/R.Tb, e=1-Math.pow(1-u,2.6), end=R.a0+R.wA(R.Tb)+rlSegA(R.seg); c.a=end+R.turn*(1-e); c.rho=lerp(rOut,rIn,Math.pow(u,3)); const hop=u>.55?Math.abs(Math.sin((c.a-wa)*4))*.22*(1-u)*3:0; c.y=sy(c.rho)+hop+(c.t<.5?(1-c.t/.5)*3.2*(1-c.t/.5):0); }
     else { const k2=c.t-R.Tb; c.a=wa+rlSegA(R.seg)+.16*Math.exp(-k2*2.2)*Math.sin(k2*9); c.rho=rIn; c.y=sy(rIn); }
-    if(c.t>=3.5 && !R.s2){ R.s2=1; se('s_spin',.45); } if(c.t>=RL_T-4.5 && !R.s3){ R.s3=1; se('s_roll',.6); } if(c.t>=RL_T && !R.fl){ R.fl=1; S.flash=1; se('s_don',.7); } if(c.t>=RL_T+1.3){ const res=RL_SEG[R.seg]; if(res==='out'){ pop('ハズレ','#fff'); se('bad',.45); c.ph='rlend'; c.t=0; } else { c.kind=res; c.ph='rlwin'; win(c,res==='jp'?'JACKPOT':'宝箱 GET'); } } }
+    if(c.t>=3.5 && !R.s2){ R.s2=1; se('s_spin',.45); } if(c.t>=RL_T-4.5 && !R.s3){ R.s3=1; se('s_roll',.6); } { const u=c.t/RL_T; if(u<.93){ R.gara=(R.gara===undefined?0:R.gara)-dt; if(R.gara<=0){ R.gara=.9; sfx('gara',u>.65?.3:.55); } } } if(c.t>=RL_T && !R.fl){ R.fl=1; S.flash=1; se('s_don',.7); sfx('jakon',.75); sfx('jean',.7); } if(c.t>=RL_T+1.3){ const res=RL_SEG[R.seg]; if(res==='out'){ pop('ハズレ','#fff'); se('bad',.45); c.ph='rlend'; c.t=0; } else { c.kind=res; c.ph='rlwin'; win(c,res==='jp'?'JACKPOT':'宝箱 GET'); } } }
   else if(c.ph==='rlwin'){ if(S.winT<=0){ build.rl.visible=false; done(); } }
   else if(c.ph==='rlend'){ if(c.t>1.4){ build.rl.visible=false; done(); } }
   else if(c.ph==='win'){ c.a=c.loc+S.wa[c.k]; lamp(c.k,c.hi,2.2+1.5*Math.sin(c.t*30)); if(S.winT<=0){ GATES[c.k][c.hi].hot=false; lamp(c.k,c.hi,GATES[c.k][c.hi].base); done(); } }
@@ -389,7 +399,7 @@ const X2_TATE=()=>TATE, X2_VW=()=>SW, X2_VH=()=>SH;
 function x2Show(by){ const el=document.getElementById('xx'); if(!el) return; const tate=X2_TATE(), W=tate?1080:1920, H=tate?1920:1080, b=el.querySelector('.xb'), vw=X2_VW(), vh=X2_VH(); b.style.width=W+'px'; b.style.transform='scale('+Math.min(vw/W,vh/H)+')'; el.querySelector('.xi').style.width=(tate?1000:1500)+'px';
   const xn=el.querySelector('.xn'); xn.textContent=''; if(by){ const nm=String(by).slice(0,24), w=[...nm].reduce((a,ch)=>a+(ch.charCodeAt(0)<256?.62:1),0), fs=Math.max(40,Math.min(150,Math.floor((tate?1000:1500)/(w+1.35)))); for(const [t,z] of [[nm,fs],[' さん',Math.round(fs*.42)]]){ const o=document.createElement('span'); o.className='nm'; o.style.fontSize=z+'px'; for(const k of ['s','f']){ const x=document.createElement('span'); x.className=k; x.textContent=t; o.append(x); } xn.append(o); } }
   el.classList.remove('out','show'); void el.offsetWidth; el.classList.add('show'); clearTimeout(x2Show.t); x2Show.t=setTimeout(()=>{ el.classList.add('out'); setTimeout(()=>el.classList.remove('show','out'),520); },4200); window.__x2shown=(window.__x2shown||0)+1; }
-function startX2(sec,by){ S.x2=Date.now()+(sec||60)*1000; x2UI(); sendMsg({a:'x2',by:by?String(by).slice(0,24):'',t:Date.now()}); if(FULL) x2Show(by); }   /* 全画面の知らせ：まるまる版は同じ画面に、細い版は別に置いた全画面のページ（win.html）に出す */ function stopX2(){ S.x2=0; x2UI(); }
+function startX2(sec,by){ sfx('rush',.85,.5); sfx('jajean',.7,.5); sfx('cheer',.6,.5); S.x2=Date.now()+(sec||60)*1000; x2UI(); sendMsg({a:'x2',by:by?String(by).slice(0,24):'',t:Date.now()}); if(FULL) x2Show(by); }   /* 全画面の知らせ：まるまる版は同じ画面に、細い版は別に置いた全画面のページ（win.html）に出す */ function stopX2(){ S.x2=0; x2UI(); }
 function x2On(){ return (S.x2||0)>Date.now(); }
 function x2UI(){ const on=x2On(); $('x2').style.display=on?'block':'none'; if(on) $('x2n').textContent=Math.max(1,Math.ceil((S.x2-Date.now())/1000)); }
 setInterval(x2UI,250);
