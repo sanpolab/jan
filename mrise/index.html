@@ -34,9 +34,11 @@ html,body{margin:0;height:100%;background:#050304;overflow:hidden}
 @keyframes spin{to{transform:rotate(360deg)}}
 #win .burst{position:absolute;left:50%;top:50%;width:1900px;transform:translate(-50%,-50%);mix-blend-mode:screen;opacity:.95;animation:bz 1.2s ease-out}
 @keyframes bz{from{transform:translate(-50%,-50%) scale(.2);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:.95}}
-#win .t1{position:relative;font-family:JS,'Noto Serif CJK JP',serif;font-weight:900;font-size:64px;letter-spacing:.5em;color:#fff3c4;text-shadow:0 0 18px #ffb300,0 4px 0 #2a1600}
+#win .t1{position:relative;font-family:JS,'Noto Serif CJK JP',serif;font-weight:900;font-size:104px;letter-spacing:.5em;color:#fff3c4;text-shadow:0 0 18px #ffb300,0 4px 0 #2a1600}
 #win .t2{position:relative;font-family:JS,'Noto Serif CJK JP',serif;font-weight:900;font-size:170px;line-height:1.15;letter-spacing:.04em;background:linear-gradient(180deg,#fffbe6 8%,#ffe38a 34%,#e9b93f 50%,#9a6a12 58%,#ffe9a3 84%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 8px 0 #2a1600) drop-shadow(0 0 40px rgba(255,190,60,.8));animation:pulse 1.1s ease-in-out infinite alternate}
-#win .t3 b{text-shadow:0 6px 0 #2a1600,0 0 8px #3a1c00,0 0 8px #3a1c00,0 0 26px #ff9a00;-webkit-text-stroke:3px #2a1600;paint-order:stroke fill}
+.nm{position:relative;display:inline-block;font-family:DELA,'Noto Sans CJK JP',sans-serif;font-weight:400;line-height:1.25;white-space:nowrap;vertical-align:baseline}
+.nm .s{position:absolute;left:0;top:0;color:#2a1200;-webkit-text-stroke:.16em #2a1200;text-shadow:0 .07em 0 #2a1200,0 0 .22em #ff9a00,0 0 .5em rgba(255,170,0,.75)}
+.nm .f{position:relative;text-shadow:none;background:linear-gradient(180deg,#ffffff 20%,#fff6c9 42%,#ffd65a 64%,#ffab00 86%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
 @keyframes pulse{from{transform:scale(1)}to{transform:scale(1.045)}}
 #win .t3{position:relative;margin-top:0;line-height:1.15;white-space:nowrap;font-family:JS,'Noto Serif CJK JP',serif;font-weight:900;font-size:72px;color:#fff;text-shadow:0 0 16px #ffb300,0 5px 0 #2a1600}
 #win .t4{position:relative;margin-top:10px;font-family:JS,'Noto Serif CJK JP',serif;font-weight:900;font-size:44px;color:#ffe9a3;padding:8px 44px 10px;border:2px solid #e9c46a;border-radius:40px;background:rgba(12,7,2,.75)}
@@ -55,11 +57,11 @@ html,body{margin:0;height:100%;background:#050304;overflow:hidden}
   <div class="hud" id="note">試作 ver <span id="ver"></span></div>
   <div id="tp"><button data-t="silver">銀の玉を発射</button><button data-t="red">赤玉を発射</button><button data-t="gold">金の玉を発射</button><button data-t="silver" data-f="1">テスト：必ず宝箱まで行く玉</button><button data-t="silver" data-f="2">テスト：ルーレットまで行く玉</button><button data-t="silver" data-f="3">テスト：ジャックポット確定の玉</button></div>
   <video id="vid" playsinline preload="auto" src="./vid/rl_in.mp4"></video>
-  <div id="win"><div class="ray"></div><img class="burst" src="./img/kx_burst.webp" alt=""><img class="chest" src="./img/chest.webp" alt=""><div class="wtx"><div class="t1">宝箱 GET</div><img class="t2i" src="./img/omedetou.webp" alt="おめでとう"><div class="t3" id="winName"></div><div class="t4" id="winBall"></div></div></div>
+  <div id="win"><div class="ray"></div><img class="burst" src="./img/kx_burst.webp" alt=""><img class="chest" src="./img/chest.webp" alt=""><div class="wtx"><div class="t1">宝箱 GET</div><div class="t3" id="winName"></div><div class="t4" id="winBall"></div></div></div>
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1225-135500'; document.getElementById('ver').textContent=VER;
+const VER='1225-141500'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 const stage=document.getElementById('stage'); function fit(){ const s=Math.min(innerWidth/1920,innerHeight/880); stage.style.transform='scale('+s+') translate(-50%,-50%)'; } addEventListener('resize',fit); fit();
@@ -321,7 +323,7 @@ let vidOK=false; function vidUnlock(){ if(vidOK) return; const v=$('vid'); if(!v
 ['pointerdown','touchend','click','keydown'].forEach(ev=>addEventListener(ev,vidUnlock,true));
 function sendWin(c){ if(!ROOM || window.__frozen) return; const m={a:'win',kind:c.kind==='jp'?'jp':'chest',by:String(c.by||'').slice(0,24),type:c.type,t:Date.now()}; window.__sent.push(m); try{ new BroadcastChannel('mrise_'+ROOM).postMessage(m); }catch(e){}
   const body=JSON.stringify(m), H=['ntfy.sh','ntfy.envs.net','ntfy.adminforge.de']; const tryH=i=>{ if(i>=H.length) return; fetch('https://'+H[i]+'/mrw'+ROOM,{method:'POST',body}).then(r=>{ if(!r.ok) tryH(i+1); }).catch(()=>tryH(i+1)); }; tryH(0); }
-function win(c,title){ sendWin(c); if(c.kind==='jp'){ se('s_jpc',.7); se('fanfare',.6); se('cheer',.6); se('clap',.5); se('m_rain',.55); } else { se('fanfare',.6); se('cheer',.5); } $('win').style.background=c.kind==='jp'?'#000 url(./img/jp_bg.webp) center/cover no-repeat':''; document.querySelector('#win .chest').style.display=c.kind==='chest'?'block':'none'; S.winT=Q('shot')?999:6; document.querySelector('#win .t1').textContent=title; { const nm=String(c.by||''), w=[...nm].reduce((a,ch)=>a+(ch.charCodeAt(0)<256?.6:1),0), fs=Math.max(64,Math.min(160,Math.floor(1040/(w+1.3)))); $('winName').innerHTML='<b style="font-size:'+fs+'px">'+esc(nm)+'</b><span style="font-size:'+Math.round(fs*.55)+'px"> さん</span>'; }   /* 名前はできるだけ大きく。長い名前は入る大きさまで小さくする */ $('winBall').innerHTML='<i style="background:'+BALL[c.type].css+'"></i>'+BALL[c.type].n+'で 入賞'; $('win').classList.add('show'); }
+function win(c,title){ sendWin(c); if(c.kind==='jp'){ se('s_jpc',.7); se('fanfare',.6); se('cheer',.6); se('clap',.5); se('m_rain',.55); } else { se('fanfare',.6); se('cheer',.5); } $('win').style.background=c.kind==='jp'?'#000 url(./img/jp_bg.webp) center/cover no-repeat':''; document.querySelector('#win .chest').style.display=c.kind==='chest'?'block':'none'; S.winT=Q('shot')?999:6; document.querySelector('#win .t1').textContent=title; { const nm=String(c.by||''), w=[...nm].reduce((a,ch)=>a+(ch.charCodeAt(0)<256?.62:1),0), av=c.kind==='chest'?1050:1650, fs=Math.max(40,Math.min(250,Math.floor(av/(w+1.35)))), e=esc(nm), lay=(t,z)=>'<span class="nm" style="font-size:'+z+'px"><span class="s">'+t+'</span><span class="f">'+t+'</span></span>'; $('winName').innerHTML=lay(e,fs)+lay(' さん',Math.round(fs*.42)); }   /* 名前は太い金文字で、入るかぎり大きく。長い名前は入る大きさまで小さくする */ $('winBall').innerHTML='<i style="background:'+BALL[c.type].css+'"></i>'+BALL[c.type].n+'で 入賞'; $('win').classList.add('show'); }
 /* カメラ：玉を外がわから追いかける */
 function camera(dt){ const c=S.cur, k=c?c.k:0, T=TIER[k]; let ty=T.y, kk=k; if(c && c.ph==='up' && c.t>.5){ kk=k+1; ty=TIER[kk].y; }
   const f=dt>=1?1:1-Math.exp(-dt*3.2); S.camY+=(ty-S.camY)*f; S.camR+=(TIER[kk].r-S.camR)*f; if(S.camH===undefined){ S.camH=CAMHS[0]; S.camL=CAMLYS[0]; } S.camH+=(CAMHS[kk]-S.camH)*f; S.camL+=(CAMLYS[kk]-S.camL)*f; if(S.camX===undefined) S.camX=CAMXS[0]; S.camX+=(CAMXS[kk]-S.camX)*f; const A=LAUNCH_A;
