@@ -40,6 +40,15 @@ html,body{margin:0;height:100%;background:#050304;overflow:hidden}
 #stage.full #vid{object-fit:contain}
 #stage.tate #who{top:98px;width:1036px}#stage.tate #x2{left:22px;width:380px}#stage.tate #tp{left:20px;bottom:110px;max-width:1040px}
 #stage.tate #win{flex-direction:column!important}#stage.tate #win .chest{height:560px;margin:0 0 10px}
+.xx{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;overflow:hidden;background:radial-gradient(ellipse at center,rgba(120,10,20,.88),rgba(10,0,2,.95));z-index:40}
+.xx.show{display:flex;animation:xfin .3s ease-out}.xx.out{animation:xfout .5s ease-in forwards}
+@keyframes xfin{from{opacity:0}to{opacity:1}}@keyframes xfout{to{opacity:0}}
+@keyframes xpop{0%{transform:scale(.2) rotate(-8deg);opacity:0}55%{transform:scale(1.12) rotate(2deg);opacity:1}75%{transform:scale(.97)}100%{transform:scale(1)}}
+@keyframes xbeat{from{transform:scale(1)}to{transform:scale(1.05)}}
+.xx .xray{position:absolute;left:50%;top:50%;width:4000px;height:4000px;margin:-2000px;background:repeating-conic-gradient(rgba(255,120,90,.22) 0 6deg,transparent 6deg 15deg);animation:spin 14s linear infinite;-webkit-mask-image:radial-gradient(circle,#000 0%,transparent 62%);mask-image:radial-gradient(circle,#000 0%,transparent 62%)}
+.xx .xb{position:relative;display:flex;flex-direction:column;align-items:center;flex:none}
+.xx .xi{position:relative;animation:xpop .7s cubic-bezier(.2,1.3,.4,1) both, xbeat .5s .7s ease-in-out infinite alternate;filter:drop-shadow(0 0 40px rgba(255,80,60,.8))}
+.xx .xn{position:relative;margin-top:10px;white-space:nowrap}
 #flash{position:absolute;inset:0;background:#fff8e0;opacity:0;pointer-events:none}
 #vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;background:#000}
 #win{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(ellipse at center,rgba(40,24,0,.82),rgba(0,0,0,.94))}
@@ -73,11 +82,12 @@ html,body{margin:0;height:100%;background:#050304;overflow:hidden}
   <div class="hud" id="note">試作 ver <span id="ver"></span></div>
   <div id="tp"><button data-t="silver">銀の玉を発射</button><button data-t="red">赤玉を発射</button><button data-t="gold">金の玉を発射</button><button data-t="silver" data-f="1">テスト：必ず宝箱まで行く玉</button><button data-t="silver" data-f="2">テスト：ルーレットまで行く玉</button><button data-t="silver" data-f="3">テスト：ジャックポット確定の玉</button><button data-t="silver" data-f="4">テスト：リトライに入る玉</button><button data-g="ハートミー|1">テスト：ハートミーが届く（赤玉）</button><button data-g="歌うキノコ|99">テスト：歌うキノコが届く（銀の玉）</button><button data-g="ハートポーズ|100">テスト：ハートポーズが届く（金の玉）</button><button data-g="マネーガン|500">テスト：マネーガンが届く（2倍タイム）</button><span id="glast"></span></div>
   <video id="vid" playsinline preload="auto" src="./vid/rl_in.mp4"></video>
+  <div class="xx" id="xx"><div class="xray"></div><div class="xb"><img class="xi" src="./img/x2.webp" alt="2倍タイム"><div class="xn"></div></div></div>
   <div id="win"><div class="ray"></div><img class="burst" src="./img/kx_burst.webp" alt=""><img class="chest" src="./img/chest.webp" alt=""><div class="wtx"><div class="t1">宝箱 GET</div><div class="t3" id="winName"></div><div class="t4" id="winBall"></div></div></div>
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1225-174500'; document.getElementById('ver').textContent=VER;
+const VER='1225-180500'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 /* 画面の形：ふつうは細い横長（1920×880）。アドレスに full=1 を付けると1画面まるまる（横長の画面なら1920×1080、縦長の画面なら1080×1920。full=yoko / full=tate で決め打ちもできる） */
@@ -346,7 +356,8 @@ const ROOM=(Q('room')||'').replace(/[^A-Za-z0-9]/g,'').slice(0,40); window.__sen
 /* スマホは「画面をさわった時に一度再生した映像」でないと音を出させてくれない。最初にさわった時に、映像を一瞬だけ再生→すぐ止めて、あとで音つきで流せるようにしておく */
 let vidOK=false; function vidUnlock(){ if(vidOK) return; const v=$('vid'); if(!v || v.style.display==='block') return; try{ v.muted=false; const p=v.play(); v.pause(); vidOK=true; if(p&&p.catch) p.catch(()=>{}); }catch(e){} }
 ['pointerdown','touchend','click','keydown'].forEach(ev=>addEventListener(ev,vidUnlock,true));
-function sendWin(c){ if(!ROOM || window.__frozen) return; const m={a:'win',kind:c.kind==='jp'?'jp':'chest',by:String(c.by||'').slice(0,24),type:c.type,t:Date.now()}; window.__sent.push(m); try{ new BroadcastChannel('mrise_'+ROOM).postMessage(m); }catch(e){}
+function sendWin(c){ sendMsg({a:'win',kind:c.kind==='jp'?'jp':'chest',by:String(c.by||'').slice(0,24),type:c.type,t:Date.now()}); }
+function sendMsg(m){ if(!ROOM || window.__frozen) return; window.__sent.push(m); try{ new BroadcastChannel('mrise_'+ROOM).postMessage(m); }catch(e){}
   const body=JSON.stringify(m), H=['ntfy.sh','ntfy.envs.net','ntfy.adminforge.de']; const tryH=i=>{ if(i>=H.length) return; fetch('https://'+H[i]+'/mrw'+ROOM,{method:'POST',body}).then(r=>{ if(!r.ok) tryH(i+1); }).catch(()=>tryH(i+1)); }; tryH(0); }
 function win(c,title){ sendWin(c); if(c.kind==='jp'){ se('s_jpc',.7); se('fanfare',.6); se('cheer',.6); se('clap',.5); se('m_rain',.55); } else { se('fanfare',.6); se('cheer',.5); } $('win').style.background=c.kind==='jp'?'#000 url(./img/jp_bg.webp) center/cover no-repeat':''; document.querySelector('#win .chest').style.display=c.kind==='chest'?'block':'none'; S.winT=Q('shot')?999:6; document.querySelector('#win .t1').textContent=title; { const nm=String(c.by||''), w=[...nm].reduce((a,ch)=>a+(ch.charCodeAt(0)<256?.62:1),0), av=TATE?1000:(c.kind==='chest'?1050:1650), fs=Math.max(40,Math.min(250,Math.floor(av/(w+1.35)))), e=esc(nm), lay=(t,z)=>'<span class="nm" style="font-size:'+z+'px"><span class="s">'+t+'</span><span class="f">'+t+'</span></span>'; $('winName').innerHTML=lay(e,fs)+lay(' さん',Math.round(fs*.42)); }   /* 名前は太い金文字で、入るかぎり大きく。長い名前は入る大きさまで小さくする */ $('winBall').innerHTML='<i style="background:'+BALL[c.type].css+'"></i>'+BALL[c.type].n+'で 入賞'; $('win').classList.add('show'); }
 /* カメラ：玉を外がわから追いかける */
@@ -373,7 +384,12 @@ window.__winTest=c=>win(c,c.kind==='jp'?'JACKPOT':'宝箱 GET'); window.__oddsTe
 window.__sim=(type,n)=>{ const r={}; for(let i=0;i<n;i++){ let k=0, res; for(;;){ res=draw1(type,k); if(res==='up' && k<2){ k++; continue; } break; } r[k+res]=(r[k+res]||0)+1; } return r; };
 
 /* ───── 2倍タイム：始まってから1分の間に「届いた」ギフトだけ玉が2倍。前から並んでいた玉は2倍にしない ───── */
-function startX2(sec){ S.x2=Date.now()+(sec||60)*1000; x2UI(); } function stopX2(){ S.x2=0; x2UI(); }
+const X2_TATE=()=>TATE, X2_VW=()=>SW, X2_VH=()=>SH;
+/* ───── 2倍タイムが始まった時の全画面の知らせ（4秒ほど） ───── */
+function x2Show(by){ const el=document.getElementById('xx'); if(!el) return; const tate=X2_TATE(), W=tate?1080:1920, H=tate?1920:1080, b=el.querySelector('.xb'), vw=X2_VW(), vh=X2_VH(); b.style.width=W+'px'; b.style.transform='scale('+Math.min(vw/W,vh/H)+')'; el.querySelector('.xi').style.width=(tate?1000:1500)+'px';
+  const xn=el.querySelector('.xn'); xn.textContent=''; if(by){ const nm=String(by).slice(0,24), w=[...nm].reduce((a,ch)=>a+(ch.charCodeAt(0)<256?.62:1),0), fs=Math.max(40,Math.min(150,Math.floor((tate?1000:1500)/(w+1.35)))); for(const [t,z] of [[nm,fs],[' さん',Math.round(fs*.42)]]){ const o=document.createElement('span'); o.className='nm'; o.style.fontSize=z+'px'; for(const k of ['s','f']){ const x=document.createElement('span'); x.className=k; x.textContent=t; o.append(x); } xn.append(o); } }
+  el.classList.remove('out','show'); void el.offsetWidth; el.classList.add('show'); clearTimeout(x2Show.t); x2Show.t=setTimeout(()=>{ el.classList.add('out'); setTimeout(()=>el.classList.remove('show','out'),520); },4200); window.__x2shown=(window.__x2shown||0)+1; }
+function startX2(sec,by){ S.x2=Date.now()+(sec||60)*1000; x2UI(); sendMsg({a:'x2',by:by?String(by).slice(0,24):'',t:Date.now()}); if(FULL) x2Show(by); }   /* 全画面の知らせ：まるまる版は同じ画面に、細い版は別に置いた全画面のページ（win.html）に出す */ function stopX2(){ S.x2=0; x2UI(); }
 function x2On(){ return (S.x2||0)>Date.now(); }
 function x2UI(){ const on=x2On(); $('x2').style.display=on?'block':'none'; if(on) $('x2n').textContent=Math.max(1,Math.ceil((S.x2-Date.now())/1000)); }
 setInterval(x2UI,250);
@@ -392,7 +408,7 @@ for(const g of GIFTS){ g.names=g.names.map(nrm); g.has=g.has.map(nrm); }
 function giftKind(name,coins){ const k=nrm(name); if(!k) return null; for(const g of GIFTS) if(g.names.includes(k)) return g.k; for(const g of GIFTS) if(+coins===g.coin && g.has.some(h=>k.includes(h))) return g.k; return null; }
 const TF={ws:null,ok:false,wait:3000,tries:0,streak:{},urls:['ws://localhost:21213/','ws://127.0.0.1:21213/']}, GLOG=[]; window.__glog=GLOG;
 function applyGift(gname,coins,name,n){ const kind=giftKind(gname,coins), dbl=x2On(), balls=kind&&kind!=='x2'?Math.min(n*(dbl?2:1),2000):0; GLOG.unshift([String(gname||'（名前なし）').slice(0,28),+coins||0,kind||'',n,Date.now()]); if(GLOG.length>40) GLOG.length=40; const gl=$('glast'); if(gl) gl.textContent='最後に届いたギフト：'+GLOG[0][0]+'（'+GLOG[0][1]+'コイン）×'+n+(kind==='x2'?' → 2倍タイム':kind?' → '+BALL[kind].n+' '+balls+'発':' → 対象外');
-  if(!kind) return 0; if(kind==='x2'){ startX2(60); return 0; }   /* マネーガン：その時から1分。2倍タイム中にもう一度届いたら、そこからまた1分 */
+  if(!kind) return 0; if(kind==='x2'){ startX2(60,name); return 0; }   /* マネーガン：その時から1分。2倍タイム中にもう一度届いたら、そこからまた1分 */
   addBalls(balls,kind,name); return balls; }
 function tfEvent(m){ const ev=String(m.event||m.type||'').toLowerCase(), d=m.data||m||{}, u=d.user||{}, name=d.nickname||u.nickname||d.uniqueId||u.uniqueId||'だれか', key=d.uniqueId||u.uniqueId||name;
   if(ev!=='gift') return; const gd=d.giftDetails||d.extendedGiftInfo||d.gift||{}, id=d.giftId!=null?d.giftId:(gd.id!=null?gd.id:gd.giftId), coins=d.diamondCount!=null?d.diamondCount:(gd.diamondCount!=null?gd.diamondCount:gd.diamond_count), gname=d.giftName||gd.giftName||gd.name||'', gtype=d.giftType!=null?d.giftType:gd.giftType, rc=Math.max(1,parseInt(d.repeatCount,10)||1), end=!!d.repeatEnd;

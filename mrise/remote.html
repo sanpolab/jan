@@ -10,7 +10,7 @@ input{font:inherit;padding:10px;border-radius:8px;border:1px solid #6b5521;backg
 <h2>① ゲーム本体（細い画面）</h2><div class="u" id="ug"></div><button id="cg">コピー</button>
 <h2>①のかわり：1画面まるまるの版</h2><small>クルーンのように、画面ぜんたいで使う版です。横長の画面でも縦長の画面でも、置いた形に合わせます。こちらを使う時は②はいりません（おめでとうも同じ画面に出ます）。</small><div class="u" id="uf"></div><button id="cf">コピー</button>
 <h2>② 全画面おめでとう</h2><small>配信ソフトで、画面ぜんたいの大きさで、いちばん上に重ねてください。ふだんは何も映りません（すきとおっています）。</small><div class="u" id="uw"></div><button id="cw">コピー</button>
-<h2>③ ためしに出す</h2><input id="nm" placeholder="名前（空ならテスト）" maxlength="20"><br><button data-k="chest">宝箱のおめでとうを出す</button><button data-k="jp">JACKPOTのおめでとうを出す</button>
+<h2>③ ためしに出す</h2><input id="nm" placeholder="名前（空ならテスト）" maxlength="20"><br><button data-k="chest">宝箱のおめでとうを出す</button><button data-k="jp">JACKPOTのおめでとうを出す</button><button data-k="x2">2倍タイムの全画面だけ出す（見え方の確認）</button>
 <h2>④ 2倍タイム</h2><small>始めてから1分の間に届いたギフトだけ、玉が2倍になります。前から並んでいた玉は2倍になりません。</small><br><button data-c="x2">2倍タイムを始める（1分）</button><button data-c="x2off">2倍タイムを止める</button>
 <div id="msg"></div><small id="rm"></small>
 <script>
@@ -26,6 +26,6 @@ const copy=t=>{ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.re
 $('cg').onclick=()=>copy(uG); $('cw').onclick=()=>copy(uW);
 document.addEventListener('click',e=>{ const b=e.target.closest('button[data-c]'); if(!b) return; const m={a:'cmd',c:b.dataset.c,t:Date.now()}; try{ new BroadcastChannel('mrisec_'+room).postMessage(m); }catch(_){} say('送っています…'); const body=JSON.stringify(m), H=['ntfy.sh','ntfy.envs.net','ntfy.adminforge.de']; const tryH=i=>{ if(i>=H.length){ say('送れませんでした。少し待ってからもう一度',1); return; } fetch('https://'+H[i]+'/mrc'+room,{method:'POST',body}).then(r=>{ if(r.ok) say('送りました：'+b.textContent); else tryH(i+1); }).catch(()=>tryH(i+1)); }; tryH(0); });
 let last=0; document.addEventListener('click',e=>{ const b=e.target.closest('button[data-k]'); if(!b) return; const now=Date.now(); if(now-last<800) return; last=now;
-  const m={a:'win',kind:b.dataset.k,by:$('nm').value.trim().slice(0,20)||'テスト',type:'silver',t:now}; try{ new BroadcastChannel('mrise_'+room).postMessage(m); }catch(_){}
+  const m=b.dataset.k==='x2'?{a:'x2',by:$('nm').value.trim().slice(0,20)||'テスト',t:now}:{a:'win',kind:b.dataset.k,by:$('nm').value.trim().slice(0,20)||'テスト',type:'silver',t:now}; try{ new BroadcastChannel('mrise_'+room).postMessage(m); }catch(_){}
   say('送っています…'); const body=JSON.stringify(m), H=['ntfy.sh','ntfy.envs.net','ntfy.adminforge.de']; const tryH=i=>{ if(i>=H.length){ say('送れませんでした。少し待ってからもう一度',1); return; } fetch('https://'+H[i]+'/mrw'+room,{method:'POST',body}).then(r=>{ if(r.ok) say('送りました：'+b.textContent); else tryH(i+1); }).catch(()=>tryH(i+1)); }; tryH(0); });
 </script></body></html>
