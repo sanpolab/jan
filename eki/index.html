@@ -47,10 +47,10 @@ canvas{display:block;width:100%;height:100%}
    ・ギフトの受け取りは TikFinity（このパソコンの中の ws://localhost:21213）。APIキーは使わない
    ・ためし用のキー：0＝人 1＝誰か 2＝追われる人 3＝テケテケ 4＝くねくね 5＝人だったもの 6＝八尺様 7＝殺人鬼 8＝巨体 9＝黄金の紳士 M＝人だったもの Q＝ピエロ W＝口裂け女 E＝溶接マスクの大男 R＝Tレックス A＝一つ目の手 S＝能面グモ D＝三つ面 F＝鳥かご頭 G＝大口 H＝人形首 J＝花面
    ・絵は img フォルダ：frame＝内装（扉の所は透明）、c_＊＝扉の外の景色、door_l / door_r＝扉、h1〜h6＝人、m1〜m6＝人に化けたもの、ほかは名前のとおり */
-const VER='1224-003500';
+const VER='1225-145500';
 const Q=new URLSearchParams(location.search), num=(k,d)=>Q.get(k)!=null?+Q.get(k):d;
 const W=1080, H=1920, AUTO=Q.get('auto')!=='0', MAXP0=15, TOP=num('top',50);
-const LS=1920, LT=1080;   /* 駅のゲームは横向き（1920×1080）。まん中にドア、左右に電車の中 */
+const PORT=Q.get('yoko')!=='1', LS=PORT?1080:1920, LT=PORT?1920:1080;   /* 2026-12-25：縦画面（1080×1920）がふつう。?yoko=1 で前の横画面 */   /* 駅のゲームは横向き（1920×1080）。まん中にドア、左右に電車の中 */
 const SQ=Q.get('tall')!=='1', CY0=SQ?140:0, VH=SQ?1380:H;   /* ?tall=1 で前の縦長にもどせる */
 const out=document.getElementById('c'), OG=out.getContext('2d'); out.width=LS; out.height=LT;
 const cv=document.createElement('canvas'); let g=cv.getContext('2d'); const G0=g; cv.width=W; cv.height=H; const C2=document.createElement('canvas'), G2=C2.getContext('2d'); C2.width=W; C2.height=H;   /* C2＝ドアの手前に出るもの（飛びこんでくる化け物・つかまった時の大写し）を描く板 */
@@ -58,7 +58,7 @@ let FITK=1; function fit(){ FITK=Math.min(innerWidth/LS,innerHeight/LT); const s
 /* 扉の開いている所（OX,OY,OW,OH）と、廊下のいちばん奥の点（VX,VY） */
 const OX=201, OY=390, OW=660, OH=1139, VX=OX+OW*.487, VY=OY+OH*.47, FEET=OY+OH+44, DW=334, KD=num('kd',7);
 /* 見える範囲を広げる：エレベーターの内側ごと拡大して、扉口を画面いっぱい近くにする（Z＝拡大率、ZPX・ZPY＝拡大の中心） */
-const TOX=731, TOY=235, TOW=459, TOH=846;   /* 電車の絵の、ドアの開いている所（横長の画面での場所） */
+const TOX=PORT?117:731, TOY=PORT?384:235, TOW=PORT?846:459, TOH=PORT?1536:846, PK=TOH/846;   /* 電車の絵の、ドアの開いている所（横長の画面での場所） */
 const Z=num('z',1.12), K=TOH/(OH*Z), ZW=TOW/K/(OW*Z), ZPX=540, ZPY=900, AX=TOX-(ZPX+(OX-ZPX)*Z*ZW)*K, AY=TOY-(ZPY+(OY-ZPY)*Z)*K,   /* K・AX・AY＝縦長の板を横長の画面のドアに合わせる倍率と位置 */
       zy=y=>ZPY+(y-ZPY)*Z;   /* ZW＝横だけさらに広げる倍率 */
 const BX=W/2, BY=SQ?CY0+1292:1786, BR=SQ?84:118, HY=SQ?CY0+1262:1722, MY=SQ?CY0+1160:1632;   /* HY＝人数・WINの高さ、MY＝お知らせの文字の高さ */
@@ -70,7 +70,7 @@ function pix(){ if(!PX||g!==G0) return; LG.imageSmoothingEnabled=true; LG.drawIm
   if(PX<3){ /* 鮮明な設定：色は減らさず、ざらつきだけ軽く乗せる（軽い処理） */ LG.save(); LG.globalAlpha=.09; LG.globalCompositeOperation='overlay'; LG.fillStyle=LG.createPattern(NZ[Math.floor(Math.random()*3)],'repeat'); LG.translate(-Math.random()*128,-Math.random()*128); LG.fillRect(0,0,LW+128,LH+128); LG.restore(); g.save(); g.setTransform(1,0,0,1,0,0); g.imageSmoothingEnabled=false; g.drawImage(LC,0,0,W,H); g.imageSmoothingEnabled=true; g.restore(); return; } const d=LG.getImageData(0,0,LW,LH), a=d.data; let i=0; for(let y=0;y<LH;y++) for(let x=0;x<LW;x++,i+=4){ const t=(BAY[(y&3)*4+(x&3)]/16-.5)*QS+(Math.random()-.5)*14; a[i]=Math.round((a[i]+t)/QS)*QS; a[i+1]=Math.round((a[i+1]+t)/QS)*QS; a[i+2]=Math.round((a[i+2]+t)/QS)*QS; } LG.putImageData(d,0,0); g.save(); g.setTransform(1,0,0,1,0,0); g.imageSmoothingEnabled=false; g.drawImage(LC,0,0,W,H); g.imageSmoothingEnabled=true; g.restore(); }   /* 「閉」ボタンの場所と半径 */
 
 /* ---- 絵 ---- */
-const NAMES=['train','ofuda','door_l','door_r','door_lb','door_rb','shards','rubble','btn0','btn1','c_old','c_hosp','c_office','c_park','c_school','c_water','c_red','giant','x3','x6'];
+const NAMES=['train','ofuda','door_l','door_r','door_lb','door_rb','shards','rubble','btn0','btn1','plate','tag_d','tag_l','train_v','st_sunset','st_under','st_fog','st_rain','st_snow','st_fes','st_sakura','st_tunnel','c_red','giant','x3','x6'];
 const IMG={};
 function need(k){ if(!IMG[k]){ const im=new Image(); im.src='img/'+k+'.webp'; IMG[k]=im; } }   /* 動きのコマ絵（v_＊、l_＊）は大きいので、出番が来た時に読みこむ */
 for(const k of NAMES) need(k);
@@ -79,12 +79,53 @@ const ok=k=>IMG[k]&&IMG[k].complete&&IMG[k].naturalWidth>0;
 const VM={"kage":{"n":11,"cols":8,"cw":212,"ch":380,"bh":0.9,"fy":0.95,"cx":0.5,"fps":12.0,"lp":[0,11],"xf":2},"baba":{"n":9,"cols":8,"cw":277,"ch":300,"bh":0.84,"fy":0.95,"cx":0.5,"fps":12.0,"lp":[0,9],"xf":2},"noface":{"n":11,"cols":8,"cw":110,"ch":340,"bh":0.86,"fy":0.95,"cx":0.5,"fps":12.0,"lp":[0,11],"xf":2},"h8":{"n":36,"cols":8,"cw":83,"ch":260,"bh":0.84,"fy":0.95,"cx":0.5,"fps":12.0,"lp":[0,36],"xf":2},"h7":{"n":19,"cols":8,"cw":80,"ch":260,"bh":0.84,"fy":0.95,"cx":0.5,"fps":12.0,"lp":[0,19],"xf":2},"kappa":{"n":9,"cols":8,"cw":150,"ch":340,"bh":0.84,"fy":0.95,"cx":0.5,"fps":12.0,"lp":[0,9],"xf":2},"mokei":{"n":9,"cols":8,"cw":120,"ch":340,"bh":0.84,"fy":0.95,"cx":0.5,"fps":12.0,"lp":[0,9],"xf":2},"keitora":{"n":18,"cols":8,"cw":321,"ch":380,"bh":0.84,"fy":0.95,"cx":0.5,"fps":12.0,"lp":[0,18],"xf":2},"neko":{"n":14,"cols":8,"cw":76,"ch":220,"bh":0.84,"fy":0.95,"cx":0.5,"fps":12.0,"lp":[0,14],"xf":2},"inu":{"n":9,"cols":8,"cw":116,"ch":220,"bh":0.84,"fy":0.95,"cx":0.5,"fps":12.0,"lp":[0,9],"xf":2},"kuma":{"n":9,"cols":8,"cw":166,"ch":240,"bh":0.84,"fy":0.95,"cx":0.5,"fps":12.0,"lp":[0,9],"xf":2},"hachi":{"l0":2,"ln":17,"lcols":6,"ls":320,"n":21,"cols":8,"cw":213,"ch":380,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8,"lp":[0,21],"xf":4},"kune":{"l0":12,"n":29,"cols":8,"cw":392,"ch":380,"bh":0.8789,"fy":0.9498,"cx":0.4972,"ln":32,"lcols":6,"ls":320,"fps":12,"lp":[18,28]},"killer":{"l0":16,"ln":31,"lcols":6,"ls":320,"n":41,"cols":8,"cw":190,"ch":340,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8,"lp":[2,12]},"giant":{"l0":2,"ln":18,"lcols":6,"ls":320,"n":15,"cols":8,"cw":309,"ch":340,"bh":0.74,"fy":0.95,"cx":0.5,"fps":8,"lp":[2,12],"xf":3},"teke":{"l0":5,"n":43,"cols":8,"cw":360,"ch":300,"bh":0.7286,"fy":0.9742,"cx":0.4923,"ln":18,"lcols":6,"ls":320,"fps":12,"lp":[0,8]},"h3":{"n":27,"cols":8,"cw":146,"ch":260,"bh":0.8,"fy":0.95,"cx":0.5,"fps":24,"lp":[10,26]},"h1":{"n":41,"cols":8,"cw":183,"ch":260,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8,"lp":[13,21]},"h2":{"n":41,"cols":8,"cw":146,"ch":260,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8,"lp":[0,40]},"h6":{"n":19,"cols":8,"cw":146,"ch":260,"bh":0.8,"fy":0.95,"cx":0.5,"fps":24,"lp":[0,16],"xf":3},"h4":{"n":41,"cols":8,"cw":146,"ch":260,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8,"lp":[2,38]},"h5":{"n":36,"cols":8,"cw":146,"ch":260,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8,"lp":[4,33]},"clown":{"n":41,"cols":8,"cw":190,"ch":340,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8,"lp":[26,37]},"kuchi":{"n":33,"cols":8,"cw":220,"ch":340,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8,"lp":[5,29]},"welder":{"n":31,"cols":8,"cw":268,"ch":340,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8,"lp":[19,30],"xf":3},"trex":{"n":41,"cols":8,"cw":278,"ch":340,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8,"lp":[25,39]},"cage":{"n":41,"cols":8,"cw":381,"ch":340,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8,"lp":[3,24]},"hand":{"n":41,"cols":8,"cw":389,"ch":340,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8,"lp":[0,40]},"spider":{"n":41,"cols":8,"cw":462,"ch":340,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8,"lp":[9,15]},"flower":{"n":41,"cols":8,"cw":461,"ch":340,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8,"lp":[11,22],"xf":3},"masks":{"n":41,"cols":8,"cw":190,"ch":340,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8,"lp":[0,40]},"dolls":{"n":41,"cols":8,"cw":228,"ch":340,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8,"lp":[2,40]},"mouth":{"n":41,"cols":8,"cw":196,"ch":340,"bh":0.8,"fy":0.95,"cx":0.5,"fps":8,"lp":[0,38]},"x3":{"n":27,"cols":8,"cw":146,"ch":260,"bh":0.8,"fy":0.95,"cx":0.5,"fps":12,"hk":1.03,"lp":[3,16]},"x6":{"n":61,"cols":8,"cw":146,"ch":260,"bh":0.8,"fy":0.95,"cx":0.5,"fps":12,"hk":1.12,"lp":[6,49]},"x1":{"n":14,"cols":8,"cw":184,"ch":330,"bh":0.62,"fy":0.95,"cx":0.5,"fps":12.0,"lp":[0,14],"xf":2},"x2":{"n":12,"cols":8,"cw":184,"ch":330,"bh":0.62,"fy":0.95,"cx":0.5,"fps":12.0,"lp":[0,12],"xf":2},"x4":{"n":9,"cols":8,"cw":184,"ch":330,"bh":0.62,"fy":0.95,"cx":0.5,"fps":12.0,"lp":[0,9],"xf":2},"x5":{"n":12,"cols":8,"cw":192,"ch":330,"bh":0.62,"fy":0.95,"cx":0.5,"fps":12.0,"lp":[0,12],"xf":2},"icon":{"n":26,"cols":8,"cw":251,"ch":330,"bh":0.697,"fy":0.95,"cx":0.5,"fps":12.0,"lp":[0,26],"xf":2},"mane":{"n":16,"cols":8,"cw":236,"ch":330,"bh":0.84,"fy":0.95,"cx":0.5,"fps":12.0,"lp":[0,16],"xf":2},"fukuro":{"n":9,"cols":8,"cw":272,"ch":300,"bh":0.84,"fy":0.95,"cx":0.5,"fps":12.0,"lp":[0,9],"xf":2},"nui":{"n":15,"cols":8,"cw":267,"ch":400,"bh":0.84,"fy":0.95,"cx":0.5,"fps":12.0,"lp":[0,15],"xf":2},"kakashi":{"n":11,"cols":8,"cw":214,"ch":330,"bh":0.84,"fy":0.95,"cx":0.5,"fps":12.0,"lp":[0,11],"xf":2},"saw":{"n":9,"cols":8,"cw":252,"ch":400,"bh":0.84,"fy":0.95,"cx":0.5,"fps":12.0,"lp":[0,9],"xf":2}};
 const VF={noface:[.5,.15,.1],baba:[.5,.42,.3],kage:[.5,.12,.11],kappa:[.55,.255,.12],mokei:[.51,.17,.1],keitora:[.49,.48,.55],neko:[.53,.59,.16],inu:[.5,.32,.25],kuma:[.46,.35,.3],hachi:[.5,.29,.16],kune:[.5,.3,.3],killer:[.52,.2,.22],giant:[.47,.42,.5],teke:[.5,.5,.45],h3:[.49,.27,.13],h1:[.62,.255,.12],h2:[.6,.245,.12],h6:[.49,.255,.12],h4:[.53,.235,.12],h5:[.44,.235,.12],clown:[.5,.27,.17],kuchi:[.52,.21,.1],welder:[.53,.23,.13],trex:[.44,.37,.22],cage:[.38,.46,.3],hand:[.54,.41,.2],spider:[.49,.615,.15],flower:[.47,.39,.25],masks:[.52,.3,.2],dolls:[.49,.44,.3],mouth:[.53,.41,.35],x3:[.48,.28,.15],x6:[.43,.3,.15],x1:[.46,.39,.12],x2:[.5,.41,.12],x4:[.5,.38,.12],x5:[.48,.39,.12],icon:[.49,.43,.3],mane:[.5,.235,.15],fukuro:[.51,.235,.2],nui:[.44,.225,.2],kakashi:[.47,.33,.3],saw:[.54,.28,.16]};   /* つかまった時の大写しで ねらう顔の位置：[横,縦,顔の高さ]（絵の1コマに対する割合） */
 const vkey=v=>{ if(v.mo){ const xk='x'+v.img.slice(1); return VM[xk]?xk:null; } return VM[v.img]?v.img:(VM[v.type]?v.type:null); };
-const CORR=['c_old','c_hosp','c_office','c_park','c_school','c_water'];
+const CORR=['st_sunset','st_under','st_fog','st_rain','st_snow','st_fes','st_sakura','st_tunnel'];   /* 駅の景色（2026-12-25 に作り直し。駅舎を真正面から見た絵。赤い非常灯の c_red は、殺人鬼などが来る時だけ） */
 const CVP={};   /* 絵ごとの、奥の点の高さ（扉口の上からの割合） */
-const vyc=c=>OY+OH*.47;   /* 駅の景色のいちばん奥の高さ */
+const vyc=c=>OY+OH*((SCN[c]&&SCN[c].vy)||.47);   /* 駅の景色のいちばん奥の高さ */
 /* 廊下ごとの［空気の色, キャラにかぶせる強さ, 床への映りこみ］。キャラを背景になじませる */
-const AMB={c_old:['70,95,70',.24,.10],c_hosp:['40,90,130',.28,.22],c_office:['35,55,120',.28,.20],c_park:['35,80,95',.26,.16],c_school:['40,65,140',.28,.24],c_water:['25,70,100',.30,.30],c_red:['200,20,20',.44,.25]};
+const AMB={st_sunset:['150,50,30',.26,.10],st_under:['40,90,100',.28,.22],st_fog:['70,95,120',.30,.08],st_rain:['120,90,30',.26,.28],st_snow:['90,110,140',.24,.10],st_fes:['170,60,30',.28,.18],st_sakura:['150,70,110',.26,.16],st_tunnel:['150,90,30',.28,.26],c_red:['200,20,20',.44,.25]};
 const TMP=document.createElement('canvas'), TG=TMP.getContext('2d');
+/* ---- 駅ごとの動き（2026-12-25）。絵の上に、明かりのゆらぎ・雪・雨・花びら・霧などを重ねる。時計だけで決まる動きなので、重くならない ----
+   SCN：vy＝いちばん奥の高さ（扉口の上からの割合）、sign＝駅名看板の［たての位置, 文字のはば, 文字の大きさ］ */
+const SCN={st_sunset:{vy:.60,sign:[432,235,40]},st_under:{vy:.56,sign:[411,320,50]},st_fog:{vy:.66,sign:[508,270,42]},st_rain:{vy:.68,sign:[527,240,38]},st_snow:{vy:.68,sign:[545,205,36]},c_red:{vy:.60,sign:[347,330,52]},st_fes:{vy:.57,sign:[347,330,52]},st_sakura:{vy:.555,sign:[347,330,52]},st_tunnel:{vy:.50,sign:[347,330,52]}};
+let FXT=0; const FXON=Q.get('fx')!=='0';
+const hsh=(i,k)=>{ const x=Math.sin(i*127.1+k*311.7)*43758.5453; return x-Math.floor(x); };
+const flk=(t,sp,sd)=>{ const n=Math.floor(t*sp), f=t*sp-n, a=hsh(n,sd), b=hsh(n+1,sd); return a+(b-a)*f; };   /* 0〜1 のなめらかなゆらぎ */
+const dropout=(t,sd)=>(hsh(Math.floor(t/3.1),sd)>.55&&hsh(Math.floor(t*11),sd+7)>.72)?1:0;   /* 古い明かりが たまにチカッと暗くなる */
+function glow(x,y,r,rgb,a){ if(a<=0) return; const gr=g.createRadialGradient(x,y,0,x,y,r); gr.addColorStop(0,`rgba(${rgb},${a})`); gr.addColorStop(1,`rgba(${rgb},0)`); g.fillStyle=gr; g.fillRect(x-r,y-r,r*2,r*2); }
+const FOG=document.createElement('canvas'); (function(){ FOG.width=512; FOG.height=256; const c=FOG.getContext('2d'); for(let i=0;i<46;i++){ const x=hsh(i,21)*512, y=40+hsh(i,22)*200, r=50+hsh(i,23)*90; for(const dx of [-512,0,512]){ const gr=c.createRadialGradient(x+dx,y,0,x+dx,y,r); gr.addColorStop(0,'rgba(255,255,255,.16)'); gr.addColorStop(1,'rgba(255,255,255,0)'); c.fillStyle=gr; c.fillRect(x+dx-r,y-r,r*2,r*2); } } })();
+function fogBand(t,y,h,a,sp){ g.globalAlpha=a; const o=((t*sp)%1024+1024)%1024; g.drawImage(FOG,-o,y,1024,h); g.drawImage(FOG,1024-o,y,1024,h); g.globalAlpha=1; }
+function drip(t,x,y0,y1,per,sd){ const ph=((t/per+hsh(sd,31))%1+1)%1; if(ph<.3){ const q=ph/.3, y=y0+(y1-y0)*q*q; g.fillStyle='rgba(210,230,235,.75)'; g.fillRect(x-1.5,y-14,3,14); } else if(ph<.75){ const q=(ph-.3)/.45; g.strokeStyle=`rgba(210,230,235,${(1-q)*.6})`; g.lineWidth=2.4; g.beginPath(); g.ellipse(x,y1,6+q*30,(6+q*30)*.28,0,0,6.283); g.stroke(); } }
+/* 絵のすぐ上に重ねる分（明かり） */
+function backFx(k){ if(!FXON) return; const t=FXT; g.save(); g.translate(OX,OY); g.globalCompositeOperation='lighter';
+  if(k==='st_sunset'){ glow(332,651,130,'255,120,40',.10+.06*Math.sin(t*.8)); glow(328,507,64,'255,190,110',.08+.10*flk(t,7,1)); for(let i=0;i<16;i++){ const a=Math.max(0,Math.sin(t*(1.8+hsh(i,4)*3)+i*2.1))*.5; g.fillStyle=`rgba(255,175,95,${a})`; const w=6+hsh(i,3)*18; g.fillRect(332-w/2+(hsh(i,1)-.5)*46,668+hsh(i,2)*76,w,2.4); } }
+  else if(k==='st_under'){ const d=dropout(t,3); glow(330,215,190,'150,255,240',(.10+.05*flk(t,9,2))*(1-d)); glow(330,525,54,'150,255,240',.08*flk(t,6,5)); if(d){ g.globalCompositeOperation='source-over'; g.fillStyle='rgba(0,0,0,.24)'; g.fillRect(0,0,OW,OH); } }
+  else if(k==='st_fog'){ glow(430,90,120,'170,200,255',.08+.05*Math.sin(t*.5)); }
+  else if(k==='st_rain'){ glow(330,586,100,'255,200,90',.08+.11*flk(t,6,3)); glow(84,645,80,'255,200,90',.05*flk(t,4,8)); glow(614,645,80,'255,200,90',.05*flk(t,4,9)); }
+  else if(k==='st_snow'){ glow(330,482,130,'200,225,255',.08+.04*Math.sin(t*1.3)); }
+  else if(k==='c_red'){ const p=(Math.sin(t*2.2)+1)/2; glow(330,241,280,'255,30,20',.05+.16*p); g.globalCompositeOperation='source-over'; g.fillStyle=`rgba(0,0,0,${.2*(1-p)})`; g.fillRect(0,0,OW,OH); }
+  else if(k==='st_fes'){ const xs=[43,108,205,282,368,446,544,613]; for(let i=0;i<xs.length;i++) glow(xs[i],252,74,'255,90,40',.07+.11*flk(t,2.5+i*.35,i+11)); glow(219,593,44,'255,150,60',.10*flk(t,5,31)); glow(443,597,44,'255,150,60',.10*flk(t,5,32)); }
+  else if(k==='st_sakura'){ glow(330,251,120,'255,200,150',.07+.08*flk(t,5,2)); glow(330,640,150,'255,120,180',.04+.03*Math.sin(t*.7)); }
+  else if(k==='st_tunnel'){ const d=dropout(t,6); glow(335,145,170,'255,160,50',(.08+.10*flk(t,8,4))*(1-d*.8)); glow(330,470,50,'255,160,50',.08*flk(t,6,7)); }
+  g.restore(); }
+/* お札が発動した時：化け物が電撃にうたれて、光の粒になって消える（2026-12-25） */
+function drawZaps(){ if(!S.zaps.length) return; g.save(); g.globalCompositeOperation='lighter'; for(const z of S.zaps){ const t=z.t, w=z.h*.42, top=FEET-z.h;
+    if(t<.32){ const a=1-t/.32; glow(z.x,FEET-z.h*.5,z.h*.75,'255,240,170',.55*a); g.lineJoin='round'; for(let b=0;b<6;b++){ const sd=b*7+Math.floor(t*30); let x=z.x+(hsh(sd,1)-.5)*w*1.6, y=top-40; g.beginPath(); g.moveTo(x,y); while(y<FEET){ y+=38+hsh(sd,y)*50; x+=(hsh(sd+3,y)-.5)*90; x+=(z.x-x)*.18; g.lineTo(x,y); } g.strokeStyle=`rgba(170,215,255,${.55*a})`; g.lineWidth=12; g.stroke(); g.strokeStyle=`rgba(255,255,255,${.95*a})`; g.lineWidth=4; g.stroke(); } }
+    for(let i=0;i<190;i++){ const d=hsh(i,61)*.28, u=(t-d)/(1.05+hsh(i,62)*.4); if(u<=0||u>=1) continue; const x0=z.x+(hsh(i,63)+hsh(i,64)-1)*w, y0=FEET-hsh(i,65)*z.h, x=x0+(hsh(i,66)-.5)*190*u+Math.sin(t*5+i)*10, y=y0-(140+hsh(i,67)*320)*u*u-30*u, r=(11+hsh(i,68)*20)*(1-u*.45); glow(x,y,r,hsh(i,69)>.5?'255,236,150':'200,230,255',Math.min(1,(1-u)*1.5)*(.8+.2*Math.sin(t*40+i))); g.fillStyle=`rgba(255,255,255,${Math.min(1,(1-u)*1.4)})`; g.fillRect(x-2,y-2,4,4); } }
+  g.restore(); }
+/* キャラの手前に重ねる分（降ってくるもの・霧） */
+function frontFx(k){ if(!FXON) return; const t=FXT; g.save(); g.translate(OX,OY);
+  if(k==='st_snow'){ const N=[54,36,20], SZ=[1.7,2.7,4.3], SP=[60,95,140], AL=[.55,.75,.92]; for(let L=0;L<3;L++){ g.fillStyle=`rgba(236,243,255,${AL[L]})`; for(let i=0;i<N[L];i++){ const x=hsh(i,L)*720-30+Math.sin(t*(.6+hsh(i,L+9))+i)*11*(L+1), y=((hsh(i,L+3)*1200+t*SP[L]*(.8+.4*hsh(i,L+5)))%1200)-30; g.beginPath(); g.arc(x,y,SZ[L],0,6.283); g.fill(); } } }
+  else if(k==='st_rain'){ g.strokeStyle='rgba(200,215,235,.30)'; g.lineWidth=1.7; g.beginPath(); for(let i=0;i<120;i++){ const x=hsh(i,1)*780-60, sp=1500+hsh(i,2)*700, y=((hsh(i,3)*1300+t*sp)%1300)-90, len=40+hsh(i,4)*44; g.moveTo(x,y); g.lineTo(x-len*.1,y+len); } g.stroke(); g.lineWidth=1.8; for(let i=0;i<18;i++){ const r=1.4+hsh(i,5), c=t*r+hsh(i,6), n=Math.floor(c), q=c-n, x=hsh(i+n*17,7)*660, y=885+hsh(i+n*13,8)*185; g.strokeStyle=`rgba(225,225,205,${(1-q)*.5})`; g.beginPath(); g.ellipse(x,y,3+q*15,(3+q*15)*.3,0,0,6.283); g.stroke(); } }
+  else if(k==='st_sakura'){ for(let i=0;i<48;i++){ const big=hsh(i,9)>.8, sz=(4+hsh(i,2)*4)*(big?1.7:1), sp=46+hsh(i,3)*50, x=hsh(i,1)*740-40+Math.sin(t*(.5+hsh(i,4))+i)*34, y=((hsh(i,5)*1220+t*sp)%1220)-40; g.save(); g.translate(x,y); g.rotate(t*(.8+hsh(i,6)*1.6)+i); g.scale(1,.35+.6*Math.abs(Math.sin(t*(1+hsh(i,7))+i))); g.fillStyle=`rgba(255,${185+Math.floor(hsh(i,8)*40)},215,${big?.92:.8})`; g.beginPath(); g.ellipse(0,0,sz,sz*.6,0,0,6.283); g.fill(); g.restore(); } }
+  else if(k==='st_fes'){ g.globalCompositeOperation='lighter'; for(let i=0;i<18;i++){ const sp=14+hsh(i,2)*22, y=830-((hsh(i,3)*430+t*sp)%430), x=215+hsh(i,1)*230+Math.sin(t*(.7+hsh(i,4))+i)*12; glow(x,y,7+hsh(i,5)*5,'255,150,50',.30+.45*flk(t,3+hsh(i,6)*3,i+40)); } }
+  else if(k==='st_fog'){ fogBand(t,330,560,.42,13); fogBand(t+300,560,620,.50,-8); fogBand(t+90,120,420,.18,5); }
+  else if(k==='st_under'){ drip(t,150,330,925,3.4,1); drip(t,520,330,955,4.7,2); fogBand(t,820,360,.07,6); }
+  else if(k==='st_tunnel'){ drip(t,120,250,930,2.9,3); drip(t,345,120,960,4.1,4); drip(t,560,250,940,3.6,5); fogBand(t,760,420,.10,7); }
+  else if(k==='st_sunset'){ g.globalCompositeOperation='lighter'; for(let i=0;i<14;i++){ const x=hsh(i,1)*660+Math.sin(t*(.3+hsh(i,2)*.4)+i)*30, y=380+((hsh(i,3)*700+t*(6+hsh(i,4)*8))%700); glow(x,y,3+hsh(i,5)*3,'255,170,110',.10+.18*flk(t,1.5,i+60)); } }
+  else if(k==='c_red'){ fogBand(t,700,480,.06,5); }
+  g.restore(); }
+
 function prep(im,sx,sy,sw,sh,dk,amb,o2){ TMP.width=sw; TMP.height=sh; TG.drawImage(im,sx,sy,sw,sh,0,0,sw,sh); if(o2&&o2.w2>0){ TG.globalAlpha=o2.w2; TG.drawImage(im,o2.sx2,o2.sy2,sw,sh,0,0,sw,sh); TG.globalAlpha=1; } TG.globalCompositeOperation='source-atop'; if(amb){ TG.fillStyle=`rgba(${amb[0]},${amb[1]})`; TG.fillRect(0,0,sw,sh); } if(dk>0){ TG.fillStyle=`rgba(2,3,4,${dk})`; TG.fillRect(0,0,sw,sh); } TG.globalCompositeOperation='source-over'; return TMP; }
 /* 足が動いていない絵・動画を「歩いている」ように見せる動き：hz＝歩数/秒、bob＝上下、sway＝左右、rot＝かたむき、lurch＝一歩ごとの進み、legs＝腰の高さ（左右の足を交互に上げる） */
 const KS={teke:1,kune:1,hachi:1,giant:1,h1:1,h2:1,h3:1,h4:1,h5:1,clown:1,welder:1,trex:1,cage:1,hand:1,spider:1,flower:1,masks:1,dolls:1,mouth:1,x3:1,x6:1,x1:1,x2:1,x4:1,x5:1,icon:1,mane:1,fukuro:1,nui:1,kakashi:1,saw:1,kappa:1,mokei:1,keitora:1,neko:1,inu:1,kuma:1};   /* クリングの動画に付いていた音（snd/k_＊）があるもの */
@@ -121,7 +162,7 @@ const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.floor(Math.random()*a.len
 const TYPE={
   human:{name:'人',kind:'human',imgs:['h1','h2','h3','h4','h5','h6','h7','h8','h7','h8'],hs:[.78,.73,.66,.78,.75,.77,.79,.77,.79,.77],dur:[4.2,5.0],fs:['run2',.9,1]},
   morph:{name:'人だったもの',kind:'mon',imgs:['h1','h2','h3','h4','h5','h6'],hs:[.78,.73,.66,.78,.75,.77],dur:[4.2,5.0],fs:['run2',.9,1],morph:1,fz:.2},   /* 途中まで普通の人（6人とも）。急に正体を出して速くなる。絵は x1〜x6 */
-  teke:{name:'テケテケ',kind:'mon',imgs:['teke'],hs:[.44],dur:[1.9,2.3],fs:['scut',.8,1.2],cry:'growl',corr:'c_school',fz:.45},
+  teke:{name:'テケテケ',kind:'mon',imgs:['teke'],hs:[.44],dur:[1.9,2.3],fs:['scut',.8,1.2],cry:'growl',corr:'st_under',fz:.45},
   kune:{name:'くねくね',kind:'mon',imgs:['kune'],hs:[.86],dur:[3.8,4.4],fs:['bare',.7,1],cry:'ghost',cv:.3},
   hachi:{name:'八尺様',kind:'mon',imgs:['hachi'],hs:[1.14],dur:[5.6,6.2],step:1,fs:['bare',.5,.7],cry:'heart',cv:.9},
   icon:{name:'顔つき',kind:'mon',imgs:['icon'],hs:[.64],dur:[3.0,3.6],rush:1,fs:['bare',.9,1.3]},   /* 丸い顔（投げた人のアイコン）から手足が生えたもの。ローザ専用 */
@@ -129,7 +170,7 @@ const TYPE={
   clown:{name:'ピエロ',kind:'mon',imgs:['clown'],hs:[.88],dur:[3.6,4.2],fs:['slip',1,1.1],cry:'ghost',cv:.3,fz:.22},
   kuchi:{smash:1,name:'口裂け女',kind:'mon',imgs:['kuchi'],hs:[.80],dur:[3.0,3.5],fs:['walk_l',1,1.3],fz:.22},
   welder:{name:'溶接マスクの大男',kind:'mon',imgs:['welder'],hs:[1.2],dur:[5.4,6.0],pry:1,boss:1,fs:['drag',.5,1],stp:['giant',1.3,.45,.18],corr:'c_red',fz:.2},
-  trex:{smash:1,name:'Tレックス',kind:'mon',imgs:['trex'],hs:[1.55],dur:[3.4,3.9],stp:['giant',1.7,.8,.35],cry:'growl',cv:.8,corr:'c_park',fz:.42},
+  trex:{smash:1,name:'Tレックス',kind:'mon',imgs:['trex'],hs:[1.55],dur:[3.4,3.9],stp:['giant',1.7,.8,.35],cry:'growl',cv:.8,corr:'st_fog',fz:.42},
   mokei:{name:'内臓の模型',kind:'mon',imgs:['mokei'],hs:[.86],dur:[3.6,4.2],fs:['walk_s',1,1.2]},
   keitora:{name:'軽トラック',kind:'mon',imgs:['keitora'],hs:[.92],dur:[2.6,3.1],fs:['drag',.8,1]},
   neko:{name:'ミケ',kind:'mon',imgs:['neko'],hs:[.4],dur:[3.0,3.6],fs:['scut',1.1,1.3]},
@@ -167,27 +208,27 @@ const GCOIN={mash:99,fast:199,slow:199,winm:249,winp:299,dark:50,off:99,fuda:100
 function giftKind(name,coins){ const k=nrm(name); if(k) for(const q of GIFT) if(q[2].some(a=>nrm(a)===k)) return q[0]; if(k) for(const q of GIFT) if(GCOIN[q[0]]===+coins&&q[2].some(a=>{ a=nrm(a); return a.length>=4&&(k.includes(a)||(k.length>=4&&a.includes(k))); })) return q[0];   /* 名前に余分な字が付いて届いた時：コイン数も同じなら同じギフトとみなす */ if(!k) for(const q of GIFT) if(q[1]&&q[1]===coins) return q[0]; return null; }
 function addFloors(n,who){ S.floor=Math.min(99,S.floor+n); msg((who?cut(who,8)+'さん：':'')+'＋'+n+'駅　遠くなった','#ff9a8a'); S.bump=1; se('thud',.4); }
 function cutFloors(n,who){ S.floor=Math.max(1,S.floor-n); if(S.st==='move'&&S.target>S.floor) S.target=S.floor; msg((who?cut(who,8)+'さん：':'')+'−'+n+'駅　近くなった','#bfe8c8'); S.bump=1; se('ok',.4); }
-function setSpeed(x,who){ if(x>1) S.fT=Math.min(1800,S.fT+60); else S.sT=Math.min(1800,S.sT+60); msg((who?cut(who,8)+'さん：':'')+'1分間 スピード×'+x,x>1?'#ff8a6a':'#8ad0ff'); se('bang',.4); }
+function setSpeed(x,who){ logLine(who,x>1?'スピード2倍にした！':'スローにした！',x>1,1); if(x>1) S.fT=Math.min(1800,S.fT+60); else S.sT=Math.min(1800,S.sT+60); msg((who?cut(who,8)+'さん：':'')+'1分間 スピード×'+x,x>1?'#ff8a6a':'#8ad0ff'); se('bang',.4); }
 function applyGift(name,coins,who,n,pic){ const k=giftKind(name,coins); n=Math.min(n,k==='snow'?5000:30);
                                       /* 恋のメガネ：乗せる人を1人追加 */
   if(k==='facer'){ addQueue(pic?'face':'nm',who,n,pic); return; }                          /* ローザ：投げた人のアイコンが顔になった、人ではないもの（アイコンが届かない時はふつうの1体） */
   if(k==='donut'){ addQueue('nm',who,n); return; }                                         /* ドーナッツ：人ではないもの1体 */
   if(k==='mash'){ addQueue('mash',who,n); return; }                                      /* 帽子と口ひげ：連打しないといけない相手 */
   if(k==='fast'){ setSpeed(2,who); return; } if(k==='slow'){ setSpeed(.5,who); return; }    /* ローズハンド＝2倍、愛してる＝0.5倍 */
-  if(k==='winm'||k==='winp'){ const dn=(k==='winp'?1:-1)*n; S.win+=dn; save(); S.flash=.5; msg((who?cut(who,8)+'さん：':'')+'WIN '+(dn>0?'＋':'−')+Math.abs(dn),dn>0?'#ffd86a':'#ff6a5a'); se(dn>0?'gold':'thud',.5); return; }   /* マネーガン＝WIN−1、だいすき＝WIN＋1 */
-  if(k==='dark'){ S.dark=Math.min(600,(S.dark||0)+10*n); msg((who?cut(who,8)+'さん：':'')+'停電','#ff9a8a'); se('thud',.5); return; }                 /* 天才：10秒 停電 */
-  if(k==='off'){ let t=0; for(let i=0;i<Math.min(n,10);i++) t+=1+Math.floor(Math.random()*3); t=Math.min(t,S.pass); S.pass-=t; msg((who?cut(who,8)+'さん：':'')+'乗客が '+t+'人 降りた','#ff9a8a'); se('open',.5); return; }   /* 風船ガム：乗せた人が1〜3人へる */
-  if(k==='fuda'){ S.fuda=Math.min(99,(S.fuda||0)+n); msg((who?cut(who,8)+'さん：':'')+'お札 ＋'+n,'#bfe8c8'); se('ok',.5); return; }      /* 天才：お札（人ではないものを1回ふせぐ） */
-  if(k==='peek'){ S.peek=Math.min(600,(S.peek||0)+10*n); msg((who?cut(who,8)+'さん：':'')+'10秒 正体が見える','#bfe8c8'); se('ok',.5); return; }        /* 大爆笑：のぞき窓 */
+  if(k==='winm'||k==='winp'){ const dn=(k==='winp'?1:-1)*n; S.win+=dn; save(); S.flash=.5; logLine(who,(dn>0?'＋':'−')+Math.abs(dn)+' WIN！',dn<0,1); msg((who?cut(who,8)+'さん：':'')+'WIN '+(dn>0?'＋':'−')+Math.abs(dn),dn>0?'#ffd86a':'#ff6a5a'); se(dn>0?'gold':'thud',.5); return; }   /* マネーガン＝WIN−1、だいすき＝WIN＋1 */
+  if(k==='dark'){ logLine(who,'停電させた！',true,n); S.dark=Math.min(600,(S.dark||0)+10*n); msg((who?cut(who,8)+'さん：':'')+'停電','#ff9a8a'); se('thud',.5); return; }                 /* 天才：10秒 停電 */
+  if(k==='off'){ logLine(who,'乗客を降ろした！',true,n); let t=0; for(let i=0;i<Math.min(n,10);i++) t+=1+Math.floor(Math.random()*3); t=Math.min(t,S.pass); S.pass-=t; msg((who?cut(who,8)+'さん：':'')+'乗客が '+t+'人 降りた','#ff9a8a'); se('open',.5); return; }   /* 風船ガム：乗せた人が1〜3人へる */
+  if(k==='fuda'){ logLine(who,'お札を貼った！',false,n); S.fuda=Math.min(99,(S.fuda||0)+n); msg((who?cut(who,8)+'さん：':'')+'お札 ＋'+n,'#bfe8c8'); se('ok',.5); return; }      /* 天才：お札（人ではないものを1回ふせぐ） */
+  if(k==='peek'){ logLine(who,'正体を見破った！',false,n); S.peek=Math.min(600,(S.peek||0)+10*n); msg((who?cut(who,8)+'さん：':'')+'10秒 正体が見える','#bfe8c8'); se('ok',.5); return; }        /* 大爆笑：のぞき窓 */
   const W_=who?cut(who,8)+'さん：':'';
   if(k==='rose'){ addQueue('human',who,n); return; }   /* バラ（1コイン）でも人が1人来る */                                                                 /* G.O.A.T.バスカー（羊・20コイン）：乗る人が1人来る */
-  if(k==='jamd'){ S.jam=Math.min(600,S.jam+10*n); msg(W_+'ドアが故障した　10秒 閉まらない','#ff9a8a'); se('bang',.5); return; }                    /* ビッグな叫び（149コイン）：10秒、ドアが閉まらない */
+  if(k==='jamd'){ logLine(who,'ドアを壊した！',true,n); S.jam=Math.min(600,S.jam+10*n); msg(W_+'ドアが故障した　10秒 閉まらない','#ff9a8a'); se('bang',.5); return; }                    /* ビッグな叫び（149コイン）：10秒、ドアが閉まらない */
   if(k==='fastm'){ S.fast=Math.min(99,S.fast+n); msg(W_+'次の駅　足が速くなる','#ff9a8a'); se('thud',.4); return; }              /* ローザ：次の階に来る人ではないものが2倍速 */
-  if(k==='needp'||k==='needm'){ let t=0; for(let i=0;i<Math.min(n,10);i++) t+=1+Math.floor(Math.random()*3); const o=S.need; S.need=clamp(S.need+(k==='needp'?t:-t),1,100); save(); msg(W_+'必要な人数 '+o+' → '+S.need,k==='needp'?'#ff9a8a':'#bfe8c8'); se(k==='needp'?'thud':'ok',.45); return; }   /* 小さな王冠＝ふえる、ハートタッチ＝へる */
-  if(k==='back'){ for(let i=0;i<Math.min(n,6);i++) addFloors(5,who); return; }                                                   /* 進む？戻る？：5階もどる */
-  if(k==='reaper'){ S.reap={t:0,cut:false,had:S.guard>0}; msg(W_+'死神を 呼んだ','#c79bff'); S.shake=Math.max(S.shake,.3); return; }                       /* ハート（199）：死神が無敵を切る */
-  if(k==='guard'){ S.guard=Math.min(1800,S.guard+30*n); msg(W_+'お札を貼った　30秒 無敵','#bfe8c8'); se('peta',.7); se('ok',.4); return; }                       /* 花冠：30秒、人ではないものを自動で締め出す */
-  if(k==='express'){ S.express=Math.min(30,S.express+n); msg(W_+'5駅 進む','#bfe8c8'); se('ok',.5); return; }            /* きゅんジェット：次は5階ぶん止まらない */
+  if(k==='needp'||k==='needm'){ logLine(who,k==='needp'?'定員を増やした！':'定員を減らした！',k==='needp',n); let t=0; for(let i=0;i<Math.min(n,10);i++) t+=1+Math.floor(Math.random()*3); const o=S.need; S.need=clamp(S.need+(k==='needp'?t:-t),1,100); save(); msg(W_+'必要な人数 '+o+' → '+S.need,k==='needp'?'#ff9a8a':'#bfe8c8'); se(k==='needp'?'thud':'ok',.45); return; }   /* 小さな王冠＝ふえる、ハートタッチ＝へる */
+  if(k==='back'){ logLine(who,'5駅もどした！',true,n); for(let i=0;i<Math.min(n,6);i++) addFloors(5,who); return; }                                                   /* 進む？戻る？：5階もどる */
+  if(k==='reaper'){ logLine(who,'無敵を解除した！',true,1); S.reap={t:0,cut:false,had:S.guard>0}; msg(W_+'死神を 呼んだ','#c79bff'); S.shake=Math.max(S.shake,.3); return; }                       /* ハート（199）：死神が無敵を切る */
+  if(k==='guard'){ logLine(who,'無敵にした！',false,n); S.guard=Math.min(1800,S.guard+30*n); msg(W_+'お札を貼った　30秒 無敵','#bfe8c8'); se('peta',.7); se('ok',.4); return; }                       /* 花冠：30秒、人ではないものを自動で締め出す */
+  if(k==='express'){ logLine(who,'5駅進めた！',false,n); S.express=Math.min(30,S.express+n); msg(W_+'5駅 進む','#bfe8c8'); se('ok',.5); return; }            /* きゅんジェット：次は5階ぶん止まらない */
   if(k==='speed'){ setSpeed(Math.random()<.5?2:.5,who); return; }                          /* 199コイン：1分間 2倍か0.5倍（どのギフトがどちらかは、名前が決まったら分ける） */
   if(k==='snow'){ SNOW.c+=n; const m=Math.floor(SNOW.c/20); SNOW.c-=m*20; if(m>0){ addQueue('nm0',who,Math.min(m,50)); msg('スノーハート 20個！ 人ではないものが 来る','#bfe8ff'); } else msg('スノーハート '+SNOW.c+' / 20','#bfe8ff'); return; }   /* スノーハート：みんなの合計20個ごとに1体（20個目を投げた人の名前で来る） */
   if(k==='heartme') addQueue('nm0',who,n); }   /* 表にないギフト（バラなど）は何も起きない */                                   /* ハートミーと、そのほかのギフト：人ではないもの */
@@ -196,12 +237,13 @@ function giftToItems(coins){ return [coins>=500?'t2':coins>=99?'t1':'t0']; }
 const MOJI='縺繧蜷譁蟄喧荳髢遘鬧螟邵蝨隕驕霆繝菫', MOJ2='ｧｨｩｪｫｬｭｮ・＆℃';
 function staName(){ let n=''; const k=2+Math.floor(Math.random()*3); for(let i=0;i<k;i++) n+=(i>0&&Math.random()<.28)?MOJ2[Math.floor(Math.random()*MOJ2.length)]:MOJI[Math.floor(Math.random()*MOJI.length)]; return n+'駅'; }   /* 駅名は文字化け＋「駅」 */
 const FS=px=>`900 ${px}px "Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP","Noto Sans CJK JP",sans-serif`;
-function drawSta(k,nm){ g.drawImage(IMG[k],OX,OY,OW,OH); if(nm){ g.save(); g.globalAlpha=.86; g.font=FS(nm.length>4?58:68); g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#161a18'; g.fillText(nm,OX+331,OY+273,440); g.restore(); } }   /* 駅の景色＋つり下げ看板の駅名 */
-const S={st:'move',t:0,floor:TOP,target:TOP,ft:0,pass:0,win:0,D:1,vis:[],ghost:[],queue:[],corr:'c_old',gcorr:null,cname:staName(),gname:'',msgs:[],shake:0,flash:0,press:0,G:0,pryT:0,over:null,lost:0,bump:0,flick:0,blk:0,shaftY:0,lastHit:-9,pre:false,need:MAXP0,jam:0,jp:0,guard:0,fast:0,express:0,go:0,few:false,pen:false,spd:1,fT:0,sT:0,parts:[],holes:[],broken:[false,false],pmode:''};
+function drawSta(k,nm){ g.drawImage(IMG[k],OX,OY,OW,OH); const sg=(SCN[k]&&SCN[k].sign)||[273,440,68]; if(nm){ g.save(); g.globalAlpha=.86; g.font=FS(nm.length>4?Math.round(sg[2]*.86):sg[2]); g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#161a18'; g.fillText(nm,OX+330,OY+sg[0],sg[1]); g.restore(); } backFx(k); }   /* 駅の景色＋つり下げ看板の駅名 */
+const S={st:'move',t:0,floor:TOP,target:TOP,ft:0,pass:0,win:0,D:1,vis:[],ghost:[],queue:[],corr:'st_under',gcorr:null,log:[],zaps:[],cname:staName(),gname:'',msgs:[],shake:0,flash:0,press:0,G:0,pryT:0,over:null,lost:0,bump:0,flick:0,blk:0,shaftY:0,lastHit:-9,pre:false,need:MAXP0,jam:0,jp:0,guard:0,fast:0,express:0,go:0,few:false,pen:false,spd:1,fT:0,sT:0,parts:[],holes:[],broken:[false,false],pmode:''};
 try{ const o=JSON.parse(localStorage.getItem('eki_stats')||'null'); if(o){ S.win=o.v2?(o.win|0):Math.max(0,o.win|0); S.go=o.go|0; if(o.need>=1&&o.need<=100) S.need=o.need|0; } }catch(e){}   /* 前の決まりで付いたマイナスは、最初の1回だけ 0 に戻す */
 function save(){ try{ localStorage.setItem('eki_stats',JSON.stringify({win:S.win,go:S.go,need:S.need,v2:1})); }catch(e){} }
 function msg(s,col){ S.msgs.push({s,col:col||'#fff',t:0}); if(S.msgs.length>3) S.msgs.shift(); }
-function addQueue(kind,owner,n,pic){ n=Math.min(30,Math.max(1,n|0)); if(pic) loadFace(pic); for(let i=0;i<n;i++) S.queue.push({kind,owner,pic}); }
+function logLine(owner,tx,jam,n){ if(!owner||owner==='みんな') return; n=n||1; const L=S.log, a=L[0]; if(a&&a.name===owner&&a.tx===tx&&a.t<4){ a.n+=n; a.t=0; a.pop=1; return; } L.unshift({name:owner,tx,jam:!!jam,n,t:0,pop:1}); if(L.length>3) L.length=3; }   /* 札に出す記録（新しい順に3つ。妨害＝黒っぽい札、お助け＝明るい札。同じ人が続けた時は ×数 にまとめる） */
+function addQueue(kind,owner,n,pic){ n=Math.min(30,Math.max(1,n|0)); if(kind!=='rand'){ const hu=kind==='human'||kind==='gold'; logLine(owner,hu?'人間を送りこんだ！':'化け物を送りこんだ！',!hu,n); } if(pic) loadFace(pic); for(let i=0;i<n;i++) S.queue.push({kind,owner,pic}); }
 
 function mk(type,owner,delay){ const T=TYPE[type], i=Math.floor(Math.random()*T.imgs.length), img=T.imgs[i], vk=VM[img]?img:(VM[type]?type:null); if(vk){ need('v_'+vk); if(VM[vk].ln) need('l_'+vk); } if(T.morph&&VM['x'+img.slice(1)]) need('v_x'+img.slice(1));
   return {type,T,img,h:T.hs[i],owner,t:-delay,at:Math.random()*3,dur:rnd(T.dur[0],T.dur[1]),lane:rnd(-75,75),state:'come',rate:1,mp:rnd(.55,.76),it:0,near:false,stompT:0,snd:null,fv:T.fs?T.fs[1]:0,gj:0,gt:0,side:Math.random()<.5?0:1,ent:(ENT[type]&&Math.random()<ENTP)?pick(ENT[type]):null,p0:rnd(.5,.66)}; }
@@ -233,9 +275,9 @@ function pressClose(){ S.press=1; se('btn',.8); if(S.st==='wait'||S.st==='openin
 function vp(v){ let p=clamp(v.t/v.dur,0,1); if(v.T.step){ const q=p*5, f=Math.floor(q), e=clamp((q-f-.86)/.14,0,1); p=Math.min(1,(f+e*e*(3-2*e))/5); } if(v.T.rush){ p=p<.5?p*.4:.2+(p-.5)/.5*.8; } return p; }
 const sc=p=>1/(1+(1-p)*KD);
 const shown=v=>v.T.kind==='mon'&&v.type!=='fake'&&!(v.T.morph&&!v.mo);   /* ひと目で化け物と分かる状態か */
-function enter(v){ stop(v.snd); if(v.T.kind==='human'){ v.state='in'; v.it=0; if(S.pass<S.need){ S.pass++; msg('ご乗車です　＋1人','#bfe8c8'); } else msg('満員','#ccc'); se('ok',.45); }
+function enter(v){ stop(v.snd); if(v.T.kind==='human'){ v.state='in'; v.it=0; if(S.pass<S.need){ S.pass++; msg('ご乗車です　＋1人','#bfe8c8'); logLine(v.owner,'走って乗車！',false,1); } else msg('満員','#ccc'); se('ok',.45); }
   else if(v.T.kind==='gold'){ v.state='in'; v.it=0; const add=Math.min(3,S.need-S.pass); S.pass+=add; S.flash=.8; S.gold=1; msg('黄金の紳士が乗った　＋'+add+'人','#ffd86a'); se('gold',.6); se('ok',.5); }
-  else if(S.fuda>0){ S.fuda--; v.state='gone'; S.flash=.7; S.shake=.5; msg('お札が 守ってくれた','#ffd86a'); se('bang',.6); }   /* お札：1回だけ無かったことにする */
+  else if(S.fuda>0){ S.fuda--; v.state='gone'; S.flash=.55; S.shake=.5; msg('お札が 守ってくれた','#ffd86a'); se('zap',.8); S.zaps.push({x:VX+(v.lane||0),h:OH*(v.h||.85)*.95,t:0}); }   /* お札：1回だけ無かったことにする */
   else gameOver(v); }
 /* 締め出されたものは、扉のガラスの向こうに張りつく */
 function shutOut(v){ stop(v.snd); v.state='glass'; v.gj=1; S.lastHit=S.st==='hold'?S.t:0; if(v.T.kind==='mon'){ se('bang',.75); S.shake=Math.max(S.shake,.5); msg((v.owner?cut(v.owner,8)+'さんの ':'')+NH+' を締め出した','#ff9a8a'); } else { se('bang',.4); S.shake=Math.max(S.shake,.2); if(v.T.kind==='human'){ S.lost++; msg('置いていった…','#9aa3b5'); } else msg('黄金の紳士を置いていった…','#c9b36a'); } }
@@ -248,7 +290,7 @@ function drawPart(q){ if(!ok(q.im)) return; g.save(); g.translate(q.x,q.y); g.ro
 function update(dt){ S.t+=dt; for(const q of S.parts){ q.vy+=q.g*dt; q.x+=q.vx*dt; q.y+=q.vy*dt; q.life-=dt; q.r+=dt*(q.vr||6); } if(S.parts.length) S.parts=S.parts.filter(q=>q.life>0); S.shake=Math.max(0,S.shake-dt*1.4); S.flash=Math.max(0,S.flash-dt*1.8); S.press=Math.max(0,S.press-dt*5); S.bump=Math.max(0,S.bump-dt*4); S.gold=Math.max(0,(S.gold||0)-dt*.5);
   if(S.reap){ const r=S.reap; r.t+=dt; if(!r.cut&&r.t>=.95){ r.cut=true; S.guard=0; S.shake=Math.max(S.shake,.9); se('slash',.7); msg('無敵解除','#ff8a8a'); } if(r.t>2.3) S.reap=null; }
   S.dark=Math.max(0,(S.dark||0)-dt); S.peek=Math.max(0,(S.peek||0)-dt); S.jam=Math.max(0,S.jam-dt); S.guard=Math.max(0,S.guard-dt);
-  for(const m of S.msgs) m.t+=dt; S.msgs=S.msgs.filter(m=>m.t<3.2);
+  for(const m of S.msgs) m.t+=dt; S.msgs=S.msgs.filter(m=>m.t<3.2); for(const z of S.zaps) z.t+=dt; S.zaps=S.zaps.filter(z=>z.t<1.5); for(const a of S.log){ a.t+=dt; a.pop=Math.max(0,a.pop-dt*4); } S.log=S.log.filter(a=>a.t<20);
   /* 明かりのちらつき。化け物が近いほど、よく消える */
   const hot=S.vis.some(v=>v.state==='come'&&v.t>0&&shown(v)&&vp(v)>.3);
   S.flick-=dt; if(S.flick<=0){ S.flick=hot?rnd(.3,1.1):rnd(.6,3.5); S.blk=Math.random()<(hot?.75:.5)?rnd(.04,hot?.16:.12):0; } S.blk=Math.max(0,S.blk-dt);
@@ -300,7 +342,7 @@ function drawOne(v,dyx,corr){ if(v.state!=='come'&&v.state!=='in'&&v.state!=='gl
   if(v.state==='glass'){ s=1.03; jx=(Math.random()-.5)*26*v.gj; jy=(Math.random()-.5)*18*v.gj; dk=.18; if(v.h<.7) dy-=OH*.2; }
   else if(v.state==='in'){ const q=v.it/.4; s=1+q*.7; al=1-q; dy+=v.it*500; dk=0; }
   else { const p=vp(v); let pe=p; if(wk&&wk.lurch) pe=clamp(p+wk.lurch*Math.sin(v.at*w)/(w*v.dur),0,1); s=sc(pe); if(p>.86&&v.T.kind==='mon'&&S.D<.6&&!(v.T.morph&&!v.mo)) s*=1+Math.pow((p-.86)/.14,2)*.38; dk=clamp((.47-s)/.3,0,1)*.9; }
-  const hh=OH*v.h*s*o.hk, chd=hh/o.bh, cwd=chd*o.sw/o.sh, am=(S.peek>0&&v.T.kind==='mon')?['255,25,25',.62,.1]:AMB[corr||S.corr]; let ecl=0; if(v.state==='come'&&v.et!=null&&v.et<.6){ const e=v.et/.6; if(v.ent==='rise'){ ecl=1; dy+=(1-e)*(1-e)*hh*1.05; } else { dy-=(1-e*e)*OH*.85; } }
+  const hh=OH*v.h*s*o.hk, chd=hh/o.bh, cwd=chd*o.sw/o.sh, am=(S.peek>0&&v.T.kind==='mon')?['255,25,25',.62,.1]:(AMB[corr||S.corr]||AMB.st_under); let ecl=0; if(v.state==='come'&&v.et!=null&&v.et<.6){ const e=v.et/.6; if(v.ent==='rise'){ ecl=1; dy+=(1-e)*(1-e)*hh*1.05; } else { dy-=(1-e*e)*OH*.85; } }
   const VYc=vyc(corr||S.corr); let x=VX+v.lane*s+jx, y=VYc+(FEET-VYc)*s+dy+jy, rot=0;
   if(wk&&v.state==='come'){ x+=Math.sin(ph)*wk.sway*s; y-=Math.abs(Math.sin(ph))*wk.bob*s; rot=Math.sin(ph)*wk.rot; }
   if(v.mo&&v.state==='come'){ x+=(Math.random()-.5)*14*s; y+=(Math.random()-.5)*8*s; }
@@ -321,19 +363,20 @@ function drawOne(v,dyx,corr){ if(v.state!=='come'&&v.state!=='in'&&v.state!=='gl
   else g.drawImage(T2,L,Tp,cwd,chd);
   g.restore(); g.globalAlpha=1; if(ecl) g.restore(); }
 function drawShaft(){ g.fillStyle='#050708'; g.fillRect(OX,OY,OW,OH); g.fillStyle='#0c1012'; g.fillRect(OX,OY+OH*.62,OW,OH*.38); g.fillStyle='#11161a'; g.fillRect(OX,OY+250,OW,10); g.fillRect(OX,OY+300,OW,6); const sp=520, P=sp*3; for(let i=0;i<3;i++){ const x=OX+OW+sp-((S.shaftY*1.6+i*sp)%P); g.fillStyle='#161c20'; g.fillRect(x,OY,46,OH); g.fillStyle='#232c31'; g.fillRect(x,OY,5,OH); g.fillStyle='rgba(190,230,215,.5)'; g.fillRect(x+90,OY+150,150,14); } }   /* トンネルの中：柱と明かりが横に流れる */
-function draw(){ const tt=performance.now()/1000; g.save(); g.fillStyle='#000'; g.fillRect(0,0,W,H);
+function draw(){ const tt=window.__tt!=null?window.__tt:performance.now()/1000; FXT=tt; g.save(); g.fillStyle='#000'; g.fillRect(0,0,W,H);
   let sx=0, sy=0; if(S.shake>0){ sx=(Math.random()-.5)*34*S.shake; sy=(Math.random()-.5)*34*S.shake; } if(S.st==='move'&&!S.idle) sy+=Math.sin(tt*38)*1.6; sy+=S.bump*S.bump*10; g.translate(sx,sy);
   g.save(); g.translate(ZPX,ZPY); g.scale(Z*ZW,Z); g.translate(-ZPX,-ZPY);
   /* 扉の向こう */
   g.save(); g.beginPath(); g.rect(OX,OY,OW,OH); g.clip();
   if(S.st==='goal'){ const k=clamp(S.t/1.2,0,1); let gr=g.createRadialGradient(VX,VY,20,VX,VY,900); gr.addColorStop(0,'#fffdf2'); gr.addColorStop(.5,'#f3e6b8'); gr.addColorStop(1,'#8f7a45'); g.fillStyle=gr; g.fillRect(OX,OY,OW,OH); g.fillStyle=`rgba(0,0,0,${1-k})`; g.fillRect(OX,OY,OW,OH); }
   else if(S.st==='move'){ drawShaft();   /* 動いている間：前の階が上へ流れ、次の階が下から来る */
-    const off=S.t*S.t*2400; if(!S.idle&&off<OW+500&&S.gcorr&&ok(S.gcorr)){ g.save(); g.translate(-off,0); drawSta(S.gcorr,S.gname); for(const v of S.ghost) drawOne(v,0,S.gcorr); g.restore(); }
-    if(S.pre&&ok(S.corr)){ const q=clamp(S.ft/.42,0,1), o2=(1-q)*(1-q)*OW*1.05; g.save(); g.translate(o2,0); drawSta(S.corr,S.cname); g.restore(); } }
+    const off=S.t*S.t*2400; if(!S.idle&&off<OW+500&&S.gcorr&&ok(S.gcorr)){ g.save(); g.translate(-off,0); drawSta(S.gcorr,S.gname); for(const v of S.ghost) drawOne(v,0,S.gcorr); frontFx(S.gcorr); g.restore(); }
+    if(S.pre&&ok(S.corr)){ const q=clamp(S.ft/.42,0,1), o2=(1-q)*(1-q)*OW*1.05; g.save(); g.translate(o2,0); drawSta(S.corr,S.cname); frontFx(S.corr); g.restore(); } }
   else { if(ok(S.corr)) drawSta(S.corr,S.cname);
     if(ok('rubble')) for(const h of S.holes) for(const q of h.ps){ g.save(); g.translate(h.x+q.dx*h.s,h.y+q.dy*h.s); g.rotate(q.r); const z=q.sz*h.s; g.drawImage(IMG.rubble,(q.i%6)*128,Math.floor(q.i/6)*128,128,128,-z,-z*.7,z*2,z*1.4); g.restore(); }
     const list=S.vis.filter(v=>v.t>0||v.state==='glass').sort((a,b)=>(a.state==='glass'?2:vp(a))-(b.state==='glass'?2:vp(b))); for(const v of list) if(!(S.st==='over'&&v===S.over)&&!lunging(v)) drawOne(v);
     for(const q of S.parts) if(!q.top) drawPart(q);
+    frontFx(S.corr); drawZaps();
     if(S.st==='pry'&&S.pmode!=='win'&&S.t>=S.pryWait&&S.pv&&S.pv.T.boss){ const v=S.pv, o=src(v); if(o){ const hh=OH*1.5*o.hk, chd=hh/o.bh, cwd=chd*o.sw/o.sh, T2=prep(o.im,o.sx,o.sy,o.sw,o.sh,.05,null,o); g.drawImage(T2,VX-cwd*o.cx+(Math.random()-.5)*14,FEET+60-chd*o.fy+(Math.random()-.5)*10,cwd,chd); } }   /* ボスが扉をこじ開けてくる */
     else if(S.st==='pry'&&S.pmode!=='win'&&S.t>=S.pryWait&&ok('giant')){ const im=IMG.giant, hh=OH*1.5, ww=hh*im.naturalWidth/im.naturalHeight; g.drawImage(im,VX-ww/2+(Math.random()-.5)*14,FEET+60-hh+(Math.random()-.5)*10,ww,hh); }
     if(S.blk>0){ g.fillStyle='rgba(0,0,0,.78)'; g.fillRect(OX,OY,OW,OH); }
@@ -346,7 +389,7 @@ function draw(){ const tt=performance.now()/1000; g.save(); g.fillStyle='#000'; 
   /* 割った窓から身を乗り出してくる */
   if(S.st==='pry'&&S.pmode==='win'&&S.pv){ const v=S.pv, o=src(v); if(o){ const wx=v.side?OX+389:OX+48, ww=223, wy=OY+89, wh=474, sc2=1.5+S.G*.5, hh=OH*v.h*sc2*o.hk, chd=hh/o.bh, cwd=chd*o.sw/o.sh, fz=v.T.fz||.27; g.save(); g.beginPath(); g.rect(wx,wy,ww,wh); g.clip(); const T2=prep(o.im,o.sx,o.sy,o.sw,o.sh,.05,null,o); g.drawImage(T2,wx+ww/2-cwd*o.cx+(Math.random()-.5)*22,wy+wh*.42-chd*fz+(Math.random()-.5)*16,cwd,chd); g.restore(); } }
   g.restore();
-  pix(); OG.fillStyle='#000'; OG.fillRect(0,0,LS,LT); OG.save(); OG.beginPath(); OG.rect(TOX-2,TOY-2,TOW+4,TOH+4); OG.clip(); OG.drawImage(cv,AX,AY,W*K,H*K); OG.restore(); if(ok('train')) OG.drawImage(IMG.train,0,0,LS,LT);
+  pix(); OG.fillStyle='#000'; OG.fillRect(0,0,LS,LT); OG.save(); OG.beginPath(); OG.rect(TOX-2,TOY-2,TOW+4,TOH+4); OG.clip(); OG.drawImage(cv,AX,AY,W*K,H*K); OG.restore(); if(ok('train')){ if(PORT){ if(ok('train_v')) OG.drawImage(IMG.train_v,0,0,LS,LT); else OG.drawImage(IMG.train,656.25,0,607.5,1080,0,0,LS,LT); } else OG.drawImage(IMG.train,0,0,LS,LT); }   /* 縦画面：電車の絵のドアのまわりだけを大きく使う */
   g.restore(); g.restore(); g=G2; g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,W,H); g.save(); g.translate(sx,sy); g.save(); g.translate(ZPX,ZPY); g.scale(Z*ZW,Z); g.translate(-ZPX,-ZPY);
   /* 扉の手前まで来た化け物は、枠をこえて飛びこんでくる */
   for(const v of S.vis) if(lunging(v)&&!(S.st==='over'&&v===S.over)) drawOne(v);
@@ -373,25 +416,45 @@ function draw(){ const tt=performance.now()/1000; g.save(); g.fillStyle='#000'; 
   if(S.st==='over'){ OG.fillStyle=`rgba(0,0,0,${clamp(S.t/.25,0,1)*.9})`; OG.fillRect(0,0,LS,LT); }   /* つかまった時は、左右の電車も暗くする */
   OG.drawImage(C2,AX,AY,W*K,H*K); g=G0; }
 /* 横長の画面の文字とボタン（1920×1080 の場所で描く） */
-const LX=330, RX=1592, BLX=1592, BLY=800, BLR=140, DCX=TOX+TOW/2, DCY=TOY+TOH*.5;
+const LX=330, RX=1592, BLX=PORT?540:1592, BLY=PORT?1742:800, BLR=PORT?150:140, MSGY=PORT?1520:1010, MF=PORT?60:52, DCX=TOX+TOW/2, DCY=TOY+TOH*.5;
 function fudaK(tt){ if(!(S.guard>0)){ S.g0=0; return null; } if(!S.g0) S.g0=tt; const e=clamp((tt-S.g0)/.16,0,1); return {e, al:e*(S.guard<5&&Math.floor(tt*6)%2?.3:1)}; }   /* 無敵の間のお札：貼りつく動き・残り5秒で点滅 */
 function drawFuda(x,y,h,rot,k){ if(!k||!ok('ofuda')) return; const im=IMG.ofuda, w=h*im.naturalWidth/im.naturalHeight, s=1+(1-k.e)*.9; g.save(); g.translate(x,y); g.rotate(rot); g.scale(s,s); g.globalAlpha=k.al; g.shadowColor='rgba(0,0,0,.6)'; g.shadowBlur=14; g.shadowOffsetY=5; g.drawImage(im,-w/2,-h/2,w,h); g.restore(); }
-function hudL(tt){ { const k=fudaK(tt); drawFuda(TOX-4,TOY+150,230,-.07,k); drawFuda(TOX+TOW+4,TOY+150,230,.06,k); } const DK='rgba(0,0,0,.9)', mv=S.st==='move'&&!S.idle, last=S.floor<=1||(mv&&S.target<=1);
+/* 電光掲示板（ドアの上）。1段目＝つぎの駅と終点まで、2段目＝いいねの残り。枠は、電車の絵にもともとある表示板のふちを引きのばして使う */
+const LEDB=PORT?{x:36,y:14,w:1008,h:192,c:22}:{x:560,y:34,w:800,h:184,c:20}, LEDC=document.createElement('canvas'), LEDG=LEDC.getContext('2d'); LEDC.width=LEDB.w-LEDB.c*2; LEDC.height=LEDB.h-LEDB.c*2;
+const LEDM=(()=>{ const c=document.createElement('canvas'); c.width=c.height=6; const x=c.getContext('2d'); x.fillStyle='#fff'; x.beginPath(); x.arc(3,3,2.4,0,6.3); x.fill(); return c; })();
+function ledBoard(tt,mv,nm){ const B=LEDB, C=B.c, w=LEDC.width, h=LEDC.height;
+  g.save(); g.shadowColor='rgba(0,0,0,.8)'; g.shadowBlur=28; g.shadowOffsetY=12; g.fillStyle='#060708'; g.fillRect(B.x+4,B.y+4,B.w-8,B.h-8); g.restore();
+  if(ok('train')){ const im=IMG.train, sx=713, sy=135, sw=495, sh=76, c=12, X=[sx,sx+c,sx+sw-c], Wd=[c,sw-2*c,c], Y=[sy,sy+c,sy+sh-c], Hd=[c,sh-2*c,c], DX=[B.x,B.x+C,B.x+B.w-C], DW2=[C,B.w-2*C,C], DY=[B.y,B.y+C,B.y+B.h-C], DH=[C,B.h-2*C,C]; for(let i=0;i<3;i++) for(let j=0;j<3;j++) if(!(i===1&&j===1)) g.drawImage(im,X[i],Y[j],Wd[i],Hd[j],DX[i],DY[j],DW2[i],DH[j]); }
+  g.fillStyle='#050607'; g.fillRect(B.x+C,B.y+C,w,h); g.save(); g.translate(B.x+C,B.y+C); g.fillStyle=LEDP||(LEDP=g.createPattern(LEDD,'repeat')); g.fillRect(0,0,w,h); g.restore();
+  const c=LEDG; c.globalCompositeOperation='source-over'; c.clearRect(0,0,w,h); c.textBaseline='middle'; c.font=FS(PORT?62:52);
+  c.textAlign='left'; c.fillStyle=mv&&Math.floor(tt*2.5)%2?'#c97a22':'#ffb347'; c.fillText(nm,16,h*.27,w*.55);
+  c.textAlign='right'; c.fillStyle='#6dff7c'; c.fillText('終点まで '+Math.max(0,S.floor-1)+'駅',w-16,h*.27,w*.38);
+  c.textAlign='center'; c.fillStyle='#ff4a34'; c.fillText('いいね あと'+Math.max(1,1000-((typeof TF!=='undefined'&&TF.likes)||0))+'回で テケテケ',w/2,h*.74,w-32);
+  c.globalCompositeOperation='destination-in'; c.fillStyle=LEDQ||(LEDQ=c.createPattern(LEDM,'repeat')); c.fillRect(0,0,w,h); c.globalCompositeOperation='source-over';
+  g.save(); g.shadowColor='rgba(255,110,30,.6)'; g.shadowBlur=16; g.drawImage(LEDC,B.x+C,B.y+C); g.restore(); }
+let LEDP=null, LEDQ=null; const LEDD=(()=>{ const c=document.createElement('canvas'); c.width=c.height=6; const x=c.getContext('2d'); x.fillStyle='#2a2320'; x.beginPath(); x.arc(3,3,2.2,0,6.3); x.fill(); return c; })();   /* 消えている粒 */
+const INK='#17120e', PLW=PORT?500:452, PLH=PLW/3, PLY=PORT?297:306, PLL=PORT?284:474, PLR=PORT?796:1446, PS=PLW/452;   /* 乗車とWINの板は、電光掲示板のすぐ下・ドアの左右に置く（2026-12-25） */
+function plateNum(cx,label,num,col){ const x=cx-PLW/2, y=PLY-PLH/2; if(ok('plate')){ g.save(); g.shadowColor='rgba(0,0,0,.7)'; g.shadowBlur=20; g.shadowOffsetY=8; g.drawImage(IMG.plate,x,y,PLW,PLH); g.restore(); } g.save(); g.globalAlpha=.9; g.textBaseline='middle'; g.textAlign='left'; g.font=F(Math.round(50*PS)); g.fillStyle=INK; g.fillText(label,x+34*PS,y+PLH/2+3,130*PS); g.textAlign='right'; g.font=F(Math.round(84*PS),'Dela'); g.fillStyle=col; g.fillText(num,x+PLW-34*PS,y+PLH/2+5,PLW-220*PS); g.restore(); }
+function hudL(tt){ { const k=fudaK(tt); drawFuda(TOX-4,TOY+150*PK,230*(PORT?1.45:1),-.07,k); drawFuda(TOX+TOW+4,TOY+150*PK,230*(PORT?1.45:1),.06,k); }
+  if(S.fuda>0){ const P=[[0,330,-.09],[1,350,.08],[0,520,.07],[1,545,-.06],[0,700,-.05],[1,725,.10],[0,860,.08],[1,880,-.08]], n=Math.min(P.length,S.fuda); for(let i=0;i<n;i++){ const q=P[i]; drawFuda(q[0]?TOX+TOW+10:TOX-10,TOY+q[1]*PK,PORT?215:150,q[2]+Math.sin(tt*1.3+i)*.012,{e:1,al:1}); } }   /* お札を持っている間：ドアのまわりに、持っている枚数ぶん（8枚まで）お札が貼られる */ const DK='rgba(0,0,0,.9)', mv=S.st==='move'&&!S.idle, last=S.floor<=1||(mv&&S.target<=1);
   const nm=last?(mv?'つぎは 終点':'終点'):(mv?'つぎは '+S.cname:S.cname);
-  g.save(); g.shadowColor='#ff8a1e'; g.shadowBlur=20; g.font=FS(52); g.textAlign='center'; g.textBaseline='middle'; g.fillStyle=mv&&Math.floor(tt*2.5)%2?'#d98a2a':'#ffb347'; g.fillText(nm,960,173,470); g.restore();
-  text('乗車',LX,452,F(50),'#d8d2c4','center',DK,10); text(S.pass+' / '+S.need,LX,548,F(S.need>=100?78:104,'Dela'),S.pass>=S.need?'#ffd86a':'#fff','center',DK,14);
-  text('終点まで '+Math.max(0,S.floor-1)+'駅',LX,652,F(50),'#ffb347','center',DK,10);
-  if(S.queue.length) text('外で待っている '+S.queue.length,LX,724,F(40),'#c9c2b0','center',DK,8);
-  text('WIN',RX,452,F(50),'#d8d2c4','center',DK,10); text(String(S.win),RX,548,F(108,'Dela'),S.win<0?'#ff6a5a':'#ffd86a','center',DK,14);
-  if(S.fuda>0) text('お札 ×'+S.fuda,RX,372,F(42),'#ffd86a','center',DK,8);
-  { const st=[]; if(S.fT>0) st.push(['スピード ×2　あと'+Math.ceil(S.fT)+'秒','#ff8a6a']); if(S.sT>0) st.push(['スロー ×0.5　あと'+Math.ceil(S.sT)+'秒','#8ad0ff']); if(S.dark>0) st.push(['停電　あと'+Math.ceil(S.dark)+'秒','#ff8a6a']); if(S.peek>0) st.push(['見破る　あと'+Math.ceil(S.peek)+'秒','#8dffa6']); if(S.jam>0) st.push(['ドアが故障中　閉まらない　あと'+Math.ceil(S.jam)+'秒','#ff8a6a']); if(S.guard>0) st.push(['無敵　あと'+Math.ceil(S.guard)+'秒','#8dffa6']); if(S.fast>0) st.push(['足2倍　あと'+S.fast+'駅','#ff8a6a']); if(S.express>0) st.push(['次は 5駅進む'+(S.express>1?' ×'+S.express:''),'#8dffa6']); st.forEach((a,i)=>text(a[0],DCX,TOY+52+i*54,F(42),a[1],'center',DK,9)); }
-  const lit=S.press>0||S.st==='closing'||(S.st==='pry'&&Math.floor(tt*8)%2===0), bk=lit?'btn1':'btn0', bs=BLR*2*(1-S.press*.06);
+  ledBoard(tt,mv,nm);
+  plateNum(PLL,'乗車',S.pass+' / '+S.need,S.pass>=S.need?'#0d5a1c':INK);   /* 乗車の板（2026-12-25。板の絵に、インクで書いたように入れる） */
+  if(S.queue.length) text('外で待っている '+S.queue.length,PLL,PLY+PLH/2+(PORT?44:38),F(PORT?46:40),'#c9c2b0','center',DK,8);
+  S.log.forEach((a,i)=>{ const k=Math.min(1,(20-a.t)/1.5), z=1+a.pop*.1, tx=cut(a.name,8)+'さん　'+a.tx+(a.n>1?' ×'+a.n:''), yy=PORT?520+i*124:778+i*86, tg=a.jam?'tag_d':'tag_l', TW=PORT?950:664, TH=PORT?130:90, TX=PORT?540:336, TFz=PORT?58:42; g.save(); g.globalAlpha=k; g.textBaseline='middle';
+    if(ok(tg)){ const w=TW*z, h=TH*z; g.save(); g.shadowColor='rgba(0,0,0,.6)'; g.shadowBlur=12; g.shadowOffsetY=5; g.drawImage(IMG[tg],TX-w/2,yy-h/2,w,h); g.restore(); g.font=F(Math.round(TFz*z)); g.textAlign='center'; g.fillStyle=a.jam?'#e6dff0':INK; if(a.jam){ g.shadowColor='rgba(0,0,0,.9)'; g.shadowBlur=6; } g.fillText(tx,TX,yy+2,TW*.84); }
+    else { g.font=F(Math.round(44*z)); g.textAlign='left'; g.lineJoin='round'; g.strokeStyle=DK; g.lineWidth=11; g.strokeText(tx,26,yy,655); g.fillStyle=a.jam?'#ff7a6a':'#8dffa6'; g.fillText(tx,26,yy,655); }
+    g.restore(); });   /* 送りこんだ人（3段まで。人間＝みどり、化け物＝赤） */
+  plateNum(PLR,'WIN',String(S.win),S.win<0?'#a01810':INK);
+  if(S.fuda>0) text('お札 ×'+S.fuda,PLR,PLY+PLH/2+(PORT?44:38),F(PORT?46:42),'#ffd86a','center',DK,8);
+  { const st=[]; if(S.fT>0) st.push(['スピード ×2　あと'+Math.ceil(S.fT)+'秒','#ff8a6a']); if(S.sT>0) st.push(['スロー ×0.5　あと'+Math.ceil(S.sT)+'秒','#8ad0ff']); if(S.dark>0) st.push(['停電　あと'+Math.ceil(S.dark)+'秒','#ff8a6a']); if(S.peek>0) st.push(['見破る　あと'+Math.ceil(S.peek)+'秒','#8dffa6']); if(S.jam>0) st.push(['ドアが故障中　閉まらない　あと'+Math.ceil(S.jam)+'秒','#ff8a6a']); if(S.guard>0) st.push(['無敵　あと'+Math.ceil(S.guard)+'秒','#8dffa6']); if(S.fast>0) st.push(['足2倍　あと'+S.fast+'駅','#ff8a6a']); if(S.express>0) st.push(['次は 5駅進む'+(S.express>1?' ×'+S.express:''),'#8dffa6']); st.forEach((a,i)=>text(a[0],DCX,PORT?915+i*62:TOY+52+i*54,F(PORT?48:42),a[1],'center',DK,9)); }
+  const lit=S.press>0||S.st==='closing'||(S.st==='pry'&&Math.floor(tt*8)%2===0), bk=lit?'btn1':'btn0', bs=BLR*2.25*(1-S.press*.05);
   if(ok(bk)) g.drawImage(IMG[bk],BLX-bs/2,BLY-bs/2,bs,bs);
   const owner=(S.st==='opening'||S.st==='wait')?(S.vis.find(v=>v.owner)||{}).owner:null;
-  if(owner&&!S.msgs.length) text(cut(owner,9)+' さんが 何かを呼んだ…',DCX,1010,F(52),'#f1e9d8','center',DK,11);
-  S.msgs.forEach((m,i)=>{ const k=Math.min(1,m.t*5)*Math.min(1,(3.2-m.t)*2); g.globalAlpha=k; text(m.s,DCX,1010-(S.msgs.length-1-i)*66,F(52),m.col,'center',DK,11); g.globalAlpha=1; });
+  if(owner&&!S.msgs.length) text(cut(owner,9)+' さんが 何かを呼んだ…',DCX,MSGY,F(MF),'#f1e9d8','center',DK,11);
+  S.msgs.forEach((m,i)=>{ const k=Math.min(1,m.t*5)*Math.min(1,(3.2-m.t)*2); g.globalAlpha=k; text(m.s,DCX,MSGY-(S.msgs.length-1-i)*(MF+16),F(MF),m.col,'center',DK,11); g.globalAlpha=1; });
   if(S.st==='pry'&&S.t>=S.pryWait){ const k=1+.08*Math.sin(tt*30); text(S.pmode==='win'?'連打で 追い払え！':'連打で 押さえろ！',DCX,DCY,F(96*k),'#ff4a3a','center','#000',18); if(S.pb&&S.pmode!=='win') text('あと '+Math.max(0,S.pneed-S.pc)+' 回',DCX,DCY+180,F(74,'Dela'),'#ffd86a','center','#000',14); if((S.pn||1)>1) text('×'+S.pn+'体',DCX,DCY-120,F(88,'Dela'),'#ffd86a','center','#000',16); const bw=520, bx=DCX-bw/2, by=DCY+84; g.fillStyle='rgba(0,0,0,.8)'; g.fillRect(bx-4,by-4,bw+8,30); g.fillStyle='#b3231a'; g.fillRect(bx,by,bw*S.G,22); }
-  if(S.idle&&!S.msgs.length) text('ギフトで 誰かが来る',DCX,1010,F(52),'#f1e9d8','center',DK,11);
+  if(S.idle&&!S.msgs.length) text('ギフトで 誰かが来る',DCX,MSGY,F(MF),'#f1e9d8','center',DK,11);
   const vg=g.createRadialGradient(LS/2,LT/2,560,LS/2,LT/2,1180); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,.5)'); g.fillStyle=vg; g.fillRect(0,0,LS,LT); }
 /* タイトル画面・一時停止・WINの手直し（いつものゲームと同じ使い方） */
 let TITLE=Q.get('start')!=='1', PAUSE=false; const PENDQ=[], $=id=>document.getElementById(id);
@@ -450,7 +513,7 @@ if(Q.get('notf')!=='1') tfConnect();
 let RELOAD=false; setInterval(()=>{ fetch('ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{ t=t.trim(); if(/^\d{4}-\d{6}$/.test(t) && t!==VER) RELOAD=true; }).catch(()=>{}); },45000);
 setInterval(()=>{ if(RELOAD && S.st==='move' && !S.queue.length) location.reload(); },1000);
 if(Q.get('q')) for(const k of Q.get('q').split(',')) if(k) addQueue(k,Q.get('who')||'ためし',1);
-window.__dbg={SNOW,S,update,draw,setPause,toTitle,goStart,get title(){ return TITLE; },get pause(){ return PAUSE; },addQueue,applyGift,giftKind,arrive,pressClose,tfEvent,TYPE,vp,giftToItems,VM,IMG};
+window.__zapTest=()=>{ S.zaps.push({x:VX,h:OH*.85*.95,t:0}); se('zap',.8); }; window.__dbg={SNOW,S,update,draw,setPause,toTitle,goStart,get title(){ return TITLE; },get pause(){ return PAUSE; },addQueue,applyGift,giftKind,arrive,pressClose,tfEvent,TYPE,vp,giftToItems,VM,IMG};
 startMove(); requestAnimationFrame(loop);
 /* 動きのコマ絵を、裏で少しずつ先に読みこんでおく（メモリの少ない端末ではやらない） */
 if(!(navigator.deviceMemory&&navigator.deviceMemory<=4)){ const ks=Object.keys(VM); let pi=0; const pt2=setInterval(()=>{ if(pi>=ks.length){ clearInterval(pt2); return; } need('v_'+ks[pi]); if(VM[ks[pi]].ln) need('l_'+ks[pi]); pi++; },1500); }
