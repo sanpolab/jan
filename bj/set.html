@@ -16,8 +16,10 @@ label.ck{display:flex;gap:8px;align-items:center;margin:8px 0}label.ck input{wid
 #msg{min-height:1.6em;font-size:13px;color:#9fe3b4}
 </style></head><body>
 <h4>勝負のボタン</h4>
-<button class="gold big" id="go">確定（勝負開始）</button>
-<p>席で待っている先頭の人と勝負を始めます。待っている間のギフトは、同じ人ならベットにたまっていきます。</p>
+<button class="gold big" id="go">カードを配る（勝負開始）</button>
+<p>席で待っている先頭の人と勝負を始めます。待っている間のギフトは、同じ人ならベットにたまっていきます。配信者本人がコメントで「配る」と打っても始まります。</p>
+<div class="row"><button id="tst">ためしに1人座らせる（テスト）</button></div>
+<p>最低ベットのギフトが来たことにして、テストの人を席に座らせます。動きを見る時に使ってください。</p>
 <div class="row"><button id="p1">カード 1</button><button id="p2">カード 2</button><button id="p3">カード 3</button></div>
 <p>罰ゲームカードは、勝った人がコメントで「1」「2」「3」を打つと選べます。20秒たつと、くじで1枚に決まります。ここのボタンで、こっちが代わりに選ぶこともできます。</p>
 <h4>ベットの額（コイン）</h4>
@@ -58,7 +60,8 @@ label.ck{display:flex;gap:8px;align-items:center;margin:8px 0}label.ck input{wid
   const fill=o=>{ $('bets').value=parseBets(o.bets||BETS_DEF).join(','); pen=parsePen(o.pen!=null?o.pen:PEN_DEF); $('tiers').innerHTML=''; rows(); $('penOn').checked=o.penOn!==false; $('hold').checked=o.hold!==false; if('blind' in o||!fill.n){ $('blind').checked=o.blind!==false; $('se').checked=o.se!==false; $('bgm').checked=o.bgm!==false; $('bgmVol').value=o.bgmVol==null?30:o.bgmVol; } fill.n=1; };
   fill(LS.get('bj_opts',null)||{}); $('bets').addEventListener('change',rows);
   $('save').onclick=()=>{ const v=read(); if(v.pen.length>900){ msg('罰ゲームの文が長すぎます（全部で900文字まで）。少しへらしてください'); return; } const o=Object.assign(LS.get('bj_opts',null)||{},v); LS.set('bj_opts',o); const r=send('cfg',{o:v}); msg('保存しました。'+r); };
-  $('go').onclick=()=>{ const r=send('go'); msg(r?'確定を送りました':'ここからは送れません（ゲームの操作欄か、オーバーレイの設定ページで開いてください）'); };
+  $('tst').onclick=()=>{ const r=send('test'); msg(r?'テストの人を座らせました':'ここからは送れません'); };
+  $('go').onclick=()=>{ const r=send('go'); msg(r?'「カードを配る」を送りました':'ここからは送れません（ゲームの操作欄か、オーバーレイの設定ページで開いてください）'); };
   [1,2,3].forEach(n=>{ $('p'+n).onclick=()=>{ const r=send('pick',{i:n-1}); msg(r?'カード '+n+' を送りました':'ここからは送れません'); }; });
   const sets=()=>LS.get('bj_sets',null)||{}, list=()=>{ const s=sets(), e=$('ssel'); e.innerHTML=''; const ks=Object.keys(s); if(!ks.length){ const o=document.createElement('option'); o.value=''; o.textContent='（まだありません）'; e.appendChild(o); } for(const k of ks){ const o=document.createElement('option'); o.value=k; o.textContent=k; e.appendChild(o); } }; list();
   $('ssave').onclick=()=>{ const n=$('sname').value.trim().slice(0,20); if(!n){ msg('セットの名前を入れてください'); return; } const s=sets(); if(!s[n]&&Object.keys(s).length>=20){ msg('セットは20個までです。どれかを消してください'); return; } const v=read(); s[n]={bets:v.bets,pen:v.pen}; LS.set('bj_sets',s); list(); $('ssel').value=n; msg('「'+n+'」を残しました'); };

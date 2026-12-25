@@ -4019,7 +4019,7 @@ function render(){
  txt(name,1247,y,46,white,'system-ui',396)
  oval(1507,y,55,49,gold);txt(h.length?score(h):'–',1507,y+2,55,'#251710')
  }
- label('石橋ちゃむ  /  親',545,hands[1]);label((current||waiting[0])?.name||'リスナー',940,hands[0])
+ label((window.BJ_HOST?window.BJ_HOST+'  /  親':'親'),545,hands[1]);label((current||waiting[0])?.name||'リスナー',940,hands[0])
  txt('待ち '+waiting.length+' 人',1360,1360,42,white,'system-ui')
  if(phase==='result'){
  shade(25);box(96,748,708,147,25,grad(0,748,0,895,'#36211b','#190f12','#45251a'),gold,4);shade()
@@ -4287,7 +4287,7 @@ function render(){
  txt(name,1247,y,46,white,'system-ui',396)
  oval(1507,y,55,49,gold);txt(h.length?score(h):'–',1507,y+2,55,'#251710')
  }
- label('石橋ちゃむ  /  親',545,hands[1]);label((current||waiting[0])?.name||'リスナー',940,hands[0])
+ label((window.BJ_HOST?window.BJ_HOST+'  /  親':'親'),545,hands[1]);label((current||waiting[0])?.name||'リスナー',940,hands[0])
  txt('待ち '+waiting.length+' 人',1360,1360,42,white,'system-ui')
  if(phase==='result'){
  shade(25);box(96,748,708,147,25,grad(0,748,0,895,'#36211b','#190f12','#45251a'),gold,4);shade()
@@ -4346,7 +4346,7 @@ document.body.appendChild(appScript)
    つなぎ先は2つ：①TikFinity（このPCで動かしている時。ws://localhost:21213）②スマホ用のつなぎ先（ユーザー名とキーを、この端末にだけ保存して使う）。
    キーはこのページの中（コード・アドレス）には書かない。端末の保存場所（bj_cloud）にだけ置き、画面にも記録にも出さない。
    ゲームへは BJ.gift / BJ.chat だけを呼ぶ（勝ち負け・配るカードには一切さわらない）。連続ギフトは、連打が終わった時の合計を1回だけ渡す */
-(()=>{ const VER='1225-173503';
+(()=>{ const VER='1225-180318';
   const $=id=>document.getElementById(id), LS={get(k,d){ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v); }catch(e){ return d; } },set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }};
   let CLOUD=LS.get('bj_cloud',null)||{}; const PEN_DEF='1：変顔を10秒／早口言葉を3回／ほめ言葉を3つ言う\n100：ものまねをする／腕立て10回／あいうえお作文\n1000：歌を1曲うたう／黒歴史を1つ話す／リスナーの決めたセリフを全力で言う'; const PEN6='500：変顔を10秒／早口言葉を3回／ほめ言葉を3つ言う\n1000：ものまねをする／あいうえお作文／腕立て10回\n2000：歌をワンフレーズうたう／決めポーズで自己紹介／語尾に「にゃん」で1分\n3000：歌を1曲うたう／リスナーの決めたセリフを全力で言う／スクワット20回\n5000：黒歴史を1つ話す／リスナーの質問に3つ正直に答える／全力でアイドルの自己紹介\n10000：リスナーの決めた罰を1つやる／次の配信のタイトルをリスナーが決める／愛の告白を全力で';
   const OPT=Object.assign({free:false,min:1,bet:500,gname:'',unit:'coin',pen:PEN6,penOn:true,hold:true},LS.get('bj_opts',null)||{});
@@ -4366,6 +4366,12 @@ document.body.appendChild(appScript)
   let goFlag=false; window.BJ_GATE=()=>{ if(OPT.hold===false) return true; if(goFlag){ goFlag=false; return true; } return false; };
   const go=()=>{ try{ if(phase!=='idle'||!waiting.length) return false; goFlag=true; start(); goFlag=false; return true; }catch(e){ goFlag=false; return false; } };
   const cloudOn=()=>!!(CLOUD.on&&CLOUD.user&&CLOUD.key), srcName=()=>cloudOn()?'スマホ用のつなぎ先':'TikFinity';
+  /* 親（配信者）：TikFinityが送ってくる配信者のID（スマホ用のつなぎ先なら、入れてあるユーザー名）。本人のコメントやギフトが届いたら、表示の名前も覚える。
+     親の名前の表示と、本人のコメント「配る」で勝負を始めるのに使う。外へは送らない */
+  let HOST='', HOSTN=''; const hn=()=>{ window.BJ_HOST=(HOSTN||HOST||'').slice(0,16); }, lowId=x=>String(x||'').replace(/^@/,'').trim().toLowerCase();
+  const setHost=id=>{ id=String(id||'').replace(/^@/,'').trim(); if(!id||lowId(id)===lowId(HOST)) return; HOST=id; const sv=LS.get('bj_host',null); HOSTN=(sv&&lowId(sv.id)===lowId(id)&&sv.name)?String(sv.name):''; hn(); };
+  const isHost=uid=>!!HOST&&lowId(uid)===lowId(HOST), seeHost=(uid,name)=>{ if(isHost(uid)&&name&&lowId(name)!==lowId(uid)&&name!==HOSTN){ HOSTN=String(name).slice(0,16); LS.set('bj_host',{id:HOST,name:HOSTN}); hn(); } };
+  if(cloudOn()) setHost(CLOUD.user);
   const T={ws:null,ok:false,tries:0,wait:3000,timer:0,why:'',n:0,gifts:0,streak:{},seq:0,last:''};
   const norm=t=>String(t||'').normalize('NFKC').trim().toLowerCase().replace(/\s+/g,'');
   const ui=()=>{ const e=$('bjSt'); if(!e) return; e.textContent=(T.ok?'● '+srcName()+' につながっています':'○ '+srcName()+' につないでいます…')+(T.why?'　'+T.why:'')+(T.last?'　／ 最後：'+T.last:''); e.style.color=T.ok?'#9fe3b4':'#f0c98a'; };
@@ -4378,16 +4384,18 @@ document.body.appendChild(appScript)
   const send=(uid,name,gname,coins,n)=>{ if(!(n>0)||!window.BJ) return false; if(OPT.gname && !norm(gname).includes(norm(OPT.gname))) return false;
     /* 同じ人のギフトはコインを足していく（1コイン＝1チップ）。席のベットは「たまった合計が届いた中で一番大きい額」。勝負中に来た分は、次の勝負ぶんとしてためておく */
     const tot=Math.min(1e7,(TOT.get(uid)||0)+Math.round(n*Math.max(1,coins|0))); TOT.set(uid,tot); NAMES.set(uid,name); if(TOT.size>3000){ const k=TOT.keys().next().value; TOT.delete(k); NAMES.delete(k); }
-    const t=tierOf(tot); T.gifts++; if(!t){ T.last=name+' あと'+((OPT.bet|0)-tot)+'コイン'; ui(); return false; }
+    const t=tierOf(tot); T.gifts++; if(!t){ T.last=name+' あと'+((OPT.bet|0)-tot)+'コイン'; ui(); try{ mini(name+' さん　あと '+((OPT.bet|0)-tot).toLocaleString('ja-JP')+' コインで参加'); }catch(e){} return false; }
     let playing=false, u=null; try{ playing=!!(current&&current.id===uid&&phase!=='result'&&phase!=='idle'); u=waiting.find(x=>x.id===uid)||null; }catch(e){}
     T.last=name+' '+t.toLocaleString('ja-JP')+'ベット'; ui(); if(playing) return true; if(u){ if(u.count!==t){ u.count=t; se('chip',.5); try{ added=now(); }catch(e){} } return true; }
     se('chip',.5);
     return window.BJ.gift({eventId:'g:'+uid+':'+(++T.seq)+':'+Date.now(),userId:uid,name,count:t}); };
-  const chatIn=(uid,name,text,mid)=>{ if(!text||!window.BJ) return; const k=norm(text); if(blindKey(uid,k)) return; if(pen&&pen.st===1&&pen.pick==null&&uid===pen.uid&&/^[1-3]$/.test(k)){ pick(+k-1); return; }   /* 勝った人が、罰ゲームカードを番号で選ぶ */
+  const chatIn=(uid,name,text,mid)=>{ if(!text||!window.BJ) return; const k=norm(text); seeHost(uid,name); if(isHost(uid)&&/^(配る|くばる|確定|スタート|start|deal)$/.test(k)){ go(); return; }   /* 配信者本人のコメントで、勝負を始める */
+    if(blindKey(uid,k)) return; if(pen&&pen.st===1&&pen.pick==null&&uid===pen.uid&&/^[1-3]$/.test(k)){ pick(+k-1); return; }   /* 勝った人が、罰ゲームカードを番号で選ぶ */
     if(!OPT.free && k==='参加') return; window.BJ.chat({eventId:'c:'+uid+':'+(mid||(++T.seq)+':'+Date.now()),userId:uid,name,text}); };
-  function onEvent(m){ const ev=String(m.event||m.type||'').toLowerCase(), d=m.data||m||{}, u=d.user||{}, name=String(d.nickname||u.nickname||d.uniqueId||u.uniqueId||'ゲスト'), uid=String(d.uniqueId||u.uniqueId||d.userId||u.userId||name);
+  function onEvent(m){ { const tu=(m.data||m||{}).tikfinityUsername; if(tu&&!cloudOn()) setHost(tu); }
+    const ev=String(m.event||m.type||'').toLowerCase(), d=m.data||m||{}, u=d.user||{}, name=String(d.nickname||u.nickname||d.uniqueId||u.uniqueId||'ゲスト'), uid=String(d.uniqueId||u.uniqueId||d.userId||u.userId||name);
     if(ev==='chat'){ chatIn(uid,name,String(d.comment!=null?d.comment:(d.text!=null?d.text:(d.content||''))),d.msgId||d.messageId); return; }
-    if(ev!=='gift') return; const gd=d.giftDetails||d.extendedGiftInfo||d.gift||{}, id=d.giftId!=null?d.giftId:(gd.id!=null?gd.id:gd.giftId), gname=String(d.giftName||gd.giftName||gd.name||('ID'+id)), coins=+(d.diamondCount!=null?d.diamondCount:(gd.diamondCount!=null?gd.diamondCount:gd.diamond_count))||0, gtype=d.giftType!=null?d.giftType:gd.giftType, rc=Math.max(1,parseInt(d.repeatCount,10)||1), end=!!d.repeatEnd, now=Date.now();
+    if(ev!=='gift') return; seeHost(uid,name); const gd=d.giftDetails||d.extendedGiftInfo||d.gift||{}, id=d.giftId!=null?d.giftId:(gd.id!=null?gd.id:gd.giftId), gname=String(d.giftName||gd.giftName||gd.name||('ID'+id)), coins=+(d.diamondCount!=null?d.diamondCount:(gd.diamondCount!=null?gd.diamondCount:gd.diamond_count))||0, gtype=d.giftType!=null?d.giftType:gd.giftType, rc=Math.max(1,parseInt(d.repeatCount,10)||1), end=!!d.repeatEnd, now=Date.now();
     { const mid=d.msgId||d.messageId; if(mid!=null && gtype!==1){ const mk='m|'+mid; if(T.streak[mk]) return; T.streak[mk]=now; } }   /* 同じ知らせ（同じ番号）が2回届いた分は1回にする */ if(gtype!==1){ const k='1|'+uid+'|'+id+'|'+rc, p=T.streak[k]; if(p && now-p<700) return; T.streak[k]=now; { const ks=Object.keys(T.streak); if(ks.length>4000) for(const q of ks.slice(0,2000)) delete T.streak[q]; } send(uid,name,gname,coins,rc); return; }   /* 連続しないギフト：すぐ渡す（同じ知らせが重なって届いた分は1回にする） */
     const k=uid+'|'+id; let st=T.streak[k]; if(st && st.done && now-st.t<1200 && rc<=st.c) return;   /* 終わりの合図が重なって届いた分 */
     if(!st || st.done || now-st.t>8000 || rc<st.c) st=T.streak[k]={c:0,t:now,done:false,tm:0}; st.c=rc; st.t=now; clearTimeout(st.tm);
@@ -4396,8 +4404,8 @@ document.body.appendChild(appScript)
   const cfg=o=>{ if(!o||typeof o!=='object') return false; if(typeof o.bets==='string') OPT.bets=o.bets.slice(0,120); if(typeof o.pen==='string') OPT.pen=o.pen.slice(0,3000); if(typeof o.penOn==='boolean') OPT.penOn=o.penOn; if(typeof o.hold==='boolean') OPT.hold=o.hold; for(const k of ['blind','bgm','se']) if(typeof o[k]==='boolean') OPT[k]=o[k]; if(o.bgmVol!=null&&isFinite(+o.bgmVol)) OPT.bgmVol=Math.max(0,Math.min(100,+o.bgmVol|0)); setTimeout(bgmSync,0); OPT.bets=bets().join(','); LS.set('bj_opts',OPT); idle(); return true; };
   /* ctl：設定の画面・リモコンからの合図（確定・カードを選ぶ・設定の反映）。ext：オーバーレイの中に入っている時に、外から届くギフトとコメント */
   window.BJTF={simulate:onEvent,state:()=>({ok:T.ok,n:T.n,gifts:T.gifts,cloud:cloudOn(),opt:Object.assign({},OPT),tot:[...TOT]}),connect,go,cfg,
-    ctl:(a,x)=>a==='go'?go():a==='pick'?pick((x&&x.i)|0):a==='cfg'?cfg(x&&x.o):false,
-    ext:(k,e)=>{ if(!e) return; const uid=String(e.uid||e.name||''), name=String(e.name||'ゲスト'); if(!uid) return; if(k==='gift') send(uid,name,String(e.gname||''),+e.coins||0,+e.n||0); else if(k==='chat') chatIn(uid,name,String(e.text||''),null); }};
+    ctl:(a,x)=>a==='go'?go():a==='pick'?pick((x&&x.i)|0):a==='cfg'?cfg(x&&x.o):a==='test'?(send('test:'+(++T.seq),'テスト'+T.seq,OPT.gname||'',(OPT.bet|0)||500,1),true):false,   /* test：ためしに、最低ベットの人を1人座らせる */
+    ext:(k,e)=>{ if(!e) return; if(e.host) setHost(e.host); const uid=String(e.uid||e.name||''), name=String(e.name||'ゲスト'); if(!uid) return; seeHost(uid,name); if(k==='gift') send(uid,name,String(e.gname||''),+e.coins||0,+e.n||0); else if(k==='chat') chatIn(uid,name,String(e.text||''),null); }};
   window.addEventListener('storage',e=>{ if(e.key==='bj_opts'){ const o=LS.get('bj_opts',null); if(o){ Object.assign(OPT,o); idle(); setTimeout(bgmSync,0); } } });
   /* 設定（?test を付けて開いた時の操作欄に出る） */
   const build=()=>{ const sv=$('bjSave'); if(!sv) return; $('bjSrc').value=cloudOn()?'cloud':(CLOUD.on?'cloud':'tf'); $('bjUser').value=CLOUD.user||''; $('bjKey').value=''; $('bjKey').placeholder=CLOUD.key?'（保存ずみ。変える時だけ入れる）':'キー'; $('bjGn').value=OPT.gname||''; $('bjFree').checked=!!OPT.free; penLog();
@@ -4472,11 +4480,15 @@ document.body.appendChild(appScript)
     cap.textContent=pen.name+' さんの罰ゲームは…'; window.BJ_RES='罰ゲームが決まりました';
     const L=LS.get('bj_penlog',[])||[]; L.unshift([pen.name,pen.cnt,pen.pick,Date.now()]); LS.set('bj_penlog',L.slice(0,30)); penLog(); return true; }
   const reseat=id=>{ if(id==null) return; const t=tierOf(TOT.get(id)||0); if(!t||!window.BJ) return; try{ if(waiting.find(x=>x.id===id)||(current&&current.id===id)) return; }catch(e){} window.BJ.gift({eventId:'g:'+id+':'+(++T.seq)+':'+Date.now(),userId:id,name:NAMES.get(id)||'ゲスト',count:t}); };
+  /* 「カードを配る」ボタン：席に人がいて、こっちの合図を待っている時だけ卓の上に出る。押すと勝負が始まる（設定の画面のボタン・配信者のコメント「配る」・Enterでも同じ） */
+  const dealBtn=document.createElement('div'); dealBtn.textContent='カードを配る'; dealBtn.style.cssText='position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);opacity:0;transition:opacity .35s;cursor:pointer;'+capsule+'pointer-events:none;height:5.2cqw;border-width:0 2.6cqw 0 4.6cqw;font:800 2.4cqw/5.05cqw '+MIN+';letter-spacing:.3cqw;padding:0 1cqw 0 .8cqw;filter:drop-shadow(0 .6cqw 1cqw rgba(0,0,0,.6))'; main.appendChild(dealBtn); dealBtn.addEventListener('click',e=>{ e.stopPropagation(); go(); });
+  const miniEl=document.createElement('div'); miniEl.style.cssText='position:absolute;left:1.1%;top:7.2%;max-width:60%;opacity:0;transition:opacity .4s;'+capsule; main.appendChild(miniEl); let miniT=0; const mini=t=>{ miniEl.textContent=t; miniEl.style.opacity='1'; clearTimeout(miniT); miniT=setTimeout(()=>{ miniEl.style.opacity='0'; },4500); };
   const penTick=()=>{ let ph=''; try{ ph=phase; }catch(e){} blindTick(ph,ph!==prevPh);
+    { let on=false; try{ on=ph==='idle'&&OPT.hold!==false&&waiting.length>0; }catch(e){} dealBtn.style.opacity=on?'1':'0'; dealBtn.style.pointerEvents=on?'auto':'none'; }
     if(ph!==prevPh){ if(ph==='result') penStart(); else if(prevPh==='result'){ penHide(); if(pen&&pen.pick!=null){ tag.textContent='罰ゲーム：'+pen.pick+'（'+pen.name+'）'; tag.style.opacity='1'; } pen=null; const old=lastId; lastId=null; reseat(old); }
       if(ph==='deal'){ try{ if(current){ lastId=current.id; TOT.set(lastId,Math.max(0,(TOT.get(lastId)||0)-(current.count|0))); } }catch(e){} }   /* 勝負に使ったベットの分を、ためた合計から引く（あまりは次へ） */
       prevPh=ph; }
-    if(ph==='idle'){ let w=null; try{ w=waiting[0]; }catch(e){} window.BJ_IDLE=(w&&OPT.hold!==false)?w.name+' さん　'+(w.count|0).toLocaleString('ja-JP')+' ベット　｜　確定で勝負開始':IDLE0; }
+    if(ph==='idle'){ let w=null; try{ w=waiting[0]; }catch(e){} window.BJ_IDLE=(w&&OPT.hold!==false)?w.name+' さん　'+(w.count|0).toLocaleString('ja-JP')+' ベット　｜　「カードを配る」で勝負開始':IDLE0; }
     if(pen){ const e=performance.now()-pen.t0-1700;
       if(e>=0&&pen.st===0){ pen.st=1; pc.style.opacity='1'; cap.style.opacity='1'; CARDS.forEach((c,i)=>{ setTimeout(()=>{ c.w.style.opacity='1'; c.w.style.transform='none'; if(pen&&i<pen.list.length) se('card',.7); },190*i); }); if(pen.list.length===1) setTimeout(()=>pick(0),1500); }
       if(pen.st===1&&pen.pick==null){ const left=Math.max(0,Math.ceil((WAIT-e)/1000)); cap.textContent=pen.name+' さん　コメントで '+pen.list.map((_,i)=>i+1).join('・')+' を選ぶ（あと '+left+' 秒）'; if(e>=WAIT) pick(Math.floor(Math.random()*pen.list.length)); }
@@ -4486,6 +4498,12 @@ document.body.appendChild(appScript)
   window.addEventListener('keydown',e=>{ const t=e.target&&e.target.tagName; if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT') return; if(e.key==='Enter'||e.key===' '){ if(go()) e.preventDefault(); } else if(/^[1-3]$/.test(e.key)) pick(+e.key-1); });
   if(QS.has('overlay')) main.addEventListener('click',e=>{ if(e.target&&e.target.closest&&e.target.closest('[style*="perspective"]')) return; go(); });
   window.BJTF.pen=()=>pen&&{pick:pen.pick,list:pen.list,cnt:pen.cnt,done:pen.done,choose:pen.st===1&&pen.pick==null}; window.BJTF.tiers=tiers; window.BJTF.pick=i=>pick(i);
+  /* リモコン：オーバーレイの設定ページのボタン（カードを配る・カードを選ぶ・設定）を、単体で貼っている時も受け取る。合言葉は、アドレスの room= か、この端末に残っているもの（オーバーレイの部品を貼った時に残る）を使う。
+     受け取るのはブラックジャックの合図だけ。合言葉は画面にも記録にも出さない */
+  if(!EMB){ try{ const rd=k=>{ try{ return String(JSON.parse(localStorage.getItem(k)||'""')||''); }catch(e){ return ''; } }, room=(QS.get('room')||rd('ov_room_w')||rd('ov_room')).replace(/[^A-Za-z0-9]/g,'').slice(0,40);
+    if(room){ const got=new Set(); let back=5000; const open=()=>{ let es=null; try{ es=new EventSource('https://ntfy.sh/ovr'+room+'/sse'); }catch(e){ return; } es.onopen=()=>{ back=5000; };
+        es.onmessage=e=>{ try{ const dd=JSON.parse(e.data); if(dd.event!=='message') return; const q=JSON.parse(dd.message); if(!q||q.k!=='cmd'||!q.t||got.has(q.t)||Math.abs(Date.now()-q.t)>120000) return; got.add(q.t); const v=q.v; if(v&&v.cmd==='bj') window.BJTF.ctl(String(v.a||''),{i:v.i|0,o:v.o}); }catch(_){} };
+        es.onerror=()=>{ try{ es.close(); }catch(_){} setTimeout(open,back+Math.random()*2000); back=Math.min(60000,back*2); }; }; open(); window.BJTF.relay=true; } }catch(e){} }
 
   build(); ui(); if(!EMB){ connect(); setInterval(ui,3000); }
   /* 自動更新：新しい版が出たら、だれも遊んでいない時に読みこみ直す（1分ごとに ver.txt を見る） */
