@@ -28,6 +28,11 @@ label.ck{display:flex;gap:8px;align-items:center;margin:8px 0}label.ck input{wid
 <div id="tiers"></div>
 <label class="ck"><input type="checkbox" id="penOn"> リスナーが勝ったら罰ゲームカードを出す</label>
 <label class="ck"><input type="checkbox" id="hold"> 「確定」を押すまで勝負を始めない</label>
+<label class="ck"><input type="checkbox" id="blind"> 目かくし（リスナーのカードを5秒見せて暗転。引く時も5秒数えてから見せる）</label>
+<h4>音</h4>
+<label class="ck"><input type="checkbox" id="se"> 効果音（カード・チップ）を鳴らす</label>
+<label class="ck"><input type="checkbox" id="bgm"> BGMを流す</label>
+<div class="row"><span style="flex:none;font-size:13px">BGMの音量</span><input id="bgmVol" type="range" min="0" max="100" step="5" value="30"></div>
 <button class="gold big" id="save">保存する</button>
 <div id="msg"></div>
 <h4>設定のセット（名前をつけて残す）</h4>
@@ -49,8 +54,8 @@ label.ck{display:flex;gap:8px;align-items:center;margin:8px 0}label.ck input{wid
   let pen=new Map();
   const rows=()=>{ const bs=parseBets($('bets').value), box=$('tiers'); for(const t of box.querySelectorAll('textarea')) pen.set(+t.dataset.b,t.value); box.innerHTML='';
     for(const b of bs){ const d=document.createElement('div'); d.className='tier'; const h=document.createElement('b'); h.textContent=b.toLocaleString('ja-JP')+' コイン'; const t=document.createElement('textarea'); t.dataset.b=b; t.maxLength=140; t.placeholder='罰／罰／罰'; t.value=pen.get(b)||''; d.appendChild(h); d.appendChild(t); box.appendChild(d); } };
-  const read=()=>{ rows(); const bs=parseBets($('bets').value); return {bets:bs.join(','),pen:bs.map(b=>b+'：'+String(pen.get(b)||'').replace(/\n/g,'／').trim()).join('\n'),penOn:$('penOn').checked,hold:$('hold').checked}; };
-  const fill=o=>{ $('bets').value=parseBets(o.bets||BETS_DEF).join(','); pen=parsePen(o.pen!=null?o.pen:PEN_DEF); $('tiers').innerHTML=''; rows(); $('penOn').checked=o.penOn!==false; $('hold').checked=o.hold!==false; };
+  const read=()=>{ rows(); const bs=parseBets($('bets').value); return {bets:bs.join(','),pen:bs.map(b=>b+'：'+String(pen.get(b)||'').replace(/\n/g,'／').trim()).join('\n'),penOn:$('penOn').checked,hold:$('hold').checked,blind:$('blind').checked,se:$('se').checked,bgm:$('bgm').checked,bgmVol:+$('bgmVol').value}; };
+  const fill=o=>{ $('bets').value=parseBets(o.bets||BETS_DEF).join(','); pen=parsePen(o.pen!=null?o.pen:PEN_DEF); $('tiers').innerHTML=''; rows(); $('penOn').checked=o.penOn!==false; $('hold').checked=o.hold!==false; if('blind' in o||!fill.n){ $('blind').checked=o.blind!==false; $('se').checked=o.se!==false; $('bgm').checked=o.bgm!==false; $('bgmVol').value=o.bgmVol==null?30:o.bgmVol; } fill.n=1; };
   fill(LS.get('bj_opts',null)||{}); $('bets').addEventListener('change',rows);
   $('save').onclick=()=>{ const v=read(); if(v.pen.length>900){ msg('罰ゲームの文が長すぎます（全部で900文字まで）。少しへらしてください'); return; } const o=Object.assign(LS.get('bj_opts',null)||{},v); LS.set('bj_opts',o); const r=send('cfg',{o:v}); msg('保存しました。'+r); };
   $('go').onclick=()=>{ const r=send('go'); msg(r?'確定を送りました':'ここからは送れません（ゲームの操作欄か、オーバーレイの設定ページで開いてください）'); };
