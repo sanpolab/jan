@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>エレベーター ギフト表</title>
+<style>
+/* エレベーターのギフト表。妨害2行＋お助け2行を1画面で映す。配信ソフトで横長（2：1）のわくに入れて使う。背景は透明。
+   左＝ギフト、右＝起きること。人ではないもの・乗る人は絵、そのほかは文字 */
+@font-face{font-family:'Min';src:url('./font/min.woff2') format('woff2');font-display:swap}
+@font-face{font-family:'Dela';src:url('./font/dela.woff2') format('woff2');font-display:swap}
+html,body{margin:0;background:transparent;color:#fff;font-family:'Min','Hiragino Mincho ProN','Yu Mincho',serif;overflow:hidden}
+#w{width:100vw;height:50vw;display:flex;flex-direction:column;gap:.5vw;padding:.4vw;box-sizing:border-box}
+.strip{flex:1 1 0;min-height:0;display:flex;align-items:stretch;border-radius:1.4vw;overflow:hidden}
+.strip.jam{background:#3a0c10;box-shadow:0 0 0 .35vw rgba(224,38,46,.85) inset}
+.strip.help{background:#0f3319;box-shadow:0 0 0 .35vw rgba(47,191,79,.85) inset}
+.lb{flex:0 0 auto;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;text-orientation:upright;font-size:3.2vw;letter-spacing:.08em;padding:0 .7vw;background:rgba(0,0,0,.5);text-shadow:0 .25vw 0 #000}
+.jam .lb{color:#ff8a90}.help .lb{color:#8dffa6}
+.grid{flex:1 1 0;min-width:0;display:grid;grid-template-columns:repeat(var(--n),1fr);grid-template-rows:1fr 1fr;gap:.5vw;padding:.75vw .7vw}
+.c{min-width:0;min-height:0;border:.28vw solid #e0262e;border-radius:1vw;background:linear-gradient(#1b1b22,#08080b);display:flex;align-items:center;justify-content:center;gap:.25vw;padding:.3vw;box-sizing:border-box;overflow:hidden}
+.help .c{border-color:#2fbf4f}
+.g{flex:0 0 auto;height:88%;aspect-ratio:1;display:flex;align-items:center;justify-content:center}
+.f{flex:1 1 0;min-width:0;height:100%;display:flex;align-items:center;justify-content:center}
+.f img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 0 .5vw #000)}
+.sp{width:100%;height:100%;background-image:url('img/gifticons_g.webp');background-size:2000% 100%;background-repeat:no-repeat;filter:drop-shadow(0 .3vw .5vw rgba(0,0,0,.8))}
+.tx,.lbl{font-family:'Dela','Min',serif;line-height:1.05;text-align:center;white-space:nowrap;text-shadow:0 .22vw 0 #000}
+.tx{font-size:2.15vw;color:#ffe680}.c.m .g{height:66%}.c.m{gap:.35vw}.c.m .f{flex:1 1 0}.jam .c:not(.m) .g{height:62%}.jam .tx{font-size:1.42vw}.jam .tx small{font-size:.72em}.c.m .lbl{font-size:1.5vw}.c.m .f{gap:.4vw}.c.m .f{flex:0 0 auto;height:100%}.jam .c.m:first-child .g{height:70%}.jam .c.m:first-child .f img{height:74%}.jam .c.m:first-child .lbl{font-size:1.7vw}.jam .c.m:first-child{gap:.7vw}.c.m .f img{height:84%;width:auto;max-width:none}.help .tx{font-size:2.5vw}.help .c.m .g{height:74%}.help .c.m .f{flex:0 0 26%}.help .c.m .lbl{font-size:1.9vw}.ar{font-size:1.4vw;color:#bbb}
+.tx small{display:block;font-family:'Min',serif;font-size:.72em;margin-top:.3vw;color:#fff}
+.lbl{font-size:1.45vw;color:#fff}
+.lbl small{display:block;font-family:'Min',serif;font-size:.7em;margin-top:.2vw;color:#ddd}
+
+/* 大きく見せる：ギフトは背景なしでマスいっぱい、文字はギフトに少し重ねて大きく */
+.strip.jam{flex:1.12 1 0}.grid{gap:.4vw;padding:.6vw .55vw}
+.c{position:relative;padding:0;gap:0;justify-content:flex-start}
+.c:not(.m) .g{height:100%!important;margin-left:-.7vw}
+.c:not(.m) .g .sp{transform:scale(1.12)}
+.c:not(.m) .f{position:absolute;right:.4vw;top:0;bottom:0;width:auto;height:auto;flex:none}
+.tx,.lbl{-webkit-text-stroke:.5vw #000;paint-order:stroke fill;text-shadow:0 .3vw .4vw #000}
+.jam .tx{font-size:2.1vw}.jam .tx small{font-size:.76em;margin-top:.15vw}
+.help .tx{font-size:3.6vw}.help .tx small{font-size:.76em}
+.help .c:not(.m) .g{margin-left:.2vw}.help .c:not(.m) .g .sp{transform:scale(1.2)}.help .c:not(.m) .f{right:1.2vw}
+.tx small,.lbl small{font-family:'Dela','Min',serif;-webkit-text-stroke:0;text-shadow:.14vw 0 0 #000,-.14vw 0 0 #000,0 .14vw 0 #000,0 -.14vw 0 #000,.1vw .1vw 0 #000,-.1vw .1vw 0 #000,.1vw -.1vw 0 #000,-.1vw -.1vw 0 #000,0 .25vw .35vw #000}
+.c.m .g{aspect-ratio:auto;width:auto}.c.m .g .sp{width:auto;aspect-ratio:1;transform:scale(1.15)}
+.jam .c.m:first-child .g{height:80%}.jam .c.m:first-child .g .sp{transform:none}.jam .c.m:first-child .f img{height:94%}.jam .c.m:first-child .lbl{font-size:2.2vw}.jam .c.m:first-child{gap:.6vw;justify-content:center}
+.c.hm .g{margin-left:0!important;height:92%!important}.c.hm .f{position:static!important;flex:1 1 0!important;height:100%!important;gap:.3vw!important}.c.hm .f img{max-width:32%!important;height:94%}.help .c.hm .tx{font-size:2.9vw}
+.ar{font-size:2vw}.sg{font-family:'Arial Black','Helvetica Neue',Arial,sans-serif;font-style:normal;font-weight:900;margin-right:.08em}
+/* 妨害：ギフトを上、文字を下の1行に。文字はギフトに重ねない */
+.jam .c:not(.m){flex-direction:column;justify-content:flex-start;align-items:center}
+.jam .c:not(.m) .g{height:76%!important;margin:0!important}
+.jam .c:not(.m) .g .sp{transform:scale(1.3);transform-origin:50% 40%}
+.jam .c:not(.m) .f{left:0;right:0;top:auto;bottom:0;height:34%;align-items:flex-end;padding-bottom:.35vw;box-sizing:border-box;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.9) 55%)}
+.jam .c:not(.m) .tx{display:flex;align-items:baseline;gap:.35vw;font-size:2vw;-webkit-text-stroke:.34vw #000;letter-spacing:.02em}
+.jam .c:not(.m) .tx small{display:inline;margin:0;font-size:.7em;color:#fff}
+/* 数字は大きく */
+.jam .c:not(.m) .tx small.n{font-size:1em;letter-spacing:0}.jam .c:not(.m) .tx{gap:.3vw}
+.help .tx small.n{font-size:.92em}.lbl small.n{font-size:.82em;color:#fff}.jam .c.m:first-child{gap:.45vw}
+/* 言葉も大きく。マスからはみ出す時だけ自動でちぢめる */
+.jam .c:not(.m) .tx small{font-size:.9em}.jam .c:not(.m) .tx{gap:.25vw;transform-origin:50% 100%}
+.jam .c.m:first-child .lbl{font-size:1.7vw}.jam .c.m:first-child .g{height:58%}.jam .c.m:first-child{gap:.3vw}.jam .c.m:first-child .f img{height:86%}
+.g.sn{position:relative;aspect-ratio:1!important;width:auto}.g.sn img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 .3vw .5vw rgba(0,0,0,.8))}.g.sn .lbl{position:absolute;right:-.3vw;bottom:-.9vw;font-size:2vw!important}
+.g.g2{aspect-ratio:auto!important;width:100%;gap:.6vw}.g.g2 .sp{width:auto!important;height:100%;aspect-ratio:1}
+.help .tx{font-size:2.9vw}.help .c.hm .tx{font-size:2.7vw}.c.hm .g.sn{height:86%!important;margin-left:.5vw!important}
+</style></head><body>
+<div id="w">
+<div class="strip jam"><div class="lb">妨害</div><div class="grid" style="--n:7"><div class="c m" style="grid-column:span 3"><div class="g sn"><img src="img/gt_gopop.webp" alt=""></div><div class="g"><div class="lbl">フォロー</div></div><div class="g"><div class="lbl">いいね<small class="n">1000回</small></div></div><div class="ar">▶</div><div class="f"><img src="img/gt_mon.webp" alt=""></div></div><div class="c" style="grid-column:span 2"><div class="g g2"><div class="sp" style="background-position:10.526% 0"></div><div class="sp" style="background-position:0.000% 0"></div></div><div class="f"><div class="tx">強キャラ<small>連打</small></div></div></div><div class="c"><div class="g"><div class="sp" style="background-position:15.789% 0"></div></div><div class="f"><div class="tx">顔つき<small>投げた人</small></div></div></div><div class="c"><div class="g"><div class="sp" style="background-position:21.053% 0"></div></div><div class="f"><div class="tx">故障<small class="n">10秒</small></div></div></div><div class="c"><div class="g"><div class="sp" style="background-position:26.316% 0"></div></div><div class="f"><div class="tx">停電<small class="n">15秒</small></div></div></div><div class="c"><div class="g"><div class="sp" style="background-position:31.579% 0"></div></div><div class="f"><div class="tx">乗客<small class="n"><i class="sg">−</i>1〜3</small></div></div></div><div class="c"><div class="g"><div class="sp" style="background-position:36.842% 0"></div></div><div class="f"><div class="tx">定員<small class="n"><i class="sg">+</i>1〜3</small></div></div></div><div class="c"><div class="g"><div class="sp" style="background-position:42.105% 0"></div></div><div class="f"><div class="tx">2倍速<small class="n">1分</small></div></div></div><div class="c"><div class="g"><div class="sp" style="background-position:47.368% 0"></div></div><div class="f"><div class="tx">5階<small>もどる</small></div></div></div><div class="c"><div class="g"><div class="sp" style="background-position:52.632% 0"></div></div><div class="f"><div class="tx">無敵<small>解除</small></div></div></div><div class="c"><div class="g"><div class="sp" style="background-position:57.895% 0"></div></div><div class="f"><div class="tx">WIN<small class="n"><i class="sg">−</i>1</small></div></div></div></div></div>
+<div class="strip help"><div class="lb">お助け</div><div class="grid" style="--n:10;grid-template-columns:repeat(10,1fr)"><div class="c hm" style="grid-column:span 3"><div class="g"><div class="sp" style="background-position:63.158% 0"></div></div><div class="f" style="gap:.5vw"><img src="img/gt_human.webp" alt="" style="max-width:38%"><div class="tx">人間<small>1人来る</small></div></div></div><div class="c hm" style="grid-column:span 3"><div class="g sn"><img src="img/gt_superpop.webp" alt=""></div><div class="f" style="gap:.5vw"><img src="img/gt_human.webp" alt="" style="max-width:38%"><div class="tx">人間<small class="n">10人来る</small></div></div></div><div class="c" style="grid-column:span 2"><div class="g"><div class="sp" style="background-position:68.421% 0"></div></div><div class="f"><div class="tx">見破る<small class="n">10秒</small></div></div></div><div class="c" style="grid-column:span 2"><div class="g"><div class="sp" style="background-position:73.684% 0"></div></div><div class="f"><div class="tx">お札<small>1回ふせぐ</small></div></div></div><div class="c" style="grid-column:span 2"><div class="g"><div class="sp" style="background-position:78.947% 0"></div></div><div class="f"><div class="tx">無敵<small class="n">30秒</small></div></div></div><div class="c" style="grid-column:span 2"><div class="g"><div class="sp" style="background-position:84.211% 0"></div></div><div class="f"><div class="tx">定員<small class="n"><i class="sg">−</i>1〜3</small></div></div></div><div class="c" style="grid-column:span 2"><div class="g"><div class="sp" style="background-position:89.474% 0"></div></div><div class="f"><div class="tx">スロー<small class="n">1分</small></div></div></div><div class="c" style="grid-column:span 2"><div class="g"><div class="sp" style="background-position:94.737% 0"></div></div><div class="f"><div class="tx">5階<small>進む</small></div></div></div><div class="c" style="grid-column:span 2"><div class="g"><div class="sp" style="background-position:100.000% 0"></div></div><div class="f"><div class="tx">WIN<small class="n"><i class="sg">+</i>1</small></div></div></div></div></div>
+</div>
+<script>
+function fit(){ document.querySelectorAll('.jam .c:not(.m) .tx').forEach(function(t){ t.style.transform=''; var w=t.parentNode.parentNode.clientWidth*.95, s=t.scrollWidth; if(s>w) t.style.transform='scale('+(w/s).toFixed(3)+')'; }); }
+addEventListener('load',fit); addEventListener('resize',fit); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fit);
+</script>
+</body></html>
