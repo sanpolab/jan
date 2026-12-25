@@ -87,7 +87,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}   /* ゲ�
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1225-193000'; document.getElementById('ver').textContent=VER;
+const VER='1225-194500'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 /* 画面の形：ふつうは細い横長（1920×880）。アドレスに full=1 を付けると1画面まるまる（横長の画面なら1920×1080、縦長の画面なら1080×1920。full=yoko / full=tate で決め打ちもできる） */
@@ -103,7 +103,7 @@ const TIER=[
   {r:2.2,y:3.4, holes:['out','up','out','out','up','out','out','up']},
 ];
 /* 縦長のまるまる版：段と段の間を大きくあけて、1つの高い富士山のまわりに3つの段が巻きつく形にする（横から見た、縦に長い山） */
-const TALL=FULL&&TATE, TALL_Y=(Q('ty')||'0,7,14').split(',').map(Number), TALL_H=Q('th')?+Q('th'):15.6; if(TALL){ TIER.forEach((t,i)=>{ t.y=TALL_Y[i]; }); }
+const TALL=FULL&&TATE, TALL_Y=(Q('ty')||'0,4.5,9').split(',').map(Number), TALL_H=Q('th')?+Q('th'):9.6;   /* 段の間は、富士山が引きのばされて見えない広さにする */ if(TALL){ TIER.forEach((t,i)=>{ t.y=TALL_Y[i]; }); }
 /* 確率（2026-12-25 夕方 メダルスターの指定：宝箱は20分の1、2段目は宝箱が約3分の1でUP穴は2つ、JACKPOTは1万分の1）
    ・1段目：UP 14.25%、リトライ 5%（もう一度1段目から）、のこりハズレ → リトライこみで 2段目に上がるのは 15%
    ・2段目：宝箱 3分の1、UP 14%（穴2つ）、のこりハズレ → 1玉で宝箱に当たるのは およそ20分の1
@@ -382,7 +382,7 @@ function camera(dt){ const c=S.cur, k=c?c.k:0, T=TIER[k]; let ty=T.y, kk=k; if(c
   const R=S.camR+W_TRACK+(CAMD+S.camX)*KD; cam.position.set(Math.cos(A)*R,S.camY+S.camH*KH,Math.sin(A)*R); cam.lookAt(Math.cos(A)*(S.camR+CAML),S.camY+S.camL+KLY,Math.sin(A)*(S.camR+CAML));
   { const t=build.tube, rr=S.camR+W_TRACK*.6, ta2=A+TUBE_X/rr; t.position.set(Math.cos(ta2)*rr,S.camY+valY(TUBE_X)-.25,Math.sin(ta2)*rr); t.rotation.y=-ta2; }
   follow.position.set(Math.cos(A)*(S.camR+W_TRACK+1.5),S.camY+2.6,Math.sin(A)*(S.camR+W_TRACK+1.5)); }
-const F_R=Q('fr')?+Q('fr'):(TATE?36:22), F_H=Q('fh')?+Q('fh'):(TATE?17.5:8.5), F_LY=Q('fly')?+Q('fly'):(TATE?7.6:1.7);   /* もっと横から見た角度 */
+const F_R=Q('fr')?+Q('fr'):(TATE?35:22), F_H=Q('fh')?+Q('fh'):(TATE?13.5:8.5), F_LY=Q('fly')?+Q('fly'):(TATE?4.6:1.7);   /* もっと横から見た角度 */
 const KDR=Q('kdr')?+Q('kdr'):1; const RL_CD=Q('rcd')?+Q('rcd'):(TATE?10.4:FULL?6.9:7.1), RL_CH=Q('rch')?+Q('rch'):(TATE?15:FULL?4.7:3.8);   /* 山頂のルーレットは、画面のはしぎりぎりまで大きく映す */ const CAMD=Q('cd')?+Q('cd'):4.3, CAMH=Q('ch')?+Q('ch'):2.15, CAML=Q('cl')?+Q('cl'):.6, CAMLY=Q('ly')?+Q('ly'):1.0;
 
 let last=performance.now();
