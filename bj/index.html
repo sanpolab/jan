@@ -4347,7 +4347,7 @@ document.body.appendChild(appScript)
    つなぎ先は2つ：①TikFinity（このPCで動かしている時。ws://localhost:21213）②スマホ用のつなぎ先（ユーザー名とキーを、この端末にだけ保存して使う）。
    キーはこのページの中（コード・アドレス）には書かない。端末の保存場所（bj_cloud）にだけ置き、画面にも記録にも出さない。
    ゲームへは BJ.gift / BJ.chat だけを呼ぶ（勝ち負け・配るカードには一切さわらない）。連続ギフトは、連打が終わった時の合計を1回だけ渡す */
-(()=>{ const VER='1225-184742';
+(()=>{ const VER='1225-190648';
   const $=id=>document.getElementById(id), LS={get(k,d){ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v); }catch(e){ return d; } },set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }};
   let CLOUD=LS.get('bj_cloud',null)||{}; const PEN_DEF='1：変顔を10秒／早口言葉を3回／ほめ言葉を3つ言う\n100：ものまねをする／腕立て10回／あいうえお作文\n1000：歌を1曲うたう／黒歴史を1つ話す／リスナーの決めたセリフを全力で言う'; const PEN6='500：変顔を10秒／早口言葉を3回／ほめ言葉を3つ言う\n1000：ものまねをする／あいうえお作文／腕立て10回\n2000：歌をワンフレーズうたう／決めポーズで自己紹介／語尾に「にゃん」で1分\n3000：歌を1曲うたう／リスナーの決めたセリフを全力で言う／スクワット20回\n5000：黒歴史を1つ話す／リスナーの質問に3つ正直に答える／全力でアイドルの自己紹介\n10000：リスナーの決めた罰を1つやる／次の配信のタイトルをリスナーが決める／愛の告白を全力で';
   const OPT=Object.assign({free:false,min:1,bet:500,gname:'',unit:'coin',pen:PEN6,penOn:true,hold:true},LS.get('bj_opts',null)||{});
@@ -4360,7 +4360,8 @@ document.body.appendChild(appScript)
   if(!LS.get('bj_mg3',0)){ if(!OPT.pen||OPT.pen===PEN_DEF) OPT.pen=PEN6; OPT.hold=true; OPT.unit='coin'; LS.set('bj_opts',OPT); LS.set('bj_mg3',1); }
   /* 12-25：本物のルールを標準にする（子のカードは全部表・親は2枚目だけ伏せて、17以上になるまで自動で引く）。目かくし勝負・親が自分で引く、は設定で入れられる */
   if(!LS.get('bj_mg4',0)){ OPT.blind=false; OPT.manual=false; LS.set('bj_opts',OPT); LS.set('bj_mg4',1); }
-  const QS=new URLSearchParams(location.search), EMB=QS.has('embed');   /* embed：オーバーレイの中に入っている時。自分ではつながず、外から渡してもらう */
+  const QS=new URLSearchParams(location.search), EMB=QS.has('embed');
+  const TL=()=>{ const v=+OPT.tl||0; return v>0?Math.max(5,Math.min(600,v))*1000:0; }, FAR=3600000;   /* 時間制限（ミリ秒）。0＝なし */   /* embed：オーバーレイの中に入っている時。自分ではつながず、外から渡してもらう */
   const bets=()=>{ const a=[...new Set(String(OPT.bets||BETS_DEF).normalize('NFKC').split(/[^0-9]+/).map(x=>parseInt(x,10)).filter(x=>x>0&&x<=1e6))].sort((x,y)=>x-y); return a.length?a:[500]; };
   const TOT=new Map(), NAMES=new Map(); let IDLE0='';   /* TOT：その人がためているコイン（まだ勝負に使っていない分） */
   const idle=()=>{ const b=bets(); OPT.bet=b[0]; IDLE0='参加受付中　ベット '+b.join('・')+' コイン'; window.BJ_IDLE=IDLE0; }; idle();
@@ -4404,10 +4405,11 @@ document.body.appendChild(appScript)
     if(!st || st.done || now-st.t>8000 || rc<st.c) st=T.streak[k]={c:0,t:now,done:false,tm:0}; st.c=rc; st.t=now; clearTimeout(st.tm);
     const fin=()=>{ if(st.done) return; st.done=true; st.t=Date.now(); send(uid,name,gname,coins,st.c); };
     if(end) fin(); else st.tm=setTimeout(fin,4000); }   /* 連続ギフト：終わりの合図が来た時か、4秒つづきが来なかった時に、そこまでの合計を1回だけ渡す */
-  const cfg=o=>{ if(!o||typeof o!=='object') return false; if(typeof o.bets==='string') OPT.bets=o.bets.slice(0,120); if(typeof o.pen==='string') OPT.pen=o.pen.slice(0,3000); if(typeof o.penOn==='boolean') OPT.penOn=o.penOn; if(typeof o.hold==='boolean') OPT.hold=o.hold; for(const k of ['blind','bgm','se','manual']) if(typeof o[k]==='boolean') OPT[k]=o[k]; if(o.bgmVol!=null&&isFinite(+o.bgmVol)) OPT.bgmVol=Math.max(0,Math.min(100,+o.bgmVol|0)); setTimeout(bgmSync,0); OPT.bets=bets().join(','); LS.set('bj_opts',OPT); idle(); return true; };
+  const pForce=hit=>{ try{ if(phase!=='play') return false; return hit?act(true):(B&&B.st!=='ask'?false:ACT0(false)); }catch(e){ return false; } };   /* こっちが、リスナーの代わりに進める（時間制限なしで、相手がいなくなった時のため） */
+  const cfg=o=>{ if(!o||typeof o!=='object') return false; if(typeof o.bets==='string') OPT.bets=o.bets.slice(0,120); if(typeof o.pen==='string') OPT.pen=o.pen.slice(0,3000); if(typeof o.penOn==='boolean') OPT.penOn=o.penOn; if(typeof o.hold==='boolean') OPT.hold=o.hold; for(const k of ['blind','bgm','se','manual']) if(typeof o[k]==='boolean') OPT[k]=o[k]; if(o.tl!=null&&isFinite(+o.tl)) OPT.tl=Math.max(0,Math.min(600,+o.tl|0)); if(o.bgmVol!=null&&isFinite(+o.bgmVol)) OPT.bgmVol=Math.max(0,Math.min(100,+o.bgmVol|0)); setTimeout(bgmSync,0); OPT.bets=bets().join(','); LS.set('bj_opts',OPT); idle(); return true; };
   /* ctl：設定の画面・リモコンからの合図（確定・カードを選ぶ・設定の反映）。ext：オーバーレイの中に入っている時に、外から届くギフトとコメント */
   window.BJTF={simulate:onEvent,state:()=>({ok:T.ok,n:T.n,gifts:T.gifts,cloud:cloudOn(),opt:Object.assign({},OPT),tot:[...TOT]}),connect,go,cfg,
-    ctl:(a,x)=>a==='go'?go():a==='pick'?pick((x&&x.i)|0):a==='cfg'?cfg(x&&x.o):a==='dhit'?dealerHit():a==='dstand'?dealerStand():a==='test'?(send('test:'+(++T.seq),'テスト'+T.seq,OPT.gname||'',(OPT.bet|0)||500,1),true):false,   /* test：ためしに、最低ベットの人を1人座らせる */
+    ctl:(a,x)=>a==='go'?go():a==='pick'?pick((x&&x.i)|0):a==='cfg'?cfg(x&&x.o):a==='dhit'?dealerHit():a==='dstand'?dealerStand():a==='phit'?pForce(true):a==='pstand'?pForce(false):a==='test'?(send('test:'+(++T.seq),'テスト'+T.seq,OPT.gname||'',(OPT.bet|0)||500,1),true):false,   /* test：ためしに、最低ベットの人を1人座らせる */
     ext:(k,e)=>{ if(!e) return; if(e.host) setHost(e.host); const uid=String(e.uid||e.name||''), name=String(e.name||'ゲスト'); if(!uid) return; seeHost(uid,name); if(k==='gift') send(uid,name,String(e.gname||''),+e.coins||0,+e.n||0); else if(k==='chat') chatIn(uid,name,String(e.text||''),null); }};
   window.addEventListener('storage',e=>{ if(e.key==='bj_opts'){ const o=LS.get('bj_opts',null); if(o){ Object.assign(OPT,o); idle(); setTimeout(bgmSync,0); } } });
   /* 設定（?test を付けて開いた時の操作欄に出る） */
@@ -4426,7 +4428,7 @@ document.body.appendChild(appScript)
   /* 罰ゲームカード：リスナーが勝つと、その人のベットの段から3つをくじで選び、裏向きのカード3枚にして出す（どれも同じ出やすさ・ならび順もくじ）。
      勝った人がコメントで 1・2・3 を打つか、こっちがボタンで選ぶと、そのカードがめくれる。20秒だれも選ばなければ、くじで1枚に決まる。
      カードの裏は img/card_back.webp（EVEのロゴ入り）、決まった罰を出す板と札は img/pen_plate.webp・img/pen_tag.webp。文字だけを上に重ねる */
-  const WAIT=20000, SH='drop-shadow(0 1.1cqw 1.6cqw rgba(6,3,2,.65))';
+  const SH='drop-shadow(0 1.1cqw 1.6cqw rgba(6,3,2,.65))';
   const pc=document.createElement('div'); pc.style.cssText='position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);display:flex;gap:3.2cqw;opacity:0;transition:opacity .4s;pointer-events:none;font-family:'+MIN;
   const CARDS=[0,1,2].map(i=>{ const w=document.createElement('div'); w.style.cssText='position:relative;width:13.4cqw;aspect-ratio:396/580;perspective:70cqw;transition:transform .55s cubic-bezier(.2,1.4,.4,1),opacity .5s,filter .5s;cursor:pointer;pointer-events:auto';
     w.innerHTML='<div class="in" style="position:absolute;inset:0;transform-style:preserve-3d;transition:transform .75s cubic-bezier(.3,.1,.2,1)"><div style="position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:url(img/card_back.webp) center/100% 100% no-repeat;filter:drop-shadow(0 .7cqw .9cqw rgba(6,3,2,.6))"></div><div class="fc" style="position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:rotateY(180deg);border-radius:.85cqw;background:linear-gradient(135deg,#fffffa,#fff6e4 55%,#e7dac1);box-shadow:0 .7cqw .9cqw rgba(6,3,2,.6),inset 0 0 0 .22cqw #fffbea,inset 0 0 0 .62cqw #f8efd8,inset 0 0 0 .74cqw #c2975c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5cqw;padding:1.3cqw 1.1cqw;box-sizing:border-box;text-align:center"><div style="font-size:1.5cqw;color:#b08a4a;line-height:1">♠</div><div class="tx" style="font-weight:800;color:#701529;line-height:1.3;word-break:break-all;text-wrap:balance"></div><div style="font-size:1.5cqw;color:#b08a4a;line-height:1;transform:rotate(180deg)">♠</div></div></div><div class="no" style="position:absolute;left:50%;top:-4.3cqw;transform:translateX(-50%);width:3.5cqw;height:3.5cqw;border-radius:50%;background:radial-gradient(circle at 50% 35%,#5a1626,#2a0a12);box-shadow:0 0 0 .2cqw #d9b36a,0 .3cqw .7cqw rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;transition:opacity .3s"><span style="font-weight:800;font-size:2.2cqw;line-height:1;color:#f6dfa4">'+(i+1)+'</span></div>';
@@ -4459,27 +4461,35 @@ document.body.appendChild(appScript)
   /* 親（配信者）は自分でカードを引く：リスナーの番が終わって親のカードが開いたら、「引く／引かない」を待つ（30秒何もしなければ、引かないで勝負）。
      リスナーが21をこえた時・最初の2枚で21の時・親が21以上になった時は、すぐ勝負。配るカード・勝ち負けの決め方にはさわらない */
   let DW=0, DD0=null; try{ DD0=drawDealer; }catch(e){} const manual=()=>OPT.manual===true&&!!DD0;
-  if(DD0){ try{ drawDealer=function(){ if(!manual()) return DD0(); let over=false; try{ over=score(p)>21||natural(p)||natural(d)||score(d)>=21; }catch(e){} if(over||DW){ DW=0; return finish(); } DW=performance.now(); try{ deadline=now()+30000; render(); }catch(e){} }; }catch(e){} }
+  if(DD0){ try{ drawDealer=function(){ if(!manual()) return DD0(); let over=false; try{ over=score(p)>21||natural(p)||natural(d)||score(d)>=21; }catch(e){} if(over||DW){ DW=0; return finish(); } DW=performance.now(); try{ deadline=now()+(TL()||FAR); render(); }catch(e){} }; }catch(e){} }
   const dealerHit=()=>{ if(!DW) return false; try{ if(phase!=='reveal'&&phase!=='dealer') return false; DW=0; phase='dealer'; deadline=now()+1350; moves.push({side:1,k:d.length,t:now()+200}); d.push(deck.pop()); render(); return true; }catch(e){ return false; } };
   const dealerStand=()=>{ if(!DW) return false; try{ if(phase!=='reveal'&&phase!=='dealer') return false; DW=0; finish(); return true; }catch(e){ return false; } };
   const dBtn=(tx,left,fn)=>{ const e=document.createElement('div'); e.textContent=tx; e.style.cssText='position:absolute;left:'+left+'%;top:47%;transform:translate(-50%,-50%);opacity:0;transition:opacity .35s;cursor:pointer;'+capsule+'pointer-events:none;height:5.2cqw;border-width:0 2.6cqw 0 4.6cqw;font:800 2.4cqw/5.05cqw '+MIN+';letter-spacing:.3cqw;padding:0 1cqw 0 .8cqw;filter:drop-shadow(0 .6cqw 1cqw rgba(0,0,0,.6))'; main.appendChild(e); e.addEventListener('click',ev=>{ ev.stopPropagation(); fn(); }); return e; };
   const dB1=dBtn('親：引く',38,dealerHit), dB2=dBtn('親：引かない',63,dealerStand);
+  /* リスナーの手：卓の左に、配られたカードと合計を大きな字で出す（スマホの小さい画面でも読めるように）。伏せているカード・暗転中は出さない。板は絵（pen_plate） */
+  const hand=document.createElement('div'); hand.style.cssText='position:absolute;left:.8%;top:19%;width:25%;aspect-ratio:1300/427;opacity:0;transition:opacity .35s;pointer-events:none;background:url(img/pen_plate.webp) center/100% 100% no-repeat;filter:drop-shadow(0 .6cqw .9cqw rgba(6,3,2,.6));display:flex;flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box;padding:1.3cqw 2.2cqw .7cqw;text-align:center;font-family:'+MIN;
+  hand.innerHTML='<div class="hn" style="font-weight:700;font-size:1.15cqw;letter-spacing:.08cqw;color:#ead9ae;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%"></div><div class="hc" style="font-weight:800;font-size:2.5cqw;line-height:1.15;color:#fff3d0;white-space:nowrap;text-shadow:0 .15cqw .2cqw rgba(0,0,0,.8)"></div>'; main.appendChild(hand); const hN=hand.querySelector('.hn'), hC=hand.querySelector('.hc'); let hKey='';
+  const cTxt=id=>{ const n=id|0, r=n%13+1; return '<span style="color:'+(n>=26?'#ff9fb0':'#fff3d0')+'">'+(r===10?'10':'A23456789TJQK'[r-1])+'♠♣♥♦'[Math.floor(n/13)]+'</span>'; };
+  const handTick=(ph,st)=>{ let on=false, nm='', ids=[], hid=0; try{ if(current&&ph!=='idle'&&st!=='ask'&&st!=='cd'){ const t=now(); let n=moves.filter(m=>m.side===0&&t>=m.t+850).length; n=Math.min(n,p.length); if(window.BJ_PF!==undefined&&!(t>=window.BJ_PF+340)&&n>=2){ hid=1; } ids=p.slice(0,n); nm=String(current.name); on=n>0; } }catch(e){}
+    hand.style.opacity=on?'1':'0'; if(!on) return; const vis=hid?ids.filter((_,i)=>i!==1):ids; let sc=0; try{ sc=score(vis); }catch(e){} const key=nm+'|'+ids.join(',')+'|'+hid; if(key===hKey) return; hKey=key;
+    hN.textContent=nm+' さんの手'; const n=ids.length; hC.style.fontSize=(n<=2?2.5:n===3?2:n===4?1.65:n===5?1.4:1.15)+'cqw'; hC.innerHTML=ids.map((id,i)=>(hid&&i===1)?'<span style="color:#d8c08a">？</span>':cTxt(id)).join('<span style="display:inline-block;width:.45em"></span>')+'<span style="color:#f3d494">　＝ '+sc+(hid?'＋？':'')+(sc>21?' バースト':'')+'</span>'; };
   const blindTick=(ph,first)=>{ if(first&&ph==='deal'){ B=(blindOn()&&ACT0)?{st:'deal',t:0}:null; window.BJ_PF=B?Infinity:undefined; DW=0; }
     if(ph==='reveal'||ph==='dealer'||ph==='result'){ if(window.BJ_PF===Infinity){ try{ window.BJ_PF=now(); }catch(e){} } } if(ph!=='reveal'&&ph!=='dealer') DW=0;
-    { const on=!!DW; for(const e of [dB1,dB2]){ e.style.opacity=on?'1':'0'; e.style.pointerEvents=on?'auto':'none'; } let left=0; try{ left=Math.max(0,Math.ceil((deadline-now())/1000)); }catch(e){} window.BJ_DLR=on?'親の番　引く？　引かない？　（あと '+left+' 秒）':null; } const T=performance.now(); let nm=''; try{ nm=current?current.name:''; }catch(e){}
+    { const on=!!DW; for(const e of [dB1,dB2]){ e.style.opacity=on?'1':'0'; e.style.pointerEvents=on?'auto':'none'; } let left=0; try{ left=Math.max(0,Math.ceil((deadline-now())/1000)); }catch(e){} window.BJ_DLR=on?'親の番　引く？　引かない？'+(TL()?'　（あと '+left+' 秒）':''):null; } const T=performance.now(); let nm=''; try{ nm=current?current.name:''; }catch(e){}
     if(B){ if(ph!=='deal'&&ph!=='play'&&ph!=='hit') B=null;
       else if(B.st==='deal'&&ph==='play'){ B.st='pre'; B.t=T; try{ deadline=now()+3000+5000+25000; }catch(e){} }   /* 2枚目は伏せたまま、3秒数える */
       else if(B.st==='pre'&&T-B.t>=3000){ B.st='show'; B.t=T+700; try{ window.BJ_PF=now(); }catch(e){} se('card',.6); }   /* 2枚目をめくる。そこから5秒見せる */
-      else if(B.st==='show'&&T-B.t>=5000){ B.st='ask'; B.t=T; dealerRow(); try{ deadline=now()+20000; }catch(e){} }
+      else if(B.st==='show'&&T-B.t>=5000){ B.st='ask'; B.t=T; dealerRow(); try{ deadline=now()+(TL()||FAR); }catch(e){} }
       else if(B.st==='cd'&&T-B.t>=5000){ B.st='draw'; B.t=T; ACT0(true); }
-      else if(B.st==='draw'&&ph==='play'&&T-B.t>=4100){ B.st='ask'; B.t=T; dealerRow(); try{ deadline=now()+20000; }catch(e){} } }
+      else if(B.st==='draw'&&ph==='play'&&T-B.t>=4100){ B.st='ask'; B.t=T; dealerRow(); try{ deadline=now()+(TL()||FAR); }catch(e){} } }
+    else if(ph==='play'){ try{ if(first) deadline=now()+(TL()||FAR); else if(!TL()) deadline=now()+FAR; }catch(e){} }   /* ふつうの勝負：自分の番の時間 */
     const st=B?B.st:'', dark=st==='ask'||st==='cd'; dk.style.opacity=dark?'1':'0'; let nt='', pl=null;
     if(st==='pre'){ nt='2枚目をめくるまで　あと '+Math.max(1,Math.ceil((3000-(T-B.t))/1000))+' 秒'; pl='まもなく2枚目をめくります'; }
     else if(st==='show'){ nt='カード公開中　あと '+Math.max(1,Math.min(5,Math.ceil((5000-(T-B.t))/1000)))+' 秒で暗転'; pl='カード公開中'; }
     else if(st==='draw'){ nt='カード公開中　あと '+Math.max(1,Math.ceil((4100-(T-B.t))/1000))+' 秒で暗転'; pl='カード公開中'; }
-    else if(st==='ask'){ let left=0; try{ left=Math.max(0,Math.ceil((deadline-now())/1000)); }catch(e){} dkT.textContent=nm+' さん　引く？　引かない？'; dkN.textContent=''; dkS.textContent='コメントで　1＝引く　／　2＝引かない　（あと '+left+' 秒）'; }
+    else if(st==='ask'){ let left=0; try{ left=Math.max(0,Math.ceil((deadline-now())/1000)); }catch(e){} dkT.textContent=nm+' さん　引く？　引かない？'; dkN.textContent=''; dkS.textContent='コメントで　1＝引く　／　2＝引かない'+(TL()?'　（あと '+left+' 秒）':''); }
     else if(st==='cd'){ dkT.textContent='カードを引きます'; dkN.textContent=String(Math.max(1,Math.ceil((5000-(T-B.t))/1000))); dkS.textContent='0 になったら、暗やみが晴れます'; pl='カードを引きます'; }
-    if(note.textContent!==nt) note.textContent=nt; note.style.opacity=nt?'1':'0'; window.BJ_PLAY=pl;
+    if(note.textContent!==nt) note.textContent=nt; note.style.opacity=nt?'1':'0'; if(!pl&&ph==='play'&&!TL()) pl='あなたの番'; window.BJ_PLAY=pl; handTick(ph,st);
     try{ const t=now(); for(const m of moves){ if(!m.__s&&t>=m.t+220){ m.__s=1; se('card',.6); } } }catch(e){} };
 
   const fsz=(w,base,n,min)=>([...w].length>n?Math.max(min,base*n/[...w].length).toFixed(2):String(base))+'cqw';
@@ -4487,7 +4497,7 @@ document.body.appendChild(appScript)
   const penHide=()=>{ pc.style.opacity='0'; cap.style.opacity='0'; pb.style.opacity='0'; pb.style.transform='translate(-50%,-50%) scale(.6)'; window.BJ_RES=null; };
   const penStart=()=>{ let cur=null, w=0, cnt=0; try{ cur=current; w=won; cnt=cur?(cur.count|0):0; }catch(e){ return; } if(!cur||!(w>0)||OPT.penOn===false) return; const tr=tiers().find(t=>cnt>=t.min); if(!tr) return;
     const a=tr.list.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }   /* まぜて、上から3つ */
-    const list=a.slice(0,3); pen={t0:performance.now(),list,pick:null,pi:-1,name:cur.name,uid:cur.id,cnt,st:0,tp:0,done:false}; try{ deadline=Math.max(deadline,now()+1700+WAIT+9000); }catch(e){}   /* 選んでいる間、次に進むのを待ってもらう */
+    const list=a.slice(0,3); pen={t0:performance.now(),list,pick:null,pi:-1,name:cur.name,uid:cur.id,cnt,st:0,tp:0,done:false}; try{ deadline=Math.max(deadline,now()+1700+(TL()||FAR)+9000); }catch(e){}   /* 選んでいる間、次に進むのを待ってもらう */
     CARDS.forEach((c,i)=>{ const on=i<list.length; c.w.style.display=on?'':'none'; c.w.style.transform='translateY(-3cqw) scale(.8)'; c.w.style.opacity='0'; c.w.style.filter=''; c.inn.style.transform='rotateY(0deg)'; c.no.style.opacity='1'; if(on){ c.tx.textContent=list[i]; c.tx.style.fontSize=fsz(list[i],1.75,10,.95); } });
     pS.textContent=cur.name+' さんの勝ち　・　'+cnt.toLocaleString('ja-JP')+' ベット'; pT.textContent=''; window.BJ_RES='罰ゲームカードを選んでいます'; };
   function pick(i){ if(!pen||pen.st!==1||pen.pick!=null) return false; i=i|0; if(i<0||i>=pen.list.length) return false; pen.pi=i; pen.pick=pen.list[i]; pen.tp=performance.now(); se('card',.7); try{ deadline=now()+10500; }catch(e){}
@@ -4506,7 +4516,7 @@ document.body.appendChild(appScript)
     if(ph==='idle'){ let w=null; try{ w=waiting[0]; }catch(e){} window.BJ_IDLE=(w&&OPT.hold!==false)?w.name+' さん　'+(w.count|0).toLocaleString('ja-JP')+' ベット　｜　「カードを配る」で勝負開始':IDLE0; }
     if(pen){ const e=performance.now()-pen.t0-1700;
       if(e>=0&&pen.st===0){ pen.st=1; pc.style.opacity='1'; cap.style.opacity='1'; CARDS.forEach((c,i)=>{ setTimeout(()=>{ c.w.style.opacity='1'; c.w.style.transform='none'; if(pen&&i<pen.list.length) se('card',.7); },190*i); }); if(pen.list.length===1) setTimeout(()=>pick(0),1500); }
-      if(pen.st===1&&pen.pick==null){ const left=Math.max(0,Math.ceil((WAIT-e)/1000)); cap.textContent=pen.name+' さん　コメントで '+pen.list.map((_,i)=>i+1).join('・')+' を選ぶ（あと '+left+' 秒）'; if(e>=WAIT) pick(Math.floor(Math.random()*pen.list.length)); }
+      if(pen.st===1&&pen.pick==null){ const W_=TL(), left=Math.max(0,Math.ceil((W_-e)/1000)); cap.textContent=pen.name+' さん　コメントで '+pen.list.map((_,i)=>i+1).join('・')+' を選ぶ'+(W_?'（あと '+left+' 秒）':''); if(W_&&e>=W_) pick(Math.floor(Math.random()*pen.list.length)); }
       if(pen.pick!=null&&pen.st===1&&performance.now()-pen.tp>3400){ pen.st=3; pen.done=true; pc.style.opacity='0'; cap.style.opacity='0'; pT.textContent=pen.pick; pT.style.fontSize=fsz(pen.pick,4.1,11,2.3); pb.style.opacity='1'; pb.style.transform='translate(-50%,-50%) scale(1)'; pT.animate([{transform:'scale(1.35)'},{transform:'scale(.96)'},{transform:'scale(1.06)'},{transform:'scale(1)'}],{duration:620,easing:'ease-out'}); pb.animate([{filter:SH+' brightness(1.5)'},{filter:SH+' brightness(1)'}],{duration:900}); } }
     requestAnimationFrame(penTick); }; requestAnimationFrame(penTick);
   /* こっち側の操作：Enter・スペース＝確定、1・2・3＝カードを選ぶ。配信用の画面（?overlay）では、卓をクリックしても確定 */
