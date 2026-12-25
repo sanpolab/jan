@@ -87,12 +87,12 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}   /* ゲ�
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1225-194500'; document.getElementById('ver').textContent=VER;
+const VER='1225-200500'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 /* 画面の形：ふつうは細い横長（1920×880）。アドレスに full=1 を付けると1画面まるまる（横長の画面なら1920×1080、縦長の画面なら1080×1920。full=yoko / full=tate で決め打ちもできる） */
 const FULL=Q('full'), TATE=FULL==='tate'||(FULL&&FULL!=='yoko'&&innerHeight>innerWidth*1.2), SW=FULL?(TATE?1080:1920):1920, SH=FULL?(TATE?1920:1080):880;
-const stage=document.getElementById('stage'); stage.style.width=SW+'px'; stage.style.height=SH+'px'; if(FULL) stage.classList.add('full'); if(TATE) stage.classList.add('tate'); function fit(){ const s=Math.min(innerWidth/SW,innerHeight/SH); stage.style.transform='scale('+s+') translate(-50%,-50%)'; } addEventListener('resize',fit); fit();
+const stage=document.getElementById('stage'); stage.style.width=SW+'px'; stage.style.height=SH+'px'; if(FULL){ stage.classList.add('full'); stage.style.background='transparent'; }   /* まるまる版は背景を透明にする（後ろの配信画面が見える） */ if(TATE) stage.classList.add('tate'); function fit(){ const s=Math.min(innerWidth/SW,innerHeight/SH); stage.style.transform='scale('+s+') translate(-50%,-50%)'; } addEventListener('resize',fit); fit();
 
 /* ───── 決めごと（数字はぜんぶ仮。あとで変えられる） ─────
    段ごとの穴の並び（見た目）と、入る確率（中身）。確率は「その段に来た玉が、どの種類の穴に入るか」。
@@ -103,7 +103,7 @@ const TIER=[
   {r:2.2,y:3.4, holes:['out','up','out','out','up','out','out','up']},
 ];
 /* 縦長のまるまる版：段と段の間を大きくあけて、1つの高い富士山のまわりに3つの段が巻きつく形にする（横から見た、縦に長い山） */
-const TALL=FULL&&TATE, TALL_Y=(Q('ty')||'0,4.5,9').split(',').map(Number), TALL_H=Q('th')?+Q('th'):9.6;   /* 段の間は、富士山が引きのばされて見えない広さにする */ if(TALL){ TIER.forEach((t,i)=>{ t.y=TALL_Y[i]; }); }
+const TALL=FULL&&TATE, TALL_Y=(Q('ty')||'0,3.8,7.6').split(',').map(Number), TALL_H=0;   /* 段の間は、富士山が引きのばされて見えない広さにする */ if(TALL){ TIER.forEach((t,i)=>{ t.y=TALL_Y[i]; }); }
 /* 確率（2026-12-25 夕方 メダルスターの指定：宝箱は20分の1、2段目は宝箱が約3分の1でUP穴は2つ、JACKPOTは1万分の1）
    ・1段目：UP 14.25%、リトライ 5%（もう一度1段目から）、のこりハズレ → リトライこみで 2段目に上がるのは 15%
    ・2段目：宝箱 3分の1、UP 14%（穴2つ）、のこりハズレ → 1玉で宝箱に当たるのは およそ20分の1
@@ -193,7 +193,7 @@ function summitGeo(R,h){ const N=160, pos=[], uv=[], col=[], idx=[], nz=(a,s)=>M
   const top=pos.length/3; pos.push(0,h*.45,0); uv.push(.5,.1); col.push(1.3,1.35,1.5); for(let i=0;i<N;i++){ const p=(rings.length-1)*(N+1)+i; idx.push(p,top,p+1); }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); g.setIndex(idx); g.computeVertexNormals(); return g; }
 /* ルーレットの盤：届いた絵を上から貼った、ふちの立ち上がった皿。真ん中が少し高く、仕切りが出っぱっている */
-const SEA_K=Q('sea')?+Q('sea'):(new URLSearchParams(location.search).get('full')&&innerHeight>innerWidth*1.2||new URLSearchParams(location.search).get('full')==='tate'?0:9);   /* 縦長のまるまる版だけ、台の下を雲海でかくす */ const RL_R=Q('rr')?+Q('rr'):3.7, RL_SEG=['jp','out','chest','out','chest','out','chest','out'];   /* 絵の真上のマスから時計回り */
+const SEA_K=Q('sea')?+Q('sea'):9;   /* 雲海は今は使わない（まるまる版は背景が透明なので出さない） */ const RL_R=Q('rr')?+Q('rr'):3.7, RL_SEG=['jp','out','chest','out','chest','out','chest','out'];   /* 絵の真上のマスから時計回り */
 const rlSegA=i=>Math.PI/2-i*TAU/8;   /* 盤の中での、マスiの真ん中の向き */
 function rouletteBuild(tex){ const G=new THREE.Group(), N=96, prof=[[0,.34],[.1,.34],[.14,.2],[.5,.1],[.78,.04],[.86,.03],[.9,.1],[.93,.2],[1,.22]], pos=[], uv=[], idx=[], P=prof.length;
   for(let i=0;i<=N;i++){ const a=i/N*TAU; for(let j=0;j<P;j++){ const r=prof[j][0]*RL_R, rr=Math.min(prof[j][0],1); pos.push(Math.cos(a)*r,prof[j][1]*RL_R*.5,Math.sin(a)*r); uv.push(.5+Math.cos(a)*rr*.497,.5+Math.sin(a)*rr*.497); } }
@@ -225,7 +225,9 @@ function build(){ const PT={}, TL=new THREE.TextureLoader(); let left=0; const t
     const WH=BLOCK_H+.06;
     const band=new THREE.Mesh(new THREE.TorusGeometry(T.r+.01,.04,12,160),M.gold); band.rotation.x=Math.PI/2; band.position.y=yb+WH; tg.add(band);
     const top=new THREE.Mesh(new THREE.CircleGeometry(T.r,128),new THREE.MeshBasicMaterial({map:tex('lane',3),color:0xffffff,toneMapped:false})); top.rotation.x=-Math.PI/2; top.position.y=yb+WH-.004; tg.add(top);
-    { const fj=new THREE.Mesh(k===TIER.length-1?summitGeo(T.r*FJ_RS[k],T.r*FJ_HS[k]):fujiGeo(T.r*FJ_RS[k],T.r*FJ_HS[k],FJ_Y0[k]),M.fuji);   /* 下の段では山頂は画面の上に切れていて、段を上がるごとに見えてくる */ fj.position.y=yb+WH-.02; tg.add(fj); FUJI[k]=fj; if(TALL&&k===0) fj.scale.y=TALL_H/(T.r*FJ_HS[0]); }
+    { const fj=new THREE.Mesh(k===TIER.length-1?summitGeo(T.r*FJ_RS[k],T.r*FJ_HS[k]):fujiGeo(T.r*FJ_RS[k],T.r*FJ_HS[k],FJ_Y0[k]),M.fuji);   /* 下の段では山頂は画面の上に切れていて、段を上がるごとに見えてくる */ fj.position.y=yb+WH-.02; tg.add(fj); FUJI[k]=fj;
+      /* 縦長のまるまる版：段と段の間は、上の段を下からささえる太い山の胴にする（細いとがった山を引きのばさない）。山頂（3段目の頭）と同じ太さの感じにそろえる */
+      if(TALL && k<TIER.length-1){ const nx=TIER[k+1], y0=yb+WH-.02, y1=nx.y+.06, rB=T.r*.97, rT=nx.r+(k===0?1.55:1.35), mt=M.fuji.map.clone(); mt.wrapS=mt.wrapT=THREE.RepeatWrapping; mt.repeat.set(k===0?5:3,1); mt.needsUpdate=true; const body=new THREE.Mesh(new THREE.CylinderGeometry(rT,rB,y1-y0,120,1,true),new THREE.MeshBasicMaterial({map:mt,color:k===0?0x8f93a8:0xc9cee0})); body.position.y=(y0+y1)/2; tg.add(body); } }
     const aw=TAU/n, rm=T.r+BAY/2, pitch=aw*rm, wb=pitch*WBR, gw=pitch-wb-.04;
     const wm=new THREE.MeshBasicMaterial({map:tex('mt',1),color:0xe6e6ee,toneMapped:false}), mg=mountainGeo(wb*1.2,BAY*1.3,MT_H);
     for(let i=0;i<n;i++){ const a=i*aw, kind=T.holes[i], K=KIND[kind], G=new THREE.Group(); G.position.set(Math.cos(a)*T.r,yb,Math.sin(a)*T.r); G.rotation.y=-a+Math.PI/2;   /* この部品の中では、手前（+z）が外がわ */
@@ -375,14 +377,14 @@ function win(c,title){ sendWin(c); if(c.kind==='jp'){ se('s_jpc',.7); se('fanfar
 /* カメラ：玉を外がわから追いかける */
 function camera(dt){ const c=S.cur, k=c?c.k:0, T=TIER[k]; let ty=T.y, kk=k; if(c && c.ph==='up' && c.t>.5){ kk=k+1; ty=TIER[kk].y; }
   const f=dt>=1?1:1-Math.exp(-dt*3.2); S.camY+=(ty-S.camY)*f; S.camR+=(TIER[kk].r-S.camR)*f; if(S.camH===undefined){ S.camH=CAMHS[0]; S.camL=CAMLYS[0]; } S.camH+=(CAMHS[kk]-S.camH)*f; S.camL+=(CAMLYS[kk]-S.camL)*f; if(S.camX===undefined) S.camX=CAMXS[0]; S.camX+=(CAMXS[kk]-S.camX)*f; const A=LAUNCH_A;
-  for(let i=0;i<TGRP.length;i++){ TGRP[i].visible=FGRP[i].visible=FULL?true:(i===k || i===kk || (kk===TIER.length-1 && i===kk-1)); if(FUJI[i]) FUJI[i].visible=TALL?i!==1:(FULL?i===TIER.length-1:i===kk);   /* 真ん中の富士山は今いる段のぶんだけ出す（下の段の山が上の段にめりこんで見えないように）。3段目は下の2段目の輪も景色として見せる */ for(const g of GATES[i]) g.G.visible=Math.cos(g.a+S.wa[i]-A)>-.05; }
+  for(let i=0;i<TGRP.length;i++){ TGRP[i].visible=FGRP[i].visible=FULL?true:(i===k || i===kk || (kk===TIER.length-1 && i===kk-1)); if(FUJI[i]) FUJI[i].visible=FULL?i===TIER.length-1:i===kk;   /* 真ん中の富士山は今いる段のぶんだけ出す（下の段の山が上の段にめりこんで見えないように）。3段目は下の2段目の輪も景色として見せる */ for(const g of GATES[i]) g.G.visible=Math.cos(g.a+S.wa[i]-A)>-.05; }
   if(c && (c.ph==='rl'||c.ph==='rlwin'||c.ph==='rlend')){ build.tube.visible=false; const RL=build.rl, t=c.ph==='rl'?c.t:(c.ph==='rlup'?0:RL_T+1), u=clamp(t/RL_T,0,1), sw=(1-u)*(1-u), ang=A+1.1*Math.sin(t*.75)*sw+.5*sw, dist=lerp(RL_CD,RL_CD*.93,Math.pow(u,2.2)), hh=lerp(RL_CH,RL_CH*.9,Math.pow(u,1.6)), tp=new THREE.Vector3(Math.cos(ang)*dist*KDR,RL.position.y+hh*KDR+.5*Math.sin(t*1.7)*sw,Math.sin(ang)*dist); if(c.ph==='rlup'){ cam.position.lerp(tp,dt>=1?1:1-Math.exp(-dt*5)); } else cam.position.copy(tp); cam.lookAt(Math.cos(A)*RL_R*.25*u,RL.position.y+.1,Math.sin(A)*RL_R*.25*u); follow.position.set(cam.position.x*.6,cam.position.y+1,cam.position.z*.6); return; }
   build.tube.visible=true;
   if(FULL){ /* まるまる版：3つの段がぜんぶ見える、動かないカメラ */ cam.position.set(Math.cos(A)*F_R,F_H,Math.sin(A)*F_R); cam.lookAt(0,F_LY,0); { const t=build.tube, rr=S.camR+W_TRACK*.6, ta2=A+TUBE_X/rr; t.position.set(Math.cos(ta2)*rr,S.camY+valY(TUBE_X)-.25,Math.sin(ta2)*rr); t.rotation.y=-ta2; } follow.position.set(Math.cos(A)*(S.camR+W_TRACK+1.5),S.camY+2.6,Math.sin(A)*(S.camR+W_TRACK+1.5)); return; }
   const R=S.camR+W_TRACK+(CAMD+S.camX)*KD; cam.position.set(Math.cos(A)*R,S.camY+S.camH*KH,Math.sin(A)*R); cam.lookAt(Math.cos(A)*(S.camR+CAML),S.camY+S.camL+KLY,Math.sin(A)*(S.camR+CAML));
   { const t=build.tube, rr=S.camR+W_TRACK*.6, ta2=A+TUBE_X/rr; t.position.set(Math.cos(ta2)*rr,S.camY+valY(TUBE_X)-.25,Math.sin(ta2)*rr); t.rotation.y=-ta2; }
   follow.position.set(Math.cos(A)*(S.camR+W_TRACK+1.5),S.camY+2.6,Math.sin(A)*(S.camR+W_TRACK+1.5)); }
-const F_R=Q('fr')?+Q('fr'):(TATE?35:22), F_H=Q('fh')?+Q('fh'):(TATE?13.5:8.5), F_LY=Q('fly')?+Q('fly'):(TATE?4.6:1.7);   /* もっと横から見た角度 */
+const F_R=Q('fr')?+Q('fr'):(TATE?34:22), F_H=Q('fh')?+Q('fh'):(TATE?12.5:8.5), F_LY=Q('fly')?+Q('fly'):(TATE?4.2:1.7);   /* もっと横から見た角度 */
 const KDR=Q('kdr')?+Q('kdr'):1; const RL_CD=Q('rcd')?+Q('rcd'):(TATE?10.4:FULL?6.9:7.1), RL_CH=Q('rch')?+Q('rch'):(TATE?15:FULL?4.7:3.8);   /* 山頂のルーレットは、画面のはしぎりぎりまで大きく映す */ const CAMD=Q('cd')?+Q('cd'):4.3, CAMH=Q('ch')?+Q('ch'):2.15, CAML=Q('cl')?+Q('cl'):.6, CAMLY=Q('ly')?+Q('ly'):1.0;
 
 let last=performance.now();
