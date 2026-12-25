@@ -29,7 +29,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}
 <script>
 'use strict';
 /* 全画面の「おめでとう」だけを出すページ。ふだんは何も描かない（すきとおっている）。ゲーム本体かリモコンから合図が来た時だけ出す */
-const VER='1225-124500';
+const VER='1225-124900';
 const Q=new URLSearchParams(location.search), room=(Q.get('room')||'').replace(/[^A-Za-z0-9]/g,'').slice(0,40), $=id=>document.getElementById(id);
 const BALL={silver:['銀の玉','radial-gradient(circle at 35% 30%,#fff,#b9bfca 55%,#6d7480)'],red:['赤玉','radial-gradient(circle at 35% 30%,#ffc0c8,#ff1f3d 55%,#8a0018)'],gold:['金の玉','radial-gradient(circle at 35% 30%,#fff6c9,#ffc93a 55%,#9a6a12)']};
 function fit(){ const tate=innerHeight>innerWidth, b=$('box'); b.classList.toggle('tate',tate); const W=tate?1080:1920, H=tate?1920:1080; b.style.transform='scale('+Math.min(innerWidth/W,innerHeight/H)+')'; } addEventListener('resize',fit); fit();

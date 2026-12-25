@@ -58,7 +58,7 @@ html,body{margin:0;height:100%;background:#050304;overflow:hidden}
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1225-124500'; document.getElementById('ver').textContent=VER;
+const VER='1225-124900'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 const stage=document.getElementById('stage'); function fit(){ const s=Math.min(innerWidth/1920,innerHeight/880); stage.style.transform='scale('+s+') translate(-50%,-50%)'; } addEventListener('resize',fit); fit();
@@ -297,7 +297,7 @@ function update(dt){ S.t+=dt; { const c0=S.cur, on=(c0&&c0.k>=SEA_K&&!/^rl(vid|w
     c.a=c.loc+S.wa[c.k]; const RL=build.rl, u=clamp(c.t/1.6,0,1), e=u*u*(3-2*u); c.rho=lerp(T.r-PIN(c.k),0,e); c.y=lerp(T.y+BR,RL.position.y+3.2,e); RL.visible=false;   /* ルーレットは映像のあとで初めて見せる */
     if(c.t>=1.5){ GATES[c.k][c.hi].hot=false; RL.visible=false; ball.visible=false; c.ph='rlvid'; c.t=0; S.vidDone=false; S.vidMark=(S.vidMark||0)+1;
       /* ルーレット登場の映像を全画面で流す。流せない時（読みこみ失敗など）は飛ばして先へ進む */
-      const v=$('vid'); if(window.__frozen||Q('novid')){ S.vidDone=true; } else { v.style.display='block'; v.currentTime=0; v.muted=false; v.onended=()=>{ S.vidDone=true; }; v.onerror=()=>{ S.vidDone=true; }; const pr=v.play(); if(pr&&pr.catch) pr.catch(()=>{ v.muted=true; const p2=v.play(); if(p2&&p2.catch) p2.catch(()=>{ S.vidDone=true; }); }); } } }
+      const v=$('vid'); if(window.__frozen||Q('novid')){ S.vidDone=true; } else { v.style.display='block'; try{ v.pause(); }catch(e){} v.currentTime=0; v.muted=false; window.__vidMuted=false; v.onended=()=>{ S.vidDone=true; }; v.onerror=()=>{ S.vidDone=true; }; const pr=v.play(); if(pr&&pr.catch) pr.catch(()=>{ v.muted=true; window.__vidMuted=true; const p2=v.play(); if(p2&&p2.catch) p2.catch(()=>{ S.vidDone=true; }); }); } } }
   else if(c.ph==='rlvid'){ if(S.vidDone || c.t>18){ const v=$('vid'); v.pause(); v.style.display='none'; const RL=build.rl; RL.visible=true; RL.scale.setScalar(1); ball.visible=true; S.flash=1;
       const seg=(c.force&&c.force[3]!==undefined)?c.force[3]:Math.floor(Math.random()*8), R=S.rl={seg,t:0,w0:rand(6.5,8),Tb:RL_T*.68};
       /* 盤の回り方（だんだんおそくなる）を先に決めて、止まった時にねらいのマスが手前に来るようにする */
@@ -315,6 +315,9 @@ function update(dt){ S.t+=dt; { const c0=S.cur, on=(c0&&c0.k>=SEA_K&&!/^rl(vid|w
 function done(){ ball.visible=false; S.cur=null; hud(); }
 /* 全画面おめでとう：アドレスに room= がある時、別に置いた全画面のページ（win.html）へ合図を送る */
 const ROOM=(Q('room')||'').replace(/[^A-Za-z0-9]/g,'').slice(0,40); window.__sent=[];
+/* スマホは「画面をさわった時に一度再生した映像」でないと音を出させてくれない。最初にさわった時に、映像を一瞬だけ再生→すぐ止めて、あとで音つきで流せるようにしておく */
+let vidOK=false; function vidUnlock(){ if(vidOK) return; const v=$('vid'); if(!v || v.style.display==='block') return; try{ v.muted=false; const p=v.play(); v.pause(); vidOK=true; if(p&&p.catch) p.catch(()=>{}); }catch(e){} }
+['pointerdown','touchend','click','keydown'].forEach(ev=>addEventListener(ev,vidUnlock,true));
 function sendWin(c){ if(!ROOM || window.__frozen) return; const m={a:'win',kind:c.kind==='jp'?'jp':'chest',by:String(c.by||'').slice(0,24),type:c.type,t:Date.now()}; window.__sent.push(m); try{ new BroadcastChannel('mrise_'+ROOM).postMessage(m); }catch(e){}
   const body=JSON.stringify(m), H=['ntfy.sh','ntfy.envs.net','ntfy.adminforge.de']; const tryH=i=>{ if(i>=H.length) return; fetch('https://'+H[i]+'/mrw'+ROOM,{method:'POST',body}).then(r=>{ if(!r.ok) tryH(i+1); }).catch(()=>tryH(i+1)); }; tryH(0); }
 function win(c,title){ sendWin(c); if(c.kind==='jp'){ se('s_jpc',.7); se('fanfare',.6); se('cheer',.6); se('clap',.5); se('m_rain',.55); } else { se('fanfare',.6); se('cheer',.5); } $('win').style.background=c.kind==='jp'?'#000 url(./img/jp_bg.webp) center/cover no-repeat':''; document.querySelector('#win .chest').style.display=c.kind==='chest'?'block':'none'; S.winT=Q('shot')?999:6; document.querySelector('#win .t1').textContent=title; $('winName').textContent=c.by+' さん'; $('winBall').innerHTML='<i style="background:'+BALL[c.type].css+'"></i>'+BALL[c.type].n+'で 入賞'; $('win').classList.add('show'); }
