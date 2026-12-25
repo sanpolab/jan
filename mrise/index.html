@@ -58,7 +58,7 @@ html,body{margin:0;height:100%;background:#050304;overflow:hidden}
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1225-114500'; document.getElementById('ver').textContent=VER;
+const VER='1225-121500'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 const stage=document.getElementById('stage'); function fit(){ const s=Math.min(innerWidth/1920,innerHeight/880); stage.style.transform='scale('+s+') translate(-50%,-50%)'; } addEventListener('resize',fit); fit();
@@ -255,11 +255,18 @@ audioInit(); addEventListener('pointerdown',audioInit,true); addEventListener('k
 function startRun(c,k){ c.sq=-1; se('swing',.5); const T=TIER[k], kind=draw1(c.type,k,c.force&&c.force[k]), idx=[]; T.holes.forEach((h,i)=>{ if(h===kind) idx.push(i); }); const sg=k%2?-1:1, g=geo(k), W0=WSPD*(7.35/(T.r+BAY/2))*.8;
   /* 先に「どの穴に入るか」を決める。玉は切れ目に着くたびに、正面が壁ならはじかれ、穴なら必ず入る。
      そうなるよう「着く時刻」を組む：最後に着く時にねらいの穴が真正面、その前に着く時はぜんぶ壁の正面。穴が開いているのに入らない、は起きない */
-  let plan=null; for(let tr=0;tr<14000 && !plan;tr++){ const lo=tr<9000?.72:.5, hiW=tr<9000?1.35:1.9, m=tr>13000?1:tr<5000?(Math.random()<.012?1:pick([2,3,3,4,4,4,5,5,6])):pick([1,2,2,3,3,4]), arr=[rand(2.6,tr<9000?3.4:5.5)], B=[]; for(let q=1;q<m;q++){ const tau=rand(.9,1.9); B.push({tau,k:rand(.85,1.1),R:rand(.02,.1)}); arr.push(arr[q-1]+tau); }
-    const D=arr[m-1], h=pick(idx); let d=((LAUNCH_A-GATES[k][h].a-S.wa[k])*sg)%TAU; if(d<0) d+=TAU;
-    for(let mm=0;mm<4 && !plan;mm++){ const w=(d+mm*TAU)/D; if(w<lo*W0 || w>hiW*W0) continue; let ok=front(k,S.wa[k]+sg*w*arr[0]/3).d >= g.gw/2-.12; for(let q=0;q<m-1 && ok;q++){ if(front(k,S.wa[k]+sg*w*arr[q]).d < g.gw/2-.12){ ok=false; break; } } if(ok) plan={arr,B,D,hi:h,w,m}; } }
+  /* 山に当たる時刻は「山の手前の斜面がちょうど切れ目に来る瞬間」にそろえる。玉は斜面に当たって、山の進む向きへ押し出される */
+  let plan=null; const rr=T.r+BAY/2; for(let tr=0;tr<9000 && !plan;tr++){ const lo=tr<6000?.72:.5, hiW=tr<6000?1.35:1.9, D=rand(2.6,tr<6000?10.5:14), h=pick(idx); let d=((LAUNCH_A-GATES[k][h].a-S.wa[k])*sg)%TAU; if(d<0) d+=TAU;
+    for(let mm=0;mm<4 && !plan;mm++){ const w=(d+mm*TAU)/D; if(w<lo*W0 || w>hiW*W0) continue; const P=g.aw/w, gap=(g.aw/2+DC/rr)/w; let t=D-gap; while(D-t<.75) t-=P; if(Math.random()<.2) t-=P;
+      const hits=[]; if(t>=2.5){ hits.push(t); for(;;){ let n=Math.ceil(.8/P); if(Math.random()<.3) n++; const t2=hits[0]-n*P; if(t2<2.5) break; hits.unshift(t2); } if(hits[0]>3.9){ if(hits[0]-P>=2.4 && P>=.7) hits.unshift(hits[0]-P); else continue; } }
+      else if(D>3.7) continue;
+      if(!hits.length && tr<7000 && Math.random()>.04) continue;
+      const arr=[...hits,D], B=[]; for(let q=1;q<arr.length;q++) B.push({tau:arr[q]-arr[q-1],k:rand(1.03,1.22),R:rand(.05,.14)});
+      if(front(k,S.wa[k]+sg*w*arr[0]/3).d < g.gw/2-.12) continue;
+      plan={arr,B,D,hi:h,w,m:arr.length}; } }
   if(!plan){ const h=idx[0]; let d=((LAUNCH_A-GATES[k][h].a-S.wa[k])*sg)%TAU; if(d<0) d+=TAU; const D=d/W0>=2.4?d/W0:(d+TAU)/W0; plan={arr:[D],B:[],D,hi:h,w:W0,m:1}; S.fallback=(S.fallback||0)+1; }
   S.ww[k]=sg*plan.w; Object.assign(c,{k,kind,hi:plan.hi,D:plan.D,Ds:plan.arr[0],arr:plan.arr,B:plan.B,sg,p0:tubeA(k)-LAUNCH_A-.05,ph:'run',t:0,a:tubeA(k),rho:T.r+W_TRACK-BR-.05,y:T.y+BR}); ball.scale.setScalar(1); hud(); }
+const DC=Q('dc')?+Q('dc'):.45, SINK=Q('sink')?+Q('sink'):.25;   /* DC＝山の中心と玉が当たる時の横のずれ。SINK＝切れ目で玉が奥へ入りこむ深さ */
 const WSPD=Q('ws')?+Q('ws'):.34;   /* 穴の輪が回る速さ（1段目） */
 function next(){ if(S.cur || !S.q.length || S.winT>0) return; const c=S.q.shift(); S.cur=c; ball.material=ballMat[c.type]; ball.visible=true; ball.scale.setScalar(1); startRun(c,c.startK||0); }
 function pop(tx,col){ const p=$('pop'); p.innerHTML=tx==='UP!'?'<img src="./img/up.webp" style="height:300px">':'<img src="./img/p_out.webp" style="height:200px">'; p.style.color=col; p.classList.remove('show'); void p.offsetWidth; p.classList.add('show'); }
@@ -270,9 +277,9 @@ function update(dt){ S.t+=dt; { const c0=S.cur, on=(c0&&c0.k>=SEA_K&&!/^rl(vid|w
   const c=S.cur; if(!c){ next(); return; } const T=TIER[c.k]; c.t+=dt;
   if(c.ph==='run'){ const ro=T.r+W_TRACK-BR-.1, rn=T.r+BAY+BR+.05;
     if(c.t<c.Ds){ /* 谷の中を、ふり子のように左右にゆれる。だんだん小さくなって、真ん中の切れ目に寄っていく */
-      const u=c.t/c.Ds; c.a=LAUNCH_A+c.p0*Math.cos(u*Math.PI*1.5)*(1-.45*u);   /* 筒から谷をころがり落ち、向こう側へ一度上がって、戻ってきて切れ目へ */ const ap=clamp(c.t/.45,0,1); c.rho=lerp(T.r+W_TRACK*.6,rn+.03,ap*ap*(3-2*ap)); }   /* 筒を出たらすぐ奥の仕切りに寄って、そのまま仕切りに沿ってゆれる */
+      const u=c.t/c.Ds; c.a=LAUNCH_A+c.p0*Math.cos(u*Math.PI*1.5)*(1-.45*u);   /* 筒から谷をころがり落ち、向こう側へ一度上がって、戻ってきて切れ目へ */ const ap=clamp(c.t/.45,0,1), sk=clamp((c.t-(c.Ds-.22))/.22,0,1); c.rho=lerp(T.r+W_TRACK*.6,rn+.03,ap*ap*(3-2*ap))-SINK*sk*sk; }   /* 筒を出たらすぐ奥の仕切りに寄って、そのまま仕切りに沿ってゆれる */
     else { /* 切れ目に着いた時、正面が壁だった：回ってくる壁に押されて、横と手前にはじかれ、谷をころがって戻ってくる */
-      let q=0; while(q<c.arr.length-2 && c.t>=c.arr[q+1]) q++; const b=c.B[q]; if(c.sq!==q){ c.sq=q; if(b && c.t<c.D) se('heavy',.4); } if(b && c.t<c.D){ const s0=clamp((c.t-c.arr[q])/b.tau,0,1), e=4*s0*(1-s0), A=clamp(Math.abs(S.ww[c.k])*rn*b.tau/4*b.k,.6,1.5); c.rho=rn+b.R*e; c.a=LAUNCH_A+Math.sign(S.ww[c.k])*A*e/c.rho; }   /* 山に押されて、山と同じ速さで横へ動き出し、谷の坂でゆっくり止まって戻ってくる */ else { c.rho=rn; c.a=LAUNCH_A; } }
+      let q=0; while(q<c.arr.length-2 && c.t>=c.arr[q+1]) q++; const b=c.B[q]; if(c.sq!==q){ c.sq=q; if(b && c.t<c.D) se('heavy',.4); } if(b && c.t<c.D){ const s0=clamp((c.t-c.arr[q])/b.tau,0,1), e=4*s0*(1-s0), A=clamp(Math.abs(S.ww[c.k])*rn*b.tau/4*b.k,.5,2.6), o1=clamp(s0/.14,0,1), o2=clamp((s0-.86)/.14,0,1); c.rho=rn-SINK*(1-o1*(2-o1))-SINK*o2*o2+b.R*e; c.a=LAUNCH_A+Math.sign(S.ww[c.k])*A*e/c.rho; }   /* 山に押されて、山と同じ速さで横へ動き出し、谷の坂でゆっくり止まって戻ってくる */ else { c.rho=rn-SINK; c.a=LAUNCH_A; } }
     c.y=T.y+BR+valY((c.a-LAUNCH_A)*c.rho); if(c.t>=c.D){ se('m_in',.5); c.ph='in'; c.t=0; c.loc=wrapA(GATES[c.k][c.hi].a+(c.a-LAUNCH_A)); c.r0=c.rho; } }
   else if(c.ph==='in'){ const u=clamp(c.t/.5,0,1); c.a=c.loc+S.wa[c.k]; c.rho=lerp(c.r0,T.r-PIN(c.k),u*u*(3-2*u)); c.y=T.y+BR+.12*Math.sin(Math.PI*Math.min(1,u*1.6))*(u<.62?1:0); if(u>=1){ c.t=0; S.stat[c.k+c.kind]=(S.stat[c.k+c.kind]||0)+1; const g=GATES[c.k][c.hi]; g.hot=true;
       if(c.kind==='out'){ c.ph='out'; se('bad',.35); }
@@ -324,7 +331,7 @@ function frame(now){ const dt=Math.min(.05,(now-last)/1000); last=now; if(!windo
 /* 点検用：時間を手で進める */
 window.__step=(sec)=>{ const n=Math.ceil(sec/(1/60)); for(let i=0;i<n;i++){ update(sec/n); camera(sec/n); } faceCam(); renderer.render(scene,cam); };
 window.__add=(n,type,by,force)=>{ addBalls(n,type,by); if(force) S.q[S.q.length-1].force=force; };
-window.__S=S; window.__upd=update; window.__planTest=(k,n)=>{ S.fallback=0; let bad=0, mm=[0,0,0,0,0], wmin=9, wmax=0; for(let i=0;i<n;i++){ S.wa[k]=Math.random()*TAU; const c={type:'silver'}; startRun(c,k); mm[c.arr.length]++; const w=Math.abs(S.ww[k]); wmin=Math.min(wmin,w); wmax=Math.max(wmax,w); const g=geo(k); for(let q=0;q<c.arr.length-1;q++) if(front(k,S.wa[k]+S.ww[k]*c.arr[q]).d<g.gw/2-.12) bad++; if(front(k,S.wa[k]+S.ww[k]*c.D).d>.05) bad++; const hk=Math.round(((LAUNCH_A-(S.wa[k]+S.ww[k]*c.D))/g.aw%g.n+g.n))%g.n; if(TIER[k].holes[hk]!==c.kind) bad++; } S.cur=null; return {bad,fallback:S.fallback,mm,wmin,wmax}; }; window.__wide=()=>{ cam.position.set(0,13.5,15.5); cam.lookAt(0,1.6,0); renderer.render(scene,cam); };
+window.__S=S; window.__upd=update; window.__planTest=(k,n)=>{ S.fallback=0; let bad=0, mm=[0,0,0,0,0,0,0,0,0,0,0,0,0,0], wmin=9, wmax=0, tmin=9; for(let i=0;i<n;i++){ S.wa[k]=Math.random()*TAU; const c={type:'silver'}; startRun(c,k); mm[c.arr.length]++; const w=Math.abs(S.ww[k]); wmin=Math.min(wmin,w); wmax=Math.max(wmax,w); const g=geo(k); for(let q=0;q<c.arr.length-1;q++){ if(front(k,S.wa[k]+S.ww[k]*c.arr[q]).d<g.gw/2-.12) bad++; tmin=Math.min(tmin,c.B[q].tau); } if(front(k,S.wa[k]+S.ww[k]*c.D).d>.05) bad++; const hk=Math.round(((LAUNCH_A-(S.wa[k]+S.ww[k]*c.D))/g.aw%g.n+g.n))%g.n; if(TIER[k].holes[hk]!==c.kind) bad++; } S.cur=null; return {bad,fallback:S.fallback,mm,wmin,wmax,tmin}; }; window.__wide=()=>{ cam.position.set(0,13.5,15.5); cam.lookAt(0,1.6,0); renderer.render(scene,cam); };
 window.__sim=(type,n)=>{ const r={}; for(let i=0;i<n;i++){ let k=0, res; for(;;){ res=draw1(type,k); if(res==='up' && k<2){ k++; continue; } break; } r[k+res]=(r[k+res]||0)+1; } return r; };
 document.getElementById('tp').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; addBalls(1,b.dataset.t,'テスト'); if(b.dataset.f) S.q[S.q.length-1].force=b.dataset.f==='3'?['up','up','up',0]:b.dataset.f==='2'?['up','up','up']:['up','chest']; }); if(Q('ui')==='0') document.getElementById('tp').style.display='none';
 document.fonts.ready.then(()=>{ /* 文字の形が読めてから札を作り直す */ window.__ready=true; });
