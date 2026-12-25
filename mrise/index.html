@@ -10,9 +10,9 @@ html,body{margin:0;height:100%;background:#050304;overflow:hidden}
 #stage{position:fixed;left:50%;top:50%;width:1920px;height:880px;transform-origin:0 0;overflow:hidden;background:#070a1a url(./img/bg.webp) center 30%/cover no-repeat}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 .hud{position:absolute;font-family:JS,'Noto Serif CJK JP','Noto Serif JP','Yu Mincho',serif;font-weight:900;color:#fff6dc;pointer-events:none}
-#who{right:26px;bottom:14px;width:640px;height:114px;background:url(./img/f_band.webp) center/100% 100% no-repeat;font-size:30px;line-height:112px;white-space:nowrap;text-align:left;padding-left:100px;box-sizing:border-box;overflow:hidden}
-#who b{background:linear-gradient(180deg,#fff3c4,#e9c46a 45%,#b98a2e 56%,#f3d98b);-webkit-background-clip:text;background-clip:text;color:transparent}
-#who i{position:absolute;left:21px;top:37px;width:40px;height:40px;border-radius:50%;box-shadow:inset -5px -6px 9px rgba(0,0,0,.45),0 0 10px rgba(255,255,255,.3)}
+#who{left:22px;top:12px;width:980px;height:168px;background:url(./img/f_band.webp) center/100% 100% no-repeat;font-size:40px;line-height:164px;white-space:nowrap;text-align:left;padding-left:150px;padding-right:46px;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;color:#f3d98b}
+#who b{font-size:66px;color:#fff;margin-right:.12em;vertical-align:-5px;text-shadow:0 0 14px #ffb300,0 4px 0 #2a1600,0 0 4px #000}
+#who i{position:absolute;left:32px;top:54px;width:60px;height:60px;border-radius:50%;box-shadow:inset -5px -6px 9px rgba(0,0,0,.45),0 0 10px rgba(255,255,255,.3)}
 #stageNo{right:26px;top:14px;width:210px;height:70px;background:url(./img/f_small.webp) center/100% 100% no-repeat;font-size:30px;line-height:68px;text-align:center;letter-spacing:.12em;color:#f3d98b}
 #wait{right:246px;top:14px;width:250px;height:70px;background:url(./img/f_small.webp) center/100% 100% no-repeat;font-size:24px;line-height:68px;text-align:center;color:#cfc4a6}
 #wait b{font-size:38px;color:#e9c46a;margin:0 8px;vertical-align:-3px}
@@ -58,7 +58,7 @@ html,body{margin:0;height:100%;background:#050304;overflow:hidden}
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1225-131500'; document.getElementById('ver').textContent=VER;
+const VER='1225-134500'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 const stage=document.getElementById('stage'); function fit(){ const s=Math.min(innerWidth/1920,innerHeight/880); stage.style.transform='scale('+s+') translate(-50%,-50%)'; } addEventListener('resize',fit); fit();
@@ -118,7 +118,7 @@ function plateTex(kind){ const k=KIND[kind], c=document.createElement('canvas');
   g.lineWidth=14; g.strokeStyle=(kind==='out'||kind==='chest')?'rgba(255,255,255,.75)':'rgba(40,0,10,.85)'; g.strokeText(k.tx,256,118); g.fillStyle=k.ink; g.fillText(k.tx,256,118);
   const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; return t; }
 const GATES=[], TGRP=[], FGRP=[];
-const VAL_H=Q('vh')?+Q('vh'):.62, VAL_W=5.2, NOTCH=.62, BLOCK_H=1.1, MT_H=1.3, WBR=.36, DEPTH=Q('dp')?+Q('dp'):2.0, RL_UP=Q('ru')?+Q('ru'):1.7, RL_T=10, FJ_RS=(Q('frs')||'.97,.96,.8').split(',').map(Number), CAMXS=(Q('cxs')||'0,0,1.8').split(',').map(Number), FJ_HS=(Q('fhs')||'1.15,.68,.6').split(',').map(Number), CAMHS=(Q('chs')||'2.15,2.15,4.2').split(',').map(Number), CAMLYS=(Q('lys')||'1.0,1.0,1.25').split(',').map(Number), FJ_Y0=(Q('fy0')||'0,0,.44').split(',').map(Number), FJ_C=Q('fc')?+Q('fc'):.9;   /* WBR＝穴1つぶんのうち、山（壁）がしめる割合 */   /* VAL_H＝谷の深さ（左右のはしの高さ）、NOTCH＝真ん中の切れ目の半分のはば */
+const VAL_H=Q('vh')?+Q('vh'):.62, VAL_W=5.2, NOTCH=.62, BLOCK_H=1.1, MT_H=1.3, WBR=.36, DEPTH=Q('dp')?+Q('dp'):2.0, RL_UP=Q('ru')?+Q('ru'):1.7, RL_T=10, FJ_RS=(Q('frs')||'.97,.96,.8').split(',').map(Number), CAMXS=(Q('cxs')||'0,0,.7').split(',').map(Number), FJ_HS=(Q('fhs')||'1.15,.68,.6').split(',').map(Number), CAMHS=(Q('chs')||'2.15,2.15,3.9').split(',').map(Number), CAMLYS=(Q('lys')||'1.0,1.0,1.25').split(',').map(Number), FJ_Y0=(Q('fy0')||'0,0,.44').split(',').map(Number), FJ_C=Q('fc')?+Q('fc'):.9;   /* WBR＝穴1つぶんのうち、山（壁）がしめる割合 */   /* VAL_H＝谷の深さ（左右のはしの高さ）、NOTCH＝真ん中の切れ目の半分のはば */
 const valY=x=>{ const u=Math.min(1,Math.abs(x)/VAL_W); return VAL_H*u*u*(1.5-.5*u); };
 const wrapA=a=>{ a%=TAU; if(a>Math.PI) a-=TAU; if(a<-Math.PI) a+=TAU; return a; };
 /* 輪の形の部品を作る（prof＝[半径,高さ] の並び。高さには谷の形が足される。gap を入れると真ん中だけ切れる） */
@@ -325,11 +325,11 @@ function win(c,title){ sendWin(c); if(c.kind==='jp'){ se('s_jpc',.7); se('fanfar
 function camera(dt){ const c=S.cur, k=c?c.k:0, T=TIER[k]; let ty=T.y, kk=k; if(c && c.ph==='up' && c.t>.5){ kk=k+1; ty=TIER[kk].y; }
   const f=dt>=1?1:1-Math.exp(-dt*3.2); S.camY+=(ty-S.camY)*f; S.camR+=(TIER[kk].r-S.camR)*f; if(S.camH===undefined){ S.camH=CAMHS[0]; S.camL=CAMLYS[0]; } S.camH+=(CAMHS[kk]-S.camH)*f; S.camL+=(CAMLYS[kk]-S.camL)*f; if(S.camX===undefined) S.camX=CAMXS[0]; S.camX+=(CAMXS[kk]-S.camX)*f; const A=LAUNCH_A;
   for(let i=0;i<TGRP.length;i++){ TGRP[i].visible=FGRP[i].visible=i===k || i===kk || (kk===TIER.length-1 && i===kk-1); if(FUJI[i]) FUJI[i].visible=i===kk;   /* 真ん中の富士山は今いる段のぶんだけ出す（下の段の山が上の段にめりこんで見えないように）。3段目は下の2段目の輪も景色として見せる */ for(const g of GATES[i]) g.G.visible=Math.cos(g.a+S.wa[i]-A)>-.05; }
-  if(c && (c.ph==='rl'||c.ph==='rlwin'||c.ph==='rlend')){ build.tube.visible=false; const RL=build.rl, t=c.ph==='rl'?c.t:(c.ph==='rlup'?0:RL_T+1), u=clamp(t/RL_T,0,1), sw=(1-u)*(1-u), ang=A+1.1*Math.sin(t*.75)*sw+.5*sw, dist=lerp(RL_CD,RL_CD*.78,Math.pow(u,2.2)), hh=lerp(RL_CH,RL_CH*.8,Math.pow(u,1.6)), tp=new THREE.Vector3(Math.cos(ang)*dist,RL.position.y+hh+.5*Math.sin(t*1.7)*sw,Math.sin(ang)*dist); if(c.ph==='rlup'){ cam.position.lerp(tp,dt>=1?1:1-Math.exp(-dt*5)); } else cam.position.copy(tp); cam.lookAt(Math.cos(A)*RL_R*.25*u,RL.position.y+.1,Math.sin(A)*RL_R*.25*u); follow.position.set(cam.position.x*.6,cam.position.y+1,cam.position.z*.6); return; }
+  if(c && (c.ph==='rl'||c.ph==='rlwin'||c.ph==='rlend')){ build.tube.visible=false; const RL=build.rl, t=c.ph==='rl'?c.t:(c.ph==='rlup'?0:RL_T+1), u=clamp(t/RL_T,0,1), sw=(1-u)*(1-u), ang=A+1.1*Math.sin(t*.75)*sw+.5*sw, dist=lerp(RL_CD,RL_CD*.93,Math.pow(u,2.2)), hh=lerp(RL_CH,RL_CH*.9,Math.pow(u,1.6)), tp=new THREE.Vector3(Math.cos(ang)*dist,RL.position.y+hh+.5*Math.sin(t*1.7)*sw,Math.sin(ang)*dist); if(c.ph==='rlup'){ cam.position.lerp(tp,dt>=1?1:1-Math.exp(-dt*5)); } else cam.position.copy(tp); cam.lookAt(Math.cos(A)*RL_R*.25*u,RL.position.y+.1,Math.sin(A)*RL_R*.25*u); follow.position.set(cam.position.x*.6,cam.position.y+1,cam.position.z*.6); return; }
   build.tube.visible=true; const R=S.camR+W_TRACK+CAMD+S.camX; cam.position.set(Math.cos(A)*R,S.camY+S.camH,Math.sin(A)*R); cam.lookAt(Math.cos(A)*(S.camR+CAML),S.camY+S.camL,Math.sin(A)*(S.camR+CAML));
   { const t=build.tube, rr=S.camR+W_TRACK*.6, ta2=A+TUBE_X/rr; t.position.set(Math.cos(ta2)*rr,S.camY+valY(TUBE_X)-.25,Math.sin(ta2)*rr); t.rotation.y=-ta2; }
   follow.position.set(Math.cos(A)*(S.camR+W_TRACK+1.5),S.camY+2.6,Math.sin(A)*(S.camR+W_TRACK+1.5)); }
-const RL_CD=Q('rcd')?+Q('rcd'):10, RL_CH=Q('rch')?+Q('rch'):5.8; const CAMD=Q('cd')?+Q('cd'):4.3, CAMH=Q('ch')?+Q('ch'):2.15, CAML=Q('cl')?+Q('cl'):.6, CAMLY=Q('ly')?+Q('ly'):1.0;
+const RL_CD=Q('rcd')?+Q('rcd'):8.3, RL_CH=Q('rch')?+Q('rch'):5.6; const CAMD=Q('cd')?+Q('cd'):4.3, CAMH=Q('ch')?+Q('ch'):2.15, CAML=Q('cl')?+Q('cl'):.6, CAMLY=Q('ly')?+Q('ly'):1.0;
 
 let last=performance.now();
 const _q=new THREE.Quaternion();
