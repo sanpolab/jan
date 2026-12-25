@@ -4347,7 +4347,7 @@ document.body.appendChild(appScript)
    つなぎ先は2つ：①TikFinity（このPCで動かしている時。ws://localhost:21213）②スマホ用のつなぎ先（ユーザー名とキーを、この端末にだけ保存して使う）。
    キーはこのページの中（コード・アドレス）には書かない。端末の保存場所（bj_cloud）にだけ置き、画面にも記録にも出さない。
    ゲームへは BJ.gift / BJ.chat だけを呼ぶ（勝ち負け・配るカードには一切さわらない）。連続ギフトは、連打が終わった時の合計を1回だけ渡す */
-(()=>{ const VER='1225-190648';
+(()=>{ const VER='1225-201803';
   const $=id=>document.getElementById(id), LS={get(k,d){ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v); }catch(e){ return d; } },set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }};
   let CLOUD=LS.get('bj_cloud',null)||{}; const PEN_DEF='1：変顔を10秒／早口言葉を3回／ほめ言葉を3つ言う\n100：ものまねをする／腕立て10回／あいうえお作文\n1000：歌を1曲うたう／黒歴史を1つ話す／リスナーの決めたセリフを全力で言う'; const PEN6='500：変顔を10秒／早口言葉を3回／ほめ言葉を3つ言う\n1000：ものまねをする／あいうえお作文／腕立て10回\n2000：歌をワンフレーズうたう／決めポーズで自己紹介／語尾に「にゃん」で1分\n3000：歌を1曲うたう／リスナーの決めたセリフを全力で言う／スクワット20回\n5000：黒歴史を1つ話す／リスナーの質問に3つ正直に答える／全力でアイドルの自己紹介\n10000：リスナーの決めた罰を1つやる／次の配信のタイトルをリスナーが決める／愛の告白を全力で';
   const OPT=Object.assign({free:false,min:1,bet:500,gname:'',unit:'coin',pen:PEN6,penOn:true,hold:true},LS.get('bj_opts',null)||{});
@@ -4439,6 +4439,8 @@ document.body.appendChild(appScript)
   pb.innerHTML='<div class="t" style="font-weight:800;font-size:4.1cqw;line-height:1.2;letter-spacing:.12cqw;background:linear-gradient(180deg,#fff6d2 5%,#f2d38a 45%,#c9963c 95%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 .22cqw .15cqw rgba(0,0,0,.75))"></div><div class="s" style="font-weight:700;font-size:1.5cqw;letter-spacing:.08cqw;margin-top:.9cqw;color:#ead9ae;text-shadow:0 .12cqw .25cqw rgba(0,0,0,.8)"></div>'; main.appendChild(pb);
   const tag=document.createElement('div'); tag.style.cssText='position:absolute;left:1.1%;top:2%;max-width:46%;opacity:0;transition:opacity .5s;'+capsule; main.appendChild(tag);
   const pT=pb.querySelector('.t'), pS=pb.querySelector('.s'); let pen=null, prevPh='', lastId=null;
+  /* 右上のクレジット */
+  { const cr=document.createElement('div'); cr.textContent='©かりねこ'; cr.style.cssText='position:absolute;right:1.2%;top:1.6%;font:700 1.35cqw/1.2 '+MIN+';letter-spacing:.08cqw;color:#f3e3b6;opacity:.9;text-shadow:0 .1cqw .25cqw rgba(0,0,0,.9),0 0 .5cqw rgba(0,0,0,.6);pointer-events:none;white-space:nowrap'; main.appendChild(cr); }
   /* ===== 音：カードを配る音（パックと同じ音）・チップを置く音・静かなBGM。どれも設定で切れる。BGMは小さめの音で、ずっとくり返す ===== */
   const SND={}; for(const [k,f,lp] of [['card','snd/card.mp3',0],['chip','snd/chip.mp3',0],['bgm','snd/bgm.mp3',1]]){ try{ const a=new Audio(f); a.preload='auto'; a.loop=!!lp; SND[k]=a; }catch(e){} }
   const se=(k,vol)=>{ if(OPT.se===false||!SND[k]) return; try{ const a=SND[k].cloneNode(); a.volume=vol; const pr=a.play(); if(pr&&pr.catch) pr.catch(()=>{}); }catch(e){} };
