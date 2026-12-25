@@ -87,7 +87,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}   /* ゲ�
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1225-190000'; document.getElementById('ver').textContent=VER;
+const VER='1225-191500'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 /* 画面の形：ふつうは細い横長（1920×880）。アドレスに full=1 を付けると1画面まるまる（横長の画面なら1920×1080、縦長の画面なら1080×1920。full=yoko / full=tate で決め打ちもできる） */
@@ -380,7 +380,7 @@ function camera(dt){ const c=S.cur, k=c?c.k:0, T=TIER[k]; let ty=T.y, kk=k; if(c
   const R=S.camR+W_TRACK+(CAMD+S.camX)*KD; cam.position.set(Math.cos(A)*R,S.camY+S.camH*KH,Math.sin(A)*R); cam.lookAt(Math.cos(A)*(S.camR+CAML),S.camY+S.camL+KLY,Math.sin(A)*(S.camR+CAML));
   { const t=build.tube, rr=S.camR+W_TRACK*.6, ta2=A+TUBE_X/rr; t.position.set(Math.cos(ta2)*rr,S.camY+valY(TUBE_X)-.25,Math.sin(ta2)*rr); t.rotation.y=-ta2; }
   follow.position.set(Math.cos(A)*(S.camR+W_TRACK+1.5),S.camY+2.6,Math.sin(A)*(S.camR+W_TRACK+1.5)); }
-const F_R=Q('fr')?+Q('fr'):(TATE?30:19), F_H=Q('fh')?+Q('fh'):(TATE?36:12.5), F_LY=Q('fly')?+Q('fly'):(TATE?1.0:.8);
+const F_R=Q('fr')?+Q('fr'):(TATE?44:22), F_H=Q('fh')?+Q('fh'):(TATE?19:8.5), F_LY=Q('fly')?+Q('fly'):(TATE?2.0:1.7);   /* もっと横から見た角度 */
 const KDR=Q('kdr')?+Q('kdr'):1; const RL_CD=Q('rcd')?+Q('rcd'):(TATE?10.4:FULL?6.9:7.1), RL_CH=Q('rch')?+Q('rch'):(TATE?15:FULL?4.7:3.8);   /* 山頂のルーレットは、画面のはしぎりぎりまで大きく映す */ const CAMD=Q('cd')?+Q('cd'):4.3, CAMH=Q('ch')?+Q('ch'):2.15, CAML=Q('cl')?+Q('cl'):.6, CAMLY=Q('ly')?+Q('ly'):1.0;
 
 let last=performance.now();
@@ -438,14 +438,15 @@ let RELOAD=false; setInterval(()=>{ fetch('ver.txt?'+Date.now(),{cache:'no-store
 setInterval(()=>{ if(RELOAD && !S.cur && !S.q.length && !window.__frozen) location.reload(); },1000);
 
 /* ───── © メダルスター の表記と、ごく薄い「AI学習禁止」の表記。設定やアドレスでは消せない。消されたり隠されたりしても2秒ごとに出し直す ───── */
-function mark(par){ const P='important', set=(el,o)=>{ for(const k in o) el.style.setProperty(k,o[k],P); };
+function mark(par,mid,up){ const P='important', set=(el,o)=>{ for(const k in o) el.style.setProperty(k,o[k],P); };
   let c=par.querySelector(':scope > [data-m="c"]'); if(!c){ c=document.createElement('div'); c.dataset.m='c'; par.appendChild(c); } if(c.textContent!=='\u00a9 メダルスター') c.textContent='\u00a9 メダルスター';
-  set(c,{position:'absolute',right:'30px',bottom:'24px',left:'auto',top:'auto','z-index':'90',display:'block',visibility:'visible',opacity:'1',transform:'none',filter:'none','font':"900 54px 'Hiragino Kaku Gothic ProN','Noto Sans CJK JP','Yu Gothic',sans-serif",color:'#fff','letter-spacing':'.02em','white-space':'nowrap','text-shadow':'0 0 6px rgba(0,0,0,.9),0 2px 3px rgba(0,0,0,.9)','pointer-events':'none','clip-path':'none'});
+  set(c,{position:'absolute',right:mid?'auto':'30px',bottom:(up||24)+'px',left:mid?'50%':'auto',top:'auto','z-index':'90',display:'block',visibility:'visible',opacity:'1',transform:mid?'translateX(-50%)':'none',filter:'none','font':"900 54px 'Hiragino Kaku Gothic ProN','Noto Sans CJK JP','Yu Gothic',sans-serif",color:'#fff','letter-spacing':'.02em','white-space':'nowrap','text-shadow':'0 0 6px rgba(0,0,0,.9),0 2px 3px rgba(0,0,0,.9)','pointer-events':'none','clip-path':'none'});
   let n=par.querySelector(':scope > [data-m="n"]'); if(!n){ n=document.createElement('div'); n.dataset.m='n'; n.setAttribute('aria-label','AI学習禁止 No AI training © メダルスター'); par.appendChild(n); }
   const svg="<svg xmlns='http://www.w3.org/2000/svg' width='760' height='300'><g transform='rotate(-16 380 150)' font-family='sans-serif' font-weight='900' fill='white'><text x='30' y='120' font-size='44'>AI学習禁止 NO AI TRAINING</text><text x='150' y='230' font-size='34'>\u00a9 メダルスター 無断複製・AI学習禁止</text></g></svg>";
   set(n,{position:'absolute',inset:'0','z-index':'91',display:'block',visibility:'visible',opacity:String(MARK_OP),'pointer-events':'none','background-image':'url("data:image/svg+xml;utf8,'+encodeURIComponent(svg)+'")','background-repeat':'repeat','background-size':'760px 300px','mix-blend-mode':'normal',transform:'none',filter:'none'}); }
 const MARK_OP=.035;
-mark(stage); setInterval(()=>mark(stage),2000);
+/* ©の場所：細い版は右下の少し上（レーンの上）、まるまる版はいちばん下の真ん中 */
+mark(stage,!!FULL,FULL?24:104); setInterval(()=>mark(stage,!!FULL,FULL?24:104),2000);
 document.getElementById('tp').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; if(b.dataset.g){ const a=b.dataset.g.split('|'); window.__gift(a[0],+a[1],'テスト',1); return; } if(b.dataset.x2){ startX2(); return; } addBalls(1,b.dataset.t,'テスト'); if(b.dataset.f) S.q[S.q.length-1].force=b.dataset.f==='4'?['retry']:b.dataset.f==='3'?['up','up','up',0]:b.dataset.f==='2'?['up','up','up']:['up','chest']; }); if(Q('ui')!=='1'){ document.getElementById('tp').style.display='none'; document.getElementById('note').style.display='none'; }   /* テストのボタンと版の番号は、ふだんは画面に出さない（テストはリモコンから）。アドレスに ui=1 を付けた時だけ出る */
 document.fonts.ready.then(()=>{ /* 文字の形が読めてから札を作り直す */ window.__ready=true; });
 Promise.all([document.fonts.load("900 40px JS"),document.fonts.load("40px DELA")]).catch(()=>{}).then(()=>{ build(); window.__built=true; if(Q('demo')){ const NM=['たぬ吉','ぽんた','みけ','そら','りく','はな']; setInterval(()=>{ if(S.q.length<3) addBalls(1,pick(['silver','silver','silver','red','gold']),pick(NM)); },1500); } requestAnimationFrame(frame); });
