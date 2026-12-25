@@ -4,7 +4,7 @@
 body{margin:0;padding:16px;background:#14100a;color:#f3e7c8;font:16px/1.6 system-ui,sans-serif}h1{font-size:20px;margin:0 0 12px}h2{font-size:16px;margin:22px 0 6px;color:#ffd27a}
 .u{background:#000;border:1px solid #6b5521;border-radius:8px;padding:10px;font:13px/1.4 monospace;word-break:break-all;user-select:all}
 button{font:inherit;font-weight:700;padding:12px 16px;margin:8px 8px 0 0;border-radius:10px;border:1px solid #e9c46a;background:#3a2a08;color:#ffe9a3}button:active{background:#6b5521}
-input{font:inherit;padding:10px;border-radius:8px;border:1px solid #6b5521;background:#000;color:#fff;width:14em;max-width:100%}#msg{min-height:1.6em;margin-top:10px}small{color:#b8a67a}
+input{font:inherit;padding:10px;border-radius:8px;border:1px solid #6b5521;background:#000;color:#fff;width:14em;max-width:100%}#msg{position:sticky;bottom:0;background:#14100a;padding:8px 0;min-height:1.6em;margin-top:10px}small{color:#b8a67a}
 </style></head><body>
 <h1>富士山のゲーム リモコン</h1>
 <h2>① ゲーム本体（細い画面）</h2><div class="u" id="ug"></div><button id="cg">コピー</button>
@@ -12,6 +12,7 @@ input{font:inherit;padding:10px;border-radius:8px;border:1px solid #6b5521;backg
 <h2>② 全画面おめでとう</h2><small>配信ソフトで、画面ぜんたいの大きさで、いちばん上に重ねてください。ふだんは何も映りません（すきとおっています）。</small><div class="u" id="uw"></div><button id="cw">コピー</button>
 <h2>③ ためしに出す</h2><input id="nm" placeholder="名前（空ならテスト）" maxlength="20"><br><button data-k="chest">宝箱のおめでとうを出す</button><button data-k="jp">JACKPOTのおめでとうを出す</button><button data-k="x2">2倍タイムの全画面だけ出す（見え方の確認）</button>
 <h2>④ 2倍タイム</h2><small>始めてから1分の間に届いたギフトだけ、玉が2倍になります。前から並んでいた玉は2倍になりません。</small><br><button data-c="x2">2倍タイムを始める（1分）</button><button data-c="x2off">2倍タイムを止める</button>
+<h2>⑤ テスト（ゲームの画面にはボタンを出しません。ここから動かします）</h2><small>押してからゲームに届くまで、数秒かかることがあります。</small><br><button data-c="ball:silver">銀の玉を1発</button><button data-c="ball:red">赤玉を1発</button><button data-c="ball:gold">金の玉を1発</button><br><button data-c="f1">必ず宝箱まで行く玉</button><button data-c="f2">ルーレットまで行く玉</button><button data-c="f3">ジャックポット確定の玉</button><button data-c="f4">リトライに入る玉</button><br><button data-c="gift:ハートミー|1">ハートミーが届いたことにする（赤玉）</button><button data-c="gift:歌うキノコ|99">歌うキノコが届いたことにする（銀の玉）</button><button data-c="gift:マネーガン|500">マネーガンが届いたことにする（2倍タイム）</button>
 <div id="msg"></div><small id="rm"></small>
 <script>
 'use strict';

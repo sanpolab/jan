@@ -52,19 +52,21 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}
 <script>
 'use strict';
 /* 全画面の「おめでとう」だけを出すページ。ふだんは何も描かない（すきとおっている）。ゲーム本体かリモコンから合図が来た時だけ出す */
-const VER='1225-181500';
+const VER='1225-183000';
 const Q=new URLSearchParams(location.search), room=(Q.get('room')||'').replace(/[^A-Za-z0-9]/g,'').slice(0,40), $=id=>document.getElementById(id);
 const BALL={silver:['銀の玉','radial-gradient(circle at 35% 30%,#fff,#b9bfca 55%,#6d7480)'],red:['赤玉','radial-gradient(circle at 35% 30%,#ffc0c8,#ff1f3d 55%,#8a0018)'],gold:['金の玉','radial-gradient(circle at 35% 30%,#fff6c9,#ffc93a 55%,#9a6a12)']};
-function fit(){ const tate=innerHeight>innerWidth, b=$('box'); b.classList.toggle('tate',tate); const W=tate?1080:1920, H=tate?1920:1080; b.style.transform='scale('+Math.min(innerWidth/W,innerHeight/H)+')'; } addEventListener('resize',fit); fit();
+/* 縦画面に固定（配信が縦なので）。横長で使いたい時だけ、アドレスに yoko=1 を付ける */
+const isTate=()=>Q.get('yoko')!=='1';
+function fit(){ const tate=isTate(), b=$('box'); b.classList.toggle('tate',tate); const W=tate?1080:1920, H=tate?1920:1080; b.style.transform='scale('+Math.min(innerWidth/W,innerHeight/H)+')'; } addEventListener('resize',fit); fit();
 let hideT=0, seen={}; window.__shown=0;
-const X2_TATE=()=>innerHeight>innerWidth, X2_VW=()=>innerWidth, X2_VH=()=>innerHeight;
+const X2_TATE=()=>isTate(), X2_VW=()=>innerWidth, X2_VH=()=>innerHeight;
 /* ───── 2倍タイムが始まった時の全画面の知らせ（4秒ほど） ───── */
 function x2Show(by){ const el=document.getElementById('xx'); if(!el) return; const tate=X2_TATE(), W=tate?1080:1920, H=tate?1920:1080, b=el.querySelector('.xb'), vw=X2_VW(), vh=X2_VH(); b.style.width=W+'px'; b.style.transform='scale('+Math.min(vw/W,vh/H)+')'; el.querySelector('.xi').style.width=(tate?1000:1500)+'px';
   const xn=el.querySelector('.xn'); xn.textContent=''; if(by){ const nm=String(by).slice(0,24), w=[...nm].reduce((a,ch)=>a+(ch.charCodeAt(0)<256?.62:1),0), fs=Math.max(40,Math.min(150,Math.floor((tate?1000:1500)/(w+1.35)))); for(const [t,z] of [[nm,fs],[' さん',Math.round(fs*.42)]]){ const o=document.createElement('span'); o.className='nm'; o.style.fontSize=z+'px'; for(const k of ['s','f']){ const x=document.createElement('span'); x.className=k; x.textContent=t; o.append(x); } xn.append(o); } }
   el.classList.remove('out','show'); void el.offsetWidth; el.classList.add('show'); clearTimeout(x2Show.t); x2Show.t=setTimeout(()=>{ el.classList.add('out'); setTimeout(()=>el.classList.remove('show','out'),520); },4200); window.__x2shown=(window.__x2shown||0)+1; }
 function show(m){ if(m && m.a==='x2'){ const id='x'+String(m.t||''); if(m.t){ if(seen[id]) return; seen[id]=1; if(Date.now()-m.t>20000) return; } x2Show(m.by); return; } if(!m || m.a!=='win') return; const id=String(m.t||''); if(id){ if(seen[id]) return; seen[id]=1; } if(m.t && Date.now()-m.t>20000) return;   /* 同じ合図が2つの道から届いても1回だけ。古い合図は出さない */
   const jp=m.kind==='jp', w=$('w'); w.classList.remove('out','show'); void w.offsetWidth; w.classList.toggle('jp',jp); $('chest').style.display=m.kind==='chest'?'block':'none';
-  $('t1').textContent=jp?'JACKPOT':'宝箱 GET'; { const nm=String(m.by||'').slice(0,24), w=[...nm].reduce((a,ch)=>a+(ch.charCodeAt(0)<256?.62:1),0), tate=innerHeight>innerWidth, av=tate?1010:(m.kind==='chest'?1050:1650), fs=Math.max(40,Math.min(tate?270:250,Math.floor(av/(w+1.35)))), t3=$('t3'), lay=(t,z)=>{ const o=document.createElement('span'); o.className='nm'; o.style.fontSize=z+'px'; for(const k of ['s','f']){ const x=document.createElement('span'); x.className=k; x.textContent=t; o.append(x); } return o; }; t3.textContent=''; t3.append(lay(nm,fs),lay(' さん',Math.round(fs*.42))); } const B=BALL[m.type]||BALL.silver; $('t4').innerHTML='<i></i>'+B[0]+'で 入賞'; $('t4').firstChild.style.background=B[1];
+  $('t1').textContent=jp?'JACKPOT':'宝箱 GET'; { const nm=String(m.by||'').slice(0,24), w=[...nm].reduce((a,ch)=>a+(ch.charCodeAt(0)<256?.62:1),0), tate=isTate(), av=tate?1010:(m.kind==='chest'?1050:1650), fs=Math.max(40,Math.min(tate?270:250,Math.floor(av/(w+1.35)))), t3=$('t3'), lay=(t,z)=>{ const o=document.createElement('span'); o.className='nm'; o.style.fontSize=z+'px'; for(const k of ['s','f']){ const x=document.createElement('span'); x.className=k; x.textContent=t; o.append(x); } return o; }; t3.textContent=''; t3.append(lay(nm,fs),lay(' さん',Math.round(fs*.42))); } const B=BALL[m.type]||BALL.silver; $('t4').innerHTML='<i></i>'+B[0]+'で 入賞'; $('t4').firstChild.style.background=B[1];
   fit(); w.classList.add('show'); window.__shown++; clearTimeout(hideT); hideT=setTimeout(()=>{ w.classList.add('out'); setTimeout(()=>w.classList.remove('show','out'),520); },(+Q.get('sec')||6)*1000); }
 window.__show=show;
 /* ───── © メダルスター の表記と、ごく薄い「AI学習禁止」の表記。設定やアドレスでは消せない。消されたり隠されたりしても2秒ごとに出し直す ───── */
