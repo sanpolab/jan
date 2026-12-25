@@ -58,7 +58,7 @@ html,body{margin:0;height:100%;background:#050304;overflow:hidden}
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1225-121500'; document.getElementById('ver').textContent=VER;
+const VER='1225-124500'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 const stage=document.getElementById('stage'); function fit(){ const s=Math.min(innerWidth/1920,innerHeight/880); stage.style.transform='scale('+s+') translate(-50%,-50%)'; } addEventListener('resize',fit); fit();
@@ -313,7 +313,11 @@ function update(dt){ S.t+=dt; { const c0=S.cur, on=(c0&&c0.k>=SEA_K&&!/^rl(vid|w
   if(S.cur){ ball.position.set(Math.cos(c.a)*c.rho,c.y,Math.sin(c.a)*c.rho); }
 }
 function done(){ ball.visible=false; S.cur=null; hud(); }
-function win(c,title){ if(c.kind==='jp'){ se('s_jpc',.7); se('fanfare',.6); se('cheer',.6); se('clap',.5); se('m_rain',.55); } else { se('fanfare',.6); se('cheer',.5); } $('win').style.background=c.kind==='jp'?'#000 url(./img/jp_bg.webp) center/cover no-repeat':''; document.querySelector('#win .chest').style.display=c.kind==='chest'?'block':'none'; S.winT=Q('shot')?999:6; document.querySelector('#win .t1').textContent=title; $('winName').textContent=c.by+' さん'; $('winBall').innerHTML='<i style="background:'+BALL[c.type].css+'"></i>'+BALL[c.type].n+'で 入賞'; $('win').classList.add('show'); }
+/* 全画面おめでとう：アドレスに room= がある時、別に置いた全画面のページ（win.html）へ合図を送る */
+const ROOM=(Q('room')||'').replace(/[^A-Za-z0-9]/g,'').slice(0,40); window.__sent=[];
+function sendWin(c){ if(!ROOM || window.__frozen) return; const m={a:'win',kind:c.kind==='jp'?'jp':'chest',by:String(c.by||'').slice(0,24),type:c.type,t:Date.now()}; window.__sent.push(m); try{ new BroadcastChannel('mrise_'+ROOM).postMessage(m); }catch(e){}
+  const body=JSON.stringify(m), H=['ntfy.sh','ntfy.envs.net','ntfy.adminforge.de']; const tryH=i=>{ if(i>=H.length) return; fetch('https://'+H[i]+'/mrw'+ROOM,{method:'POST',body}).then(r=>{ if(!r.ok) tryH(i+1); }).catch(()=>tryH(i+1)); }; tryH(0); }
+function win(c,title){ sendWin(c); if(c.kind==='jp'){ se('s_jpc',.7); se('fanfare',.6); se('cheer',.6); se('clap',.5); se('m_rain',.55); } else { se('fanfare',.6); se('cheer',.5); } $('win').style.background=c.kind==='jp'?'#000 url(./img/jp_bg.webp) center/cover no-repeat':''; document.querySelector('#win .chest').style.display=c.kind==='chest'?'block':'none'; S.winT=Q('shot')?999:6; document.querySelector('#win .t1').textContent=title; $('winName').textContent=c.by+' さん'; $('winBall').innerHTML='<i style="background:'+BALL[c.type].css+'"></i>'+BALL[c.type].n+'で 入賞'; $('win').classList.add('show'); }
 /* カメラ：玉を外がわから追いかける */
 function camera(dt){ const c=S.cur, k=c?c.k:0, T=TIER[k]; let ty=T.y, kk=k; if(c && c.ph==='up' && c.t>.5){ kk=k+1; ty=TIER[kk].y; }
   const f=dt>=1?1:1-Math.exp(-dt*3.2); S.camY+=(ty-S.camY)*f; S.camR+=(TIER[kk].r-S.camR)*f; if(S.camH===undefined){ S.camH=CAMHS[0]; S.camL=CAMLYS[0]; } S.camH+=(CAMHS[kk]-S.camH)*f; S.camL+=(CAMLYS[kk]-S.camL)*f; const A=LAUNCH_A;
