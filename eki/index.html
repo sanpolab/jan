@@ -47,7 +47,7 @@ canvas{display:block;width:100%;height:100%}
    ・ギフトの受け取りは TikFinity（このパソコンの中の ws://localhost:21213）。APIキーは使わない
    ・ためし用のキー：0＝人 1＝誰か 2＝追われる人 3＝テケテケ 4＝くねくね 5＝人だったもの 6＝八尺様 7＝殺人鬼 8＝巨体 9＝黄金の紳士 M＝人だったもの Q＝ピエロ W＝口裂け女 E＝溶接マスクの大男 R＝Tレックス A＝一つ目の手 S＝能面グモ D＝三つ面 F＝鳥かご頭 G＝大口 H＝人形首 J＝花面
    ・絵は img フォルダ：frame＝内装（扉の所は透明）、c_＊＝扉の外の景色、door_l / door_r＝扉、h1〜h6＝人、m1〜m6＝人に化けたもの、ほかは名前のとおり */
-const VER='1226-001000';
+const VER='1226-002800';
 const Q=new URLSearchParams(location.search), num=(k,d)=>Q.get(k)!=null?+Q.get(k):d;
 const W=1080, H=1920, AUTO=Q.get('auto')!=='0', MAXP0=15, TOP=num('top',50);
 const PORT=Q.get('yoko')!=='1', LS=PORT?1080:1920, LT=PORT?1920:1080;   /* 2026-12-25：縦画面（1080×1920）がふつう。?yoko=1 で前の横画面 */   /* 駅のゲームは横向き（1920×1080）。まん中にドア、左右に電車の中 */
@@ -300,8 +300,8 @@ function resetRun(){ for(const o of S.vis) stop(o.snd); S.floor=TOP; S.pass=0; S
 function burst(x,y,n,kind,k){ k=k||1; for(let i=0;i<n;i++){ const a=Math.random()*6.28, sp=rnd(120,620); S.parts.push(kind==='glass'?{x:x+rnd(-90,90),y:y+rnd(-240,240),vx:Math.cos(a)*sp*.9,vy:Math.sin(a)*sp*.6-260,g:1700,life:rnd(.7,1.4),sz:rnd(18,52),im:'shards',i:Math.floor(Math.random()*12),top:1,r:Math.random()*6,vr:rnd(-9,9)}:{x:x+rnd(-70,70)*k,y:y+rnd(-20,20)*k,vx:Math.cos(a)*sp*.55*k,vy:(kind==='up'?-rnd(300,900):rnd(0,300))*k,g:1900*k,life:rnd(.6,1.2),sz:rnd(16,46)*k,im:'rubble',i:Math.floor(Math.random()*12),top:0,r:Math.random()*6,vr:rnd(-7,7)}); } }
 function drawPart(q){ if(!ok(q.im)) return; g.save(); g.translate(q.x,q.y); g.rotate(q.r); g.globalAlpha=Math.min(1,q.life*3); g.drawImage(IMG[q.im],(q.i%6)*128,Math.floor(q.i/6)*128,128,128,-q.sz,-q.sz,q.sz*2,q.sz*2); g.restore(); }
 function update(dt){ S.t+=dt; for(const q of S.parts){ q.vy+=q.g*dt; q.x+=q.vx*dt; q.y+=q.vy*dt; q.life-=dt; q.r+=dt*(q.vr||6); } if(S.parts.length) S.parts=S.parts.filter(q=>q.life>0); S.shake=Math.max(0,S.shake-dt*1.4); S.flash=Math.max(0,S.flash-dt*1.8); S.press=Math.max(0,S.press-dt*5); S.bump=Math.max(0,S.bump-dt*4); S.gold=Math.max(0,(S.gold||0)-dt*.5);
-  if(S.reap){ const r=S.reap; if(r.vid){ r.w=(r.w||0)+dt; r.t=(TEARV.ended||r.w>9)?5.01:Math.max(r.t,TEARV.currentTime||0); } else r.t+=dt;   /* 映像の時は、映像そのものの進み具合に合わせる（重い時でもずれない） */
-    if(!r.cut&&r.t>=(r.vid?3.7:.8)){ r.cut=true; S.guard=0; S.shake=Math.max(S.shake,r.vid?.5:.9); if(!r.vid) se('slash',.7); msg('無敵解除','#ff8a8a'); } if(r.t>(r.vid?5.0:2.0)) S.reap=null; }   /* 無敵解除：手がのびてきて、お札をつかんで破る（2026-12-25。前は死神が切る演出） */
+  if(S.reap){ const r=S.reap; if(r.vid){ r.w=(r.w||0)+dt; r.t=(TEARV.ended||r.w>7)?TEARL+.01:Math.max(r.t,TEARV.currentTime||0); } else r.t+=dt;   /* 映像の時は、映像そのものの進み具合に合わせる（重い時でもずれない） */
+    if(!r.cut&&r.t>=(r.vid?TEARC:.8)){ r.cut=true; S.guard=0; S.shake=Math.max(S.shake,r.vid?.5:.9); if(!r.vid) se('slash',.7); msg('無敵解除','#ff8a8a'); } if(r.t>(r.vid?TEARL:2.0)) S.reap=null; }   /* 無敵解除：手がのびてきて、お札をつかんで破る（2026-12-25。前は死神が切る演出） */
   S.dark=Math.max(0,(S.dark||0)-dt); S.peek=Math.max(0,(S.peek||0)-dt); S.jam=Math.max(0,S.jam-dt); S.guard=Math.max(0,S.guard-dt);
   for(const m of S.msgs) m.t+=dt; S.msgs=S.msgs.filter(m=>m.t<3.2); for(const m of S.scr) m.t+=dt; for(const z of S.zaps) z.t+=dt; S.zaps=S.zaps.filter(z=>z.t<1.5); for(const a of S.log){ a.t+=dt; a.pop=Math.max(0,a.pop-dt*4); } S.log=S.log.filter(a=>a.t<20);
   /* 明かりのちらつき。化け物が近いほど、よく消える */
@@ -435,11 +435,12 @@ let FRV=null; function frameV(){ if(FRV) return FRV; const c=document.createElem
 let WALLBG=null; function wallBG(){ if(WALLBG) return WALLBG; const c=document.createElement('canvas'); c.width=LS; c.height=LT; const x=c.getContext('2d'), im=IMG.train_v, sy=24, sh=276; let y=0, f=false; while(y<LT){ x.save(); if(f){ x.translate(0,y+sh); x.scale(1,-1); x.drawImage(im,0,sy,1080,sh,0,0,LS,sh); } else x.drawImage(im,0,sy,1080,sh,0,y,LS,sh); x.restore(); y+=sh; f=!f; } x.fillStyle='rgba(205,228,222,'+BRI+')'; x.fillRect(0,0,LS,LT); const gr=x.createLinearGradient(0,TOY+TOH-30,0,TOY+TOH+70); gr.addColorStop(0,'rgba(0,0,0,0)'); gr.addColorStop(.35,'rgba(0,0,0,.55)'); gr.addColorStop(1,'rgba(0,0,0,.18)'); x.fillStyle=gr; x.fillRect(0,TOY+TOH-30,LS,100); return WALLBG=retro(c,PX*K); }
 /* 横長の画面の文字とボタン（1920×1080 の場所で描く） */
 const LX=330, RX=1592, BLX=PORT?540:1592, BLY=PORT?1690:800, BLR=PORT?108:140, MSGY=PORT?1505:1010, MF=PORT?52:52, DCX=TOX+TOW/2, DCY=TOY+TOH*.5;
-/* 無敵解除の映像（2026-12-26）：ふつうの人の両手が、お札を丁寧に二つに裂く。映像が流れて、裂ききった所（3.7秒）で無敵が消える。
+/* 無敵解除の映像（2026-12-26）：ふつうの人の両手が、お札を丁寧に二つに裂く。映像が流れて、裂ききった所で無敵が消える。
    透明つきの動画（img/tear.webm）。音も動画のものを使う。動画が使えない環境では、下の「黒い手」の演出に切りかわる */
-const TEARV=document.createElement('video'); let TEAROK=false; TEARV.preload='auto'; TEARV.playsInline=true; TEARV.addEventListener('canplaythrough',()=>{ TEAROK=true; }); TEARV.addEventListener('error',()=>{ TEAROK=false; }); TEARV.src='img/tear.webm';
+const TEARC=2.4, TEARL=3.55;   /* 裂ききる時刻と、映像の長さ（秒）。2026-12-26：最初の1回目の破りを切って、1回だけ破る映像にした */
+const TEARV=document.createElement('video'); let TEAROK=false; TEARV.preload='auto'; TEARV.playsInline=true; TEARV.addEventListener('canplaythrough',()=>{ TEAROK=true; }); TEARV.addEventListener('error',()=>{ TEAROK=false; }); TEARV.src='img/tear.webm?v=2';
 const TVC=document.createElement('canvas'), TVG=TVC.getContext('2d'); TVC.width=960; TVC.height=488;
-function drawTearV(){ const r=S.reap, a=clamp(r.t/.25,0,1)*clamp((5.0-r.t)/.45,0,1), w=PORT?LS*1.04:940, h=w*488/960, x=DCX-w/2, y=TOY+TOH*.5-h*.5; OG.save(); OG.fillStyle=`rgba(0,0,0,${.5*a})`; OG.fillRect(0,0,LS,LT);
+function drawTearV(){ const r=S.reap, a=clamp(r.t/.25,0,1)*clamp((TEARL-r.t)/.35,0,1), w=PORT?LS*1.04:940, h=w*488/960, x=DCX-w/2, y=TOY+TOH*.5-h*.5; OG.save(); OG.fillStyle=`rgba(0,0,0,${.5*a})`; OG.fillRect(0,0,LS,LT);
   try{ TVG.globalCompositeOperation='copy'; TVG.drawImage(TEARV,0,0,960,488); TVG.globalCompositeOperation='destination-in'; const gr=TVG.createLinearGradient(0,0,0,488); gr.addColorStop(0,'#000'); gr.addColorStop(.74,'#000'); gr.addColorStop(1,'rgba(0,0,0,0)'); TVG.fillStyle=gr; TVG.fillRect(0,0,960,488); OG.globalAlpha=a; OG.drawImage(TVC,x,y,w,h); }catch(e){ r.vid=false; } OG.restore(); }
 /* 無敵解除の演出：左右から黒い手がのびて、枠のお札をつかみ（〜0.8秒）、引きちぎって持っていく。下半分は ひらひら落ちる */
 function clawHand(x,y,ang,sc,al,flip){ g.save(); g.translate(x,y); g.scale(flip?-sc:sc,sc); g.rotate(ang); g.globalAlpha=al; g.fillStyle='#070606'; g.strokeStyle='#070606'; g.shadowColor='rgba(0,0,0,.85)'; g.shadowBlur=22; g.lineCap='round'; g.lineJoin='round';
