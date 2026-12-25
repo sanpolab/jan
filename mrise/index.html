@@ -87,7 +87,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}   /* ゲ�
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1225-223000'; document.getElementById('ver').textContent=VER;
+const VER='1225-225500'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 /* 画面の形：ふつうは細い横長（1920×880）。アドレスに full=1 を付けると1画面まるまる（横長の画面なら1920×1080、縦長の画面なら1080×1920。full=yoko / full=tate で決め打ちもできる） */
@@ -457,7 +457,24 @@ function tfEvent(m){ const ev=String(m.event||m.type||'').toLowerCase(), d=m.dat
   if(ev!=='gift') return; const gd=d.giftDetails||d.extendedGiftInfo||d.gift||{}, id=d.giftId!=null?d.giftId:(gd.id!=null?gd.id:gd.giftId), coins=d.diamondCount!=null?d.diamondCount:(gd.diamondCount!=null?gd.diamondCount:gd.diamond_count), gname=d.giftName||gd.giftName||gd.name||'', gtype=d.giftType!=null?d.giftType:gd.giftType, rc=Math.max(1,parseInt(d.repeatCount,10)||1), end=!!d.repeatEnd;
   let n=rc; if(gtype===1){ const k=key+'|'+id, now=Date.now(), st=TF.streak[k], dup=!!(st && st.end && end && rc===st.c && now-st.t<800), lastC=(st && !st.end && now-st.t<7000)?st.c:0; n=dup?0:(rc>lastC?rc-lastC:(rc<lastC?rc:((!end && st && now-st.t>1500)?rc:0))); TF.streak[k]={c:rc,t:now,end}; }   /* 連続ギフトは、増えた分だけ数える */
   if(n>0) applyGift(gname,coins,String(name).slice(0,24),Math.min(n,2000)); }
-function tfConnect(){ let ws; TF.tries++; try{ ws=new WebSocket(TF.urls[TF.tries%2]); }catch(e){ setTimeout(tfConnect,TF.wait); return; } TF.ws=ws; ws.onopen=()=>{ TF.ok=true; TF.wait=3000; }; ws.onclose=()=>{ TF.ok=false; TF.wait=Math.min(20000,TF.wait*1.5); setTimeout(tfConnect,TF.wait); }; ws.onerror=()=>{}; ws.onmessage=e=>{ try{ tfEvent(JSON.parse(e.data)); }catch(_){} }; }
+/* つなぎ先は2つ：同じパソコンの TikFinity（アプリ版）か、tik.tools（ネット経由）。オーバーレイ・クルーン・エレベーターで tik.tools を使っている人は、そこに入れたキーとユーザー名をそのまま引きつぐ（同じサイトなので読める。キーはこの端末の中にだけある。コードにもアドレスにも入れない） */
+let CLOUD={on:false,user:'',key:''}; try{ for(const k of ['mrise_cloud','mstarelev_cloud','mstar_cloud','ov_cloud','kuro3_cloud','kuro7_cloud','jewe'+'l_cloud','rocket_cloud','tsumi_cloud','bike_cloud','trap_cloud','gmerge_cloud','neko_cloud']){ const t=JSON.parse(localStorage.getItem(k)||'null'); if(t&&t.on&&t.key&&t.user){ CLOUD={on:true,user:String(t.user),key:String(t.key)}; break; } } }catch(e){}
+const cloudOn=()=>!!(CLOUD.on&&CLOUD.user&&CLOUD.key), srcName=()=>cloudOn()?'tik.tools':'TikFinity';
+TF.why=''; TF.got=0; TF.since=Date.now(); window.__tf=()=>({ok:TF.ok,src:srcName(),why:TF.why,got:TF.got});
+/* Chromeは、このページからパソコンの中（TikFinity）へつなぐのに許可がいる。ブロックされている時は、そのことを出す */
+TF.lna=null; try{ navigator.permissions.query({name:'local-network-access'}).then(r=>{ TF.lna=r.state; r.onchange=()=>{ TF.lna=r.state; if(!TF.ok&&!cloudOn()){ TF.why=lnaWhy(); TF.wait=3000; tfConnect(); } tfUI(); }; if(!TF.ok&&!cloudOn()) TF.why=lnaWhy(); tfUI(); },()=>{}); }catch(e){}
+function lnaWhy(){ return TF.lna==='denied'?'ブラウザがブロック中。「ローカル ネットワークへのアクセス」を許可にして、読みこみ直してください':TF.lna==='prompt'?'「ローカル ネットワーク…」の許可を聞かれたら「許可」を押してください。TikFinity のアプリ版も開いておいてください':'このパソコンで TikFinity のアプリ版を開いてください'; }
+/* つながっていない時だけ、画面の上に小さく知らせを出す（つながれば消える） */
+function tfUI(){ let b=document.getElementById('cst2'); if(!b){ b=document.createElement('div'); b.id='cst2'; b.style.cssText='position:absolute;left:50%;top:6px;transform:translateX(-50%);z-index:60;max-width:92%;padding:6px 18px;border-radius:10px;background:rgba(120,0,0,.86);color:#fff;font:700 22px/1.4 sans-serif;text-align:center;pointer-events:none'; stage.appendChild(b); } b.hidden=TF.ok||Q('notf')==='1'||Q('shot')==='1'||Date.now()-TF.since<8000; b.textContent='ギフトの受け取り：'+srcName()+' につながっていません'+(TF.why?'（'+TF.why+'）':''); }
+function tfConnect(){ clearTimeout(TF.timer); try{ if(TF.ws){ TF.ws.onclose=null; TF.ws.close(); } }catch(e){} let ws; TF.tries++; const url=cloudOn()?'wss://api.tik.tools?uniqueId='+encodeURIComponent(CLOUD.user.replace(/^@/,''))+'&apiKey='+encodeURIComponent(CLOUD.key):TF.urls[TF.tries%2];
+  try{ ws=new WebSocket(url); }catch(e){ TF.ok=false; tfUI(); TF.timer=setTimeout(tfConnect,TF.wait); return; } TF.ws=ws;
+  ws.onopen=()=>{ TF.ok=true; TF.why=''; TF.wait=3000; tfUI(); };
+  ws.onclose=ev=>{ if(TF.ws!==ws) return; if(TF.ok) TF.since=Date.now(); TF.ok=false; TF.wait=Math.min(20000,TF.wait*1.5); TF.why='';
+    if(cloudOn()&&ev){ const r=String(ev.reason||''), q=r.toLowerCase(), c=ev.code; TF.why=/not currently live|not live|offline/.test(q)?'いまは配信していないようです':/expired|evaluation|trial/.test(q)?'APIキーの期限が切れています':/limit|too many|concurrent|quota|rate/.test(q)||c===4429||c===1013?'同時につなげる数の上限です':/key|unauthor|forbidden|auth|invalid/.test(q)||c===4401||c===4403?'APIキーがちがうようです':''; const mm=/retry after (\d+)\s*s/i.exec(r); if(mm) TF.wait=Math.min(600,(+mm[1])+3)*1000; }
+    else if(!cloudOn()) TF.why=lnaWhy();
+    tfUI(); TF.timer=setTimeout(tfConnect,TF.wait); };
+  ws.onerror=()=>{}; ws.onmessage=e=>{ TF.got++; let m; try{ m=JSON.parse(e.data); }catch(_){ return; } try{ tfEvent(m); }catch(_){} }; }
+setInterval(tfUI,2000);
 if(Q('notf')!=='1') tfConnect();
 window.remoteCmdSeen=()=>remoteCmd.seen||{}; window.__gift=(gname,coins,user,n,type1)=>tfEvent({event:'gift',data:{giftName:gname,diamondCount:coins,nickname:user||'テスト',uniqueId:'t_'+(user||'x'),giftId:9001,giftType:type1?1:0,repeatCount:n||1,repeatEnd:true}}); window.__tfEvent=tfEvent; window.__startX2=startX2; window.__x2On=x2On;
 /* リモコンからの合図（2倍タイムの開始・停止）。アドレスに room= がある時だけ */
