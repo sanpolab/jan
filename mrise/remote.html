@@ -21,7 +21,7 @@ const Q=new URLSearchParams(location.search); let room=(Q.get('room')||'').repla
 try{ if(room) localStorage.setItem('mrise_room',room); else room=localStorage.getItem('mrise_room')||''; }catch(e){}
 if(!room){ const a=new Uint8Array(15); crypto.getRandomValues(a); room=Array.from(a,x=>'abcdefghijklmnopqrstuvwxyz0123456789'[x%36]).join(''); try{ localStorage.setItem('mrise_room',room); }catch(e){} }
 try{ if(!Q.get('room')){ const u=new URL(location.href); u.searchParams.set('room',room); history.replaceState(null,'',u.toString()); } }catch(e){}
-const base=location.origin+location.pathname.replace(/remote\.html$/,''), uG=base+'?ui=0&room='+room, uW=base+'win.html?room='+room, uF=base+'?full=1&ui=0&room='+room, $=id=>document.getElementById(id);
+const base=location.origin+location.pathname.replace(/remote\.html$/,''), uG=base+'?ui=0&room='+room, uW=base+'win.html?room='+room, uF=base+'?full=tate&room='+room, $=id=>document.getElementById(id);
 $('uf').textContent=uF; $('cf').onclick=()=>copy(uF); $('ug').textContent=uG; $('uw').textContent=uW; $('rm').textContent='合言葉の末尾：'+room.slice(-4)+'（①②のアドレスの終わりと同じなら、つながります）';
 const msg=$('msg'), say=(t,bad)=>{ msg.textContent=t; msg.style.color=bad?'#ff9aa8':'#9fe6b0'; };
 const copy=t=>{ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>say('コピーしました'),()=>say('わくのアドレスを長押ししてコピーしてください',1)); };
