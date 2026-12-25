@@ -87,7 +87,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}   /* ゲ�
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1226-003500'; document.getElementById('ver').textContent=VER;
+const VER='1226-010500'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 /* 画面の形：ふつうは細い横長（1920×880）。アドレスに full=1 を付けると1画面まるまる（横長の画面なら1920×1080、縦長の画面なら1080×1920。full=yoko / full=tate で決め打ちもできる） */
@@ -268,14 +268,14 @@ const ballMat={}; for(const k in BALL) ballMat[k]=new THREE.MeshPhysicalMaterial
 const ball=new THREE.Mesh(new THREE.SphereGeometry(BR,48,32),ballMat.silver); ball.castShadow=true; ball.visible=false; scene.add(ball);
 const beam=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,1,24,1,true),new THREE.MeshBasicMaterial({color:0xff3050,transparent:true,opacity:0,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false})); scene.add(beam);
 /* 金の玉は2つ続けてレーンに出るので、玉と光の柱を2つずつ持つ */
-const ball2=ball.clone(); ball2.visible=false; scene.add(ball2); const beam2=new THREE.Mesh(beam.geometry,beam.material.clone()); scene.add(beam2); const BALLS=[ball,ball2], BEAMS=[beam,beam2];
+const GMAX=10, BALLS=[ball], BEAMS=[beam]; for(let i=1;i<GMAX;i++){ const b=ball.clone(); b.visible=false; scene.add(b); BALLS.push(b); const m=new THREE.Mesh(beam.geometry,beam.material.clone()); scene.add(m); BEAMS.push(m); }   /* いっぺんに出る玉は最大10発（コーギーの2倍） */
 
 /* ───── ゲームの中身：玉は1発ずつ。前の玉が終わるまで次は出ない ───── */
 const S={wa:[0,1,2],ww:[.4,-.4,.4],q:[],cur:null,t:0,camA:LAUNCH_A,camY:0,camR:TIER[0].r,tier:0,winT:0,stat:{}};
 const $=id=>document.getElementById(id);
 let PSEQ=1; const PRI={gold:0,red:1,silver:2};
 let RELOAD=false;
-function addBalls(n,type,by,pair){ for(let i=0;i<n;i++){ const o={type:type||'silver',by:by||'だれか'}; if(pair) o.pair=PSEQ+(i>>1); { const rk=PRI[o.type]||0; let j=S.q.findIndex(x=>(PRI[x.type]||0)>rk); if(j<0) j=S.q.length; S.q.splice(j,0,o); } }   /* 並ぶ順：金の玉がいちばん前、次に赤玉、銀の玉（ハートミー）はいつも一番うしろ。同じ色どうしは届いた順 */ if(pair) PSEQ+=Math.ceil(n/2); hud(); }   /* pair＝2発ずつ組にして、続けてレーンに出す（金の玉） */
+function addBalls(n,type,by,pair){ for(let i=0;i<n;i++){ const o={type:type||'silver',by:by||'だれか'}; if(pair) o.pair=PSEQ+Math.floor(i/pair); { const rk=PRI[o.type]||0; let j=S.q.findIndex(x=>(PRI[x.type]||0)>rk); if(j<0) j=S.q.length; S.q.splice(j,0,o); } }   /* 並ぶ順：金の玉がいちばん前、次に赤玉、銀の玉（ハートミー）はいつも一番うしろ。同じ色どうしは届いた順 */ if(pair) PSEQ+=Math.ceil(n/pair); hud(); }   /* pair＝何発ずつ組にして、まとめてレーンに出すか（金の玉は2、コーギーは5、その2倍は10） */
 function hud(){ $('waitN').textContent=S.q.length; const c=S.cur; $('who').style.display=c?'block':'none'; if(c){ $('who').innerHTML='<i style="background:'+BALL[c.type].css+'"></i><b>'+esc(c.by)+'</b> さんの'+BALL[c.type].n; }
   $('stageNo').textContent=((c?c.k:0)+1)+'段目'; }
 const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
@@ -311,33 +311,34 @@ const PAIR_DT=Q('pdt')?+Q('pdt'):1.1;   /* 金の玉の2発目が筒から出る
    そうなるよう「着く時刻」を組む：最後に着く時にねらいの穴が真正面、その前に着く時はぜんぶ壁の正面。穴が開いているのに入らない、は起きない。
    山に当たる時刻は「山の手前の斜面がちょうど切れ目に来る瞬間」にそろえる。玉は斜面に当たって、山の進む向きへ押し出される。
    wFix がある時（2発目）は、輪の回る速さを1発目と同じに固定して組む */
-function tryPlan(k,idx,sg,g,W0,rr,tr,wa,wFix){ const lo=tr<6000?.72:.5, hiW=tr<6000?1.35:1.9, h=pick(idx), D0=rand(2.6,tr<6000?10.5:14); let d=((LAUNCH_A-GATES[k][h].a-wa)*sg)%TAU; if(d<0) d+=TAU;
-  for(let mm=0;mm<4;mm++){ let w,D; if(wFix){ w=wFix; D=(d+mm*TAU)/w; if(D<2.6) continue; if(D>(tr<6000?15:32)) return null; } else { D=D0; w=(d+mm*TAU)/D; if(w<lo*W0 || w>hiW*W0) continue; }
+function tryPlan(k,idx,sg,g,W0,rr,tr,wa,wFix,many){ const lo=tr<6000?.72:.5, hiW=tr<6000?1.35:1.9, h=pick(idx), D0=rand(2.6,tr<6000?10.5:14); let d=((LAUNCH_A-GATES[k][h].a-wa)*sg)%TAU; if(d<0) d+=TAU;
+  for(let mm=0;mm<4;mm++){ let w,D; if(wFix){ w=wFix; D=(d+mm*TAU)/w; if(D<2.6) continue; if(D>(many?MANY_D:tr<6000?15:32)) return null; } else { D=D0; w=(d+mm*TAU)/D; if(w<lo*W0 || w>hiW*W0) continue; }
     const P=g.aw/w, gap=(g.aw/2+DC/rr)/w; let t=D-gap; while(D-t<.75) t-=P; if(Math.random()<.2) t-=P;
-    const hits=[]; if(t>=2.5){ hits.push(t); for(;;){ let n=Math.ceil(.8/P); if(Math.random()<.3) n++; const t2=hits[0]-n*P; if(t2<2.5) break; hits.unshift(t2); } if(hits[0]>3.9){ if(hits[0]-P>=2.4 && P>=.7) hits.unshift(hits[0]-P); else continue; } }
+    const hits=[]; if(t>=2.5){ hits.push(t); for(;;){ let n=Math.ceil(.8/P); if(Math.random()<.3) n++; if(many) n=Math.max(n,Math.round(rand(2.3,3.7)/P));   /* まとめて出す時は、はじかれて戻るまでを長めにして、その間にほかの玉が切れ目に来られるようにする */ const t2=hits[0]-n*P; if(t2<2.5) break; hits.unshift(t2); } if(hits[0]>3.9){ if(hits[0]-P>=2.4 && P>=.7) hits.unshift(hits[0]-P); else continue; } }
     else if(D>3.7) continue;
-    if(!hits.length && tr<7000 && Math.random()>.04) continue;
+    if(!hits.length && !many && tr<7000 && Math.random()>.04) continue;   /* まとめて出す時は、はじかれずにそのまま入る玉もふつうにある */
     const arr=[...hits,D], B=[]; for(let q=1;q<arr.length;q++) B.push({tau:arr[q]-arr[q-1],k:rand(1.03,1.22),R:rand(.05,.14)});
     if(front(k,wa+sg*w*arr[0]/3).d < g.gw/2-.12) continue;
     return {arr,B,D,hi:h,w,m:arr.length}; }
   return null; }
 const HELD=k=>k==='up'||k==='jp';   /* 穴の中で待つ玉（UP）。宝箱は、おめでとうの間ほかの玉が止まって待つので、同じ穴でも続けて入れる */
 /* 2発がぶつからないか：切れ目に着く時刻がかさならない、同じ穴に入らない（入るなら前の玉が消えたあと） */
-function pairOk(p1,p2,ks){ for(const a of p1.arr) for(const b of p2.arr) if(Math.abs(a-b-PAIR_DT)<.6) return false; const dd=Math.abs(p2.D+PAIR_DT-p1.D); if(dd<1.3) return false; if(p1.hi===p2.hi && (HELD(ks[0])||HELD(ks[1])||dd<2.6)) return false; return true; }
-function startGroup(cs,k){ const T=TIER[k], sg=k%2?-1:1, g=geo(k), W0=WSPD*(7.35/(T.r+BAY/2))*.8, rr=T.r+BAY/2;
+function pairOk(p,q,kp,kq,many){ const dt=p.t0-q.t0; for(const a of q.arr) for(const b of p.arr){ const x=b+dt-a, ea=a===q.D, eb=b===p.D; if(Math.abs(x)<.6 && !(many && ((ea&&!eb&&x>=.3)||(eb&&!ea&&x<=-.3)))) return false; }   /* まとめて出す時：前の玉が穴に入った直後に、次の玉が山に当たるのはよい */ const dd=Math.abs(p.D+dt-q.D); if(dd<(many?.9:1.3)) return false; if(p.hi===q.hi && (HELD(kp)||HELD(kq)||dd<2.6)) return false; return true; }
+const MANY_D=Q('md')?+Q('md'):11, GRP_DT=Q('gdt')?+Q('gdt'):.7;   /* 3発より多くまとめて出す時の、筒から出る間（秒）。こまない時はこの間で次々に出る */
+function startGroup(cs,k){ const T=TIER[k], sg=k%2?-1:1, g=geo(k), W0=WSPD*(7.35/(T.r+BAY/2))*.8, rr=T.r+BAY/2, N=cs.length, many=N>2, gap0=many?GRP_DT:PAIR_DT;
   const ks=cs.map(c=>draw1(c.type,k,c.force&&c.force[k])), ix=ks.map(kind=>{ const a=[]; T.holes.forEach((h,i)=>{ if(h===kind) a.push(i); }); return a; }); let pl=null;
-  for(let tr=0;tr<9000 && !pl;tr++){ const p1=tryPlan(k,ix[0],sg,g,W0,rr,tr,S.wa[k]); if(!p1) continue; if(cs.length<2){ pl=[p1]; break; }
-    const wa2=S.wa[k]+sg*p1.w*PAIR_DT; for(let j=0;j<24 && !pl;j++){ const p2=tryPlan(k,ix[1],sg,g,W0,rr,tr,wa2,p1.w); if(p2 && pairOk(p1,p2,ks)) pl=[p1,p2]; } }
-  if(!pl){ S.fallback=(S.fallback||0)+1; const fb=(idx,wa,t0)=>{ let best=null; for(const h of idx){ let d=((LAUNCH_A-GATES[k][h].a-wa)*sg)%TAU; if(d<0) d+=TAU; let D=d/W0; while(D<2.4 || (t0 && Math.abs(D+PAIR_DT-t0)<2.6)) D+=TAU/W0; if(!best || D<best.D) best={arr:[D],B:[],D,hi:h,w:W0,m:1}; } return best; };
-    const p1=fb(ix[0],S.wa[k],0); pl=[p1]; if(cs.length>1){ const alt=ix[1].filter(h=>h!==p1.hi); pl.push(fb(alt.length?alt:ix[1],S.wa[k]+sg*W0*PAIR_DT,p1.D)); } }
-  S.ww[k]=sg*pl[0].w; cs.forEach((c,i)=>{ const p=pl[i], m=c.m||ball; c.sq=-1; Object.assign(c,{k,kind:ks[i],hi:p.hi,D:p.D,Ds:p.arr[0],arr:p.arr,B:p.B,sg,p0:tubeA(k)-LAUNCH_A-.05,ph:'run',t:i?-PAIR_DT:0,off:i,a:tubeA(k),rho:T.r+W_TRACK-BR-.05,y:T.y+BR}); m.scale.setScalar(1); if(i) m.visible=false; });
+  for(let tr=0, tries=0;tr<9000 && !pl && tries<(many?60:9000);tr++){ const p1=tryPlan(k,ix[0],sg,g,W0,rr,tr,S.wa[k],0,many); if(!p1) continue; p1.t0=0; tries++; const L=[p1]; let ok=true;
+    for(let i=1;i<N && ok;i++){ let got=null; for(let a=0;a<(many?360:24) && !got;a++){ const t0=L[i-1].t0+gap0+(many?Math.floor(a/4)*.3:0), p=tryPlan(k,ix[i],sg,g,W0,rr,tr,S.wa[k]+sg*p1.w*t0,p1.w,many); if(!p) continue; p.t0=t0; let fine=true; for(let q=0;q<i && fine;q++) if(!pairOk(p,L[q],ks[i],ks[q],many)) fine=false; if(fine) got=p; } if(got) L.push(got); else ok=false; }
+    if(ok) pl=L; }
+  if(!pl){ S.fallback=(S.fallback||0)+1; pl=[]; for(let i=0;i<N;i++){ const t0=i*gap0, wa=S.wa[k]+sg*W0*t0, used=pl.filter((q,j)=>HELD(ks[j])).map(q=>q.hi), alt=ix[i].filter(h=>!used.includes(h)); let best=null; for(const h of (alt.length?alt:ix[i])){ let d=((LAUNCH_A-GATES[k][h].a-wa)*sg)%TAU; if(d<0) d+=TAU; let D=d/W0; while(D<2.4 || pl.some(q=>Math.abs(D+t0-q.D-q.t0)<2.6)) D+=TAU/W0; if(!best || D<best.D) best={arr:[D],B:[],D,hi:h,w:W0,m:1,t0}; } pl.push(best); } }
+  S.ww[k]=sg*pl[0].w; cs.forEach((c,i)=>{ const p=pl[i], m=c.m||ball; c.sq=-1; Object.assign(c,{k,kind:ks[i],hi:p.hi,D:p.D,Ds:p.arr[0],arr:p.arr,B:p.B,sg,p0:tubeA(k)-LAUNCH_A-.05,ph:'run',t:-p.t0,t0:p.t0,off:i%2,idx:i,a:tubeA(k),rho:T.r+W_TRACK-BR-.05,y:T.y+BR}); m.scale.setScalar(1); if(i) m.visible=false; });
   se('swing',.5); if(k===(cs[0].startK||0)) sfx('card',.4);   /* 筒から出る時の音 */ hud(); }
 function startRun(c,k){ startGroup([c],k); }
 const DC=Q('dc')?+Q('dc'):.45, SINK=Q('sink')?+Q('sink'):.25;   /* DC＝山の中心と玉が当たる時の横のずれ。SINK＝切れ目で玉が奥へ入りこむ深さ */
 const WSPD=Q('ws')?+Q('ws'):.34;   /* 穴の輪が回る速さ（1段目） */
 /* 新しい版が出ていたら、玉と玉の間で読みこみ直す。待ちの玉と2倍タイムの残りは、この画面の中におぼえておいて、読みこみ直したあとに戻す（待ちがたまっていても更新できる） */
 function saveReload(){ try{ sessionStorage.setItem('mrise_q',JSON.stringify({t:Date.now(),x2:S.x2||0,q:S.q.slice(0,4000).map(o=>[o.type,o.by,o.pair||0])})); }catch(e){} location.reload(); }
-function next(){ if((S.balls&&S.balls.length) || S.winT>0) return; if(RELOAD && !window.__frozen){ RELOAD=false; saveReload(); return; } if(!S.q.length) return; const c=S.q.shift(), cs=[c]; if(c.pair && S.q[0] && S.q[0].pair===c.pair) cs.push(S.q.shift());   /* 金の玉の2発は、続けて同じレーンに出す */ cs.forEach((b,i)=>{ b.m=BALLS[i]; b.bm=BEAMS[i]; b.m.material=ballMat[b.type]; b.m.visible=!i; b.m.scale.setScalar(1); }); S.balls=cs; S.cur=c; startGroup(cs,c.startK||0); }
+function next(){ if((S.balls&&S.balls.length) || S.winT>0) return; if(RELOAD && !window.__frozen){ RELOAD=false; saveReload(); return; } if(!S.q.length) return; const c=S.q.shift(), cs=[c]; if(c.pair) while(cs.length<GMAX && S.q[0] && S.q[0].pair===c.pair) cs.push(S.q.shift());   /* 同じ組の玉（金の2発、コーギーの5発・10発）は、まとめて同じレーンに出す */ cs.forEach((b,i)=>{ b.m=BALLS[i]; b.bm=BEAMS[i]; b.m.material=ballMat[b.type]; b.m.visible=!i; b.m.scale.setScalar(1); }); S.balls=cs; S.cur=c; startGroup(cs,c.startK||0); }
 function pop(tx,col){ const p=$('pop'); p.innerHTML=tx==='UP!'?'<img src="./img/up.webp" style="height:300px">':tx==='RETRY'?'<img src="./img/retry.webp" style="height:300px">':'<img src="./img/p_out.webp" style="height:200px">'; p.style.color=col; p.classList.remove('show'); void p.offsetWidth; p.classList.add('show'); }
 function lamp(k,hi,v){ const g=GATES[k][hi]; if(g.kind!=='out') g.gl.opacity=Math.min(1,v*.3); }
 function update(dt){ S.t+=dt; const HOLD=S.winT>0 && (S.balls||[]).some(b=>b.ph==='run'||b.ph==='in');   /* おめでとうが出ている間は、まだレーンにいる玉と輪を止めて待つ */ { const c0=S.cur, on=(c0&&c0.k>=SEA_K&&!/^rl(vid|win|end)?$/.test(c0.ph))?1:0; if(S.seaOn!==on){ S.seaOn=on; $('sea').style.opacity=on; } } if(S.flash>0){ S.flash=Math.max(0,S.flash-dt*2.2); $('flash').style.opacity=S.flash*S.flash; } for(let i=0;i<TGRP.length;i++){ S.wa[i]+=S.ww[i]*(HOLD?0:dt); TGRP[i].rotation.y=-S.wa[i]; } 
@@ -352,7 +353,7 @@ function update(dt){ S.t+=dt; const HOLD=S.winT>0 && (S.balls||[]).some(b=>b.ph=
 }
 function stepBall(c,dt){ const ball=c.m, beam=c.bm, T=TIER[c.k]; c.t+=dt;
   if(c.ph==='run' && c.t<0){ ball.visible=false; return; }   /* 2発目：まだ筒の中 */
-  if(c.ph==='run' && c.seenK!==c.k){ c.seenK=c.k; ball.visible=true; if(c.off && c.k===(c.startK||0)) sfx('card',.4); }
+  if(c.ph==='run' && c.seenK!==c.k){ c.seenK=c.k; ball.visible=true; if(c.idx && c.k===(c.startK||0)) sfx('card',.4); }
   if(c.ph==='hold'){ c.a=c.loc+S.wa[c.k]; lamp(c.k,c.hi,2.2+1.5*Math.sin(c.t*30)); }
   else if(c.ph==='run'){ const ro=T.r+W_TRACK-BR-.1, rn=T.r+BAY+BR+.05;
     if(c.t<c.Ds){ /* 谷の中を、ふり子のように左右にゆれる。だんだん小さくなって、真ん中の切れ目に寄っていく */
@@ -428,8 +429,8 @@ function spdUI(){ const el=document.getElementById('stageNo'); if(el) el.dataset
 function frame(now){ const dt=Math.min(.05,(now-last)/1000); last=now; if(!window.__frozen){ for(let i=0;i<SPD;i++) update(dt); camera(dt*SPD); faceCam(); rollTick(dt); if(now-lastR>=FPS_MS-3){ lastR=now; renderer.render(scene,cam); } } requestAnimationFrame(frame); }
 /* 点検用：時間を手で進める */
 window.__step=(sec)=>{ const n=Math.ceil(sec/(1/60)); for(let i=0;i<n;i++){ update(sec/n); camera(sec/n); } faceCam(); renderer.render(scene,cam); };
-window.__add=(n,type,by,force,pair)=>{ addBalls(n,type,by,pair); if(force) S.q[S.q.length-1].force=force; };
-window.__pairTest=(k,n)=>{ S.fallback=0; let bad=0, dmax=0, dsum=0; const g=geo(k); for(let i=0;i<n;i++){ S.wa[k]=Math.random()*TAU; const cs=[{type:'gold'},{type:'gold'}]; startGroup(cs,k); cs.forEach((c,j)=>{ const t0=j?PAIR_DT:0, wa=S.wa[k]+S.ww[k]*(t0+c.D); if(front(k,wa).d>.05) bad++; const hk=Math.round(((LAUNCH_A-wa)/g.aw%g.n+g.n))%g.n; if(TIER[k].holes[hk]!==c.kind || hk!==c.hi) bad++; for(let q=0;q<c.arr.length-1;q++) if(front(k,S.wa[k]+S.ww[k]*(t0+c.arr[q])).d<g.gw/2-.12) bad++; }); const e=Math.max(cs[0].D,cs[1].D+PAIR_DT); dmax=Math.max(dmax,e); dsum+=e; if(cs[0].hi===cs[1].hi && (HELD(cs[0].kind)||HELD(cs[1].kind))) bad++; } S.balls=[]; S.cur=null; return {bad,fallback:S.fallback,dmax:+dmax.toFixed(1),davg:+(dsum/n).toFixed(1)}; };
+window.__add=(n,type,by,force,pair)=>{ addBalls(n,type,by,pair===true?2:(pair||0)); if(force) S.q[S.q.length-1].force=force; };
+window.__grpTest=(k,n,N)=>{ S.fallback=0; let bad=0, dmax=0, dsum=0, tmax=0; const g=geo(k); for(let i=0;i<n;i++){ S.wa[k]=Math.random()*TAU; const cs=[]; for(let j=0;j<N;j++) cs.push({type:'gold'}); startGroup(cs,k); cs.forEach((c,j)=>{ const t0=c.t0, wa=S.wa[k]+S.ww[k]*(t0+c.D); if(front(k,wa).d>.05) bad++; const hk=Math.round(((LAUNCH_A-wa)/g.aw%g.n+g.n))%g.n; if(TIER[k].holes[hk]!==c.kind || hk!==c.hi) bad++; for(let q=0;q<c.arr.length-1;q++) if(front(k,S.wa[k]+S.ww[k]*(t0+c.arr[q])).d<g.gw/2-.12) bad++; }); const e=Math.max(...cs.map(c=>c.D+c.t0)); dmax=Math.max(dmax,e); dsum+=e; tmax=Math.max(tmax,cs[N-1].t0); } S.balls=[]; S.cur=null; return {N,bad,fallback:S.fallback,dmax:+dmax.toFixed(1),davg:+(dsum/n).toFixed(1),lastStart:+tmax.toFixed(1)}; }; window.__pairTest=(k,n)=>window.__grpTest(k,n,2);
 window.__winTest=c=>win(c,c.kind==='jp'?'JACKPOT':'宝箱 GET'); window.__oddsTest=N=>{ const r={balls:N,launch:0,chest:0,jp:0,roul:0,retry:0,t2:0}; for(let i=0;i<N;i++){ let again=true; while(again){ again=false; r.launch++; const a=draw1('silver',0); if(a==='retry'){ r.retry++; again=true; continue; } if(a!=='up') break; r.t2++; const b=draw1('silver',1); if(b==='chest'){ r.chest++; break; } if(b!=='up') break; const c3=draw1('silver',2); if(c3==='chest'){ r.chest++; break; } if(c3!=='up') break; r.roul++; const x=Math.random(); if(x<RL_ODDS.jp) r.jp++; else if(x<RL_ODDS.jp+RL_ODDS.chest) r.chest++; } } r.chest1in=+(N/r.chest).toFixed(2); r.jp1in=r.jp?Math.round(N/r.jp):null; r.roul1in=+(N/r.roul).toFixed(1); r.t2chest=+(r.t2/(r.chest-0)).toFixed(3); return r; }; window.__S=S; window.__upd=update; window.__planTest=(k,n)=>{ S.fallback=0; let bad=0, mm=[0,0,0,0,0,0,0,0,0,0,0,0,0,0], wmin=9, wmax=0, tmin=9; for(let i=0;i<n;i++){ S.wa[k]=Math.random()*TAU; const c={type:'silver'}; startRun(c,k); mm[c.arr.length]++; const w=Math.abs(S.ww[k]); wmin=Math.min(wmin,w); wmax=Math.max(wmax,w); const g=geo(k); for(let q=0;q<c.arr.length-1;q++){ if(front(k,S.wa[k]+S.ww[k]*c.arr[q]).d<g.gw/2-.12) bad++; tmin=Math.min(tmin,c.B[q].tau); } if(front(k,S.wa[k]+S.ww[k]*c.D).d>.05) bad++; const hk=Math.round(((LAUNCH_A-(S.wa[k]+S.ww[k]*c.D))/g.aw%g.n+g.n))%g.n; if(TIER[k].holes[hk]!==c.kind) bad++; } S.cur=null; return {bad,fallback:S.fallback,mm,wmin,wmax,tmin}; }; window.__wide=()=>{ cam.position.set(0,13.5,15.5); cam.lookAt(0,1.6,0); renderer.render(scene,cam); };
 window.__sim=(type,n)=>{ const r={}; for(let i=0;i<n;i++){ let k=0, res; for(;;){ res=draw1(type,k); if(res==='up' && k<2){ k++; continue; } break; } r[k+res]=(r[k+res]||0)+1; } return r; };
 
@@ -460,7 +461,7 @@ function giftKind(name,coins){ const k=nrm(name); if(!k) return null; giftKind.m
 const TF={ws:null,ok:false,wait:3000,tries:0,streak:{},urls:['ws://localhost:21213/','ws://127.0.0.1:21213/']}, GLOG=[]; window.__glog=GLOG;
 function applyGift(gname,coins,name,n){ const kind=giftKind(gname,coins), dbl=x2On()&&kind==='red',   /* 2倍タイムが効くのは赤玉のギフトだけ：金の玉になって2倍。ハートミー（銀の玉）は変わらず1発 */ balls=kind&&kind!=='x2'?Math.min(n*(giftKind.mul||1)*(dbl?2:1),2000):0; GLOG.unshift([String(gname||'（名前なし）').slice(0,28),+coins||0,kind||'',n,Date.now()]); if(GLOG.length>40) GLOG.length=40; const gl=$('glast'); const bt=dbl?'gold':kind; if(gl) gl.textContent='最後に届いたギフト：'+GLOG[0][0]+'（'+GLOG[0][1]+'コイン）×'+n+(kind==='x2'?' → 2倍タイム':kind?' → '+BALL[bt].n+' '+balls+'発':' → 対象外');
   if(!kind) return 0; if(kind==='x2'){ startX2(60,name); return 0; }   /* マネーガン：その時から1分。2倍タイム中にもう一度届いたら、そこからまた1分 */
-  addBalls(balls,bt,name,dbl); return balls; }
+  { const gs=(giftKind.mul||1)*(dbl?2:1); addBalls(balls,bt,name,gs>1?gs:0); } return balls; }
 function tfEvent(m){ const ev=String(m.event||m.type||'').toLowerCase(), d=m.data||m||{}, u=d.user||{}, name=d.nickname||u.nickname||d.uniqueId||u.uniqueId||'だれか', key=d.uniqueId||u.uniqueId||name;
   if(ev!=='gift') return; const gd=d.giftDetails||d.extendedGiftInfo||d.gift||{}, id=d.giftId!=null?d.giftId:(gd.id!=null?gd.id:gd.giftId), coins=d.diamondCount!=null?d.diamondCount:(gd.diamondCount!=null?gd.diamondCount:gd.diamond_count), gname=d.giftName||gd.giftName||gd.name||'', gtype=d.giftType!=null?d.giftType:gd.giftType, rc=Math.max(1,parseInt(d.repeatCount,10)||1), end=!!d.repeatEnd;
   let n=rc; if(gtype===1){ const k=key+'|'+id, now=Date.now(), st=TF.streak[k], dup=!!(st && st.end && end && rc===st.c && now-st.t<800), lastC=(st && !st.end && now-st.t<7000)?st.c:0; n=dup?0:(rc>lastC?rc-lastC:(rc<lastC?rc:((!end && st && now-st.t>1500)?rc:0))); TF.streak[k]={c:rc,t:now,end}; }   /* 連続ギフトは、増えた分だけ数える */
@@ -487,7 +488,7 @@ if(Q('notf')!=='1') tfConnect();
 window.remoteCmdSeen=()=>remoteCmd.seen||{}; window.__gift=(gname,coins,user,n,type1)=>tfEvent({event:'gift',data:{giftName:gname,diamondCount:coins,nickname:user||'テスト',uniqueId:'t_'+(user||'x'),giftId:9001,giftType:type1?1:0,repeatCount:n||1,repeatEnd:true}}); window.__tfEvent=tfEvent; window.__startX2=startX2; window.__x2On=x2On;
 /* リモコンからの合図（2倍タイムの開始・停止）。アドレスに room= がある時だけ */
 function remoteCmd(m){ if(!m || m.a!=='cmd') return; const id=String(m.t||''); remoteCmd.seen=remoteCmd.seen||{}; if(id){ if(remoteCmd.seen[id]) return; remoteCmd.seen[id]=1; } if(m.t && Date.now()-m.t>20000) return; const c=String(m.c||''); if(c==='x2') startX2(60); else if(c==='x2off') stopX2(); else if(/^spd:[123]$/.test(c)) setSpd(+c.slice(4));
-  else if(c.startsWith('ball:')){ const t=c.slice(5); if(BALL[t]) addBalls(t==='gold'?2:1,t,'テスト',t==='gold'); }
+  else if(c.startsWith('ball:')){ const t=c.slice(5); if(BALL[t]) addBalls(t==='gold'?2:1,t,'テスト',t==='gold'?2:0); }
   else if(/^f[1-4]$/.test(c)){ addBalls(1,'silver','テスト'); S.q[S.q.length-1].force=c==='f4'?['retry']:c==='f3'?['up','up','up',0]:c==='f2'?['up','up','up']:['up','chest']; }
   else if(c.startsWith('gift:')){ const a=c.slice(5).split('|'); window.__gift(a[0],+a[1]||0,'テスト',1); } }
 if(ROOM){ try{ new BroadcastChannel('mrisec_'+ROOM).onmessage=e=>remoteCmd(e.data); }catch(e){} const conn=h=>{ let es; try{ es=new EventSource('https://'+h+'/mrc'+ROOM+'/sse'); }catch(e){ return; } es.onmessage=e=>{ try{ const d=JSON.parse(e.data); if(d && d.message) remoteCmd(JSON.parse(d.message)); }catch(_){} }; es.onerror=()=>{ if(es.readyState===2) setTimeout(()=>conn(h),5000); }; }; ['ntfy.sh','ntfy.envs.net','ntfy.adminforge.de'].forEach(conn); }
