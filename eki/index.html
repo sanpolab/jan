@@ -47,7 +47,7 @@ canvas{display:block;width:100%;height:100%}
    ・ギフトの受け取りは TikFinity（このパソコンの中の ws://localhost:21213）。APIキーは使わない
    ・ためし用のキー：0＝人 1＝誰か 2＝追われる人 3＝テケテケ 4＝くねくね 5＝人だったもの 6＝八尺様 7＝殺人鬼 8＝巨体 9＝黄金の紳士 M＝人だったもの Q＝ピエロ W＝口裂け女 E＝溶接マスクの大男 R＝Tレックス A＝一つ目の手 S＝能面グモ D＝三つ面 F＝鳥かご頭 G＝大口 H＝人形首 J＝花面
    ・絵は img フォルダ：frame＝内装（扉の所は透明）、c_＊＝扉の外の景色、door_l / door_r＝扉、h1〜h6＝人、m1〜m6＝人に化けたもの、ほかは名前のとおり */
-const VER='1225-150500';
+const VER='1225-151500';
 const Q=new URLSearchParams(location.search), num=(k,d)=>Q.get(k)!=null?+Q.get(k):d;
 const W=1080, H=1920, AUTO=Q.get('auto')!=='0', MAXP0=15, TOP=num('top',50);
 const PORT=Q.get('yoko')!=='1', LS=PORT?1080:1920, LT=PORT?1920:1080;   /* 2026-12-25：縦画面（1080×1920）がふつう。?yoko=1 で前の横画面 */   /* 駅のゲームは横向き（1920×1080）。まん中にドア、左右に電車の中 */
@@ -390,7 +390,7 @@ function draw(){ const tt=window.__tt!=null?window.__tt:performance.now()/1000; 
   /* 割った窓から身を乗り出してくる */
   if(S.st==='pry'&&S.pmode==='win'&&S.pv){ const v=S.pv, o=src(v); if(o){ const wx=v.side?OX+389:OX+48, ww=223, wy=OY+89, wh=474, sc2=1.5+S.G*.5, hh=OH*v.h*sc2*o.hk, chd=hh/o.bh, cwd=chd*o.sw/o.sh, fz=v.T.fz||.27; g.save(); g.beginPath(); g.rect(wx,wy,ww,wh); g.clip(); const T2=prep(o.im,o.sx,o.sy,o.sw,o.sh,.05,null,o); g.drawImage(T2,wx+ww/2-cwd*o.cx+(Math.random()-.5)*22,wy+wh*.42-chd*fz+(Math.random()-.5)*16,cwd,chd); g.restore(); } }
   g.restore();
-  pix(); OG.fillStyle='#000'; OG.fillRect(0,0,LS,LT); if(PORT&&ok('train_v')) OG.drawImage(wallBG(),0,0); OG.save(); OG.beginPath(); OG.rect(TOX-2,TOY-2,TOW+4,TOH+4); OG.clip(); OG.drawImage(cv,AX,AY,W*K,H*K); OG.restore(); if(ok('train')){ if(PORT){ if(ok('train_v')){ const sc=TOW/846; OG.drawImage(IMG.train_v,TOX-117*sc,TOY-384*sc,1080*sc,1920*sc); } else OG.drawImage(IMG.train,656.25,0,607.5,1080,0,0,LS,LT); } else OG.drawImage(IMG.train,0,0,LS,LT); }   /* 縦画面：電車の絵のドアのまわりだけを大きく使う */
+  pix(); OG.fillStyle='#000'; OG.fillRect(0,0,LS,LT); if(PORT&&ok('train_v')) OG.drawImage(wallBG(),0,0); OG.save(); OG.beginPath(); OG.rect(TOX-2,TOY-2,TOW+4,TOH+4); OG.clip(); OG.drawImage(cv,AX,AY,W*K,H*K); OG.restore(); if(ok('train')){ if(PORT){ if(ok('train_v')){ const sc=TOW/846; OG.drawImage(frameV(),TOX-117*sc,TOY-384*sc,1080*sc,1920*sc); } else OG.drawImage(IMG.train,656.25,0,607.5,1080,0,0,LS,LT); } else OG.drawImage(IMG.train,0,0,LS,LT); }   /* 縦画面：電車の絵のドアのまわりだけを大きく使う */
   g.restore(); g.restore(); g=G2; g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,W,H); g.save(); g.translate(sx,sy); g.save(); g.translate(ZPX,ZPY); g.scale(Z*ZW,Z); g.translate(-ZPX,-ZPY);
   /* 扉の手前まで来た化け物は、枠をこえて飛びこんでくる */
   for(const v of S.vis) if(lunging(v)&&!(S.st==='over'&&v===S.over)) drawOne(v);
@@ -417,7 +417,9 @@ function draw(){ const tt=window.__tt!=null?window.__tt:performance.now()/1000; 
   if(S.st==='over'){ OG.fillStyle=`rgba(0,0,0,${clamp(S.t/.25,0,1)*.9})`; OG.fillRect(0,0,LS,LT); }   /* つかまった時は、左右の電車も暗くする */
   OG.drawImage(C2,AX,AY,W*K,H*K); g=G0; }
 /* 縦画面の、ドアのまわりの壁。枠の絵の上の鉄板を、上下に折り返しながら敷きつめて作る（1回だけ） */
-let WALLBG=null; function wallBG(){ if(WALLBG) return WALLBG; const c=document.createElement('canvas'); c.width=LS; c.height=LT; const x=c.getContext('2d'), im=IMG.train_v, sy=24, sh=276; let y=0, f=false; while(y<LT){ x.save(); if(f){ x.translate(0,y+sh); x.scale(1,-1); x.drawImage(im,0,sy,1080,sh,0,0,LS,sh); } else x.drawImage(im,0,sy,1080,sh,0,y,LS,sh); x.restore(); y+=sh; f=!f; } x.fillStyle='rgba(0,0,0,.22)'; x.fillRect(0,0,LS,LT); const gr=x.createLinearGradient(0,TOY+TOH-30,0,TOY+TOH+70); gr.addColorStop(0,'rgba(0,0,0,0)'); gr.addColorStop(.35,'rgba(0,0,0,.55)'); gr.addColorStop(1,'rgba(0,0,0,.18)'); x.fillStyle=gr; x.fillRect(0,TOY+TOH-30,LS,100); return WALLBG=c; }
+const BRI=num('bri',.17);   /* 電車の中の明るさ（2026-12-25 に少し明るく。?bri=0 で元の暗さ） */
+let FRV=null; function frameV(){ if(FRV) return FRV; const c=document.createElement('canvas'); c.width=1080; c.height=1920; const x=c.getContext('2d'); x.drawImage(IMG.train_v,0,0,1080,1920); x.globalCompositeOperation='source-atop'; x.fillStyle='rgba(205,228,222,'+BRI+')'; x.fillRect(0,0,1080,1920); return FRV=c; }
+let WALLBG=null; function wallBG(){ if(WALLBG) return WALLBG; const c=document.createElement('canvas'); c.width=LS; c.height=LT; const x=c.getContext('2d'), im=IMG.train_v, sy=24, sh=276; let y=0, f=false; while(y<LT){ x.save(); if(f){ x.translate(0,y+sh); x.scale(1,-1); x.drawImage(im,0,sy,1080,sh,0,0,LS,sh); } else x.drawImage(im,0,sy,1080,sh,0,y,LS,sh); x.restore(); y+=sh; f=!f; } x.fillStyle='rgba(205,228,222,'+BRI+')'; x.fillRect(0,0,LS,LT); const gr=x.createLinearGradient(0,TOY+TOH-30,0,TOY+TOH+70); gr.addColorStop(0,'rgba(0,0,0,0)'); gr.addColorStop(.35,'rgba(0,0,0,.55)'); gr.addColorStop(1,'rgba(0,0,0,.18)'); x.fillStyle=gr; x.fillRect(0,TOY+TOH-30,LS,100); return WALLBG=c; }
 /* 横長の画面の文字とボタン（1920×1080 の場所で描く） */
 const LX=330, RX=1592, BLX=PORT?540:1592, BLY=PORT?1690:800, BLR=PORT?108:140, MSGY=PORT?1490:1010, MF=PORT?52:52, DCX=TOX+TOW/2, DCY=TOY+TOH*.5;
 function fudaK(tt){ if(!(S.guard>0)){ S.g0=0; return null; } if(!S.g0) S.g0=tt; const e=clamp((tt-S.g0)/.16,0,1); return {e, al:e*(S.guard<5&&Math.floor(tt*6)%2?.3:1)}; }   /* 無敵の間のお札：貼りつく動き・残り5秒で点滅 */
@@ -458,7 +460,7 @@ function hudL(tt){ { const k=fudaK(tt); drawFuda(TOX-4,TOY+150*PK,230*(PORT?1.15
   S.msgs.forEach((m,i)=>{ const k=Math.min(1,m.t*5)*Math.min(1,(3.2-m.t)*2); g.globalAlpha=k; text(m.s,DCX,MSGY-(S.msgs.length-1-i)*(MF+16),F(MF),m.col,'center',DK,11); g.globalAlpha=1; });
   if(S.st==='pry'&&S.t>=S.pryWait){ const k=1+.08*Math.sin(tt*30); text(S.pmode==='win'?'連打で 追い払え！':'連打で 押さえろ！',DCX,DCY,F(96*k),'#ff4a3a','center','#000',18); if(S.pb&&S.pmode!=='win') text('あと '+Math.max(0,S.pneed-S.pc)+' 回',DCX,DCY+180,F(74,'Dela'),'#ffd86a','center','#000',14); if((S.pn||1)>1) text('×'+S.pn+'体',DCX,DCY-120,F(88,'Dela'),'#ffd86a','center','#000',16); const bw=520, bx=DCX-bw/2, by=DCY+84; g.fillStyle='rgba(0,0,0,.8)'; g.fillRect(bx-4,by-4,bw+8,30); g.fillStyle='#b3231a'; g.fillRect(bx,by,bw*S.G,22); }
   if(S.idle&&!S.msgs.length) text('ギフトで 誰かが来る',DCX,MSGY,F(MF),'#f1e9d8','center',DK,11);
-  const vg=g.createRadialGradient(LS/2,LT/2,560,LS/2,LT/2,1180); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,.5)'); g.fillStyle=vg; g.fillRect(0,0,LS,LT); }
+  const vg=g.createRadialGradient(LS/2,LT/2,560,LS/2,LT/2,1180); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,PORT?'rgba(0,0,0,.3)':'rgba(0,0,0,.5)'); g.fillStyle=vg; g.fillRect(0,0,LS,LT); }
 /* タイトル画面・一時停止・WINの手直し（いつものゲームと同じ使い方） */
 let TITLE=Q.get('start')!=='1', PAUSE=false; const PENDQ=[], $=id=>document.getElementById(id);
 function setPause(v){ if(v&&TITLE) return; PAUSE=!!v; $('pauseBtn').textContent=PAUSE?'再開':'一時停止'; $('pauseBtn').classList.toggle('on',PAUSE); $('pauseTag').hidden=!PAUSE; $('ctl').classList.toggle('on',PAUSE||!$('tp').hidden);
