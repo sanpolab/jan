@@ -4004,7 +4004,8 @@ function render(){
  }
  if(u<.24)return
  let id=h[m.k],turn=smooth((u-.47)/.34)
- if(side&&m.k===0)turn=hide?0:smooth((t-flip)/680)
+ if(side&&m.k===1)turn=hide?0:smooth((t-flip)/680)
+ if(!side&&m.k===1&&window.BJ_PF!==undefined)turn=smooth((t-window.BJ_PF)/680)
  a.visible=true;a.front.material=face(id)
  a.rotation.order='YXZ';a.rotation.set(-pi/2,.1*(1-k)-X*.13,0);a.rotateY(pi*(1-turn))
  a.position.set(dx+(X-dx)*k,.018+m.k*.014+.29*(1-k)+.62*Math.sin(turn*pi),dz+(Y-dz)*k)
@@ -4027,7 +4028,7 @@ function render(){
  for(let i=0;i<45;i++){let a=2*pi*i/45,r=1-((deadline-t)/6000);at(450+Math.cos(a)*(330+340*r),820+Math.sin(a)*(77+430*r),t/270+i);box(-4,-8,8,16,1,gold);c.restore()}
  }
  box(-974,1440,2848,160,0,grad(0,1440,0,1600,'#291916','#100e10'));box(-974,1440,2848,4,0,gold)
- txt(({idle:direct?'卓をタップして開始':(window.BJ_IDLE||'参加受付中'),deal:'カードを配っています',play:(window.BJ_PLAY||'あなたの番　'+Math.ceil((deadline-t)/1000)+' 秒'),hit:'ヒット',dealer:'親が引きます',reveal:'親のカードを公開',result:(window.BJ_RES||'次の受付まで '+Math.ceil((deadline-t)/1000)+' 秒')})[phase],450,1521,50,gold,'system-ui')
+ txt(({idle:direct?'卓をタップして開始':(window.BJ_IDLE||'参加受付中'),deal:'カードを配っています',play:(window.BJ_PLAY||'あなたの番　'+Math.ceil((deadline-t)/1000)+' 秒'),hit:'ヒット',dealer:(window.BJ_DLR||'親が引きます'),reveal:(window.BJ_DLR||'親のカードを公開'),result:(window.BJ_RES||'次の受付まで '+Math.ceil((deadline-t)/1000)+' 秒')})[phase],450,1521,50,gold,'system-ui')
  if(phase==='play'){txt('1   ヒット',-403,1521,55,white,'system-ui');txt('2   スタンド',1303,1521,55,white,'system-ui')}
  $('line').textContent='対戦中　'+(current?.name||'なし')+' ／ 次　'+(waiting[0]?.name||'なし')
  $('stand').disabled=$('hit').disabled=phase!=='play';$('next').disabled=phase!=='result'
@@ -4268,7 +4269,7 @@ function render(){
  let X=450+old*(1-blend)+(m.k-(num-1)/2)*step*blend,Y=side?587:1130
  let x=154+(X-154)*k,y=299+(Y-299)*k
  let id=h[m.k],z=1
- if(side&&m.k===0){
+ if(!side&&m.k===1&&window.BJ_PF!==undefined){let turn=smooth((t-window.BJ_PF)/600);z=Math.abs(Math.cos(turn*pi));if(turn<.5)id=null}else if(side&&m.k===1){
  let turn=hide?0:smooth((t-flip)/600);z=Math.abs(Math.cos(turn*pi));if(turn<.5)id=null
  }else if(u<.8){let turn=smooth((u-.28)/.32);z=Math.abs(Math.cos(turn*pi));if(turn<.5)id=null}
  if(u<1){
@@ -4295,7 +4296,7 @@ function render(){
  for(let i=0;i<45;i++){let a=2*pi*i/45,r=1-((deadline-t)/6000);at(450+Math.cos(a)*(330+340*r),820+Math.sin(a)*(77+430*r),t/270+i);box(-4,-8,8,16,1,gold);c.restore()}
  }
  box(-974,1440,2848,160,0,grad(0,1440,0,1600,'#291916','#100e10'));box(-974,1440,2848,4,0,gold)
- txt(({idle:direct?'卓をタップして開始':(window.BJ_IDLE||'参加受付中'),deal:'カードを配っています',play:(window.BJ_PLAY||'あなたの番　'+Math.ceil((deadline-t)/1000)+' 秒'),hit:'ヒット',dealer:'親が引きます',reveal:'親のカードを公開',result:(window.BJ_RES||'次の受付まで '+Math.ceil((deadline-t)/1000)+' 秒')})[phase],450,1521,50,gold,'system-ui')
+ txt(({idle:direct?'卓をタップして開始':(window.BJ_IDLE||'参加受付中'),deal:'カードを配っています',play:(window.BJ_PLAY||'あなたの番　'+Math.ceil((deadline-t)/1000)+' 秒'),hit:'ヒット',dealer:(window.BJ_DLR||'親が引きます'),reveal:(window.BJ_DLR||'親のカードを公開'),result:(window.BJ_RES||'次の受付まで '+Math.ceil((deadline-t)/1000)+' 秒')})[phase],450,1521,50,gold,'system-ui')
  if(phase==='play'){txt('1   ヒット',-403,1521,55,white,'system-ui');txt('2   スタンド',1303,1521,55,white,'system-ui')}
  $('line').textContent='対戦中　'+(current?.name||'なし')+' ／ 次　'+(waiting[0]?.name||'なし')
  $('stand').disabled=$('hit').disabled=phase!=='play';$('next').disabled=phase!=='result'
@@ -4346,7 +4347,7 @@ document.body.appendChild(appScript)
    つなぎ先は2つ：①TikFinity（このPCで動かしている時。ws://localhost:21213）②スマホ用のつなぎ先（ユーザー名とキーを、この端末にだけ保存して使う）。
    キーはこのページの中（コード・アドレス）には書かない。端末の保存場所（bj_cloud）にだけ置き、画面にも記録にも出さない。
    ゲームへは BJ.gift / BJ.chat だけを呼ぶ（勝ち負け・配るカードには一切さわらない）。連続ギフトは、連打が終わった時の合計を1回だけ渡す */
-(()=>{ const VER='1225-181346';
+(()=>{ const VER='1225-182543';
   const $=id=>document.getElementById(id), LS={get(k,d){ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v); }catch(e){ return d; } },set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }};
   let CLOUD=LS.get('bj_cloud',null)||{}; const PEN_DEF='1：変顔を10秒／早口言葉を3回／ほめ言葉を3つ言う\n100：ものまねをする／腕立て10回／あいうえお作文\n1000：歌を1曲うたう／黒歴史を1つ話す／リスナーの決めたセリフを全力で言う'; const PEN6='500：変顔を10秒／早口言葉を3回／ほめ言葉を3つ言う\n1000：ものまねをする／あいうえお作文／腕立て10回\n2000：歌をワンフレーズうたう／決めポーズで自己紹介／語尾に「にゃん」で1分\n3000：歌を1曲うたう／リスナーの決めたセリフを全力で言う／スクワット20回\n5000：黒歴史を1つ話す／リスナーの質問に3つ正直に答える／全力でアイドルの自己紹介\n10000：リスナーの決めた罰を1つやる／次の配信のタイトルをリスナーが決める／愛の告白を全力で';
   const OPT=Object.assign({free:false,min:1,bet:500,gname:'',unit:'coin',pen:PEN6,penOn:true,hold:true},LS.get('bj_opts',null)||{});
@@ -4389,7 +4390,7 @@ document.body.appendChild(appScript)
     T.last=name+' '+t.toLocaleString('ja-JP')+'ベット'; ui(); if(playing) return true; if(u){ if(u.count!==t){ u.count=t; se('chip',.5); try{ added=now(); }catch(e){} } return true; }
     se('chip',.5);
     return window.BJ.gift({eventId:'g:'+uid+':'+(++T.seq)+':'+Date.now(),userId:uid,name,count:t}); };
-  const chatIn=(uid,name,text,mid)=>{ if(!text||!window.BJ) return; const k=norm(text); seeHost(uid,name); if(isHost(uid)&&/^(配る|くばる|確定|スタート|start|deal)$/.test(k)){ go(); return; }   /* 配信者本人のコメントで、勝負を始める */
+  const chatIn=(uid,name,text,mid)=>{ if(!text||!window.BJ) return; const k=norm(text); seeHost(uid,name); if(isHost(uid)){ if(/^(配る|くばる|確定|スタート|start|deal)$/.test(k)){ go(); return; } if(DW){ if(/^(引く|ひく|ヒット|1)$/.test(k)){ dealerHit(); return; } if(/^(引かない|ひかない|スタンド|勝負|2)$/.test(k)){ dealerStand(); return; } } }   /* 配信者本人のコメントで、勝負を始める */
     if(blindKey(uid,k)) return; if(pen&&pen.st===1&&pen.pick==null&&uid===pen.uid&&/^[1-3]$/.test(k)){ pick(+k-1); return; }   /* 勝った人が、罰ゲームカードを番号で選ぶ */
     if(!OPT.free && k==='参加') return; window.BJ.chat({eventId:'c:'+uid+':'+(mid||(++T.seq)+':'+Date.now()),userId:uid,name,text}); };
   function onEvent(m){ { const tu=(m.data||m||{}).tikfinityUsername; if(tu&&!cloudOn()) setHost(tu); }
@@ -4401,10 +4402,10 @@ document.body.appendChild(appScript)
     if(!st || st.done || now-st.t>8000 || rc<st.c) st=T.streak[k]={c:0,t:now,done:false,tm:0}; st.c=rc; st.t=now; clearTimeout(st.tm);
     const fin=()=>{ if(st.done) return; st.done=true; st.t=Date.now(); send(uid,name,gname,coins,st.c); };
     if(end) fin(); else st.tm=setTimeout(fin,4000); }   /* 連続ギフト：終わりの合図が来た時か、4秒つづきが来なかった時に、そこまでの合計を1回だけ渡す */
-  const cfg=o=>{ if(!o||typeof o!=='object') return false; if(typeof o.bets==='string') OPT.bets=o.bets.slice(0,120); if(typeof o.pen==='string') OPT.pen=o.pen.slice(0,3000); if(typeof o.penOn==='boolean') OPT.penOn=o.penOn; if(typeof o.hold==='boolean') OPT.hold=o.hold; for(const k of ['blind','bgm','se']) if(typeof o[k]==='boolean') OPT[k]=o[k]; if(o.bgmVol!=null&&isFinite(+o.bgmVol)) OPT.bgmVol=Math.max(0,Math.min(100,+o.bgmVol|0)); setTimeout(bgmSync,0); OPT.bets=bets().join(','); LS.set('bj_opts',OPT); idle(); return true; };
+  const cfg=o=>{ if(!o||typeof o!=='object') return false; if(typeof o.bets==='string') OPT.bets=o.bets.slice(0,120); if(typeof o.pen==='string') OPT.pen=o.pen.slice(0,3000); if(typeof o.penOn==='boolean') OPT.penOn=o.penOn; if(typeof o.hold==='boolean') OPT.hold=o.hold; for(const k of ['blind','bgm','se','manual']) if(typeof o[k]==='boolean') OPT[k]=o[k]; if(o.bgmVol!=null&&isFinite(+o.bgmVol)) OPT.bgmVol=Math.max(0,Math.min(100,+o.bgmVol|0)); setTimeout(bgmSync,0); OPT.bets=bets().join(','); LS.set('bj_opts',OPT); idle(); return true; };
   /* ctl：設定の画面・リモコンからの合図（確定・カードを選ぶ・設定の反映）。ext：オーバーレイの中に入っている時に、外から届くギフトとコメント */
   window.BJTF={simulate:onEvent,state:()=>({ok:T.ok,n:T.n,gifts:T.gifts,cloud:cloudOn(),opt:Object.assign({},OPT),tot:[...TOT]}),connect,go,cfg,
-    ctl:(a,x)=>a==='go'?go():a==='pick'?pick((x&&x.i)|0):a==='cfg'?cfg(x&&x.o):a==='test'?(send('test:'+(++T.seq),'テスト'+T.seq,OPT.gname||'',(OPT.bet|0)||500,1),true):false,   /* test：ためしに、最低ベットの人を1人座らせる */
+    ctl:(a,x)=>a==='go'?go():a==='pick'?pick((x&&x.i)|0):a==='cfg'?cfg(x&&x.o):a==='dhit'?dealerHit():a==='dstand'?dealerStand():a==='test'?(send('test:'+(++T.seq),'テスト'+T.seq,OPT.gname||'',(OPT.bet|0)||500,1),true):false,   /* test：ためしに、最低ベットの人を1人座らせる */
     ext:(k,e)=>{ if(!e) return; if(e.host) setHost(e.host); const uid=String(e.uid||e.name||''), name=String(e.name||'ゲスト'); if(!uid) return; seeHost(uid,name); if(k==='gift') send(uid,name,String(e.gname||''),+e.coins||0,+e.n||0); else if(k==='chat') chatIn(uid,name,String(e.text||''),null); }};
   window.addEventListener('storage',e=>{ if(e.key==='bj_opts'){ const o=LS.get('bj_opts',null); if(o){ Object.assign(OPT,o); idle(); setTimeout(bgmSync,0); } } });
   /* 設定（?test を付けて開いた時の操作欄に出る） */
@@ -4448,19 +4449,31 @@ document.body.appendChild(appScript)
   const dkT=dk.querySelector('.tt'), dkN=dk.querySelector('.nn'), dkS=dk.querySelector('.ss'), dkR=dk.querySelector('.dr');
   const note=document.createElement('div'); note.style.cssText='position:absolute;left:50%;top:2%;transform:translateX(-50%);max-width:80%;opacity:0;transition:opacity .35s;'+capsule; main.appendChild(note);
   const CU=new Map(), cardURL=id=>{ if(CU.has(id)) return CU.get(id); let u=''; try{ const old=c, cv=document.createElement('canvas'); cv.width=198; cv.height=290; c=cv.getContext('2d'); try{ c.scale(1,1/.86); card(99,145*.86,id); }finally{ c=old; } u=cv.toDataURL(); }catch(e){} CU.set(id,u); return u; };
-  const dealerRow=()=>{ let h=''; try{ d.forEach((id,i)=>{ const u=i===0?'img/card_back.webp':cardURL(id); h+='<div style="width:7.2cqw;aspect-ratio:198/290;background:url('+u+') center/100% 100% no-repeat;border-radius:.5cqw"></div>'; }); }catch(e){} dkR.innerHTML=h; };
+  const dealerRow=()=>{ let h=''; try{ d.forEach((id,i)=>{ const u=i===1?'img/card_back.webp':cardURL(id); h+='<div style="width:7.2cqw;aspect-ratio:198/290;background:url('+u+') center/100% 100% no-repeat;border-radius:.5cqw"></div>'; }); }catch(e){} dkR.innerHTML=h; };
   const hitReq=()=>{ if(!B||B.st!=='ask') return false; B.st='cd'; B.t=performance.now(); try{ deadline=now()+5000+9000; }catch(e){} return true; };
   if(ACT0){ try{ act=function(hit){ let on=false; try{ on=!!(hit&&B&&phase==='play'); }catch(e){} return on?hitReq():ACT0(hit); }; }catch(e){}
     try{ const sb=$('stand'); if(sb) sb.onclick=()=>{ if(B&&B.st!=='ask') return; ACT0(false); }; }catch(e){} }
   const blindKey=(uid,k)=>{ try{ if(!B||!current||uid!==current.id||phase!=='play') return false; }catch(e){ return false; } const hit=['1','ヒット','ひっと','引く','ひく'].includes(k), st=['2','スタンド','すたんど','引かない','ひかない'].includes(k); if(!hit&&!st) return false; if(B.st==='ask'){ if(hit) hitReq(); else ACT0(false); } return true; };
-  const blindTick=(ph,first)=>{ if(first&&ph==='deal') B=(blindOn()&&ACT0)?{st:'deal',t:0}:null; const T=performance.now(); let nm=''; try{ nm=current?current.name:''; }catch(e){}
+  /* 親（配信者）は自分でカードを引く：リスナーの番が終わって親のカードが開いたら、「引く／引かない」を待つ（30秒何もしなければ、引かないで勝負）。
+     リスナーが21をこえた時・最初の2枚で21の時・親が21以上になった時は、すぐ勝負。配るカード・勝ち負けの決め方にはさわらない */
+  let DW=0, DD0=null; try{ DD0=drawDealer; }catch(e){} const manual=()=>OPT.manual!==false&&!!DD0;
+  if(DD0){ try{ drawDealer=function(){ if(!manual()) return DD0(); let over=false; try{ over=score(p)>21||natural(p)||natural(d)||score(d)>=21; }catch(e){} if(over||DW){ DW=0; return finish(); } DW=performance.now(); try{ deadline=now()+30000; render(); }catch(e){} }; }catch(e){} }
+  const dealerHit=()=>{ if(!DW) return false; try{ if(phase!=='reveal'&&phase!=='dealer') return false; DW=0; phase='dealer'; deadline=now()+1350; moves.push({side:1,k:d.length,t:now()+200}); d.push(deck.pop()); render(); return true; }catch(e){ return false; } };
+  const dealerStand=()=>{ if(!DW) return false; try{ if(phase!=='reveal'&&phase!=='dealer') return false; DW=0; finish(); return true; }catch(e){ return false; } };
+  const dBtn=(tx,left,fn)=>{ const e=document.createElement('div'); e.textContent=tx; e.style.cssText='position:absolute;left:'+left+'%;top:47%;transform:translate(-50%,-50%);opacity:0;transition:opacity .35s;cursor:pointer;'+capsule+'pointer-events:none;height:5.2cqw;border-width:0 2.6cqw 0 4.6cqw;font:800 2.4cqw/5.05cqw '+MIN+';letter-spacing:.3cqw;padding:0 1cqw 0 .8cqw;filter:drop-shadow(0 .6cqw 1cqw rgba(0,0,0,.6))'; main.appendChild(e); e.addEventListener('click',ev=>{ ev.stopPropagation(); fn(); }); return e; };
+  const dB1=dBtn('親：引く',38,dealerHit), dB2=dBtn('親：引かない',63,dealerStand);
+  const blindTick=(ph,first)=>{ if(first&&ph==='deal'){ B=(blindOn()&&ACT0)?{st:'deal',t:0}:null; window.BJ_PF=B?Infinity:undefined; DW=0; }
+    if(ph==='reveal'||ph==='dealer'||ph==='result'){ if(window.BJ_PF===Infinity){ try{ window.BJ_PF=now(); }catch(e){} } } if(ph!=='reveal'&&ph!=='dealer') DW=0;
+    { const on=!!DW; for(const e of [dB1,dB2]){ e.style.opacity=on?'1':'0'; e.style.pointerEvents=on?'auto':'none'; } let left=0; try{ left=Math.max(0,Math.ceil((deadline-now())/1000)); }catch(e){} window.BJ_DLR=on?'親の番　引く？　引かない？　（あと '+left+' 秒）':null; } const T=performance.now(); let nm=''; try{ nm=current?current.name:''; }catch(e){}
     if(B){ if(ph!=='deal'&&ph!=='play'&&ph!=='hit') B=null;
-      else if(B.st==='deal'&&ph==='play'){ B.st='show'; B.t=T; try{ deadline=now()+5000+25000; }catch(e){} }
+      else if(B.st==='deal'&&ph==='play'){ B.st='pre'; B.t=T; try{ deadline=now()+3000+5000+25000; }catch(e){} }   /* 2枚目は伏せたまま、3秒数える */
+      else if(B.st==='pre'&&T-B.t>=3000){ B.st='show'; B.t=T+700; try{ window.BJ_PF=now(); }catch(e){} se('card',.6); }   /* 2枚目をめくる。そこから5秒見せる */
       else if(B.st==='show'&&T-B.t>=5000){ B.st='ask'; B.t=T; dealerRow(); try{ deadline=now()+20000; }catch(e){} }
       else if(B.st==='cd'&&T-B.t>=5000){ B.st='draw'; B.t=T; ACT0(true); }
       else if(B.st==='draw'&&ph==='play'&&T-B.t>=4100){ B.st='ask'; B.t=T; dealerRow(); try{ deadline=now()+20000; }catch(e){} } }
     const st=B?B.st:'', dark=st==='ask'||st==='cd'; dk.style.opacity=dark?'1':'0'; let nt='', pl=null;
-    if(st==='show'){ nt='カード公開中　あと '+Math.max(1,Math.ceil((5000-(T-B.t))/1000))+' 秒で暗転'; pl='カード公開中'; }
+    if(st==='pre'){ nt='2枚目をめくるまで　あと '+Math.max(1,Math.ceil((3000-(T-B.t))/1000))+' 秒'; pl='まもなく2枚目をめくります'; }
+    else if(st==='show'){ nt='カード公開中　あと '+Math.max(1,Math.min(5,Math.ceil((5000-(T-B.t))/1000)))+' 秒で暗転'; pl='カード公開中'; }
     else if(st==='draw'){ nt='カード公開中　あと '+Math.max(1,Math.ceil((4100-(T-B.t))/1000))+' 秒で暗転'; pl='カード公開中'; }
     else if(st==='ask'){ let left=0; try{ left=Math.max(0,Math.ceil((deadline-now())/1000)); }catch(e){} dkT.textContent=nm+' さん　引く？　引かない？'; dkN.textContent=''; dkS.textContent='コメントで　1＝引く　／　2＝引かない　（あと '+left+' 秒）'; }
     else if(st==='cd'){ dkT.textContent='カードを引きます'; dkN.textContent=String(Math.max(1,Math.ceil((5000-(T-B.t))/1000))); dkS.textContent='0 になったら、暗やみが晴れます'; pl='カードを引きます'; }
@@ -4497,7 +4510,11 @@ document.body.appendChild(appScript)
   /* こっち側の操作：Enter・スペース＝確定、1・2・3＝カードを選ぶ。配信用の画面（?overlay）では、卓をクリックしても確定 */
   window.addEventListener('keydown',e=>{ const t=e.target&&e.target.tagName; if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT') return; if(e.key==='Enter'||e.key===' '){ if(go()) e.preventDefault(); } else if(/^[1-3]$/.test(e.key)) pick(+e.key-1); });
   if(QS.has('overlay')) main.addEventListener('click',e=>{ if(e.target&&e.target.closest&&e.target.closest('[style*="perspective"]')) return; go(); });
-  window.BJTF.pen=()=>pen&&{pick:pen.pick,list:pen.list,cnt:pen.cnt,done:pen.done,choose:pen.st===1&&pen.pick==null}; window.BJTF.tiers=tiers; window.BJTF.pick=i=>pick(i); window.BJTF.busy=()=>{ try{ return phase!=='idle'||waiting.length>0; }catch(e){ return false; } };
+  window.BJTF.pen=()=>pen&&{pick:pen.pick,list:pen.list,cnt:pen.cnt,done:pen.done,choose:pen.st===1&&pen.pick==null}; window.BJTF.tiers=tiers; window.BJTF.pick=i=>pick(i); /* 親だけが見る画面（設定の画面）へ：親のカードと、いまの様子。リスナーのカードは入れない。合言葉がある時だけ、変わった時に中つぎへ送る */
+  window.BJTF.view=()=>{ try{ return {ph:phase,d:d.slice(0,12),ds:score(d),dw:!!DW,nm:current?String(current.name):'',bet:current?(current.count|0):0,pc:p.length,wt:waiting.length,nx:waiting[0]?String(waiting[0].name):'',rs:phase==='result'?String(msg||''):''}; }catch(e){ return null; } };
+  try{ const rd=k=>{ try{ return String(JSON.parse(localStorage.getItem(k)||'""')||''); }catch(e){ return ''; } }, vroom=(QS.get('room')||rd('ov_room_w')||rd('ov_room')).replace(/[^A-Za-z0-9]/g,'').slice(0,40);
+    if(vroom){ let lastV='', lastT=0; setInterval(()=>{ const v=window.BJTF.view(); if(!v) return; const j=JSON.stringify(v); if(j===lastV||Date.now()-lastT<700) return; lastV=j; lastT=Date.now(); const body=JSON.stringify({k:'bjv',t:Date.now()+Math.random(),v}); for(const h of ['ntfy.sh','ntfy.adminforge.de','ntfy.envs.net']){ try{ fetch('https://'+h+'/ovr'+vroom,{method:'POST',body}).catch(()=>{}); }catch(_){} } },350); } }catch(e){}
+  window.BJTF.busy=()=>{ try{ return phase!=='idle'||waiting.length>0; }catch(e){ return false; } };
   /* リモコン：オーバーレイの設定ページのボタン（カードを配る・カードを選ぶ・設定）を、単体で貼っている時も受け取る。合言葉は、アドレスの room= か、この端末に残っているもの（オーバーレイの部品を貼った時に残る）を使う。
      受け取るのはブラックジャックの合図だけ。合言葉は画面にも記録にも出さない */
   if(!EMB){ try{ const rd=k=>{ try{ return String(JSON.parse(localStorage.getItem(k)||'""')||''); }catch(e){ return ''; } }, room=(QS.get('room')||rd('ov_room_w')||rd('ov_room')).replace(/[^A-Za-z0-9]/g,'').slice(0,40);
