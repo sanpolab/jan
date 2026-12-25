@@ -80,14 +80,14 @@ html,body{margin:0;height:100%;background:#050304;overflow:hidden}
   <div id="flash"></div>
   <div class="hud" id="x2"><b>2倍タイム</b> 残り <span id="x2n">60</span>秒</div>
   <div class="hud" id="note">試作 ver <span id="ver"></span></div>
-  <div id="tp"><button data-t="silver">銀の玉を発射</button><button data-t="red">赤玉を発射</button><button data-t="gold">金の玉を発射</button><button data-t="silver" data-f="1">テスト：必ず宝箱まで行く玉</button><button data-t="silver" data-f="2">テスト：ルーレットまで行く玉</button><button data-t="silver" data-f="3">テスト：ジャックポット確定の玉</button><button data-t="silver" data-f="4">テスト：リトライに入る玉</button><button data-g="ハートミー|1">テスト：ハートミーが届く（赤玉）</button><button data-g="歌うキノコ|99">テスト：歌うキノコが届く（銀の玉）</button><button data-g="ハートポーズ|100">テスト：ハートポーズが届く（金の玉）</button><button data-g="マネーガン|500">テスト：マネーガンが届く（2倍タイム）</button><span id="glast"></span></div>
+  <div id="tp"><button data-t="silver">銀の玉を発射</button><button data-t="red">赤玉を発射</button><button data-t="gold">金の玉を発射</button><button data-t="silver" data-f="1">テスト：必ず宝箱まで行く玉</button><button data-t="silver" data-f="2">テスト：ルーレットまで行く玉</button><button data-t="silver" data-f="3">テスト：ジャックポット確定の玉</button><button data-t="silver" data-f="4">テスト：リトライに入る玉</button><button data-g="ハートミー|1">テスト：ハートミーが届く（赤玉）</button><button data-g="歌うキノコ|99">テスト：歌うキノコが届く（銀の玉）</button><button data-g="マネーガン|500">テスト：マネーガンが届く（2倍タイム）</button><span id="glast"></span></div>
   <video id="vid" playsinline preload="auto" src="./vid/rl_in.mp4"></video>
   <div class="xx" id="xx"><div class="xray"></div><div class="xb"><img class="xi" src="./img/x2.webp" alt="2倍タイム"><div class="xn"></div></div></div>
   <div id="win"><div class="ray"></div><img class="burst" src="./img/kx_burst.webp" alt=""><img class="chest" src="./img/chest.webp" alt=""><div class="wtx"><div class="t1">宝箱 GET</div><div class="t3" id="winName"></div><div class="t4" id="winBall"></div></div></div>
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1225-180500'; document.getElementById('ver').textContent=VER;
+const VER='1225-181500'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 /* 画面の形：ふつうは細い横長（1920×880）。アドレスに full=1 を付けると1画面まるまる（横長の画面なら1920×1080、縦長の画面なら1080×1920。full=yoko / full=tate で決め打ちもできる） */
@@ -395,11 +395,11 @@ function x2UI(){ const on=x2On(); $('x2').style.display=on?'block':'none'; if(on
 setInterval(x2UI,250);
 /* ───── TikTokのギフトを受け取る（TikFinity。このパソコンの中の ws://localhost:21213。APIキーは使わない） ─────
    ギフト表（2026-12-25 メダルスターの指定）：
-   ・ハートミー（1コイン）＝赤玉1発　・歌うキノコ（99コイン）＝銀の玉1発　・ハートポーズ（100コイン）＝金の玉1発　・マネーガン（500コイン）＝2倍タイム1分
+   ・ハートミー（1コイン）＝赤玉1発　・歌うキノコ（99コイン）＝銀の玉1発　・マネーガン（500コイン）＝2倍タイム1分（ハートポーズは外した）
+   ・2倍タイムの間に届いたギフトの玉は「金の玉」になって2発出る。前から並んでいた玉は金にも2倍にもならない。1分が終わっても、金で並んだ玉は金のまま
    名前が少しちがって届いても、コイン数が同じで名前に決まった字が入っていれば同じものとして数える（ハートミーだけは名前がぴったりの時だけ） */
 const nrm=x=>{ let t=String(x||''); try{ t=t.normalize('NFKC'); }catch(e){} return t.toLowerCase().replace(/[\s　_\-・.!！'’]/g,''); };
 const GIFTS=[
-  {k:'gold',  coin:100, names:['ハートポーズ','heartpose','heartgesture','handhearts','handheart','ハンドハート','ハートのポーズ'], has:['ハート','heart']},
   {k:'silver',coin:99,  names:['歌うキノコ','歌うきのこ','うたうキノコ','うたうきのこ','singingmushroom','singingmushrooms'], has:['キノコ','きのこ','mushroom']},
   {k:'red',   coin:1,   names:['ハートミー','ハトミ','heartme'], has:[]},
   {k:'x2',    coin:500, names:['マネーガン','moneygun'], has:['マネー','money']},
@@ -407,9 +407,9 @@ const GIFTS=[
 for(const g of GIFTS){ g.names=g.names.map(nrm); g.has=g.has.map(nrm); }
 function giftKind(name,coins){ const k=nrm(name); if(!k) return null; for(const g of GIFTS) if(g.names.includes(k)) return g.k; for(const g of GIFTS) if(+coins===g.coin && g.has.some(h=>k.includes(h))) return g.k; return null; }
 const TF={ws:null,ok:false,wait:3000,tries:0,streak:{},urls:['ws://localhost:21213/','ws://127.0.0.1:21213/']}, GLOG=[]; window.__glog=GLOG;
-function applyGift(gname,coins,name,n){ const kind=giftKind(gname,coins), dbl=x2On(), balls=kind&&kind!=='x2'?Math.min(n*(dbl?2:1),2000):0; GLOG.unshift([String(gname||'（名前なし）').slice(0,28),+coins||0,kind||'',n,Date.now()]); if(GLOG.length>40) GLOG.length=40; const gl=$('glast'); if(gl) gl.textContent='最後に届いたギフト：'+GLOG[0][0]+'（'+GLOG[0][1]+'コイン）×'+n+(kind==='x2'?' → 2倍タイム':kind?' → '+BALL[kind].n+' '+balls+'発':' → 対象外');
+function applyGift(gname,coins,name,n){ const kind=giftKind(gname,coins), dbl=x2On(), balls=kind&&kind!=='x2'?Math.min(n*(dbl?2:1),2000):0; GLOG.unshift([String(gname||'（名前なし）').slice(0,28),+coins||0,kind||'',n,Date.now()]); if(GLOG.length>40) GLOG.length=40; const gl=$('glast'); const bt=dbl?'gold':kind; if(gl) gl.textContent='最後に届いたギフト：'+GLOG[0][0]+'（'+GLOG[0][1]+'コイン）×'+n+(kind==='x2'?' → 2倍タイム':kind?' → '+BALL[bt].n+' '+balls+'発':' → 対象外');
   if(!kind) return 0; if(kind==='x2'){ startX2(60,name); return 0; }   /* マネーガン：その時から1分。2倍タイム中にもう一度届いたら、そこからまた1分 */
-  addBalls(balls,kind,name); return balls; }
+  addBalls(balls,bt,name); return balls; }
 function tfEvent(m){ const ev=String(m.event||m.type||'').toLowerCase(), d=m.data||m||{}, u=d.user||{}, name=d.nickname||u.nickname||d.uniqueId||u.uniqueId||'だれか', key=d.uniqueId||u.uniqueId||name;
   if(ev!=='gift') return; const gd=d.giftDetails||d.extendedGiftInfo||d.gift||{}, id=d.giftId!=null?d.giftId:(gd.id!=null?gd.id:gd.giftId), coins=d.diamondCount!=null?d.diamondCount:(gd.diamondCount!=null?gd.diamondCount:gd.diamond_count), gname=d.giftName||gd.giftName||gd.name||'', gtype=d.giftType!=null?d.giftType:gd.giftType, rc=Math.max(1,parseInt(d.repeatCount,10)||1), end=!!d.repeatEnd;
   let n=rc; if(gtype===1){ const k=key+'|'+id, now=Date.now(), st=TF.streak[k], dup=!!(st && st.end && end && rc===st.c && now-st.t<800), lastC=(st && !st.end && now-st.t<7000)?st.c:0; n=dup?0:(rc>lastC?rc-lastC:(rc<lastC?rc:((!end && st && now-st.t>1500)?rc:0))); TF.streak[k]={c:rc,t:now,end}; }   /* 連続ギフトは、増えた分だけ数える */
