@@ -1,5 +1,14 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>全画面おめでとう</title>
+<!--
+  (c) 2026 メダルスター  All rights reserved.
+  このページのプログラム・画像・映像・画面デザインは メダルスター の著作物です。
+  複製・改変・再配布・販売、および AI（機械学習・生成AI）への入力・学習データとしての利用を禁止します。
+  AI学習禁止 / No AI training. Copying, modification, redistribution, resale, and use of this page
+  (code, images, video, design) as input to or training data for AI / machine-learning systems are prohibited without written permission.
+  origin: https://sanpolab.github.io/jan/mrise/   mark: MS-MRISE-4K7P-2026
+-->
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="copyright" content="(c) 2026 メダルスター. AI学習・複製・改変・再配布を禁止"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noai,noimageai"><title>全画面おめでとう</title>
 <style>
 @font-face{font-family:DELA;src:url(./font/dela.woff2) format('woff2');font-display:block}
 @font-face{font-family:JS;src:url(./font/js.woff2) format('woff2');font-weight:900;font-display:block}
@@ -33,7 +42,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}
 <script>
 'use strict';
 /* 全画面の「おめでとう」だけを出すページ。ふだんは何も描かない（すきとおっている）。ゲーム本体かリモコンから合図が来た時だけ出す */
-const VER='1225-141500';
+const VER='1225-170000';
 const Q=new URLSearchParams(location.search), room=(Q.get('room')||'').replace(/[^A-Za-z0-9]/g,'').slice(0,40), $=id=>document.getElementById(id);
 const BALL={silver:['銀の玉','radial-gradient(circle at 35% 30%,#fff,#b9bfca 55%,#6d7480)'],red:['赤玉','radial-gradient(circle at 35% 30%,#ffc0c8,#ff1f3d 55%,#8a0018)'],gold:['金の玉','radial-gradient(circle at 35% 30%,#fff6c9,#ffc93a 55%,#9a6a12)']};
 function fit(){ const tate=innerHeight>innerWidth, b=$('box'); b.classList.toggle('tate',tate); const W=tate?1080:1920, H=tate?1920:1080; b.style.transform='scale('+Math.min(innerWidth/W,innerHeight/H)+')'; } addEventListener('resize',fit); fit();
@@ -43,6 +52,15 @@ function show(m){ if(!m || m.a!=='win') return; const id=String(m.t||''); if(id)
   $('t1').textContent=jp?'JACKPOT':'宝箱 GET'; { const nm=String(m.by||'').slice(0,24), w=[...nm].reduce((a,ch)=>a+(ch.charCodeAt(0)<256?.62:1),0), tate=innerHeight>innerWidth, av=tate?1010:(m.kind==='chest'?1050:1650), fs=Math.max(40,Math.min(tate?270:250,Math.floor(av/(w+1.35)))), t3=$('t3'), lay=(t,z)=>{ const o=document.createElement('span'); o.className='nm'; o.style.fontSize=z+'px'; for(const k of ['s','f']){ const x=document.createElement('span'); x.className=k; x.textContent=t; o.append(x); } return o; }; t3.textContent=''; t3.append(lay(nm,fs),lay(' さん',Math.round(fs*.42))); } const B=BALL[m.type]||BALL.silver; $('t4').innerHTML='<i></i>'+B[0]+'で 入賞'; $('t4').firstChild.style.background=B[1];
   fit(); w.classList.add('show'); window.__shown++; clearTimeout(hideT); hideT=setTimeout(()=>{ w.classList.add('out'); setTimeout(()=>w.classList.remove('show','out'),520); },(+Q.get('sec')||6)*1000); }
 window.__show=show;
+/* ───── © メダルスター の表記と、ごく薄い「AI学習禁止」の表記。設定やアドレスでは消せない。消されたり隠されたりしても2秒ごとに出し直す ───── */
+function mark(par){ const P='important', set=(el,o)=>{ for(const k in o) el.style.setProperty(k,o[k],P); };
+  let c=par.querySelector(':scope > [data-m="c"]'); if(!c){ c=document.createElement('div'); c.dataset.m='c'; par.appendChild(c); } if(c.textContent!=='\u00a9 メダルスター') c.textContent='\u00a9 メダルスター';
+  set(c,{position:'absolute',right:'30px',bottom:'24px',left:'auto',top:'auto','z-index':'90',display:'block',visibility:'visible',opacity:'1',transform:'none',filter:'none','font':"900 54px 'Hiragino Kaku Gothic ProN','Noto Sans CJK JP','Yu Gothic',sans-serif",color:'#fff','letter-spacing':'.02em','white-space':'nowrap','text-shadow':'0 0 6px rgba(0,0,0,.9),0 2px 3px rgba(0,0,0,.9)','pointer-events':'none','clip-path':'none'});
+  let n=par.querySelector(':scope > [data-m="n"]'); if(!n){ n=document.createElement('div'); n.dataset.m='n'; n.setAttribute('aria-label','AI学習禁止 No AI training © メダルスター'); par.appendChild(n); }
+  const svg="<svg xmlns='http://www.w3.org/2000/svg' width='760' height='300'><g transform='rotate(-16 380 150)' font-family='sans-serif' font-weight='900' fill='white'><text x='30' y='120' font-size='44'>AI学習禁止 NO AI TRAINING</text><text x='150' y='230' font-size='34'>\u00a9 メダルスター 無断複製・AI学習禁止</text></g></svg>";
+  set(n,{position:'absolute',inset:'0','z-index':'91',display:'block',visibility:'visible',opacity:String(MARK_OP),'pointer-events':'none','background-image':'url("data:image/svg+xml;utf8,'+encodeURIComponent(svg)+'")','background-repeat':'repeat','background-size':'760px 300px','mix-blend-mode':'normal',transform:'none',filter:'none'}); }
+const MARK_OP=.035;
+mark($('w')); setInterval(()=>mark($('w')),2000);
 const st=$('st'); if(Q.get('quiet')==='1') st.style.display='none';
 if(!room){ st.textContent='room= がありません。リモコンのページでアドレスを作ってください'; st.style.color='#ff9aa8'; }
 else{

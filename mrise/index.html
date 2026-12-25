@@ -1,5 +1,15 @@
 <!doctype html>
+<!--
+  (c) 2026 メダルスター  All rights reserved.
+  このページのプログラム・画像・映像・画面デザインは メダルスター の著作物です。
+  複製・改変・再配布・販売、および AI（機械学習・生成AI）への入力・学習データとしての利用を禁止します。
+  AI学習禁止 / No AI training. Copying, modification, redistribution, resale, and use of this page
+  (code, images, video, design) as input to or training data for AI / machine-learning systems are prohibited without written permission.
+  origin: https://sanpolab.github.io/jan/mrise/   mark: MS-MRISE-4K7P-2026
+-->
 <html lang="ja"><head><meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow,noai,noimageai">
+<meta name="copyright" content="(c) 2026 メダルスター. AI学習・複製・改変・再配布を禁止">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>メダルスター特注（試作）</title>
 <style>
@@ -25,6 +35,11 @@ html,body{margin:0;height:100%;background:#050304;overflow:hidden}
 #sea i.b{bottom:-70px;height:400px;animation:seaB 150s linear infinite}
 @keyframes seaA{to{background-position-x:3416px}}
 @keyframes seaB{to{background-position-x:-4141px}}
+#x2{display:none;left:1012px;top:14px;width:402px;height:70px;background:url(./img/f_small.webp) center/100% 100% no-repeat;font-size:26px;line-height:68px;text-align:center;color:#fff6dc;white-space:nowrap}#x2 b{font-size:32px;color:#ff5a6e;text-shadow:0 0 10px #ff2040;margin-right:4px}#x2 span{font-size:36px;color:#ffe9a3;vertical-align:-2px}
+#glast{align-self:center;font:700 18px MPR,sans-serif;color:#cfe8d4;text-shadow:0 0 4px #000}
+#stage.full #vid{object-fit:contain}
+#stage.tate #who{top:98px;width:1036px}#stage.tate #x2{left:22px;width:380px}#stage.tate #tp{left:20px;bottom:110px;max-width:1040px}
+#stage.tate #win{flex-direction:column!important}#stage.tate #win .chest{height:560px;margin:0 0 10px}
 #flash{position:absolute;inset:0;background:#fff8e0;opacity:0;pointer-events:none}
 #vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;background:#000}
 #win{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(ellipse at center,rgba(40,24,0,.82),rgba(0,0,0,.94))}
@@ -54,36 +69,42 @@ html,body{margin:0;height:100%;background:#050304;overflow:hidden}
   <div class="hud" id="who"></div>
   <div class="hud" id="pop"></div>
   <div id="flash"></div>
+  <div class="hud" id="x2"><b>2倍タイム</b> 残り <span id="x2n">60</span>秒</div>
   <div class="hud" id="note">試作 ver <span id="ver"></span></div>
-  <div id="tp"><button data-t="silver">銀の玉を発射</button><button data-t="red">赤玉を発射</button><button data-t="gold">金の玉を発射</button><button data-t="silver" data-f="1">テスト：必ず宝箱まで行く玉</button><button data-t="silver" data-f="2">テスト：ルーレットまで行く玉</button><button data-t="silver" data-f="3">テスト：ジャックポット確定の玉</button></div>
+  <div id="tp"><button data-t="silver">銀の玉を発射</button><button data-t="red">赤玉を発射</button><button data-t="gold">金の玉を発射</button><button data-t="silver" data-f="1">テスト：必ず宝箱まで行く玉</button><button data-t="silver" data-f="2">テスト：ルーレットまで行く玉</button><button data-t="silver" data-f="3">テスト：ジャックポット確定の玉</button><button data-t="silver" data-f="4">テスト：リトライに入る玉</button><button data-g="1">テスト：ハートポーズ（100コイン）が届く</button><button data-x2="1">テスト：2倍タイム（1分）</button><span id="glast"></span></div>
   <video id="vid" playsinline preload="auto" src="./vid/rl_in.mp4"></video>
   <div id="win"><div class="ray"></div><img class="burst" src="./img/kx_burst.webp" alt=""><img class="chest" src="./img/chest.webp" alt=""><div class="wtx"><div class="t1">宝箱 GET</div><div class="t3" id="winName"></div><div class="t4" id="winBall"></div></div></div>
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1225-141500'; document.getElementById('ver').textContent=VER;
+const VER='1225-170000'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
-const stage=document.getElementById('stage'); function fit(){ const s=Math.min(innerWidth/1920,innerHeight/880); stage.style.transform='scale('+s+') translate(-50%,-50%)'; } addEventListener('resize',fit); fit();
+/* 画面の形：ふつうは細い横長（1920×880）。アドレスに full=1 を付けると1画面まるまる（横長の画面なら1920×1080、縦長の画面なら1080×1920。full=yoko / full=tate で決め打ちもできる） */
+const FULL=Q('full'), TATE=FULL==='tate'||(FULL&&FULL!=='yoko'&&innerHeight>innerWidth*1.2), SW=FULL?(TATE?1080:1920):1920, SH=FULL?(TATE?1920:1080):880;
+const stage=document.getElementById('stage'); stage.style.width=SW+'px'; stage.style.height=SH+'px'; if(FULL) stage.classList.add('full'); if(TATE) stage.classList.add('tate'); function fit(){ const s=Math.min(innerWidth/SW,innerHeight/SH); stage.style.transform='scale('+s+') translate(-50%,-50%)'; } addEventListener('resize',fit); fit();
 
 /* ───── 決めごと（数字はぜんぶ仮。あとで変えられる） ─────
    段ごとの穴の並び（見た目）と、入る確率（中身）。確率は「その段に来た玉が、どの種類の穴に入るか」。
    玉の色ごとに確率を変えられる（銀・赤・金）。 */
 const TIER=[
-  {r:7.0,y:0,   holes:['out','out','up','out','out','out','out','up','out','out','out','out','up','out','out','out','out','up','out','out']},
+  {r:7.0,y:0,   holes:['out','out','up','out','out','out','out','up','out','retry','out','out','up','out','out','out','out','up','out','out']},
   {r:4.6,y:1.7, holes:['out','chest','out','out','out','up','out','out','chest','out','out','out','out','out']},
   {r:2.2,y:3.4, holes:['out','up','out','out','up','out','out','up']},
 ];
-const ODDS={   /* 仮の数字 */
-  silver:[{up:.20,out:.80},{chest:.15,up:.10,out:.75},{up:.35,out:.65}],
-  red:   [{up:.30,out:.70},{chest:.20,up:.12,out:.68},{up:.40,out:.60}],
-  gold:  [{up:.50,out:.50},{chest:.30,up:.20,out:.50},{up:.50,out:.50}],
-};
+/* 確率（2026-12-25 メダルスターの指定）
+   ・1段目：UP 28.5%、リトライ 5%（もう一度1段目から）、のこりハズレ → リトライこみで 2段目に上がるのは 30%
+   ・2段目：宝箱 3分の1、UP 8%、のこりハズレ → 1玉で宝箱に当たるのは およそ10分の1
+   ・3段目：UP 25% → 4段目（山頂のルーレット）に行けるのは およそ167玉に1回
+   ・4段目（ルーレット）：JACKPOT 60分の1、宝箱 30%、のこりハズレ → 1玉でJACKPOTは 1万分の1
+   玉の色（銀・赤・金）で確率は変えていない */
+const P_T=[{up:.285,retry:.05,out:.665},{chest:1/3,up:.08,out:1-1/3-.08},{up:.25,out:.75}], ODDS={silver:P_T,red:P_T,gold:P_T}, RL_ODDS={jp:1/60,chest:.30};
 const W_TRACK=2.2, BAY=.7, BR=.4, H_DRUM=1.7;
 const KIND={
   out:  {tx:'ハズレ',  c:0x2b2f3a, e:0x11141c, plate:['#f4f4f4','#bfc3cc'], ink:'#14161c'},
   up:   {tx:'UP',      c:0xc80018, e:0xd00012, plate:['#ff5a6e','#a80018'], ink:'#fff'},
   chest:{tx:'宝箱',    c:0xffc21a, e:0xffa200, plate:['#fff0b0','#d99a12'], ink:'#3a1c00'},
+  retry:{tx:'リトライ',c:0x18a050, e:0x10a040, plate:['#8ff0b0','#0a7a3a'], ink:'#fff'},
   q:    {tx:'？',      c:0x2a7bff, e:0x1560ff, plate:['#7fc0ff','#0d49c9'], ink:'#fff'},
   jp:   {tx:'JACKPOT', c:0xc23bff, e:0xa010ff, plate:['#ffd9ff','#8a14d6'], ink:'#fff'},
 };
@@ -91,9 +112,11 @@ const BALL={silver:{n:'銀の玉',c:0xe6e9ee,css:'radial-gradient(circle at 35% 
 
 /* ───── 3Dの準備 ───── */
 const cv=document.getElementById('cv');
-const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true}); renderer.setSize(1920,880,false); renderer.setPixelRatio(1);
+const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true}); renderer.setSize(SW,SH,false); renderer.setPixelRatio(1);
 renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15; renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-const scene=new THREE.Scene(); const cam=new THREE.PerspectiveCamera(Q('fov')?+Q('fov'):33,1920/880,.1,200);
+/* カメラ：細い画面の時と同じ横幅が映るように、画面の形に合わせて画角と距離を変える */
+const FOV0=Q('fov')?+Q('fov'):33, KD=Q('kd')?+Q('kd'):(TATE?2.45:1), KH=Q('kh')?+Q('kh'):(TATE?2.2:1), KLY=Q('kly')?+Q('kly'):(TATE?1.6:(FULL?.35:0)), VFOV=Q('vf')?+Q('vf'):(TATE?44:(FULL?2*Math.atan(Math.tan(FOV0*Math.PI/360)*(1920/880)/(SW/SH))*180/Math.PI:FOV0));
+const scene=new THREE.Scene(); const cam=new THREE.PerspectiveCamera(VFOV,SW/SH,.1,300);
 { /* 玉や金の部品に映りこむ、まわりの明かり */
   const rs=new THREE.Scene(); rs.background=new THREE.Color(0x6a6560);
   const add=(c,i,x,y,z,sx,sy)=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(sx,sy),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(i),side:THREE.DoubleSide})); m.position.set(x,y,z); m.lookAt(0,0,0); rs.add(m); };
@@ -158,7 +181,7 @@ function summitGeo(R,h){ const N=160, pos=[], uv=[], col=[], idx=[], nz=(a,s)=>M
   const top=pos.length/3; pos.push(0,h*.45,0); uv.push(.5,.1); col.push(1.3,1.35,1.5); for(let i=0;i<N;i++){ const p=(rings.length-1)*(N+1)+i; idx.push(p,top,p+1); }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); g.setIndex(idx); g.computeVertexNormals(); return g; }
 /* ルーレットの盤：届いた絵を上から貼った、ふちの立ち上がった皿。真ん中が少し高く、仕切りが出っぱっている */
-const SEA_K=Q('sea')?+Q('sea'):9; const RL_R=Q('rr')?+Q('rr'):3.7, RL_SEG=['jp','out','chest','out','chest','out','chest','out'];   /* 絵の真上のマスから時計回り */
+const SEA_K=Q('sea')?+Q('sea'):(new URLSearchParams(location.search).get('full')&&innerHeight>innerWidth*1.2||new URLSearchParams(location.search).get('full')==='tate'?0:9);   /* 縦長のまるまる版だけ、台の下を雲海でかくす */ const RL_R=Q('rr')?+Q('rr'):3.7, RL_SEG=['jp','out','chest','out','chest','out','chest','out'];   /* 絵の真上のマスから時計回り */
 const rlSegA=i=>Math.PI/2-i*TAU/8;   /* 盤の中での、マスiの真ん中の向き */
 function rouletteBuild(tex){ const G=new THREE.Group(), N=96, prof=[[0,.34],[.1,.34],[.14,.2],[.5,.1],[.78,.04],[.86,.03],[.9,.1],[.93,.2],[1,.22]], pos=[], uv=[], idx=[], P=prof.length;
   for(let i=0;i<=N;i++){ const a=i/N*TAU; for(let j=0;j<P;j++){ const r=prof[j][0]*RL_R, rr=Math.min(prof[j][0],1); pos.push(Math.cos(a)*r,prof[j][1]*RL_R*.5,Math.sin(a)*r); uv.push(.5+Math.cos(a)*rr*.497,.5+Math.sin(a)*rr*.497); } }
@@ -272,7 +295,7 @@ function startRun(c,k){ c.sq=-1; se('swing',.5); const T=TIER[k], kind=draw1(c.t
 const DC=Q('dc')?+Q('dc'):.45, SINK=Q('sink')?+Q('sink'):.25;   /* DC＝山の中心と玉が当たる時の横のずれ。SINK＝切れ目で玉が奥へ入りこむ深さ */
 const WSPD=Q('ws')?+Q('ws'):.34;   /* 穴の輪が回る速さ（1段目） */
 function next(){ if(S.cur || !S.q.length || S.winT>0) return; const c=S.q.shift(); S.cur=c; ball.material=ballMat[c.type]; ball.visible=true; ball.scale.setScalar(1); startRun(c,c.startK||0); }
-function pop(tx,col){ const p=$('pop'); p.innerHTML=tx==='UP!'?'<img src="./img/up.webp" style="height:300px">':'<img src="./img/p_out.webp" style="height:200px">'; p.style.color=col; p.classList.remove('show'); void p.offsetWidth; p.classList.add('show'); }
+function pop(tx,col){ const p=$('pop'); p.innerHTML=tx==='UP!'?'<img src="./img/up.webp" style="height:300px">':tx==='RETRY'?'<img src="./img/retry.webp" style="height:300px">':'<img src="./img/p_out.webp" style="height:200px">'; p.style.color=col; p.classList.remove('show'); void p.offsetWidth; p.classList.add('show'); }
 function lamp(k,hi,v){ const g=GATES[k][hi]; if(g.kind!=='out') g.gl.opacity=Math.min(1,v*.3); }
 function update(dt){ S.t+=dt; { const c0=S.cur, on=(c0&&c0.k>=SEA_K&&!/^rl(vid|win|end)?$/.test(c0.ph))?1:0; if(S.seaOn!==on){ S.seaOn=on; $('sea').style.opacity=on; } } if(S.flash>0){ S.flash=Math.max(0,S.flash-dt*2.2); $('flash').style.opacity=S.flash*S.flash; } for(let i=0;i<TGRP.length;i++){ S.wa[i]+=S.ww[i]*dt; TGRP[i].rotation.y=-S.wa[i]; } 
   for(const row of GATES) for(const g of row){ if(g.kind!=='out' && !g.hot) g.gl.opacity=.5+.12*Math.sin(S.t*3+g.a*3); }
@@ -286,11 +309,13 @@ function update(dt){ S.t+=dt; { const c0=S.cur, on=(c0&&c0.k>=SEA_K&&!/^rl(vid|w
     c.y=T.y+BR+valY((c.a-LAUNCH_A)*c.rho); if(c.t>=c.D){ se('m_in',.5); c.ph='in'; c.t=0; c.loc=wrapA(GATES[c.k][c.hi].a+(c.a-LAUNCH_A)); c.r0=c.rho; } }
   else if(c.ph==='in'){ const u=clamp(c.t/.5,0,1); c.a=c.loc+S.wa[c.k]; c.rho=lerp(c.r0,T.r-PIN(c.k),u*u*(3-2*u)); c.y=T.y+BR+.12*Math.sin(Math.PI*Math.min(1,u*1.6))*(u<.62?1:0); if(u>=1){ c.t=0; S.stat[c.k+c.kind]=(S.stat[c.k+c.kind]||0)+1; const g=GATES[c.k][c.hi]; g.hot=true;
       if(c.kind==='out'){ c.ph='out'; se('bad',.35); }
+      else if(c.kind==='retry'){ c.ph='retry'; pop('RETRY','#3be67a'); }
       else if(c.kind==='up' && c.k===TIER.length-1){ c.ph='rlup'; pop('UP!','#ff3355'); se('s_lvup',.6); se('jean',.5); }
       else if(c.kind==='up'){ c.ph='up'; se('s_lvup',.55); pop('UP!','#ff3355'); beam.material.color.set(0xff3050); }
       else if(c.kind==='chest'){ c.ph='win'; win(c,'宝箱 GET'); }
       else if(c.kind==='jp'){ c.ph='rlup'; pop('UP!','#ff3355'); }
       else { c.ph='win'; win(c,'？？？'); } } }
+  else if(c.ph==='retry'){ const u=clamp(c.t/1.1,0,1); c.a=c.loc+S.wa[c.k]; ball.scale.setScalar(1-clamp(u*1.6,0,1)*.85); c.rho=T.r-PIN(c.k)-u*.35; if(u>=1){ GATES[c.k][c.hi].hot=false; S.q.unshift({type:c.type,by:c.by}); S.stat.retry=(S.stat.retry||0)+1; done(); } }   /* リトライ：同じ人の同じ玉を、もう一度1段目の筒から出す */
   else if(c.ph==='out'){ const u=clamp(c.t/.7,0,1); c.a=c.loc+S.wa[c.k]; ball.scale.setScalar(1-u*.85); c.rho=T.r-PIN(c.k)-u*.35; if(u>=1){ GATES[c.k][c.hi].hot=false; done(); } }
   else if(c.ph==='up'){ const g=GATES[c.k][c.hi]; lamp(c.k,c.hi,2.2+1.5*Math.sin(c.t*30)); c.a=c.loc+S.wa[c.k];
     if(c.t<1.5){ const u=c.t/1.5, e=u*u*(3-2*u); c.rho=lerp(T.r-PIN(c.k),T.r+BAY*.6,Math.min(1,u*4)); c.y=T.y+BR+e*(H_DRUM+.9); ball.scale.setScalar(u<.8?1:1-(u-.8)/.2); beam.material.opacity=.38*Math.sin(Math.PI*Math.min(1,u*1.15)); beam.scale.y=H_DRUM+1.4; beam.position.set(Math.cos(c.a)*c.rho,T.y+(H_DRUM+1.4)/2,Math.sin(c.a)*c.rho); }
@@ -302,7 +327,7 @@ function update(dt){ S.t+=dt; { const c0=S.cur, on=(c0&&c0.k>=SEA_K&&!/^rl(vid|w
       /* ルーレット登場の映像を全画面で流す。流せない時（読みこみ失敗など）は飛ばして先へ進む */
       const v=$('vid'); if(window.__frozen||Q('novid')){ S.vidDone=true; } else { v.style.display='block'; try{ v.pause(); }catch(e){} v.currentTime=0; v.muted=false; window.__vidMuted=false; v.onended=()=>{ S.vidDone=true; }; v.onerror=()=>{ S.vidDone=true; }; const pr=v.play(); if(pr&&pr.catch) pr.catch(()=>{ v.muted=true; window.__vidMuted=true; const p2=v.play(); if(p2&&p2.catch) p2.catch(()=>{ S.vidDone=true; }); }); } } }
   else if(c.ph==='rlvid'){ if(S.vidDone || c.t>18){ const v=$('vid'); v.pause(); v.style.display='none'; const RL=build.rl; RL.visible=true; RL.scale.setScalar(1); ball.visible=true; S.flash=1;
-      const seg=(c.force&&c.force[3]!==undefined)?c.force[3]:Math.floor(Math.random()*8), R=S.rl={seg,t:0,w0:rand(6.5,8),Tb:RL_T*.68};
+      const rr0=Math.random(), rk=rr0<RL_ODDS.jp?'jp':rr0<RL_ODDS.jp+RL_ODDS.chest?'chest':'out', seg=(c.force&&c.force[3]!==undefined)?c.force[3]:pick(RL_SEG.map((x,i)=>x===rk?i:-1).filter(i=>i>=0)), R=S.rl={seg,t:0,w0:rand(6.5,8),Tb:RL_T*.68};
       /* 盤の回り方（だんだんおそくなる）を先に決めて、止まった時にねらいのマスが手前に来るようにする */
       R.wA=tt=>{ const u=clamp(tt/RL_T,0,1); return R.w0*RL_T/3*(1-Math.pow(1-u,3))+.22*tt; }; R.a0=LAUNCH_A-rlSegA(seg)-R.wA(RL_T)+rand(-.12,.12); R.turn=rand(15,19); c.ph='rl'; c.t=0; se('s_spin',.55); ball.scale.setScalar(.85); } }
   else if(c.ph==='rl'){ const R=S.rl, RL=build.rl, wa=R.a0+R.wA(c.t), rIn=RL_R*.36, rOut=RL_R*.88, sy=r=>{ const x=r/RL_R; return RL.position.y+RL_R*.5*(x<.5?lerp(.2,.1,clamp((x-.14)/.36,0,1)):x<.78?lerp(.1,.04,(x-.5)/.28):.035)+BR*.85; }; RL.rotation.y=-wa; RL.scale.setScalar(1); build.rlGlow.rotation.z=wa*1.6; S.plFace=1; build.rlGlow.material.opacity=.45+.3*Math.sin(c.t*9)+(c.t>RL_T?.3:0);
@@ -323,16 +348,16 @@ let vidOK=false; function vidUnlock(){ if(vidOK) return; const v=$('vid'); if(!v
 ['pointerdown','touchend','click','keydown'].forEach(ev=>addEventListener(ev,vidUnlock,true));
 function sendWin(c){ if(!ROOM || window.__frozen) return; const m={a:'win',kind:c.kind==='jp'?'jp':'chest',by:String(c.by||'').slice(0,24),type:c.type,t:Date.now()}; window.__sent.push(m); try{ new BroadcastChannel('mrise_'+ROOM).postMessage(m); }catch(e){}
   const body=JSON.stringify(m), H=['ntfy.sh','ntfy.envs.net','ntfy.adminforge.de']; const tryH=i=>{ if(i>=H.length) return; fetch('https://'+H[i]+'/mrw'+ROOM,{method:'POST',body}).then(r=>{ if(!r.ok) tryH(i+1); }).catch(()=>tryH(i+1)); }; tryH(0); }
-function win(c,title){ sendWin(c); if(c.kind==='jp'){ se('s_jpc',.7); se('fanfare',.6); se('cheer',.6); se('clap',.5); se('m_rain',.55); } else { se('fanfare',.6); se('cheer',.5); } $('win').style.background=c.kind==='jp'?'#000 url(./img/jp_bg.webp) center/cover no-repeat':''; document.querySelector('#win .chest').style.display=c.kind==='chest'?'block':'none'; S.winT=Q('shot')?999:6; document.querySelector('#win .t1').textContent=title; { const nm=String(c.by||''), w=[...nm].reduce((a,ch)=>a+(ch.charCodeAt(0)<256?.62:1),0), av=c.kind==='chest'?1050:1650, fs=Math.max(40,Math.min(250,Math.floor(av/(w+1.35)))), e=esc(nm), lay=(t,z)=>'<span class="nm" style="font-size:'+z+'px"><span class="s">'+t+'</span><span class="f">'+t+'</span></span>'; $('winName').innerHTML=lay(e,fs)+lay(' さん',Math.round(fs*.42)); }   /* 名前は太い金文字で、入るかぎり大きく。長い名前は入る大きさまで小さくする */ $('winBall').innerHTML='<i style="background:'+BALL[c.type].css+'"></i>'+BALL[c.type].n+'で 入賞'; $('win').classList.add('show'); }
+function win(c,title){ sendWin(c); if(c.kind==='jp'){ se('s_jpc',.7); se('fanfare',.6); se('cheer',.6); se('clap',.5); se('m_rain',.55); } else { se('fanfare',.6); se('cheer',.5); } $('win').style.background=c.kind==='jp'?'#000 url(./img/jp_bg.webp) center/cover no-repeat':''; document.querySelector('#win .chest').style.display=c.kind==='chest'?'block':'none'; S.winT=Q('shot')?999:6; document.querySelector('#win .t1').textContent=title; { const nm=String(c.by||''), w=[...nm].reduce((a,ch)=>a+(ch.charCodeAt(0)<256?.62:1),0), av=TATE?1000:(c.kind==='chest'?1050:1650), fs=Math.max(40,Math.min(250,Math.floor(av/(w+1.35)))), e=esc(nm), lay=(t,z)=>'<span class="nm" style="font-size:'+z+'px"><span class="s">'+t+'</span><span class="f">'+t+'</span></span>'; $('winName').innerHTML=lay(e,fs)+lay(' さん',Math.round(fs*.42)); }   /* 名前は太い金文字で、入るかぎり大きく。長い名前は入る大きさまで小さくする */ $('winBall').innerHTML='<i style="background:'+BALL[c.type].css+'"></i>'+BALL[c.type].n+'で 入賞'; $('win').classList.add('show'); }
 /* カメラ：玉を外がわから追いかける */
 function camera(dt){ const c=S.cur, k=c?c.k:0, T=TIER[k]; let ty=T.y, kk=k; if(c && c.ph==='up' && c.t>.5){ kk=k+1; ty=TIER[kk].y; }
   const f=dt>=1?1:1-Math.exp(-dt*3.2); S.camY+=(ty-S.camY)*f; S.camR+=(TIER[kk].r-S.camR)*f; if(S.camH===undefined){ S.camH=CAMHS[0]; S.camL=CAMLYS[0]; } S.camH+=(CAMHS[kk]-S.camH)*f; S.camL+=(CAMLYS[kk]-S.camL)*f; if(S.camX===undefined) S.camX=CAMXS[0]; S.camX+=(CAMXS[kk]-S.camX)*f; const A=LAUNCH_A;
   for(let i=0;i<TGRP.length;i++){ TGRP[i].visible=FGRP[i].visible=i===k || i===kk || (kk===TIER.length-1 && i===kk-1); if(FUJI[i]) FUJI[i].visible=i===kk;   /* 真ん中の富士山は今いる段のぶんだけ出す（下の段の山が上の段にめりこんで見えないように）。3段目は下の2段目の輪も景色として見せる */ for(const g of GATES[i]) g.G.visible=Math.cos(g.a+S.wa[i]-A)>-.05; }
-  if(c && (c.ph==='rl'||c.ph==='rlwin'||c.ph==='rlend')){ build.tube.visible=false; const RL=build.rl, t=c.ph==='rl'?c.t:(c.ph==='rlup'?0:RL_T+1), u=clamp(t/RL_T,0,1), sw=(1-u)*(1-u), ang=A+1.1*Math.sin(t*.75)*sw+.5*sw, dist=lerp(RL_CD,RL_CD*.93,Math.pow(u,2.2)), hh=lerp(RL_CH,RL_CH*.9,Math.pow(u,1.6)), tp=new THREE.Vector3(Math.cos(ang)*dist,RL.position.y+hh+.5*Math.sin(t*1.7)*sw,Math.sin(ang)*dist); if(c.ph==='rlup'){ cam.position.lerp(tp,dt>=1?1:1-Math.exp(-dt*5)); } else cam.position.copy(tp); cam.lookAt(Math.cos(A)*RL_R*.25*u,RL.position.y+.1,Math.sin(A)*RL_R*.25*u); follow.position.set(cam.position.x*.6,cam.position.y+1,cam.position.z*.6); return; }
-  build.tube.visible=true; const R=S.camR+W_TRACK+CAMD+S.camX; cam.position.set(Math.cos(A)*R,S.camY+S.camH,Math.sin(A)*R); cam.lookAt(Math.cos(A)*(S.camR+CAML),S.camY+S.camL,Math.sin(A)*(S.camR+CAML));
+  if(c && (c.ph==='rl'||c.ph==='rlwin'||c.ph==='rlend')){ build.tube.visible=false; const RL=build.rl, t=c.ph==='rl'?c.t:(c.ph==='rlup'?0:RL_T+1), u=clamp(t/RL_T,0,1), sw=(1-u)*(1-u), ang=A+1.1*Math.sin(t*.75)*sw+.5*sw, dist=lerp(RL_CD,RL_CD*.93,Math.pow(u,2.2)), hh=lerp(RL_CH,RL_CH*.9,Math.pow(u,1.6)), tp=new THREE.Vector3(Math.cos(ang)*dist*KDR,RL.position.y+hh*KDR+.5*Math.sin(t*1.7)*sw,Math.sin(ang)*dist); if(c.ph==='rlup'){ cam.position.lerp(tp,dt>=1?1:1-Math.exp(-dt*5)); } else cam.position.copy(tp); cam.lookAt(Math.cos(A)*RL_R*.25*u,RL.position.y+.1,Math.sin(A)*RL_R*.25*u); follow.position.set(cam.position.x*.6,cam.position.y+1,cam.position.z*.6); return; }
+  build.tube.visible=true; const R=S.camR+W_TRACK+(CAMD+S.camX)*KD; cam.position.set(Math.cos(A)*R,S.camY+S.camH*KH,Math.sin(A)*R); cam.lookAt(Math.cos(A)*(S.camR+CAML),S.camY+S.camL+KLY,Math.sin(A)*(S.camR+CAML));
   { const t=build.tube, rr=S.camR+W_TRACK*.6, ta2=A+TUBE_X/rr; t.position.set(Math.cos(ta2)*rr,S.camY+valY(TUBE_X)-.25,Math.sin(ta2)*rr); t.rotation.y=-ta2; }
   follow.position.set(Math.cos(A)*(S.camR+W_TRACK+1.5),S.camY+2.6,Math.sin(A)*(S.camR+W_TRACK+1.5)); }
-const RL_CD=Q('rcd')?+Q('rcd'):8.3, RL_CH=Q('rch')?+Q('rch'):5.6; const CAMD=Q('cd')?+Q('cd'):4.3, CAMH=Q('ch')?+Q('ch'):2.15, CAML=Q('cl')?+Q('cl'):.6, CAMLY=Q('ly')?+Q('ly'):1.0;
+const KDR=Q('kdr')?+Q('kdr'):(TATE?2.5:1); const RL_CD=Q('rcd')?+Q('rcd'):8.3, RL_CH=Q('rch')?+Q('rch'):5.6; const CAMD=Q('cd')?+Q('cd'):4.3, CAMH=Q('ch')?+Q('ch'):2.15, CAML=Q('cl')?+Q('cl'):.6, CAMLY=Q('ly')?+Q('ly'):1.0;
 
 let last=performance.now();
 const _q=new THREE.Quaternion();
@@ -341,9 +366,46 @@ function frame(now){ const dt=Math.min(.05,(now-last)/1000); last=now; if(!windo
 /* 点検用：時間を手で進める */
 window.__step=(sec)=>{ const n=Math.ceil(sec/(1/60)); for(let i=0;i<n;i++){ update(sec/n); camera(sec/n); } faceCam(); renderer.render(scene,cam); };
 window.__add=(n,type,by,force)=>{ addBalls(n,type,by); if(force) S.q[S.q.length-1].force=force; };
-window.__winTest=c=>win(c,c.kind==='jp'?'JACKPOT':'宝箱 GET'); window.__S=S; window.__upd=update; window.__planTest=(k,n)=>{ S.fallback=0; let bad=0, mm=[0,0,0,0,0,0,0,0,0,0,0,0,0,0], wmin=9, wmax=0, tmin=9; for(let i=0;i<n;i++){ S.wa[k]=Math.random()*TAU; const c={type:'silver'}; startRun(c,k); mm[c.arr.length]++; const w=Math.abs(S.ww[k]); wmin=Math.min(wmin,w); wmax=Math.max(wmax,w); const g=geo(k); for(let q=0;q<c.arr.length-1;q++){ if(front(k,S.wa[k]+S.ww[k]*c.arr[q]).d<g.gw/2-.12) bad++; tmin=Math.min(tmin,c.B[q].tau); } if(front(k,S.wa[k]+S.ww[k]*c.D).d>.05) bad++; const hk=Math.round(((LAUNCH_A-(S.wa[k]+S.ww[k]*c.D))/g.aw%g.n+g.n))%g.n; if(TIER[k].holes[hk]!==c.kind) bad++; } S.cur=null; return {bad,fallback:S.fallback,mm,wmin,wmax,tmin}; }; window.__wide=()=>{ cam.position.set(0,13.5,15.5); cam.lookAt(0,1.6,0); renderer.render(scene,cam); };
+window.__winTest=c=>win(c,c.kind==='jp'?'JACKPOT':'宝箱 GET'); window.__oddsTest=N=>{ const r={balls:N,launch:0,chest:0,jp:0,roul:0,retry:0,t2:0}; for(let i=0;i<N;i++){ let again=true; while(again){ again=false; r.launch++; const a=draw1('silver',0); if(a==='retry'){ r.retry++; again=true; continue; } if(a!=='up') break; r.t2++; const b=draw1('silver',1); if(b==='chest'){ r.chest++; break; } if(b!=='up') break; if(draw1('silver',2)!=='up') break; r.roul++; const x=Math.random(); if(x<RL_ODDS.jp) r.jp++; else if(x<RL_ODDS.jp+RL_ODDS.chest) r.chest++; } } r.chest1in=+(N/r.chest).toFixed(2); r.jp1in=r.jp?Math.round(N/r.jp):null; r.roul1in=+(N/r.roul).toFixed(1); r.t2chest=+(r.t2/(r.chest-0)).toFixed(3); return r; }; window.__S=S; window.__upd=update; window.__planTest=(k,n)=>{ S.fallback=0; let bad=0, mm=[0,0,0,0,0,0,0,0,0,0,0,0,0,0], wmin=9, wmax=0, tmin=9; for(let i=0;i<n;i++){ S.wa[k]=Math.random()*TAU; const c={type:'silver'}; startRun(c,k); mm[c.arr.length]++; const w=Math.abs(S.ww[k]); wmin=Math.min(wmin,w); wmax=Math.max(wmax,w); const g=geo(k); for(let q=0;q<c.arr.length-1;q++){ if(front(k,S.wa[k]+S.ww[k]*c.arr[q]).d<g.gw/2-.12) bad++; tmin=Math.min(tmin,c.B[q].tau); } if(front(k,S.wa[k]+S.ww[k]*c.D).d>.05) bad++; const hk=Math.round(((LAUNCH_A-(S.wa[k]+S.ww[k]*c.D))/g.aw%g.n+g.n))%g.n; if(TIER[k].holes[hk]!==c.kind) bad++; } S.cur=null; return {bad,fallback:S.fallback,mm,wmin,wmax,tmin}; }; window.__wide=()=>{ cam.position.set(0,13.5,15.5); cam.lookAt(0,1.6,0); renderer.render(scene,cam); };
 window.__sim=(type,n)=>{ const r={}; for(let i=0;i<n;i++){ let k=0, res; for(;;){ res=draw1(type,k); if(res==='up' && k<2){ k++; continue; } break; } r[k+res]=(r[k+res]||0)+1; } return r; };
-document.getElementById('tp').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; addBalls(1,b.dataset.t,'テスト'); if(b.dataset.f) S.q[S.q.length-1].force=b.dataset.f==='3'?['up','up','up',0]:b.dataset.f==='2'?['up','up','up']:['up','chest']; }); if(Q('ui')==='0') document.getElementById('tp').style.display='none';
+
+/* ───── 2倍タイム：始まってから1分の間に「届いた」ギフトだけ玉が2倍。前から並んでいた玉は2倍にしない ───── */
+function startX2(sec){ S.x2=Date.now()+(sec||60)*1000; x2UI(); } function stopX2(){ S.x2=0; x2UI(); }
+function x2On(){ return (S.x2||0)>Date.now(); }
+function x2UI(){ const on=x2On(); $('x2').style.display=on?'block':'none'; if(on) $('x2n').textContent=Math.max(1,Math.ceil((S.x2-Date.now())/1000)); }
+setInterval(x2UI,250);
+/* ───── TikTokのギフトを受け取る（TikFinity。このパソコンの中の ws://localhost:21213。APIキーは使わない） ─────
+   ハートポーズ（100コイン）1個で 銀の玉1発。名前がちがって届いても、100コインで名前に「ハート／heart」が入っていれば同じものとして数える */
+const nrm=x=>{ let t=String(x||''); try{ t=t.normalize('NFKC'); }catch(e){} return t.toLowerCase().replace(/[\s　_\-・.!！'’]/g,''); };
+const G_NAMES=['ハートポーズ','heartpose','heartgesture','handhearts','handheart','ハンドハート','ハートのポーズ'].map(nrm), G_COIN=100;
+function isBallGift(name,coins){ const k=nrm(name); if(k && G_NAMES.includes(k)) return true; if(+coins===G_COIN && k && (k.includes('ハート')||k.includes('heart'))) return true; return false; }
+const TF={ws:null,ok:false,wait:3000,tries:0,streak:{},urls:['ws://localhost:21213/','ws://127.0.0.1:21213/']}, GLOG=[]; window.__glog=GLOG;
+function applyGift(gname,coins,name,n){ const hit=isBallGift(gname,coins); GLOG.unshift([String(gname||'（名前なし）').slice(0,28),+coins||0,hit?1:0,n,Date.now()]); if(GLOG.length>40) GLOG.length=40; const gl=$('glast'); if(gl) gl.textContent='最後に届いたギフト：'+GLOG[0][0]+'（'+GLOG[0][1]+'コイン）×'+n+(hit?' → 玉'+(n*(x2On()?2:1))+'発':' → 対象外');
+  if(!hit) return 0; const balls=Math.min(n*(x2On()?2:1),2000); addBalls(balls,'silver',name); return balls; }
+function tfEvent(m){ const ev=String(m.event||m.type||'').toLowerCase(), d=m.data||m||{}, u=d.user||{}, name=d.nickname||u.nickname||d.uniqueId||u.uniqueId||'だれか', key=d.uniqueId||u.uniqueId||name;
+  if(ev!=='gift') return; const gd=d.giftDetails||d.extendedGiftInfo||d.gift||{}, id=d.giftId!=null?d.giftId:(gd.id!=null?gd.id:gd.giftId), coins=d.diamondCount!=null?d.diamondCount:(gd.diamondCount!=null?gd.diamondCount:gd.diamond_count), gname=d.giftName||gd.giftName||gd.name||'', gtype=d.giftType!=null?d.giftType:gd.giftType, rc=Math.max(1,parseInt(d.repeatCount,10)||1), end=!!d.repeatEnd;
+  let n=rc; if(gtype===1){ const k=key+'|'+id, now=Date.now(), st=TF.streak[k], dup=!!(st && st.end && end && rc===st.c && now-st.t<800), lastC=(st && !st.end && now-st.t<7000)?st.c:0; n=dup?0:(rc>lastC?rc-lastC:(rc<lastC?rc:((!end && st && now-st.t>1500)?rc:0))); TF.streak[k]={c:rc,t:now,end}; }   /* 連続ギフトは、増えた分だけ数える */
+  if(n>0) applyGift(gname,coins,String(name).slice(0,24),Math.min(n,2000)); }
+function tfConnect(){ let ws; TF.tries++; try{ ws=new WebSocket(TF.urls[TF.tries%2]); }catch(e){ setTimeout(tfConnect,TF.wait); return; } TF.ws=ws; ws.onopen=()=>{ TF.ok=true; TF.wait=3000; }; ws.onclose=()=>{ TF.ok=false; TF.wait=Math.min(20000,TF.wait*1.5); setTimeout(tfConnect,TF.wait); }; ws.onerror=()=>{}; ws.onmessage=e=>{ try{ tfEvent(JSON.parse(e.data)); }catch(_){} }; }
+if(Q('notf')!=='1') tfConnect();
+window.remoteCmdSeen=()=>remoteCmd.seen||{}; window.__gift=(gname,coins,user,n,type1)=>tfEvent({event:'gift',data:{giftName:gname,diamondCount:coins,nickname:user||'テスト',uniqueId:'t_'+(user||'x'),giftId:9001,giftType:type1?1:0,repeatCount:n||1,repeatEnd:true}}); window.__tfEvent=tfEvent; window.__startX2=startX2; window.__x2On=x2On;
+/* リモコンからの合図（2倍タイムの開始・停止）。アドレスに room= がある時だけ */
+function remoteCmd(m){ if(!m || m.a!=='cmd') return; const id=String(m.t||''); remoteCmd.seen=remoteCmd.seen||{}; if(id){ if(remoteCmd.seen[id]) return; remoteCmd.seen[id]=1; } if(m.t && Date.now()-m.t>20000) return; if(m.c==='x2') startX2(60); else if(m.c==='x2off') stopX2(); }
+if(ROOM){ try{ new BroadcastChannel('mrisec_'+ROOM).onmessage=e=>remoteCmd(e.data); }catch(e){} const conn=h=>{ let es; try{ es=new EventSource('https://'+h+'/mrc'+ROOM+'/sse'); }catch(e){ return; } es.onmessage=e=>{ try{ const d=JSON.parse(e.data); if(d && d.message) remoteCmd(JSON.parse(d.message)); }catch(_){} }; es.onerror=()=>{ if(es.readyState===2) setTimeout(()=>conn(h),5000); }; }; ['ntfy.sh','ntfy.envs.net','ntfy.adminforge.de'].forEach(conn); }
+/* 新しい版が出たら、玉が出ていない時に自動で読みこみ直す */
+let RELOAD=false; setInterval(()=>{ fetch('ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{ t=t.trim(); if(/^\d{4}-\d{6}$/.test(t) && t!==VER) RELOAD=true; }).catch(()=>{}); },45000);
+setInterval(()=>{ if(RELOAD && !S.cur && !S.q.length && !window.__frozen) location.reload(); },1000);
+
+/* ───── © メダルスター の表記と、ごく薄い「AI学習禁止」の表記。設定やアドレスでは消せない。消されたり隠されたりしても2秒ごとに出し直す ───── */
+function mark(par){ const P='important', set=(el,o)=>{ for(const k in o) el.style.setProperty(k,o[k],P); };
+  let c=par.querySelector(':scope > [data-m="c"]'); if(!c){ c=document.createElement('div'); c.dataset.m='c'; par.appendChild(c); } if(c.textContent!=='\u00a9 メダルスター') c.textContent='\u00a9 メダルスター';
+  set(c,{position:'absolute',right:'30px',bottom:'24px',left:'auto',top:'auto','z-index':'90',display:'block',visibility:'visible',opacity:'1',transform:'none',filter:'none','font':"900 54px 'Hiragino Kaku Gothic ProN','Noto Sans CJK JP','Yu Gothic',sans-serif",color:'#fff','letter-spacing':'.02em','white-space':'nowrap','text-shadow':'0 0 6px rgba(0,0,0,.9),0 2px 3px rgba(0,0,0,.9)','pointer-events':'none','clip-path':'none'});
+  let n=par.querySelector(':scope > [data-m="n"]'); if(!n){ n=document.createElement('div'); n.dataset.m='n'; n.setAttribute('aria-label','AI学習禁止 No AI training © メダルスター'); par.appendChild(n); }
+  const svg="<svg xmlns='http://www.w3.org/2000/svg' width='760' height='300'><g transform='rotate(-16 380 150)' font-family='sans-serif' font-weight='900' fill='white'><text x='30' y='120' font-size='44'>AI学習禁止 NO AI TRAINING</text><text x='150' y='230' font-size='34'>\u00a9 メダルスター 無断複製・AI学習禁止</text></g></svg>";
+  set(n,{position:'absolute',inset:'0','z-index':'91',display:'block',visibility:'visible',opacity:String(MARK_OP),'pointer-events':'none','background-image':'url("data:image/svg+xml;utf8,'+encodeURIComponent(svg)+'")','background-repeat':'repeat','background-size':'760px 300px','mix-blend-mode':'normal',transform:'none',filter:'none'}); }
+const MARK_OP=.035;
+mark(stage); setInterval(()=>mark(stage),2000);
+document.getElementById('tp').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; if(b.dataset.g){ window.__gift('ハートポーズ',100,'テスト',1); return; } if(b.dataset.x2){ startX2(); return; } addBalls(1,b.dataset.t,'テスト'); if(b.dataset.f) S.q[S.q.length-1].force=b.dataset.f==='4'?['retry']:b.dataset.f==='3'?['up','up','up',0]:b.dataset.f==='2'?['up','up','up']:['up','chest']; }); if(Q('ui')==='0'){ document.getElementById('tp').style.display='none'; document.getElementById('note').style.display='none'; }
 document.fonts.ready.then(()=>{ /* 文字の形が読めてから札を作り直す */ window.__ready=true; });
 Promise.all([document.fonts.load("900 40px JS"),document.fonts.load("40px DELA")]).catch(()=>{}).then(()=>{ build(); window.__built=true; if(Q('demo')){ const NM=['たぬ吉','ぽんた','みけ','そら','りく','はな']; setInterval(()=>{ if(S.q.length<3) addBalls(1,pick(['silver','silver','silver','red','gold']),pick(NM)); },1500); } requestAnimationFrame(frame); });
 </script>
