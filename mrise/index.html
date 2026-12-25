@@ -58,7 +58,7 @@ html,body{margin:0;height:100%;background:#050304;overflow:hidden}
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1225-124900'; document.getElementById('ver').textContent=VER;
+const VER='1225-131500'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 const stage=document.getElementById('stage'); function fit(){ const s=Math.min(innerWidth/1920,innerHeight/880); stage.style.transform='scale('+s+') translate(-50%,-50%)'; } addEventListener('resize',fit); fit();
@@ -118,7 +118,7 @@ function plateTex(kind){ const k=KIND[kind], c=document.createElement('canvas');
   g.lineWidth=14; g.strokeStyle=(kind==='out'||kind==='chest')?'rgba(255,255,255,.75)':'rgba(40,0,10,.85)'; g.strokeText(k.tx,256,118); g.fillStyle=k.ink; g.fillText(k.tx,256,118);
   const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; return t; }
 const GATES=[], TGRP=[], FGRP=[];
-const VAL_H=Q('vh')?+Q('vh'):.62, VAL_W=5.2, NOTCH=.62, BLOCK_H=1.1, MT_H=1.3, WBR=.36, DEPTH=Q('dp')?+Q('dp'):2.0, RL_UP=Q('ru')?+Q('ru'):1.7, RL_T=10, FJ_RS=[.97,.96,.97], FJ_HS=(Q('fhs')||'1.15,.68,.36').split(',').map(Number), CAMHS=(Q('chs')||'2.15,2.15,4.6').split(',').map(Number), CAMLYS=(Q('lys')||'1.0,1.0,1.25').split(',').map(Number), FJ_Y0=(Q('fy0')||'0,0,.44').split(',').map(Number), FJ_C=Q('fc')?+Q('fc'):.9;   /* WBR＝穴1つぶんのうち、山（壁）がしめる割合 */   /* VAL_H＝谷の深さ（左右のはしの高さ）、NOTCH＝真ん中の切れ目の半分のはば */
+const VAL_H=Q('vh')?+Q('vh'):.62, VAL_W=5.2, NOTCH=.62, BLOCK_H=1.1, MT_H=1.3, WBR=.36, DEPTH=Q('dp')?+Q('dp'):2.0, RL_UP=Q('ru')?+Q('ru'):1.7, RL_T=10, FJ_RS=(Q('frs')||'.97,.96,.8').split(',').map(Number), CAMXS=(Q('cxs')||'0,0,1.8').split(',').map(Number), FJ_HS=(Q('fhs')||'1.15,.68,.6').split(',').map(Number), CAMHS=(Q('chs')||'2.15,2.15,4.2').split(',').map(Number), CAMLYS=(Q('lys')||'1.0,1.0,1.25').split(',').map(Number), FJ_Y0=(Q('fy0')||'0,0,.44').split(',').map(Number), FJ_C=Q('fc')?+Q('fc'):.9;   /* WBR＝穴1つぶんのうち、山（壁）がしめる割合 */   /* VAL_H＝谷の深さ（左右のはしの高さ）、NOTCH＝真ん中の切れ目の半分のはば */
 const valY=x=>{ const u=Math.min(1,Math.abs(x)/VAL_W); return VAL_H*u*u*(1.5-.5*u); };
 const wrapA=a=>{ a%=TAU; if(a>Math.PI) a-=TAU; if(a<-Math.PI) a+=TAU; return a; };
 /* 輪の形の部品を作る（prof＝[半径,高さ] の並び。高さには谷の形が足される。gap を入れると真ん中だけ切れる） */
@@ -155,7 +155,7 @@ function summitGeo(R,h){ const N=160, pos=[], uv=[], col=[], idx=[], nz=(a,s)=>M
   const top=pos.length/3; pos.push(0,h*.45,0); uv.push(.5,.1); col.push(1.3,1.35,1.5); for(let i=0;i<N;i++){ const p=(rings.length-1)*(N+1)+i; idx.push(p,top,p+1); }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); g.setIndex(idx); g.computeVertexNormals(); return g; }
 /* ルーレットの盤：届いた絵を上から貼った、ふちの立ち上がった皿。真ん中が少し高く、仕切りが出っぱっている */
-const SEA_K=Q('sea')?+Q('sea'):2; const RL_R=Q('rr')?+Q('rr'):3.7, RL_SEG=['jp','out','chest','out','chest','out','chest','out'];   /* 絵の真上のマスから時計回り */
+const SEA_K=Q('sea')?+Q('sea'):9; const RL_R=Q('rr')?+Q('rr'):3.7, RL_SEG=['jp','out','chest','out','chest','out','chest','out'];   /* 絵の真上のマスから時計回り */
 const rlSegA=i=>Math.PI/2-i*TAU/8;   /* 盤の中での、マスiの真ん中の向き */
 function rouletteBuild(tex){ const G=new THREE.Group(), N=96, prof=[[0,.34],[.1,.34],[.14,.2],[.5,.1],[.78,.04],[.86,.03],[.9,.1],[.93,.2],[1,.22]], pos=[], uv=[], idx=[], P=prof.length;
   for(let i=0;i<=N;i++){ const a=i/N*TAU; for(let j=0;j<P;j++){ const r=prof[j][0]*RL_R, rr=Math.min(prof[j][0],1); pos.push(Math.cos(a)*r,prof[j][1]*RL_R*.5,Math.sin(a)*r); uv.push(.5+Math.cos(a)*rr*.497,.5+Math.sin(a)*rr*.497); } }
@@ -171,7 +171,7 @@ function quad(p0,p1,p2,p3,mat){ const g=new THREE.BufferGeometry(); g.setAttribu
 function ringMesh(k,prof,mat,gap){ const T=TIER[k], N=240, pos=[], idx=[], uv=[], P=prof.length; for(let i=0;i<=N;i++){ const a=i/N*TAU, da=wrapA(a-LAUNCH_A); for(let j=0;j<P;j++){ const r=prof[j][0], x=da*(T.r+W_TRACK*.5); pos.push(Math.cos(a)*r,T.y+prof[j][1]+valY(x),Math.sin(a)*r); uv.push(i/N,prof[j][2]!==undefined?prof[j][2]:j/(P-1)); } }
   for(let i=0;i<N;i++){ const am=(i+.5)/N*TAU, xm=wrapA(am-LAUNCH_A)*(T.r+BAY); if(gap && Math.abs(xm)<gap) continue; for(let j=0;j<P-1;j++){ const p=i*P+j, q=(i+1)*P+j; idx.push(p,p+1,q, q,p+1,q+1); } }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals(); const m=new THREE.Mesh(g,mat); m.receiveShadow=true; return m; }   /* [段][穴] ＝ {a:角度, kind, lamp:光る部品} */
-const PSIDE={};
+const PSIDE={}, FUJI=[];
 function build(){ const PT={}, TL=new THREE.TextureLoader(); let left=0; const tex=(f,rx)=>{ left++; const t=TL.load('./img/'+f+'.webp',()=>{ if(--left===0) window.__tex=true; }); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; if(rx){ t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(rx,1); } return t; }; const BT={}; for(const k in KIND) BT[k]=tex('b_'+k); M.track.map=tex('lane',8); M.track.needsUpdate=true; M.lip.map=M.track.map; M.lip.needsUpdate=true; M.rail.map=tex('rail',22); M.rail.needsUpdate=true; M.fuji=new THREE.MeshLambertMaterial({map:tex('mt',1),vertexColors:true,side:THREE.DoubleSide,color:new THREE.Color(FJ_C,FJ_C,FJ_C*1.04)}); const PKB=tex('pk_back'), PKS=tex('pk_side',2); M.goldB=new THREE.MeshBasicMaterial({color:0xd9a93c}); const grad=(vert)=>{ const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d'), gr=vert?g.createLinearGradient(0,64,0,0):g.createLinearGradient(0,0,64,0); gr.addColorStop(0,'rgba(0,0,0,1)'); gr.addColorStop(.45,'rgba(60,60,60,1)'); gr.addColorStop(1,'rgba(255,255,255,1)'); g.fillStyle=gr; g.fillRect(0,0,64,64); const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t; }; const GRU=grad(false), GRV=grad(true); M.deck=new THREE.MeshBasicMaterial({color:0x132a6e}); for(const k in KIND){ if(k==='q'){ PT[k]=plateTex(k); continue; } left++; PT[k]=TL.load('./img/p_'+k+'.webp',()=>{ if(--left===0) window.__tex=true; }); PT[k].colorSpace=THREE.SRGBColorSpace; PT[k].anisotropy=8; }
   /* 土台 */
   const base=new THREE.Mesh(new THREE.CylinderGeometry(TIER[0].r+W_TRACK+.45,TIER[0].r+W_TRACK+.9,.9,128),M.lacquer); base.position.y=-.45; base.visible=false;
@@ -187,7 +187,7 @@ function build(){ const PT={}, TL=new THREE.TextureLoader(); let left=0; const t
     const WH=BLOCK_H+.06;
     const band=new THREE.Mesh(new THREE.TorusGeometry(T.r+.01,.04,12,160),M.gold); band.rotation.x=Math.PI/2; band.position.y=yb+WH; tg.add(band);
     const top=new THREE.Mesh(new THREE.CircleGeometry(T.r,128),new THREE.MeshBasicMaterial({map:tex('lane',3),color:0xffffff,toneMapped:false})); top.rotation.x=-Math.PI/2; top.position.y=yb+WH-.004; tg.add(top);
-    { const fj=new THREE.Mesh(k===TIER.length-1?summitGeo(T.r*FJ_RS[k],T.r*FJ_HS[k]):fujiGeo(T.r*FJ_RS[k],T.r*FJ_HS[k],FJ_Y0[k]),M.fuji);   /* 下の段では山頂は画面の上に切れていて、段を上がるごとに見えてくる */ fj.position.y=yb+WH-.02; tg.add(fj); }
+    { const fj=new THREE.Mesh(k===TIER.length-1?summitGeo(T.r*FJ_RS[k],T.r*FJ_HS[k]):fujiGeo(T.r*FJ_RS[k],T.r*FJ_HS[k],FJ_Y0[k]),M.fuji);   /* 下の段では山頂は画面の上に切れていて、段を上がるごとに見えてくる */ fj.position.y=yb+WH-.02; tg.add(fj); FUJI[k]=fj; }
     const aw=TAU/n, rm=T.r+BAY/2, pitch=aw*rm, wb=pitch*WBR, gw=pitch-wb-.04;
     const wm=new THREE.MeshBasicMaterial({map:tex('mt',1),color:0xe6e6ee,toneMapped:false}), mg=mountainGeo(wb*1.2,BAY*1.3,MT_H);
     for(let i=0;i<n;i++){ const a=i*aw, kind=T.holes[i], K=KIND[kind], G=new THREE.Group(); G.position.set(Math.cos(a)*T.r,yb,Math.sin(a)*T.r); G.rotation.y=-a+Math.PI/2;   /* この部品の中では、手前（+z）が外がわ */
@@ -323,10 +323,10 @@ function sendWin(c){ if(!ROOM || window.__frozen) return; const m={a:'win',kind:
 function win(c,title){ sendWin(c); if(c.kind==='jp'){ se('s_jpc',.7); se('fanfare',.6); se('cheer',.6); se('clap',.5); se('m_rain',.55); } else { se('fanfare',.6); se('cheer',.5); } $('win').style.background=c.kind==='jp'?'#000 url(./img/jp_bg.webp) center/cover no-repeat':''; document.querySelector('#win .chest').style.display=c.kind==='chest'?'block':'none'; S.winT=Q('shot')?999:6; document.querySelector('#win .t1').textContent=title; $('winName').textContent=c.by+' さん'; $('winBall').innerHTML='<i style="background:'+BALL[c.type].css+'"></i>'+BALL[c.type].n+'で 入賞'; $('win').classList.add('show'); }
 /* カメラ：玉を外がわから追いかける */
 function camera(dt){ const c=S.cur, k=c?c.k:0, T=TIER[k]; let ty=T.y, kk=k; if(c && c.ph==='up' && c.t>.5){ kk=k+1; ty=TIER[kk].y; }
-  const f=dt>=1?1:1-Math.exp(-dt*3.2); S.camY+=(ty-S.camY)*f; S.camR+=(TIER[kk].r-S.camR)*f; if(S.camH===undefined){ S.camH=CAMHS[0]; S.camL=CAMLYS[0]; } S.camH+=(CAMHS[kk]-S.camH)*f; S.camL+=(CAMLYS[kk]-S.camL)*f; const A=LAUNCH_A;
-  for(let i=0;i<TGRP.length;i++){ TGRP[i].visible=FGRP[i].visible=i===k || i===kk; for(const g of GATES[i]) g.G.visible=Math.cos(g.a+S.wa[i]-A)>-.05; }
+  const f=dt>=1?1:1-Math.exp(-dt*3.2); S.camY+=(ty-S.camY)*f; S.camR+=(TIER[kk].r-S.camR)*f; if(S.camH===undefined){ S.camH=CAMHS[0]; S.camL=CAMLYS[0]; } S.camH+=(CAMHS[kk]-S.camH)*f; S.camL+=(CAMLYS[kk]-S.camL)*f; if(S.camX===undefined) S.camX=CAMXS[0]; S.camX+=(CAMXS[kk]-S.camX)*f; const A=LAUNCH_A;
+  for(let i=0;i<TGRP.length;i++){ TGRP[i].visible=FGRP[i].visible=i===k || i===kk || (kk===TIER.length-1 && i===kk-1); if(FUJI[i]) FUJI[i].visible=i===kk;   /* 真ん中の富士山は今いる段のぶんだけ出す（下の段の山が上の段にめりこんで見えないように）。3段目は下の2段目の輪も景色として見せる */ for(const g of GATES[i]) g.G.visible=Math.cos(g.a+S.wa[i]-A)>-.05; }
   if(c && (c.ph==='rl'||c.ph==='rlwin'||c.ph==='rlend')){ build.tube.visible=false; const RL=build.rl, t=c.ph==='rl'?c.t:(c.ph==='rlup'?0:RL_T+1), u=clamp(t/RL_T,0,1), sw=(1-u)*(1-u), ang=A+1.1*Math.sin(t*.75)*sw+.5*sw, dist=lerp(RL_CD,RL_CD*.78,Math.pow(u,2.2)), hh=lerp(RL_CH,RL_CH*.8,Math.pow(u,1.6)), tp=new THREE.Vector3(Math.cos(ang)*dist,RL.position.y+hh+.5*Math.sin(t*1.7)*sw,Math.sin(ang)*dist); if(c.ph==='rlup'){ cam.position.lerp(tp,dt>=1?1:1-Math.exp(-dt*5)); } else cam.position.copy(tp); cam.lookAt(Math.cos(A)*RL_R*.25*u,RL.position.y+.1,Math.sin(A)*RL_R*.25*u); follow.position.set(cam.position.x*.6,cam.position.y+1,cam.position.z*.6); return; }
-  build.tube.visible=true; const R=S.camR+W_TRACK+CAMD; cam.position.set(Math.cos(A)*R,S.camY+S.camH,Math.sin(A)*R); cam.lookAt(Math.cos(A)*(S.camR+CAML),S.camY+S.camL,Math.sin(A)*(S.camR+CAML));
+  build.tube.visible=true; const R=S.camR+W_TRACK+CAMD+S.camX; cam.position.set(Math.cos(A)*R,S.camY+S.camH,Math.sin(A)*R); cam.lookAt(Math.cos(A)*(S.camR+CAML),S.camY+S.camL,Math.sin(A)*(S.camR+CAML));
   { const t=build.tube, rr=S.camR+W_TRACK*.6, ta2=A+TUBE_X/rr; t.position.set(Math.cos(ta2)*rr,S.camY+valY(TUBE_X)-.25,Math.sin(ta2)*rr); t.rotation.y=-ta2; }
   follow.position.set(Math.cos(A)*(S.camR+W_TRACK+1.5),S.camY+2.6,Math.sin(A)*(S.camR+W_TRACK+1.5)); }
 const RL_CD=Q('rcd')?+Q('rcd'):10, RL_CH=Q('rch')?+Q('rch'):5.8; const CAMD=Q('cd')?+Q('cd'):4.3, CAMH=Q('ch')?+Q('ch'):2.15, CAML=Q('cl')?+Q('cl'):.6, CAMLY=Q('ly')?+Q('ly'):1.0;
