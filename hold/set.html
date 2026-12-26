@@ -25,7 +25,8 @@ label.ck{display:flex;gap:8px;align-items:center;margin:8px 0}label.ck input{wid
 <div class="row"><button id="tst">ためしに1人座らせる（テスト）</button></div>
 <p>最低ベットのギフトが来たことにして、テストの人を席に座らせます。動きを見る時に使ってください。</p>
 <div class="row"><button id="ph">リスナーの代わりに：引く</button><button id="ps">リスナーの代わりに：引かない</button></div>
-<p>場に3枚出たあと、リスナーが「続ける／降りる」を選びます。返事をしなくなったら、ここで進められます。降りた時は罰ゲームなしで終わります。</p>
+<div class="row"><button id="pd">リスナーの代わりに：引き直し（1回だけ）</button></div>
+<p>場に3枚出たあと、リスナーがコメントで「1 続ける／2 降りる／3 引き直し」を選びます。引き直しは1勝負に1回だけで、手札2枚をまとめて配り直します。返事をしなくなったら、ここで進められます。降りた時は罰ゲームなしで終わります。</p>
 <div class="row"><button id="p1">カード 1</button><button id="p2">カード 2</button><button id="p3">カード 3</button></div>
 <p>罰ゲームカードは、勝った人がコメントで「1」「2」「3」を打つと選べます。ここのボタンで、こっちが代わりに選ぶこともできます（時間制限を入れた時は、時間切れでくじで1枚に決まります）。</p>
 <h4>ベットの額（コイン）</h4>
@@ -78,6 +79,7 @@ label.ck{display:flex;gap:8px;align-items:center;margin:8px 0}label.ck input{wid
   $('sload').onclick=()=>{ const s=sets(), k=$('ssel').value; if(!k||!s[k]){ msg('セットがありません'); return; } fill({bets:s[k].bets,pen:s[k].pen,penOn:$('penOn').checked,hold:$('hold').checked}); msg('「'+k+'」を読みこみました。「保存する」で反映されます'); };
   $('sdel').onclick=()=>{ const s=sets(), k=$('ssel').value; if(!k||!s[k]) return; delete s[k]; LS.set('bj_sets',s); list(); msg('「'+k+'」を消しました'); };
   $('ph').onclick=()=>{ const r=send('phit'); msg(r?'リスナーの代わりに「続ける」を送りました':'ここからは送れません'); }; $('ps').onclick=()=>{ const r=send('pstand'); msg(r?'リスナーの代わりに「降りる」を送りました':'ここからは送れません'); };
+  $('pd').onclick=()=>{ const r=send('pdraw'); msg(r?'リスナーの代わりに「引き直し」を送りました':'ここからは送れません'); };
   $('dh').onclick=()=>{ const r=send('dhit'); msg(r?'「引く」を送りました':'ここからは送れません'); }; $('ds').onclick=()=>{ const r=send('dstand'); msg(r?'「引かない」を送りました':'ここからは送れません'); };
   /* 親のカード（自分だけが見る）。ゲームの画面から届いた分を出す。リスナーのカードは届かない */
   const PH={idle:'受付中',deal:'カードを配っています',play:'リスナーの番',hit:'リスナーが引いています',reveal:'親の番',dealer:'親が引いています',result:'結果'}; let vT=0;
