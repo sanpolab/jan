@@ -87,7 +87,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}   /* ゲ�
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1226-010500'; document.getElementById('ver').textContent=VER;
+const VER='1226-111000'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 /* 画面の形：ふつうは細い横長（1920×880）。アドレスに full=1 を付けると1画面まるまる（横長の画面なら1920×1080、縦長の画面なら1080×1920。full=yoko / full=tate で決め打ちもできる） */
@@ -497,15 +497,15 @@ setInterval(()=>{ fetch('ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r
 try{ const t=JSON.parse(sessionStorage.getItem('mrise_q')||'null'); sessionStorage.removeItem('mrise_q'); if(t && Date.now()-t.t<120000){ for(const a of t.q){ const o={type:BALL[a[0]]?a[0]:'silver',by:String(a[1]||'だれか')}; if(a[2]){ o.pair=+a[2]; PSEQ=Math.max(PSEQ,o.pair+1); } S.q.push(o); } if(t.x2>Date.now()) S.x2=t.x2; hud(); } }catch(e){}   /* 読みこみ直す前の待ちの玉を戻す */
 
 /* ───── © メダルスター の表記と、ごく薄い「AI学習禁止」の表記。設定やアドレスでは消せない。消されたり隠されたりしても2秒ごとに出し直す ───── */
-function mark(par,mid,up){ const P='important', set=(el,o)=>{ for(const k in o) el.style.setProperty(k,o[k],P); };
+function mark(par,mid,up,top){ const P='important', set=(el,o)=>{ for(const k in o) el.style.setProperty(k,o[k],P); };
   let c=par.querySelector(':scope > [data-m="c"]'); if(!c){ c=document.createElement('div'); c.dataset.m='c'; par.appendChild(c); } if(c.textContent!=='\u00a9 メダルスター') c.textContent='\u00a9 メダルスター';
-  set(c,{position:'absolute',right:mid?'auto':'30px',bottom:(up||24)+'px',left:mid?'50%':'auto',top:'auto','z-index':'90',display:'block',visibility:'visible',opacity:'1',transform:mid?'translateX(-50%)':'none',filter:'none','font':"900 54px 'Hiragino Kaku Gothic ProN','Noto Sans CJK JP','Yu Gothic',sans-serif",color:'#fff','letter-spacing':'.02em','white-space':'nowrap','text-shadow':'0 0 6px rgba(0,0,0,.9),0 2px 3px rgba(0,0,0,.9)','pointer-events':'none','clip-path':'none'});
+  set(c,{position:'absolute',right:mid?'auto':'30px',bottom:top?'auto':(up||24)+'px',left:mid?'50%':'auto',top:top?top+'px':'auto','z-index':'90',display:'block',visibility:'visible',opacity:'1',transform:mid?'translateX(-50%)':'none',filter:'none','font':"900 54px 'Hiragino Kaku Gothic ProN','Noto Sans CJK JP','Yu Gothic',sans-serif",color:'#fff','letter-spacing':'.02em','white-space':'nowrap','text-shadow':'0 0 6px rgba(0,0,0,.9),0 2px 3px rgba(0,0,0,.9)','pointer-events':'none','clip-path':'none'});
   let n=par.querySelector(':scope > [data-m="n"]'); if(!n){ n=document.createElement('div'); n.dataset.m='n'; n.setAttribute('aria-label','AI学習禁止 No AI training © メダルスター'); par.appendChild(n); }
   const svg="<svg xmlns='http://www.w3.org/2000/svg' width='760' height='300'><g transform='rotate(-16 380 150)' font-family='sans-serif' font-weight='900' fill='white'><text x='30' y='120' font-size='44'>AI学習禁止 NO AI TRAINING</text><text x='150' y='230' font-size='34'>\u00a9 メダルスター 無断複製・AI学習禁止</text></g></svg>";
   set(n,{position:'absolute',inset:'0','z-index':'91',display:'block',visibility:'visible',opacity:String(MARK_OP),'pointer-events':'none','background-image':'url("data:image/svg+xml;utf8,'+encodeURIComponent(svg)+'")','background-repeat':'repeat','background-size':'760px 300px','mix-blend-mode':'normal',transform:'none',filter:'none'}); }
 const MARK_OP=.035;
-/* ©の場所：細い版は右下の少し上（レーンの上）、まるまる版はいちばん下の真ん中 */
-mark(stage,!!FULL,FULL?24:104); setInterval(()=>mark(stage,!!FULL,FULL?24:104),2000);
+/* ©の場所：細い版は右上（「待ち」と「段目」の札のすぐ下）、まるまる版はいちばん下の真ん中 */
+mark(stage,!!FULL,24,FULL?0:92); setInterval(()=>mark(stage,!!FULL,24,FULL?0:92),2000);
 document.getElementById('tp').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; if(b.dataset.g){ const a=b.dataset.g.split('|'); window.__gift(a[0],+a[1],'テスト',1); return; } if(b.dataset.x2){ startX2(); return; } addBalls(1,b.dataset.t,'テスト'); if(b.dataset.f) S.q[S.q.length-1].force=b.dataset.f==='4'?['retry']:b.dataset.f==='3'?['up','up','up',0]:b.dataset.f==='2'?['up','up','up']:['up','chest']; }); if(Q('ui')!=='1'){ document.getElementById('tp').style.display='none'; document.getElementById('note').style.display='none'; }   /* テストのボタンと版の番号は、ふだんは画面に出さない（テストはリモコンから）。アドレスに ui=1 を付けた時だけ出る */
 document.fonts.ready.then(()=>{ /* 文字の形が読めてから札を作り直す */ window.__ready=true; });
 Promise.all([document.fonts.load("900 40px JS"),document.fonts.load("40px DELA")]).catch(()=>{}).then(()=>{ build(); window.__built=true; if(Q('demo')){ const NM=['たぬ吉','ぽんた','みけ','そら','りく','はな']; setInterval(()=>{ if(S.q.length<3) addBalls(1,pick(['silver','silver','silver','red','gold']),pick(NM)); },1500); } requestAnimationFrame(frame); });
