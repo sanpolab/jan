@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noai,noimageai"><title>富士山のゲーム リモコン</title>
+<style>
+body{margin:0;padding:16px;background:#14100a;color:#f3e7c8;font:16px/1.6 system-ui,sans-serif}h1{font-size:20px;margin:0 0 12px}h2{font-size:16px;margin:22px 0 6px;color:#ffd27a}
+.u{background:#000;border:1px solid #6b5521;border-radius:8px;padding:10px;font:13px/1.4 monospace;word-break:break-all;user-select:all}
+button{font:inherit;font-weight:700;padding:12px 16px;margin:8px 8px 0 0;border-radius:10px;border:1px solid #e9c46a;background:#3a2a08;color:#ffe9a3}button:active{background:#6b5521}
+input{font:inherit;padding:10px;border-radius:8px;border:1px solid #6b5521;background:#000;color:#fff;width:14em;max-width:100%}#msg{position:sticky;bottom:0;background:#14100a;padding:8px 0;min-height:1.6em;margin-top:10px}small{color:#b8a67a}
+</style></head><body>
+<h1>富士山のゲーム リモコン</h1>
+<p style="background:#2a1f08;border:1px solid #6b5521;border-radius:8px;padding:10px;margin:0 0 6px"><b>きれいに映すコツ：</b>配信ソフトでソースを作る時に、下に書いた「幅・高さ」の数字をそのまま入れてください。小さく作ってから引きのばすと、画質が荒くなります。</p>
+<h2>① ゲーム本体（細い画面）<small>　幅 1920 ・ 高さ 880</small></h2><div class="u" id="ug"></div><button id="cg">コピー</button>
+<h2>①のかわり：1画面まるまるの版<small>　幅 1080 ・ 高さ 1920</small></h2><small>クルーンのように、画面ぜんたいで使う版です。横長の画面でも縦長の画面でも、置いた形に合わせます。こちらを使う時は②はいりません（おめでとうも同じ画面に出ます）。</small><div class="u" id="uf"></div><button id="cf">コピー</button>
+<h2>② 全画面（おめでとう・2倍タイム）<small>　幅 1080 ・ 高さ 1920</small></h2><small>配信ソフトで、画面ぜんたいの大きさで、いちばん上に重ねてください。ふだんは何も映りません（すきとおっています）。</small><div class="u" id="uw"></div><button id="cw">コピー</button>
+<h2>③ ためしに出す</h2><input id="nm" placeholder="名前（空ならテスト）" maxlength="20"><br><button data-k="chest">虫のおめでとうを出す</button><button data-k="jp">JACKPOTのおめでとうを出す</button><button data-k="x2">2倍タイムの全画面だけ出す（見え方の確認）</button>
+<h2>④ 2倍タイム</h2><small>始めてから1分の間に届いた赤玉のギフト（歌うキノコ・コーギー）だけ、金の玉になって2倍になります。ハートミー（銀の玉）と、前から並んでいた玉は変わりません。</small><br><button data-c="x2">2倍タイムを始める（1分）</button><button data-c="x2off">2倍タイムを止める</button>
+<h2>速さ</h2><small>玉の動きの速さです。待ちの玉がたまった時に上げると早くさばけます。おめでとうの表示と映像の長さは変わりません。読みこみ直しても、えらんだ速さのままです。</small><br><button data-c="spd:1">1倍速（ふつう）</button><button data-c="spd:2">2倍速</button><button data-c="spd:3">3倍速</button>
+<h2>⑤ テスト（ゲームの画面にはボタンを出しません。ここから動かします）</h2><small>押してからゲームに届くまで、数秒かかることがあります。</small><br><button data-c="ball:silver">銀の玉を1発</button><button data-c="ball:red">赤玉を1発</button><button data-c="ball:gold">金の玉を2発（続けて）</button><br><button data-c="f1">必ず虫まで行く玉</button><button data-c="f2">ルーレットまで行く玉</button><button data-c="f3">ジャックポット確定の玉</button><button data-c="f4">リトライに入る玉</button><br><button data-c="gift:ハートミー|1">ハートミーが届いたことにする（銀の玉）</button><button data-c="gift:歌うキノコ|99">歌うキノコが届いたことにする（赤玉）</button><button data-c="gift:列車|899">列車が届いたことにする（金の玉3発・2段目から）</button><button data-c="gift:未来との遭遇|1500">未来との遭遇が届いたことにする（金の玉3発・3段目から）</button><button data-c="gift:コーギー|299">コーギーが届いたことにする（赤玉5発）</button>
+<div id="msg"></div><small id="rm"></small>
+<script>
+'use strict';
+const Q=new URLSearchParams(location.search); let room=(Q.get('room')||'').replace(/[^A-Za-z0-9]/g,'').slice(0,40);
+try{ if(room) localStorage.setItem('mrise2_room',room); else room=localStorage.getItem('mrise2_room')||''; }catch(e){}
+if(!room){ const a=new Uint8Array(15); crypto.getRandomValues(a); room=Array.from(a,x=>'abcdefghijklmnopqrstuvwxyz0123456789'[x%36]).join(''); try{ localStorage.setItem('mrise2_room',room); }catch(e){} }
+try{ if(!Q.get('room')){ const u=new URL(location.href); u.searchParams.set('room',room); history.replaceState(null,'',u.toString()); } }catch(e){}
+const base=location.origin+location.pathname.replace(/remote\.html$/,''), uG=base+'?ui=0&room='+room, uW=base+'win.html?room='+room, uF=base+'?full=tate&room='+room, $=id=>document.getElementById(id);
+$('uf').textContent=uF; $('cf').onclick=()=>copy(uF); $('ug').textContent=uG; $('uw').textContent=uW; $('rm').textContent='合言葉の末尾：'+room.slice(-4)+'（①②のアドレスの終わりと同じなら、つながります）';
+const msg=$('msg'), say=(t,bad)=>{ msg.textContent=t; msg.style.color=bad?'#ff9aa8':'#9fe6b0'; };
+const copy=t=>{ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>say('コピーしました'),()=>say('わくのアドレスを長押ししてコピーしてください',1)); };
+$('cg').onclick=()=>copy(uG); $('cw').onclick=()=>copy(uW);
+document.addEventListener('click',e=>{ const b=e.target.closest('button[data-c]'); if(!b) return; const m={a:'cmd',c:b.dataset.c,t:Date.now()}; try{ new BroadcastChannel('mrise2c_'+room).postMessage(m); }catch(_){} say('送っています…'); const body=JSON.stringify(m), H=['ntfy.sh','ntfy.envs.net','ntfy.adminforge.de']; const tryH=i=>{ if(i>=H.length){ say('送れませんでした。少し待ってからもう一度',1); return; } fetch('https://'+H[i]+'/mrc'+room,{method:'POST',body}).then(r=>{ if(r.ok) say('送りました：'+b.textContent); else tryH(i+1); }).catch(()=>tryH(i+1)); }; tryH(0); });
+let last=0; document.addEventListener('click',e=>{ const b=e.target.closest('button[data-k]'); if(!b) return; const now=Date.now(); if(now-last<800) return; last=now;
+  const m=b.dataset.k==='x2'?{a:'x2',by:$('nm').value.trim().slice(0,20)||'テスト',t:now}:{a:'win',kind:b.dataset.k,by:$('nm').value.trim().slice(0,20)||'テスト',type:'silver',t:now}; try{ new BroadcastChannel('mrise2_'+room).postMessage(m); }catch(_){}
+  say('送っています…'); const body=JSON.stringify(m), H=['ntfy.sh','ntfy.envs.net','ntfy.adminforge.de']; const tryH=i=>{ if(i>=H.length){ say('送れませんでした。少し待ってからもう一度',1); return; } fetch('https://'+H[i]+'/mrw'+room,{method:'POST',body}).then(r=>{ if(r.ok) say('送りました：'+b.textContent); else tryH(i+1); }).catch(()=>tryH(i+1)); }; tryH(0); });
+</script></body></html>
