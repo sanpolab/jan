@@ -25,8 +25,8 @@ label.ck{display:flex;gap:8px;align-items:center;margin:8px 0}label.ck input{wid
 <div class="row"><button id="tst">ためしに1人座らせる（テスト）</button></div>
 <p>最低ベットのギフトが来たことにして、テストの人を席に座らせます。動きを見る時に使ってください。</p>
 <div class="row"><button id="ph">リスナーの代わりに：引く</button><button id="ps">リスナーの代わりに：引かない</button></div>
-<div class="row"><button id="pd">リスナーの代わりに：引き直し（1回だけ）</button></div>
-<p>場に3枚出たあと、リスナーがコメントで「1 続ける／2 降りる／3 引き直し」を選びます。引き直しは1勝負に1回だけで、手札2枚をまとめて配り直します。返事をしなくなったら、ここで進められます。降りた時は罰ゲームなしで終わります。</p>
+<div class="row"><button id="pd">リスナーの代わりに：引き直し（無料の1回）</button></div>
+<p>場に3枚出たあと、リスナーがコメントで「1 続ける／3 引き直し」を選びます。無料の引き直しは1勝負に1回だけで、手札2枚をまとめて配り直します。そのあとは、ベットの半分のコインのギフトを投げるごとに、もう1回ずつ引き直せます（自動で配り直します）。降りるはありません。返事をしなくなったら、ここで進められます。</p>
 <div class="row"><button id="p1">カード 1</button><button id="p2">カード 2</button><button id="p3">カード 3</button></div>
 <p>罰ゲームカードは、勝った人がコメントで「1」「2」「3」を打つと選べます。ここのボタンで、こっちが代わりに選ぶこともできます（時間制限を入れた時は、時間切れでくじで1枚に決まります）。</p>
 <h4>ベットの額（コイン）</h4>
@@ -90,7 +90,7 @@ label.ck{display:flex;gap:8px;align-items:center;margin:8px 0}label.ck input{wid
   $('dh').disabled=$('ds').disabled=true; 
   /* ホールデム用の見せ方：親のカードは配信に出ているので枠はかくす。目かくし・親が自分で引く、は使わない */
   { for(const e of [$('dv').previousElementSibling,$('dv'),$('dh').parentElement,$('dh').parentElement.nextElementSibling,$('blind').parentElement,$('manual').parentElement]) if(e) e.style.display='none';
-    $('ph').textContent='リスナーの代わりに：続ける'; $('ps').textContent='リスナーの代わりに：降りる'; document.title='ホールデムの設定'; }
+    $('ph').textContent='リスナーの代わりに：続ける'; $('ps').style.display='none'; document.title='ホールデムの設定'; }
   window.BJSET={read,fill,view:()=>{}};
 })();
 </script></body></html>
