@@ -49,7 +49,7 @@ canvas{display:block;width:100%;height:100%}
    ・ギフトの受け取りは TikFinity（このパソコンの中の ws://localhost:21213）。APIキーは使わない
    ・ためし用のキー：0＝人 1＝誰か 2＝追われる人 3＝テケテケ 4＝くねくね 5＝人だったもの 6＝八尺様 7＝殺人鬼 8＝巨体 9＝黄金の紳士 M＝人だったもの Q＝ピエロ W＝口裂け女 E＝溶接マスクの大男 R＝Tレックス A＝一つ目の手 S＝能面グモ D＝三つ面 F＝鳥かご頭 G＝大口 H＝人形首 J＝花面
    ・絵は img フォルダ：frame＝内装（扉の所は透明）、c_＊＝扉の外の景色、door_l / door_r＝扉、h1〜h6＝人、m1〜m6＝人に化けたもの、ほかは名前のとおり */
-const VER='1227-013000';
+const VER='1227-023000';
 const Q=new URLSearchParams(location.search), num=(k,d)=>Q.get(k)!=null?+Q.get(k):d;
 const W=1080, H=1920, AUTO=Q.get('auto')!=='0', MAXP0=15, TOP=num('top',50);
 const PORT=Q.get('yoko')!=='1', LS=PORT?1080:1920, LT=PORT?1920:1080;   /* 2026-12-25：縦画面（1080×1920）がふつう。?yoko=1 で前の横画面 */   /* 駅のゲームは横向き（1920×1080）。まん中にドア、左右に電車の中 */
@@ -225,10 +225,10 @@ function tier(n){ const deep=1-S.floor/TOP; return pick(TIER[n][Math.random()<de
 /* 決まったギフト：名前で見分ける（名前が届かない時はコイン数で見分ける） */
 const GIFT=[['mash',0,['G.O.A.T.バスカー','GOATバスカー','goatbusker','g.o.a.t.busker','g.o.a.tbusker']],['dark',0,['天才','genius','youreagenius','talent']],['reaper',0,['帽子と口ひげ','hatandmustache','hat&mustache','hatmustache','mustachehat']],
   ['boss',0,['小さな王冠','littlecrown','smallcrown','minicrown']],['jamd',0,['応援するカニ','ビーチのカニ','カニ','crab','cheeringcrab','beachcrab']],['fast',0,['クラッカー','パーティークラッカー','partypopper','confetti','cracker']],['needp',0,['歌うキノコ','歌うきのこ','singingmushroom','singingmushrooms']],['winm',0,['コーギー','corgi']],
-  ['rose',0,['GG','gg']],['express',0,['香水','perfume']],['needm',0,['風船ガム','bubblegum']],['guard',0,['ハートポーズ','heartpose','heartgesture']],['heartme',0,['バラ','rose','ローズ']],['facer',0,['ローザ','rosa']],['back',0,['ドーナッツ','ドーナツ','doughnut','donut']]];   /* バス版の割り当て（2026-12-26 に決め直し）。2つ目の数＝名前が届かなかった時に、このコイン数ならこれ（0＝コイン数では決めない） */
+  ['rose',0,['GG','gg']],['express',0,['香水','perfume']],['needm',0,['風船ガム','bubblegum']],['guard',0,['ハートポーズ','heartpose','heartgesture','ハートのポーズ','ハンドハート','handhearts','handheart','ハートのサイン','heartsign','heartsignal']],['heartme',0,['バラ','rose','ローズ']],['facer',0,['ローザ','rosa']],['back',0,['ドーナッツ','ドーナツ','doughnut','donut']]];   /* バス版の割り当て（2026-12-26 に決め直し）。2つ目の数＝名前が届かなかった時に、このコイン数ならこれ（0＝コイン数では決めない） */
 const nrm=x=>{ let t=String(x||''); try{ t=t.normalize('NFKC'); }catch(e){} return t.toLowerCase().replace(/[\s　_\-・.!！'’]/g,''); };   /* 半角カナ・全角英字・記号のちがいは同じ名前として扱う */
 const GCOIN={mash:20,dark:50,reaper:99,boss:99,jamd:199,fast:100,needp:99,winm:299,rose:1,express:20,needm:99,guard:100,heartme:1,facer:10,back:30};   /* 表のギフトのコイン数。名前が少しちがって届いた時の見分けに使う */
-function giftKind(name,coins){ const k=nrm(name); if(k) for(const q of GIFT) if(q[2].some(a=>nrm(a)===k)) return q[0]; if(k) for(const q of GIFT) if(GCOIN[q[0]]===+coins&&q[2].some(a=>{ a=nrm(a); return a.length>=4&&(k.includes(a)||(k.length>=4&&a.includes(k))); })) return q[0];   /* 名前に余分な字が付いて届いた時：コイン数も同じなら同じギフトとみなす */ if(!k) for(const q of GIFT) if(q[1]&&q[1]===coins) return q[0]; if(+coins===299) return 'winp';   /* 299コインのギフトは、表にある名前（コーギー）以外ならどれでも WIN＋3（2026-12-26） */ return null; }
+function giftKind(name,coins){ const k=nrm(name); if(k) for(const q of GIFT) if(q[2].some(a=>nrm(a)===k)) return q[0]; if(k) for(const q of GIFT) if(GCOIN[q[0]]===+coins&&q[2].some(a=>{ a=nrm(a); return a.length>=4&&(k.includes(a)||(k.length>=4&&a.includes(k))); })) return q[0];   /* 名前に余分な字が付いて届いた時：コイン数も同じなら同じギフトとみなす */ if(!k) for(const q of GIFT) if(q[1]&&q[1]===coins) return q[0]; if(+coins===100) return 'guard';   /* 100コインのギフトは、クラッカー（スピード2倍）以外ならどれでも無敵30秒（2026-12-27。本物の配信でハートポーズが反応しなかったと聞いたので、名前がちがって届いても効くようにした） */ if(+coins===299) return 'winp';   /* 299コインのギフトは、表にある名前（コーギー）以外ならどれでも WIN＋3（2026-12-26） */ return null; }
 function addFloors(n,who){ S.floor=Math.min(99,S.floor+n); msg((who?cut(who,8)+'さん：':'')+'＋'+n+'停　遠くなった','#ff9a8a'); S.bump=1; se('thud',.4); }
 function cutFloors(n,who){ S.floor=Math.max(1,S.floor-n); if(S.st==='move'&&S.target>S.floor) S.target=S.floor; msg((who?cut(who,8)+'さん：':'')+'−'+n+'停　近くなった','#bfe8c8'); S.bump=1; se('ok',.4); }
 function setSpeed(x,who){ logLine(who,x>1?'スピード2倍にした！':'スローにした！',x>1,1); if(x>1) S.fT=Math.min(1800,S.fT+30); else S.sT=Math.min(1800,S.sT+60); msg((who?cut(who,8)+'さん：':'')+(x>1?'30秒間':'1分間')+' スピード×'+x,x>1?'#ff8a6a':'#8ad0ff'); se('bang',.4); }
