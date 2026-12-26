@@ -3,6 +3,7 @@
 <head>
 <meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8">
+<meta name="copyright" content="(c) 2026 かりねこ. AI学習・複製・改変・再配布を禁止 / No AI training">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -13,6 +14,7 @@
 @font-face{font-family:DELA;src:url(./font/dela.woff2) format('woff2');font-display:swap}
 html,body{margin:0;height:100%;background:#10162b;overflow:hidden;font-family:MPR,'Hiragino Sans','Noto Sans JP',sans-serif;font-weight:900;color:#fff;-webkit-user-select:none;user-select:none}
 #stage{position:absolute;left:50%;top:0;transform:translateX(-50%);overflow:hidden}
+#wm{position:absolute;left:0;top:0;width:100%;height:100%;z-index:14;pointer-events:none}   /* ©かりねこ と、うっすら「AI学習禁止」＋ざらざら（2026-12-26） */
 /* スマホの縦画面：ゲームを上につめて、下の空きに「視聴者数と文字」「コメントらん」「ギフト表（空きに写真）」を出す */
 #below{position:absolute;display:none;flex-direction:column;overflow:hidden;background:#03060f;font-weight:900}
 #binfo{flex:0 0 auto;display:flex;align-items:center;gap:calc(var(--u)*1.6);padding:calc(var(--u)*1.6) calc(var(--u)*2.4);box-sizing:border-box;min-height:calc(var(--u)*8.4);background:#0a1730;border-top:calc(var(--u)*.35) solid #b8964a}
@@ -140,6 +142,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
 <body>
 <div id="stage">
   <canvas id="cv" width="1920" height="1080"></canvas>
+  <canvas id="wm" width="960" height="540"></canvas>
   <button id="testBtn" type="button">テスト</button>
   <button id="pauseBtn" type="button" hidden>一時停止</button>
   <div id="pauseTag" hidden>一時停止中<small>届いたギフトは、再開したら順番に出ます</small></div>
@@ -237,7 +240,7 @@ try{ if(!localStorage.getItem('neko_secdef')){ localStorage.setItem('neko_secdef
 try{ if(!localStorage.getItem('neko_holdef')){ localStorage.setItem('neko_holdef','1'); const m=JSON.parse(localStorage.getItem('neko_gifts')||'null'), d={"hol1": {"id": null, "name": "パーティーは続く", "coins": 15000, "ci": 446, "pic": null}, "hol2": {"id": null, "name": "ライオン", "coins": 29999, "ci": 464, "pic": null}, "hol3": {"id": null, "name": "TikTokUniverse", "coins": 44999, "ci": 474, "pic": null}}; if(m){ for(const k in d) if(!m[k]) m[k]=d[k]; localStorage.setItem('neko_gifts',JSON.stringify(m)); } } }catch(e){}
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1213-213723';
+const VER='1226-123500';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== ねこ綱引き：猫と猫が綱を引き合う。配信者が連打（画面タップ・スペースキー）すると三毛猫が引く。黒猫はずっと引き返してくる。
    進み具合が100になったら勝ちで Win＋1。視聴者のギフトで、味方（救済）や敵（妨害）の助っ人が出てきて押し合いに加わる ===== */
@@ -710,7 +713,15 @@ let last=performance.now(); window.__ready=false;
 /* ゲームの時間は、実際の時間どおりに進める。配信ソフトの中でコマ数が落ちたり、画面がかくれて描くのが止まったりしても、中身（ギフトの反映・玉や綱の動き）はおくれない。おくれた分は最大2秒ぶんまでまとめて進める */
 let lastWall=performance.now();
 function stepReal(el){ if(TITLE || PAUSE || window.__frozen) return; el=Math.min(2,Math.max(0,el)); if(el<=0) return; const n=Math.max(1,Math.ceil(el/(1/120))); for(let i=0;i<n;i++) update(el/n); }
-function loop(now){ const el=(now-last)/1000; last=now; lastWall=performance.now(); if(!window.__frozen){ stepReal(el); draw(); } requestAnimationFrame(loop); }
+/* ---- ©かりねこ の表記と、うっすら「AI学習禁止」＋ざらざら（2026-12-26）。ゲームの上に1枚かぶせて、配信の映像に残す。?mka=0&nza=0 で消せる ---- */
+const WM={c:document.getElementById('wm'),t:null,n:null,a:(()=>{ const v=parseFloat(new URLSearchParams(location.search).get('mka')); return isFinite(v)?v:.05; })(),z:(()=>{ const v=parseFloat(new URLSearchParams(location.search).get('nza')); return isFinite(v)?v:.07; })()};
+function stampWM(){ const c=WM.c; if(!c) return; const x=c.getContext('2d'), w=c.width, h=c.height;
+  if(!WM.t){ const t=document.createElement('canvas'); t.width=w; t.height=h; const tx=t.getContext('2d'); tx.translate(w/2,h/2); tx.rotate(-.28); tx.fillStyle='#fff'; tx.textAlign='center'; tx.textBaseline='middle';
+    for(let r=-6;r<=6;r++){ const o=(r%2)*150; tx.font=(r%2?'18px':'23px')+" MPR,'Hiragino Sans','Noto Sans JP',sans-serif"; for(let q=-2;q<=2;q++) tx.fillText(r%2?'©かりねこ　無断複製・AI学習禁止':'AI学習禁止　NO AI TRAINING',q*400+o,r*82); } WM.t=t;
+    WM.n=[0,1,2].map(()=>{ const n=document.createElement('canvas'); n.width=n.height=256; const nx=n.getContext('2d'), d=nx.createImageData(256,256); for(let i=0;i<d.data.length;i+=4){ const v=Math.random()<.5?0:255; d.data[i]=d.data[i+1]=d.data[i+2]=v; d.data[i+3]=255; } nx.putImageData(d,0,0); return n; }); }
+  x.clearRect(0,0,w,h); x.globalAlpha=WM.a; x.drawImage(WM.t,0,0); x.globalAlpha=WM.z; const n=WM.n[Math.floor(Math.random()*3)], ox=-Math.floor(Math.random()*256), oy=-Math.floor(Math.random()*256); for(let yy=oy;yy<h;yy+=256) for(let xx=ox;xx<w;xx+=256) x.drawImage(n,xx,yy);
+  x.globalAlpha=.92; x.font="19px MPR,'Hiragino Sans','Noto Sans JP',sans-serif"; x.textAlign='right'; x.textBaseline='alphabetic'; x.shadowColor='rgba(0,0,0,.9)'; x.shadowBlur=4; x.shadowOffsetY=1; x.fillStyle='#f3e3b6'; x.fillText('©かりねこ',w-12,h-10); x.shadowColor='transparent'; x.shadowBlur=0; x.shadowOffsetY=0; x.globalAlpha=1; }
+function loop(now){ const el=(now-last)/1000; last=now; lastWall=performance.now(); if(!window.__frozen){ stepReal(el); draw(); stampWM(); } requestAnimationFrame(loop); }
 /* 描くのが止められている時（画面がかくれている等）は、タイマーで中身だけ進める */
 setInterval(()=>{ if(!window.__ready) return; const now=performance.now(); if(now-lastWall>300){ const el=(now-last)/1000; last=now; stepReal(el); } },100);
 /* 新しい版が出ていたら、タイトル画面にいる時だけ読みこみ直す */
