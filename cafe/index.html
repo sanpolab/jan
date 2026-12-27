@@ -54,9 +54,16 @@ footer label{flex:1}footer>*{font-size:2.74cqw}footer #gold{flex:1.25}
 .mini.paired span{top:42px;left:3px}
 #dessertPlate{z-index:2}
 #tray{z-index:1}
+.bowl{transition:opacity .35s}#tray.empty .bowl{opacity:0}
+main.waiting article{visibility:hidden}
+.mini span{white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;width:60px!important;left:50%!important;transform:translateX(-50%);padding:0 2px}
+.mini.sip{animation:sip .8s ease-in-out forwards;z-index:4}
+.mini.gone{animation:gone .65s ease forwards;z-index:4}
+@keyframes sip{0%{transform:translate(-50%,-50%)}28%{transform:translate(-50%,-95%)}45%{transform:translate(-50%,-95%) rotate(-34deg)}80%{transform:translate(-50%,-95%) rotate(-42deg)}100%{transform:translate(-50%,-50%)}}
+@keyframes gone{0%{opacity:1;transform:translate(-50%,-50%)}35%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(-50%,-50%) scale(.75)}}
 </style><main><div id=stage><div id=room><aside id=rack></aside><div id=dessertPlate class=dessert hidden></div><div id=tray><canvas id=pot width=800 height=800></canvas><div class=bowl></div><canvas id=scene style='width:600px' width=1200 height=1420></canvas><canvas id=treats width=800 height=840 hidden></canvas></div></div></div><section><header>Cham Café<button id=sound>♫ ASMR OFF</button><small id=count></small></header><nav id=q></nav><button id="flipRack" hidden>棚</button><article><span id=statusText></span><b id=who></b><progress id=bar max=1></progress></article><footer><label>＋ 写真<input id=file hidden type=file accept="image/*"></label><button id=like>♥ 加速</button><button id=detail>標準 ▾</button><button id=cupType>白磁</button><button id=gold>✦ 金箔</button><button id=dessertButton>小皿</button></footer></section></main><dialog id=pick><h2>トッピング</h2><p>好きな組み合わせを選んでください</p><div id=list></div><div><button id=allOn>全部のせ</button><button id=allOff>なし</button><button id=done>決定</button></div></dialog><dialog id=dessertMenu><button class=exit aria-label="閉じる" onclick="this.parentNode.close()">×</button><h2>サイドメニュー</h2><p>選んだ一皿をラテに添えます</p><div class=options></div></dialog><script src="sides.js"></script><script src="finish.js"></script>
 <script src="rig.js"></script><script src="live/core.js"></script><script src="live/bridge.js"></script><script>
-const VER='1227-134849'
+const VER='1227-140707'
 let ac,master,stream,playing=false,buffers=[],enabled=false,quality=1,baseLevel=1,refresh=false
 const clips=['pour','set'].map(key=>fetch(key+'.mp3').then(r=>r.arrayBuffer()))
 sound.onclick=async()=>{
@@ -121,7 +128,7 @@ const styles=['白磁','翡翠','紺碧','朱陶']
 let style=0
 function cupStyle(v){style=v%styles.length;prevAngle=-1;cupType.textContent='☕ '+styles[style]+' ↻'}
 cupType.onclick=()=>cupStyle(style+1)
-function rest(){cur=null;idle=true;phase=hold=0;t=0;boost=0;bar.value=0;who.textContent='';beginDish(-1);ChamLive.started(null);show()}
+function rest(){cur=null;idle=true;phase=hold=0;t=0;boost=0;bar.value=0;who.textContent='';beginDish(-1);ChamLive.started(null);cupStyle(n);tray.classList.add('empty');stage.parentNode.classList.add('waiting');show()}
 function next(){cupStyle(n)
 
 if(cur?.demo)queue.push(cur);cur=queue.shift();phase=hold=0;changeLevel(baseLevel);bar.value=0;reserve();show();t=0;shine=false;boost=0;n++;if(cur.live){changeLevel(cur.quality);active=new Set(cur.toppings);badges();beginDish(cur.sideIndex)}else beginDish();ChamLive.started(cur);who.textContent=cur.name+' さん';m.clearRect(0,0,600,600)
@@ -215,7 +222,7 @@ let backup=Promise.resolve();try{pottery=makeCup()}catch(e){backup=Promise.all([
 let prevAngle=-1
 let phase=0,hold=0,slot=0
 const places=Array(18).fill(null)
-let rackPage=0,recycle=0
+let rackPage=0,recycle=0,sipping=null,sipDelay=0
 function pageRack(page){
  rackPage=page
  const total=Math.ceil(places.length/18)
@@ -225,11 +232,16 @@ function pageRack(page){
 }
 flipRack.onclick=()=>pageRack((rackPage+1)%Math.ceil(places.length/18))
 function point(i){i%=18;return [194+(i%6-2.5)*62,[285,227,172][Math.floor(i/6)]]}
+function drink(saved){
+let node=saved.node;node.classList.add('sip')
+setTimeout(()=>{try{let g=node.querySelector('canvas').getContext('2d');g.clearRect(0,0,300,300);g.drawImage(pottery(.675,saved.style||0),0,0,300,300)}catch{}node.querySelector('em')?.remove();node.querySelector('.miniDish')?.remove();node.classList.add('gone')},800)
+setTimeout(()=>node.remove(),1450)
+}
 function reserve(){
 let found=places.findIndex(x=>x&&(x.person===cur||(ChamLive.replaceOld&&cur.userId&&x.person.userId===cur.userId)))
 if(found<0)found=places.indexOf(null)
-if(found<0&&places.length/18>=ChamLive.maxPages){let old=18*(recycle++%ChamLive.maxPages);for(let i=old;i<old+18;i++){places[i]?.node.remove();places[i]=null}found=old}
-if(found<0){found=places.length;places.push(...Array(18).fill(null))}
+sipDelay=0;if(sipping){drink(sipping);sipping=null}
+if(found<0){found=recycle;recycle=(recycle+1)%places.length;sipping=places[found];places[found]=null;sipDelay=1.35;slot=found;pageRack(0);return}   /* 棚がいっぱい：1段目の最初の人から順に入れ替える。前の一杯は、新しい一杯ができあがって画面が引いた時に飲み干して消える */
 slot=found
 places[slot]?.node.remove()
 places[slot]=null;pageRack(Math.floor(slot/18))
@@ -249,14 +261,14 @@ if(sideIndex>=0){
  positionDish(sweet,sideIndex,1);sweet.title=desserts[sideIndex]
  node.append(sweet)
 }
-places[slot]={person:cur,node,sideIndex};pageRack(Math.floor(slot/18))
+places[slot]={person:cur,node,sideIndex,style};pageRack(Math.floor(slot/18))
 }
 const baseCoffee=new Image()
 baseCoffee.src='bg.jpg'
 new ResizeObserver(()=>stage.style.transform='scale('+stage.parentNode.clientWidth/400+')').observe(stage.parentNode)
 function positionCamera(){
 let z=ease((phase-.57)/.55)*(1-ease((hold-extraTime-.8)/.52)),zoom=1+.69*z
-let flight=ease((hold-extraTime-sideDelay-1.28)/.53),arrival=ease(phase/.44),[x,y]=point(slot)
+let flight=ease((hold-extraTime-sideDelay-sipDelay-1.28)/.53),arrival=ease(phase/.44),[x,y]=point(slot)
 let dx=-12*z+(x-190)*flight-340*(1-arrival),dy=(y-407)*flight-31*S(flight*Math.PI)+48*(1-arrival)
 room.style.transform='translateY('+(-51*z)+'px) scale('+zoom+')'
 let pan=plateMotion(z,flight,arrival);if(flight>0&&rackPage!==Math.floor(slot/18))pageRack(Math.floor(slot/18));if(sideIndex>=0){dx-=9*flight;dy-=2*flight}dx-=86*pan;dy+=4*pan;let size=.537-(sideIndex>=0?.431:.397)*flight-.053*pan
@@ -270,18 +282,21 @@ tray.style.transform='translate('+dx+'px,'+dy+'px) scale('+size+','+size+') rota
 tray.style.filter='drop-shadow(4px '+(7+9*S(flight*3.14))+'px 8px #1b0905aa)'
 }
 function draw(now){if(pick.open||sideDialog.open){last=now;requestAnimationFrame(draw);return}
-if(idle){last=now;if(queue.length){idle=false;next()}else{syncAudio();scene.style.opacity=0;positionCamera();statusText.textContent=ChamLive.waitText();requestAnimationFrame(draw);return}}
+if(idle){let dt=Math.min(.16,Math.max(0,(now-last)/1000));last=now
+if(queue.length){let at=phase;idle=false;next();if(at>=.44){phase=.44;if(sideIndex>=0)beginDish(sideIndex,.44)}tray.classList.remove('empty');stage.parentNode.classList.remove('waiting')}   /* 置いてある空のカップに、そのまま注ぎ始める */
+else{phase=Math.min(.44,phase+dt);syncAudio();scene.style.opacity=0;positionCamera();statusText.textContent='';requestAnimationFrame(draw);return}}
 extraTime=active.size?1.25:0;
 let dt=Math.min(.16,Math.max(0,(now-last)/1000));last=now
 if(phase<.38&&phase+dt>=.38)tap(.94);phase+=dt
 if(phase>1.1&&t<duration+1.05)t+=dt*5.25*(boost>0&&t<duration?2.5:1)
 else if(t>=duration+1.05)hold+=dt
 boost-=dt
-syncAudio();if(hold>=extraTime+sideDelay+1.82){tap(1.12);serve();ChamLive.served(cur);if(queue.length||cur.demo)next();else rest()}
+syncAudio();if(sipping&&hold>=extraTime+sideDelay+.85){drink(sipping);sipping=null}
+if(hold>=extraTime+sideDelay+sipDelay+1.82){tap(1.12);serve();ChamLive.served(cur);if(queue.length||cur.demo)next();else rest()}
 if(phase>1.09&&(hold===0||refresh)){render();refresh=false}
 scene.style.opacity=phase<1.09?0:1
 positionCamera()
-statusText.textContent=phase<1.1?'次の一杯を準備中':hold>extraTime+sideDelay+1.27?'棚にお届け中':sideIndex>=0&&hold>extraTime+1.15?desserts[sideIndex]+' セット':hold>0&&hold<extraTime*.78?'トッピング中':hold>0?'できあがり！':boost>0?'♥  2.5倍速':'ミルクで描いています'
+statusText.textContent=phase<1.1?'次の一杯を準備中':hold>extraTime+sideDelay+sipDelay+1.27?'棚にお届け中':sideIndex>=0&&hold>extraTime+1.15?desserts[sideIndex]+' セット':hold>0&&hold<extraTime*.78?'トッピング中':hold>0?'できあがり！':boost>0?'♥  2.5倍速':'ミルクで描いています'
 requestAnimationFrame(draw)}
 file.onchange=async()=>{let f=file.files[0];if(!f)return;let url=URL.createObjectURL(f);try{let img=await load(url);queue.unshift(ChamLive.guest({name:'ゲスト',img}));show();}catch{alert('別の写真を選んでください')}file.value=''}
 like.onclick=()=>boost=3;
