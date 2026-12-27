@@ -78,6 +78,12 @@ function enqueue(order){
     try{drawPics()}catch{}
     return img})
   // 画像が読めるまで少し待ってから列に入れる（最大8秒。ほかの人の順番は変えない）
+  // 豪華な一杯（100コインのハートポーズ）は優先：待ちの先頭に入れる（先に待っている豪華な一杯の後ろ。いま作っている一杯は止めない）
+  if(order.deluxe){
+    const w=book.waiting,i=w.indexOf(order);if(i>=0){w.splice(i,1);let k=0;while(k<w.length&&w[k].deluxe)k++;w.splice(k,0,order)}
+    Promise.race([pic,new Promise(ok=>setTimeout(ok,8000))]).then(()=>{let k=0;while(k<queue.length&&queue[k].deluxe)k++;queue.splice(k,0,order);show()})
+    return
+  }
   chain=chain.then(()=>Promise.race([pic,new Promise(ok=>setTimeout(ok,8000))])).then(()=>{queue.push(order);show()})
 }
 function applyCurrent(o){        // 制作中の本人の一杯だけを書き換える
