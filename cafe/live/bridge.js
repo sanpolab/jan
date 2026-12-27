@@ -3,7 +3,7 @@
 // キーはコードにもアドレスにも書かない。端末の保存場所（cafe_cloud）にだけ置き、画面にも記録にも書き出しにも出さない。
 ;(function(){
 const KEY='chamcafe.live.v1'
-const defaults={mode:'live',repeat:'upgrade',likeBoost:true,joinKeyword:'',joinTier:0,maxPages:12,menu:null}
+const defaults={mode:'live',repeat:'stack',likeBoost:true,joinKeyword:'',joinTier:0,maxPages:12,menu:null}
 const CKEY='cafe_cloud'
 const readCloud=()=>{try{return JSON.parse(localStorage.getItem(CKEY)||'{}')||{}}catch{return {}}}
 let CLOUD=readCloud()
@@ -11,6 +11,8 @@ const cloudOn=()=>!!(CLOUD.on&&CLOUD.user&&CLOUD.key),srcName=()=>cloudOn()?'ス
 const read=()=>{try{return {...defaults,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{return {...defaults}}}
 const write=v=>{try{localStorage.setItem(KEY,JSON.stringify(v));return true}catch{return false}}
 let settings=read()
+// 12-27：同じ人がまた投げたら、後ろにもう1杯ふえる形を標準にする（1回だけ直して、あとは設定で変えられる）
+if(!settings.mg1){settings.repeat='stack';settings.mg1=1;write(settings)}
 const asked=new URLSearchParams(location.search).get('mode')
 const mode=['demo','mock','live'].includes(asked)?asked:['demo','mock','live'].includes(settings.mode)?settings.mode:'live'
 const copy=x=>JSON.parse(JSON.stringify(x))
@@ -114,6 +116,7 @@ const linkText=()=>({on:'● つながっています',wait:'○ つないでい
 window.ChamLive={
   mode,
   get maxPages(){return Math.max(1,Number(settings.maxPages)||12)},
+  get replaceOld(){return settings.repeat!=='stack'},   // 「後ろにふえる」設定の時は、同じ人の前の一杯も棚に残す
   label(){return mode==='demo'?'DEMO':mode==='mock'?'TEST':link==='on'?'LIVE ●':'LIVE 未接続'},
   waitText(){return mode==='mock'?'テスト用ギフトを待っています':'ギフトをお待ちしています'},
   started(p){if(book)book.start(p&&p.live?p:null)},
@@ -125,17 +128,18 @@ window.ChamLive={
 }
 ChamLive.ready=fetch('gift-menu.json').then(r=>r.json()).catch(()=>({sides:desserts.slice(),tiers:[]})).then(menu=>{
   fileMenu=ChamCore.cleanMenu(menu)
-  book=new ChamCore.OrderBook({menu:settings.menu||fileMenu,mock:mode==='mock',repeat:settings.repeat,canEdit})
+  book=new ChamCore.OrderBook({menu:settings.menu||fileMenu,mock:mode==='mock',repeat:settings.repeat,maxWaiting:10,canEdit})
   buildTest();connect()
 })
 
 // ---------- 画面の部品 ----------
 const h=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const [k,v] of Object.entries(props)){if(k==='class')e.className=v;else if(k.startsWith('on'))e[k]=v;else if(k in e&&k!=='list')e[k]=v;else e.setAttribute(k,v)}e.append(...kids.flat().filter(x=>x!=null));return e}
 document.head.append(h('style',{},`
-#liveGear{position:absolute;left:3cqw;top:22cqw;flex:none;padding:1.4cqw 2.4cqw;font-size:3cqw;opacity:.8}
+#liveGear,#liveHide{position:absolute;left:3cqw;top:22cqw;flex:none;padding:1.4cqw 2.4cqw;font-size:3cqw;opacity:.8}
+#liveHide{top:29.5cqw}
 #liveTest{display:flex;gap:1cqw;width:100%;margin-top:1.4cqw}
 main.nobtn footer,main.nobtn #sound{visibility:hidden}
-main.nobtn #liveGear,main.nobtn #liveTest,main.nobtn #flipRack{display:none}
+main.nobtn #liveGear,main.nobtn #liveHide,main.nobtn #liveTest,main.nobtn #flipRack{display:none}
 #liveTest button{font-size:2.35cqw;padding:1.5cqw 0;background:#20302bdf;border-color:#9fd8c088}
 #liveSet{width:min(96vw,430px);max-height:94dvh;overflow:auto;padding:16px;text-align:left}
 #liveSet h2{text-align:center}#liveSet h3{margin:16px 0 6px;font-size:13px;color:#ffd9a6}
@@ -160,16 +164,18 @@ main.nobtn #liveGear,main.nobtn #liveTest,main.nobtn #flipRack{display:none}
 const section=document.querySelector('main section')
 const gear=h('button',{id:'liveGear',textContent:'⚙ 連携',onclick:()=>openSettings()})
 section.append(gear)
+section.append(h('button',{id:'liveHide',textContent:'✕ ボタンを隠す',title:'ボタンを全部隠す。もどす時はスペースキー（スマホは画面を2回タップ）',onclick:()=>hideButtons(true)}))
 const testBar=h('div',{id:'liveTest',hidden:true});section.append(testBar)
 const dialog=h('dialog',{id:'liveSet'});document.body.append(dialog)
 dialog.onclose=()=>{last=performance.now()}
 
-// ---------- ボタンを全部隠す（配信に映さない時用）。もどす時は画面を2回タップ、またはキーボードの H ----------
+// ---------- ボタンを全部隠す（配信に映さない時用）。画面の「ボタンを隠す」1つで隠れる。もどす時はスペースキー（スマホは画面を2回タップ。H でも切り替え） ----------
 const stageMain=document.querySelector('main')
-function hideButtons(on){stageMain.classList.toggle('nobtn',on);try{localStorage.setItem('cafe_hide',on?'1':'0')}catch{}}
+function hideButtons(on){if(on&&document.activeElement&&document.activeElement.blur)document.activeElement.blur();stageMain.classList.toggle('nobtn',on);try{localStorage.setItem('cafe_hide',on?'1':'0')}catch{}}
 {const q=new URLSearchParams(location.search).get('btn');let on=false;try{on=localStorage.getItem('cafe_hide')==='1'}catch{};if(q==='0')on=true;if(q==='1')on=false;stageMain.classList.toggle('nobtn',on)}
 let lastTap=0
 document.addEventListener('pointerdown',e=>{if(!stageMain.classList.contains('nobtn')||dialog.open)return;const now=performance.now();if(now-lastTap<400){hideButtons(false);lastTap=0}else lastTap=now})
+document.addEventListener('keydown',e=>{if((e.code==='Space'||e.key===' ')&&stageMain.classList.contains('nobtn')&&!dialog.open&&!pick.open&&!sideDialog.open){e.preventDefault();hideButtons(false)}})
 document.addEventListener('keydown',e=>{if((e.key==='h'||e.key==='H')&&!dialog.open&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))hideButtons(!stageMain.classList.contains('nobtn'))})
 
 // ---------- テスト用ボタン（実ギフトは使わない） ----------
@@ -245,7 +251,7 @@ function paint(){
     h('h2',{textContent:'ギフト連携の設定'}),
     h('div',{class:'row'},modeBtn('demo','デモ'),modeBtn('mock','テスト'),modeBtn('live','本番（LIVE）')),
     h('p',{class:'state'}),
-    h('div',{class:'row'},h('button',{textContent:'ボタンを全部隠す（もどす時は画面を2回タップ）',onclick:()=>{dialog.close();hideButtons(true)}})),
+    h('div',{class:'row'},h('button',{textContent:'ボタンを全部隠す（もどす時はスペースキー／画面を2回タップ）',onclick:()=>{dialog.close();hideButtons(true)}})),
     note?h('p',{class:'held',textContent:note}):null,
     h('h3',{textContent:'ギフト表（ギフトの名前と単価の両方が合った時だけ、投げた本人の一杯に反映）'}),
     ...tiers,
@@ -254,8 +260,8 @@ function paint(){
     h('h3',{textContent:'ルール'}),
     h('div',{class:'row'},h('span',{textContent:'同じ人がまた投げた時'}),
       h('select',{style:'flex:1',onchange:e=>draft.repeat=e.target.value},
-        h('option',{value:'upgrade',textContent:'1人1杯（上のギフトなら格上げ・下げない）',selected:draft.repeat==='upgrade'}),
-        h('option',{value:'stack',textContent:'1個ごとに1杯（待ちは3杯まで）',selected:draft.repeat==='stack'}))),
+        h('option',{value:'stack',textContent:'後ろにもう1杯ふえる（1個ごとに1杯・待ちは1人10杯まで）',selected:draft.repeat==='stack'}),
+        h('option',{value:'upgrade',textContent:'1人1杯（上のギフトなら格上げ・下げない）',selected:draft.repeat==='upgrade'}))),
     h('div',{class:'row'},h('input',{type:'checkbox',checked:!!draft.likeBoost,onchange:e=>draft.likeBoost=e.target.checked}),h('span',{textContent:'いいねで加速（作っている本人のいいねだけ）'})),
     h('div',{class:'row'},h('span',{textContent:'参加キーワード'}),
       h('input',{value:draft.joinKeyword,style:'flex:1',placeholder:'空なら使わない',oninput:e=>draft.joinKeyword=e.target.value}),
