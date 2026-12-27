@@ -132,9 +132,10 @@ KLive.ready=fetch('gift-menu.json').then(r=>r.json()).catch(()=>({tiers:[]})).th
 })
 
 // ---------- 自動更新（待ちがなく、共闘中でもなく、しばらくギフトが来ていない時だけ） ----------
+// 視聴者が出した蟲が1匹でも生きている間は、新しい版へ切り替えない（出ている蟲を消さない）
 let RELOAD=false
 setInterval(()=>{if(typeof VER!=='string'||!/^https?:/.test(location.protocol))return;fetch('ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=t.trim();if(/^\d{4}-\d{6}$/.test(t)&&t!==VER)RELOAD=true}).catch(()=>{})},45000)
-setInterval(()=>{if(RELOAD&&!waiting.length&&!G.state().raid&&!G.state().guests&&Date.now()-lastGift>60000&&!dialog.open)location.reload()   // 視聴者が出した蟲が1匹でも生きている間は、新しい版へ切り替えない（出ている蟲を消さない）},1000)
+setInterval(()=>{if(RELOAD&&!waiting.length&&!G.state().raid&&!G.state().guests&&Date.now()-lastGift>60000&&!dialog.open)location.reload()},1000)
 
 // ---------- 画面の部品 ----------
 const h=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const [k,v] of Object.entries(props)){if(k==='class')e.className=v;else if(k.startsWith('on'))e[k]=v;else if(k in e&&k!=='list')e[k]=v;else e.setAttribute(k,v)}e.append(...kids.flat().filter(x=>x!=null&&x!==false));return e}
