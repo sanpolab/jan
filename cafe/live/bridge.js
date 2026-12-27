@@ -109,7 +109,7 @@ function connect(){
 // ---------- 自動更新：新しい版が出ていたら、だれも待っていない時に読みこみ直す ----------
 let RELOAD=false
 setInterval(()=>{if(typeof VER!=='string')return;fetch('ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=t.trim();if(/^\d{4}-\d{6}$/.test(t)&&t!==VER)RELOAD=true}).catch(()=>{})},45000)
-setInterval(()=>{if(RELOAD&&idle&&!queue.length&&!(book&&book.waiting.length)&&!dialog.open)location.reload()},1000)
+setInterval(()=>{if(RELOAD&&idle&&!queue.length&&!(book&&book.waiting.length)&&!document.querySelector('dialog[open]'))location.reload()},1000)
 
 // ---------- ゲーム側から呼ばれる窓口 ----------
 const linkText=()=>({on:'● つながっています',wait:'○ つないでいます…',off:'○ つないでいます…'+(cloudOn()?why:'（TikFinityを起動してください）')})[link]
@@ -138,7 +138,8 @@ document.head.append(h('style',{},`
 #liveGear,#liveHide{position:absolute;left:3cqw;top:22cqw;flex:none;padding:1.4cqw 2.4cqw;font-size:3cqw;opacity:.8}
 #liveHide{top:29.5cqw}
 #liveTest{display:flex;gap:1cqw;width:100%;margin-top:1.4cqw}
-main.nobtn footer,main.nobtn #sound{visibility:hidden}
+main.nobtn footer,main.nobtn #sound,main.nobtn #bgButton{visibility:hidden}
+#bgBtns{display:block;width:100%;margin-top:12px;padding:11px 4px;font-size:13px;border-radius:12px}
 main.nobtn #liveGear,main.nobtn #liveHide,main.nobtn #liveTest,main.nobtn #flipRack{display:none}
 #liveTest button{font-size:2.35cqw;padding:1.5cqw 0;background:#20302bdf;border-color:#9fd8c088}
 #liveSet{width:min(96vw,430px);max-height:94dvh;overflow:auto;padding:16px;text-align:left}
@@ -164,18 +165,21 @@ main.nobtn #liveGear,main.nobtn #liveHide,main.nobtn #liveTest,main.nobtn #flipR
 const section=document.querySelector('main section')
 const gear=h('button',{id:'liveGear',textContent:'⚙ 連携',onclick:()=>openSettings()})
 section.append(gear)
-section.append(h('button',{id:'liveHide',textContent:'✕ ボタンを隠す',title:'ボタンを全部隠す。もどす時はスペースキー（スマホは画面を2回タップ）',onclick:()=>hideButtons(true)}))
+section.append(h('button',{id:'liveHide',textContent:'✕ ボタンを隠す',title:'ボタンを全部隠す。もどす時はスペースキー→「ボタンを出す」（H キーでも。スマホは画面を2回タップ）',onclick:()=>hideButtons(true)}))
 const testBar=h('div',{id:'liveTest',hidden:true});section.append(testBar)
 const dialog=h('dialog',{id:'liveSet'});document.body.append(dialog)
 dialog.onclose=()=>{last=performance.now()}
 
-// ---------- ボタンを全部隠す（配信に映さない時用）。画面の「ボタンを隠す」1つで隠れる。もどす時はスペースキー（スマホは画面を2回タップ。H でも切り替え） ----------
+// ---------- ボタンを全部隠す（配信に映さない時用）。画面の「ボタンを隠す」1つで隠れる。
+// スペースキーは背景選択（backgrounds.js）が使う。ボタンをもどす時は、スペース→背景選択の中の「ボタンを出す」、または H キー、スマホは画面を2回タップ ----------
 const stageMain=document.querySelector('main')
-function hideButtons(on){if(on&&document.activeElement&&document.activeElement.blur)document.activeElement.blur();stageMain.classList.toggle('nobtn',on);try{localStorage.setItem('cafe_hide',on?'1':'0')}catch{}}
-{const q=new URLSearchParams(location.search).get('btn');let on=false;try{on=localStorage.getItem('cafe_hide')==='1'}catch{};if(q==='0')on=true;if(q==='1')on=false;stageMain.classList.toggle('nobtn',on)}
+const bgBtns=h('button',{id:'bgBtns',onclick:()=>{hideButtons(!stageMain.classList.contains('nobtn'));backgroundPicker.close()}})
+backgroundPicker.append(bgBtns)
+const nameBtns=()=>{bgBtns.textContent=stageMain.classList.contains('nobtn')?'ボタンを出す':'ボタンを全部隠す'}
+function hideButtons(on){if(on&&document.activeElement&&document.activeElement.blur)document.activeElement.blur();stageMain.classList.toggle('nobtn',on);nameBtns();try{localStorage.setItem('cafe_hide',on?'1':'0')}catch{}}
+{const q=new URLSearchParams(location.search).get('btn');let on=false;try{on=localStorage.getItem('cafe_hide')==='1'}catch{};if(q==='0')on=true;if(q==='1')on=false;stageMain.classList.toggle('nobtn',on);nameBtns()}
 let lastTap=0
-document.addEventListener('pointerdown',e=>{if(!stageMain.classList.contains('nobtn')||dialog.open)return;const now=performance.now();if(now-lastTap<400){hideButtons(false);lastTap=0}else lastTap=now})
-document.addEventListener('keydown',e=>{if((e.code==='Space'||e.key===' ')&&stageMain.classList.contains('nobtn')&&!dialog.open&&!pick.open&&!sideDialog.open){e.preventDefault();hideButtons(false)}})
+document.addEventListener('pointerdown',e=>{if(!stageMain.classList.contains('nobtn')||document.querySelector('dialog[open]'))return;const now=performance.now();if(now-lastTap<400){hideButtons(false);lastTap=0}else lastTap=now})
 document.addEventListener('keydown',e=>{if((e.key==='h'||e.key==='H')&&!dialog.open&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))hideButtons(!stageMain.classList.contains('nobtn'))})
 
 // ---------- テスト用ボタン（実ギフトは使わない） ----------
@@ -251,7 +255,7 @@ function paint(){
     h('h2',{textContent:'ギフト連携の設定'}),
     h('div',{class:'row'},modeBtn('demo','デモ'),modeBtn('mock','テスト'),modeBtn('live','本番（LIVE）')),
     h('p',{class:'state'}),
-    h('div',{class:'row'},h('button',{textContent:'ボタンを全部隠す（もどす時はスペースキー／画面を2回タップ）',onclick:()=>{dialog.close();hideButtons(true)}})),
+    h('div',{class:'row'},h('button',{textContent:'ボタンを全部隠す（もどす時はスペース→「ボタンを出す」／2回タップ）',onclick:()=>{dialog.close();hideButtons(true)}})),
     note?h('p',{class:'held',textContent:note}):null,
     h('h3',{textContent:'ギフト表（ギフトの名前と単価の両方が合った時だけ、投げた本人の一杯に反映）'}),
     ...tiers,
