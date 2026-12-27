@@ -27,6 +27,7 @@ function cleanMenu(raw){
     toppings:ALL_TOPPINGS.filter(n=>(t.toppings||[]).includes(n)),
     names:[...new Set((Array.isArray(t.names)?t.names:[]).map(x=>String(x).trim().slice(0,24)).filter(Boolean))].slice(0,12),
     random:!!t.random,
+    deluxe:!!t.deluxe,
     side:!!t.side
   })).filter(t=>t.name&&Number.isFinite(t.coins)&&t.coins>0)
   return {sides,tiers}
@@ -131,6 +132,8 @@ class OrderBook{
   fill(order,tier){
     order.menu=tier.name;order.coins=tier.coins;order.rank=this.rank(tier);order.quality=tier.quality
     order.toppings=tier.random?rollToppings(tier.toppings,this.rand):[...tier.toppings]
+    order.deluxe=!!tier.deluxe      // 豪華な一杯：大きいカップ＋メッセージカード。金箔は必ずのせる
+    if(order.deluxe&&tier.toppings.includes('金箔')&&!order.toppings.includes('金箔'))order.toppings=ALL_TOPPINGS.filter(n=>n==='金箔'||order.toppings.includes(n))
     const sides=this.menu.sides
     if(tier.side&&sides.length){if(!(order.sideIndex>=0))order.sideIndex=this.sideSlot++%sides.length}
     else order.sideIndex=-1

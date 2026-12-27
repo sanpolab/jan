@@ -23,7 +23,8 @@
         "ローズ",
         "rose"
       ],
-      "random": false
+      "random": false,
+      "deluxe": false
     },
     {
       "name": "フィンガーハート",
@@ -37,7 +38,8 @@
         "フィンガーハート",
         "fingerheart"
       ],
-      "random": false
+      "random": false,
+      "deluxe": false
     },
     {
       "name": "ローザー",
@@ -62,7 +64,8 @@
         "ローザー",
         "rosa"
       ],
-      "random": true
+      "random": true,
+      "deluxe": false
     },
     {
       "name": "香水",
@@ -88,7 +91,8 @@
         "香水",
         "perfume"
       ],
-      "random": true
+      "random": true,
+      "deluxe": false
     },
     {
       "name": "ドーナツ",
@@ -116,7 +120,35 @@
         "doughnut",
         "donut"
       ],
-      "random": true
+      "random": true,
+      "deluxe": false
+    },
+    {
+      "name": "ハートポーズ",
+      "coins": 100,
+      "mockId": "TEST_100",
+      "liveId": null,
+      "quality": 2,
+      "toppings": [
+        "ココア",
+        "シナモン",
+        "チョコソース",
+        "キャラメル",
+        "ホイップ",
+        "マシュマロ",
+        "いちご",
+        "名前チョコ",
+        "金箔",
+        "花びら",
+        "泡の猫"
+      ],
+      "side": true,
+      "names": [
+        "ハートポーズ",
+        "heartpose"
+      ],
+      "random": true,
+      "deluxe": true
     }
   ]
 }

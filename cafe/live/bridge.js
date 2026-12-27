@@ -51,8 +51,11 @@ async function avatar(userId,urls){
 
 // ---------- 受信 → 本人の一杯 ----------
 const canEdit=o=>cur===o&&!idle&&t<duration
+const SAID=new Map()      // その人のいちばん新しいコメント（メッセージカード用。この配信の間だけ覚える）
+const cardText=s=>Array.from(String(s||'').replace(/\s+/g,' ').trim()).slice(0,26).join('')
 function enqueue(order){
-  order.name=shortName(order.name);order.icon=ICONS[hash(order.userId)%ICONS.length]
+  order.name=shortName(order.name);if(order.deluxe)order.message=SAID.get(order.userId)||''
+  order.icon=ICONS[hash(order.userId)%ICONS.length]
   const urls=order.avatarUrls&&order.avatarUrls.length?order.avatarUrls:order.avatarUrl?[order.avatarUrl]:[]
   const pic=avatar(order.userId,urls).then(img=>{
     if(img){order.img=img;try{show()}catch{}}     // 列に並んだ後で読めた時も、順番が来る前なら間に合う
@@ -80,6 +83,8 @@ function handle(raw){
   }else if(ev.type==='like'){
     if(settings.likeBoost&&cur&&cur.live&&cur.userId===ev.userId&&!idle&&t<duration)boost=3
   }else if(ev.type==='chat'){
+    const said=cardText(ev.comment);if(said){SAID.delete(ev.userId);SAID.set(ev.userId,said);if(SAID.size>800)SAID.delete(SAID.keys().next().value)
+      for(const o of book.waiting)if(o.userId===ev.userId&&o.deluxe&&!o.message)o.message=said}
     const word=String(settings.joinKeyword||'').trim()
     if(word&&ev.comment.includes(word)){const r=book.join(ev,Number(settings.joinTier)||0);if(r.action==='new')r.orders.forEach(enqueue)}
   }
@@ -124,13 +129,15 @@ window.ChamLive={
   started(p){if(book)book.start(p&&p.live?p:null)},
   served(p){if(book&&p&&p.live)book.finish(p)},
   get random(){return mode!=='demo'},   // デモ以外はカップの種類を毎回ランダムにする
-  guest(p){if(mode!=='demo')Object.assign(p,{live:true,userId:'guest:'+Date.now(),quality:1,toppings:names.slice(),sideIndex:-1});return p},
+  guest(p){if(mode!=='demo')Object.assign(p,{live:true,deluxe:false,userId:'guest:'+Date.now(),quality:1,toppings:names.slice(),sideIndex:-1});return p},
   inject(ev){if(mode==='mock')handle(ev)},
   get pics(){return PICLOG.slice()},
   get waiting(){return book?book.waiting.length:0}
 }
 ChamLive.ready=fetch('gift-menu.json').then(r=>r.json()).catch(()=>({sides:desserts.slice(),tiers:[]})).then(menu=>{
   fileMenu=ChamCore.cleanMenu(menu)
+  // 12-27：保存ずみの表に100コインの豪華な段がなければ、1回だけ足す
+  if(!settings.mg3){if(settings.menu&&settings.menu.tiers&&!settings.menu.tiers.some(t=>t.deluxe)){const d=fileMenu.tiers.find(t=>t.deluxe);if(d)settings.menu.tiers.push(copy(d))}settings.mg3=1;write(settings)}
   book=new ChamCore.OrderBook({menu:settings.menu||fileMenu,mock:mode==='mock',repeat:settings.repeat,maxWaiting:1000,maxTotal:1000,canEdit})
   buildTest();connect()
 })
@@ -138,8 +145,8 @@ ChamLive.ready=fetch('gift-menu.json').then(r=>r.json()).catch(()=>({sides:desse
 // ---------- 画面の部品 ----------
 const h=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const [k,v] of Object.entries(props)){if(k==='class')e.className=v;else if(k.startsWith('on'))e[k]=v;else if(k in e&&k!=='list')e[k]=v;else e.setAttribute(k,v)}e.append(...kids.flat().filter(x=>x!=null));return e}
 document.head.append(h('style',{},`
-#liveGear,#liveHide{position:absolute;left:3cqw;top:22cqw;flex:none;padding:1.4cqw 2.4cqw;font-size:3cqw;opacity:.8}
-#liveHide{top:29.5cqw}
+#liveGear,#liveHide{position:absolute;left:3cqw;top:39cqw;flex:none;padding:1.4cqw 2.4cqw;font-size:3cqw;opacity:.8}
+#liveHide{top:46.5cqw}
 #liveTest{display:flex;gap:1cqw;width:100%;margin-top:1.4cqw}
 main.nobtn footer,main.nobtn #sound,main.nobtn #bgButton{visibility:hidden}
 #bgBtns{display:block;width:100%;margin-top:12px;padding:11px 4px;font-size:13px;border-radius:12px}
@@ -251,6 +258,7 @@ function paint(){
         h('button',{textContent:'なし',onclick:()=>{t.toppings=[];paint()}}),
         h('button',{textContent:'全部',onclick:()=>{t.toppings=ChamCore.ALL_TOPPINGS.slice();paint()}}),
         h('input',{type:'checkbox',checked:t.side,onchange:e=>t.side=e.target.checked}),h('span',{textContent:'小皿つき'})),
+      h('div',{class:'row'},h('input',{type:'checkbox',checked:!!t.deluxe,onchange:e=>t.deluxe=e.target.checked}),h('span',{textContent:'豪華（大きいカップ＋メッセージカード）'})),
       h('div',{class:'row'},h('input',{type:'checkbox',checked:!!t.random,onchange:e=>t.random=e.target.checked}),h('span',{textContent:'ランダム（下でえらんだ中から、立体1種類＋ほか2個以上）'})),
       h('div',{class:'chips'},chips))
   })
@@ -263,7 +271,7 @@ function paint(){
     note?h('p',{class:'held',textContent:note}):null,
     h('h3',{textContent:'ギフト表（ギフトの名前と単価の両方が合った時だけ、投げた本人の一杯に反映）'}),
     ...tiers,
-    h('div',{class:'row'},h('button',{textContent:'＋ 段を追加',onclick:()=>{m.tiers.push({name:'新しいギフト',coins:1,mockId:'TEST_NEW_'+Date.now(),liveId:null,names:[],quality:1,toppings:[],random:false,side:false});paint()}}),
+    h('div',{class:'row'},h('button',{textContent:'＋ 段を追加',onclick:()=>{m.tiers.push({name:'新しいギフト',coins:1,mockId:'TEST_NEW_'+Date.now(),liveId:null,names:[],quality:1,toppings:[],random:false,deluxe:false,side:false});paint()}}),
       h('button',{textContent:'最初の表に戻す',onclick:()=>{draft.menu=copy(fileMenu);note='最初の表に戻しました。「保存」で反映します。';paint()}})),
     h('h3',{textContent:'ルール'}),
     h('div',{class:'row'},h('span',{textContent:'同じ人がまた投げた時'}),
