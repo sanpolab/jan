@@ -48,7 +48,7 @@ canvas{display:block;width:100%;height:100%}
    ・ギフトの受け取りは TikFinity（このパソコンの中の ws://localhost:21213）。APIキーは使わない
    ・ためし用のキー：0＝人 1＝誰か 2＝追われる人 3＝テケテケ 4＝くねくね 5＝人だったもの 6＝八尺様 7＝殺人鬼 8＝巨体 9＝黄金の紳士 M＝人だったもの Q＝ピエロ W＝口裂け女 E＝溶接マスクの大男 R＝Tレックス A＝一つ目の手 S＝能面グモ D＝三つ面 F＝鳥かご頭 G＝大口 H＝人形首 J＝花面
    ・絵は img フォルダ：frame＝内装（扉の所は透明）、c_＊＝扉の外の景色、door_l / door_r＝扉、h1〜h6＝人、m1〜m6＝人に化けたもの、ほかは名前のとおり */
-const VER='1227-010000';
+const VER='1227-151500';
 const Q=new URLSearchParams(location.search), num=(k,d)=>Q.get(k)!=null?+Q.get(k):d;
 const W=1080, H=1920, AUTO=Q.get('auto')!=='0', MAXP0=15, TOP=num('top',50);
 const PORT=Q.get('yoko')!=='1', LS=PORT?1080:1920, LT=PORT?1920:1080;   /* 2026-12-25：縦画面（1080×1920）がふつう。?yoko=1 で前の横画面 */   /* 駅のゲームは横向き（1920×1080）。まん中にドア、左右に電車の中 */
@@ -72,7 +72,7 @@ function pix(){ if(!PX||g!==G0) return; LG.imageSmoothingEnabled=true; LG.drawIm
   if(PX<3){ /* 鮮明な設定：色は減らさず、ざらつきだけ軽く乗せる（軽い処理） */ LG.save(); LG.globalAlpha=.09; LG.globalCompositeOperation='overlay'; LG.fillStyle=LG.createPattern(NZ[Math.floor(Math.random()*3)],'repeat'); LG.translate(-Math.random()*128,-Math.random()*128); LG.fillRect(0,0,LW+128,LH+128); LG.restore(); g.save(); g.setTransform(1,0,0,1,0,0); g.imageSmoothingEnabled=false; g.drawImage(LC,0,0,W,H); g.imageSmoothingEnabled=true; g.restore(); return; } const d=LG.getImageData(0,0,LW,LH), a=d.data; let i=0; for(let y=0;y<LH;y++) for(let x=0;x<LW;x++,i+=4){ const t=(BAY[(y&3)*4+(x&3)]/16-.5)*QS+(Math.random()-.5)*14; a[i]=Math.round((a[i]+t)/QS)*QS; a[i+1]=Math.round((a[i+1]+t)/QS)*QS; a[i+2]=Math.round((a[i+2]+t)/QS)*QS; } LG.putImageData(d,0,0); g.save(); g.setTransform(1,0,0,1,0,0); g.imageSmoothingEnabled=false; g.drawImage(LC,0,0,W,H); g.imageSmoothingEnabled=true; g.restore(); }   /* 「閉」ボタンの場所と半径 */
 
 /* ---- 絵 ---- */
-const NAMES=['train','ofuda','door_l','door_r','door_lb','door_rb','shards','rubble','btn0','btn1','plate','tag_d','tag_l','train_v','st_under','st_sea','st_rain','st_snow','st_sakura','st_summer','c_red','giant','x3','x6'];
+const NAMES=['train','ofuda','door_l','door_r','door_lb','door_rb','shards','rubble','btn0','btn1','plate','tag_d','tag_l','train_v','bus_room','fare','hands','st_under','st_sea','st_rain','st_snow','st_sakura','st_summer','c_red','giant','x3','x6'];
 const IMG={};
 function need(k){ if(!IMG[k]){ const im=new Image(); im.src='img/'+k+'.webp'; IMG[k]=im; } }   /* 動きのコマ絵（v_＊、l_＊）は大きいので、出番が来た時に読みこむ */
 for(const k of NAMES) need(k);
@@ -114,7 +114,7 @@ function backFx(k){ if(!FXON) return; const t=FXT; g.save(); g.translate(OX,OY);
   else if(k==='c_red'){ const p=(Math.sin(t*2.2)+1)/2; glow(330,634,110,'255,60,40',.10+.2*p); glow(330,241,280,'255,30,20',.05+.16*p); g.globalCompositeOperation='source-over'; g.fillStyle=`rgba(0,0,0,${.2*(1-p)})`; g.fillRect(0,0,OW,OH); }
   g.restore(); }
 /* 窓のひっかき傷：窓のガラスの中だけに、爪の数だけ線を引く。ひっかいている間は線がのびていく */
-function drawScr(off){ if(!S.scr.length) return; for(const sd of [0,1]){ if(S.broken[sd]) continue; const wx=sd?OX+389+off:OX+48-off, ww=223, wy=OY+89, wh=474; let any=false; for(const m of S.scr) if(m.side===sd){ any=true; break; } if(!any) continue; g.save(); g.beginPath(); if(g.roundRect) g.roundRect(wx,wy,ww,wh,44); else g.rect(wx,wy,ww,wh); g.clip(); g.lineCap='round';
+function drawScr(off){ if(!S.scr.length) return; for(const sd of [0,1]){ if(S.broken[sd]) continue; const wx=sd?OX+384+off:OX+44-off, ww=232, wy=OY+40, wh=546; let any=false; for(const m of S.scr) if(m.side===sd){ any=true; break; } if(!any) continue; g.save(); g.beginPath(); if(g.roundRect) g.roundRect(wx,wy,ww,wh,44); else g.rect(wx,wy,ww,wh); g.clip(); g.lineCap='round';
     for(const m of S.scr){ if(m.side!==sd) continue; const k=Math.min(1,m.t/.36), dx=Math.cos(m.ang), dy=Math.sin(m.ang), px=-dy, py=dx, L=m.len*k, tips=[];
       for(let i=0;i<m.n;i++){ const o=(i-(m.n-1)/2)*m.sp, lk=1-.18*Math.abs(i-(m.n-1)/2), x0=wx+ww*m.x+px*o, y0=wy+wh*m.y+py*o, x1=x0+dx*L*lk, y1=y0+dy*L*lk, cx=(x0+x1)/2+px*L*m.bend, cy=(y0+y1)/2+py*L*m.bend; tips.push([x0,y0,cx,cy,x1,y1]); }
       /* ひっかいている間だけ、ガラスの向こうに 爪を立てた手の影が見える（指先が傷の先にあり、引いたあと すっと離れる） */
@@ -394,7 +394,9 @@ function drawOne0(v,dyx,corr){ if(v.state!=='come'&&v.state!=='in'&&v.state!=='g
   if(wk&&wk.legs&&v.state==='come'){ const hy=Math.round(o.sh*wk.legs), mx=Math.round(o.sw*o.cx), lh=o.sh-hy, k=chd/o.sh, a=Math.max(0,Math.sin(ph))*chd*.035, b=Math.max(0,-Math.sin(ph))*chd*.035;
     g.drawImage(T2,0,hy,mx,lh,L,Tp+hy*k-a,mx*k,lh*k); g.drawImage(T2,mx,hy,o.sw-mx,lh,L+mx*k,Tp+hy*k-b,(o.sw-mx)*k,lh*k); g.drawImage(T2,0,0,o.sw,hy+2,L,Tp,cwd,(hy+2)*k); }
   else g.drawImage(T2,L,Tp,cwd,chd);
-  g.restore(); g.globalAlpha=1; if(ecl) g.restore(); }
+  g.restore(); g.globalAlpha=1; if(ecl) g.restore();
+  /* 締め出された化け物が、窓の向こうから手でたたく（2026-12-27。img/hands.webp＝4×4の16こま） */
+  if(v.state==='glass'&&v.T.kind==='mon'&&ok('hands')&&S.st!=='over'){ const sd=(v.lane||0)>0?1:0; if(!S.broken[sd]){ const wx=sd?OX+384:OX+44, ww=232, wy=OY+40, wh=546, f=Math.floor((v.at||0)*8.3)%16, k=1+.16*(v.gj||0), w=ww*1.14*k; g.save(); g.beginPath(); if(g.roundRect) g.roundRect(wx,wy,ww,wh,44); else g.rect(wx,wy,ww,wh); g.clip(); g.globalAlpha=.95; g.drawImage(IMG.hands,(f%4)*312,Math.floor(f/4)*312,312,312,wx+ww/2-w/2,wy+wh*.26-(w-ww)*.5,w,w); g.restore(); } } }
 function drawShaft(){ g.fillStyle='#050708'; g.fillRect(OX,OY,OW,OH); g.fillStyle='#0c1012'; g.fillRect(OX,OY+OH*.62,OW,OH*.38); g.fillStyle='#11161a'; g.fillRect(OX,OY+250,OW,10); g.fillRect(OX,OY+300,OW,6); const sp=520, P=sp*3; for(let i=0;i<3;i++){ const x=OX+OW+sp-((S.shaftY*1.6+i*sp)%P); g.fillStyle='#161c20'; g.fillRect(x,OY,46,OH); g.fillStyle='#232c31'; g.fillRect(x,OY,5,OH); g.fillStyle='rgba(190,230,215,.5)'; g.fillRect(x+90,OY+150,150,14); } g.fillStyle='rgba(225,225,215,.55)'; for(let i=0;i<4;i++){ const x=OX+OW+260-((S.shaftY*2.2+i*300)%1200); g.fillRect(x,OY+OH*.9,170,12); } }   /* トンネルの中：柱と明かりが横に流れる */
 function draw(){ const tt=window.__tt!=null?window.__tt:performance.now()/1000; FXT=tt; g.save(); g.fillStyle='#000'; g.fillRect(0,0,W,H);
   let sx=0, sy=0; if(S.shake>0){ sx=(Math.random()-.5)*34*S.shake; sy=(Math.random()-.5)*34*S.shake; } if(S.st==='move'&&!S.idle) sy+=Math.sin(tt*38)*1.6; sy+=S.bump*S.bump*10; g.translate(sx,sy);
@@ -420,9 +422,9 @@ function draw(){ const tt=window.__tt!=null?window.__tt:performance.now()/1000; 
     if(ok(dr)) g.drawImage(IMG[dr],0,0,DW,OH,OX+OW-DW+off,OY,DW,OH); else { g.fillStyle='#3a3d3c'; g.fillRect(OX+OW-DW+off,OY,DW,OH); } drawScr(off); }
   if(S.D>0&&S.guard>0){ const off=DW*(1-S.D), k=fudaK(tt); drawFuda(OX-off+DW*.5,OY+OH*.74,330,.05,k); drawFuda(OX+OW-DW+off+DW*.5,OY+OH*.72,330,-.06,k); }   /* 無敵の間：左右のドアにお札 */
   /* 割った窓から身を乗り出してくる */
-  if(S.st==='pry'&&S.pmode==='win'&&S.pv){ const v=S.pv, o=src(v); if(o){ const wx=v.side?OX+389:OX+48, ww=223, wy=OY+89, wh=474, sc2=1.5+S.G*.5, hh=OH*v.h*sc2*o.hk, chd=hh/o.bh, cwd=chd*o.sw/o.sh, fz=v.T.fz||.27; g.save(); g.beginPath(); g.rect(wx,wy,ww,wh); g.clip(); const T2=prep(o.im,o.sx,o.sy,o.sw,o.sh,.05,null,o); g.drawImage(T2,wx+ww/2-cwd*o.cx+(Math.random()-.5)*22,wy+wh*.42-chd*fz+(Math.random()-.5)*16,cwd,chd); g.restore(); } }
+  if(S.st==='pry'&&S.pmode==='win'&&S.pv){ const v=S.pv, o=src(v); if(o){ const wx=v.side?OX+384:OX+44, ww=232, wy=OY+40, wh=546, sc2=1.5+S.G*.5, hh=OH*v.h*sc2*o.hk, chd=hh/o.bh, cwd=chd*o.sw/o.sh, fz=v.T.fz||.27; g.save(); g.beginPath(); g.rect(wx,wy,ww,wh); g.clip(); const T2=prep(o.im,o.sx,o.sy,o.sw,o.sh,.05,null,o); g.drawImage(T2,wx+ww/2-cwd*o.cx+(Math.random()-.5)*22,wy+wh*.42-chd*fz+(Math.random()-.5)*16,cwd,chd); g.restore(); } }
   g.restore();
-  pix(); OG.fillStyle='#000'; OG.fillRect(0,0,LS,LT); if(PORT&&ok('train_v')) OG.drawImage(wallBG(),0,0); OG.save(); OG.beginPath(); OG.rect(TOX-2,TOY-2,TOW+4,TOH+4); OG.clip(); OG.drawImage(cv,AX,AY,W*K,H*K); OG.restore(); if(ok('train')){ if(PORT){ if(ok('train_v')){ const sc=TOW/846; OG.drawImage(frameV(),TOX-117*sc,TOY-384*sc,1080*sc,1920*sc); } else OG.drawImage(IMG.train,656.25,0,607.5,1080,0,0,LS,LT); } else OG.drawImage(IMG.train,0,0,LS,LT); }   /* 縦画面：電車の絵のドアのまわりだけを大きく使う */
+  pix(); OG.fillStyle='#000'; OG.fillRect(0,0,LS,LT); if(PORT&&ok('bus_room')) winView(); else if(PORT&&ok('train_v')) OG.drawImage(wallBG(),0,0); OG.save(); OG.beginPath(); OG.rect(TOX-2,TOY-2,TOW+4,TOH+4); OG.clip(); OG.drawImage(cv,AX,AY,W*K,H*K); OG.restore(); if(ok('train')){ if(PORT){ if(ok('bus_room')) OG.drawImage(roomV(),0,0); else if(ok('train_v')){ const sc=TOW/846; OG.drawImage(frameV(),TOX-117*sc,TOY-384*sc,1080*sc,1920*sc); } else OG.drawImage(IMG.train,656.25,0,607.5,1080,0,0,LS,LT); } else OG.drawImage(IMG.train,0,0,LS,LT); }   /* 縦画面：電車の絵のドアのまわりだけを大きく使う */
   g.restore(); g.restore(); g=G2; g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,W,H); g.save(); g.translate(sx,sy); g.save(); g.translate(ZPX,ZPY); g.scale(Z*ZW,Z); g.translate(-ZPX,-ZPY);
   /* 扉の手前まで来た化け物は、枠をこえて飛びこんでくる */
   for(const v of S.vis) if(lunging(v)&&!(S.st==='over'&&v===S.over)) drawOne(v);
@@ -452,6 +454,15 @@ const BRI=num('bri',.17);   /* 電車の中の明るさ（2026-12-25 に少し�
 /* 動かない絵（壁・枠）にも、ドアの外と同じ粗さと色の減らし方をかける（作る時に1回だけ） */
 function retro(c,px){ if(!PX||PX<3) return c; const w=Math.round(c.width/px), h=Math.round(c.height/px), t=document.createElement('canvas'); t.width=w; t.height=h; const x=t.getContext('2d'); x.drawImage(c,0,0,w,h); const d=x.getImageData(0,0,w,h), a=d.data; let i=0; for(let yy=0;yy<h;yy++) for(let xx=0;xx<w;xx++,i+=4){ const q=(BAY[(yy&3)*4+(xx&3)]/16-.5)*QS; a[i]=Math.round((a[i]+q)/QS)*QS; a[i+1]=Math.round((a[i+1]+q)/QS)*QS; a[i+2]=Math.round((a[i+2]+q)/QS)*QS; a[i+3]=a[i+3]>127?255:0; } x.putImageData(d,0,0); const o=c.getContext('2d'); o.save(); o.globalCompositeOperation='copy'; o.imageSmoothingEnabled=false; o.drawImage(t,0,0,c.width,c.height); o.restore(); return c; }
 let FRV=null; function frameV(){ if(FRV) return FRV; const c=document.createElement('canvas'); c.width=1080; c.height=1920; const x=c.getContext('2d'); x.drawImage(IMG.train_v,0,0,1080,1920); x.globalCompositeOperation='source-atop'; x.fillStyle='rgba(205,228,222,'+BRI+')'; x.fillRect(0,0,1080,1920); return FRV=retro(c,PX*846/TOW*K); }
+/* バスの車内（2026-12-27）：運転席・座席・窓まで入った1枚（img/bus_room.webp、画面と同じ大きさ。ドアと窓のガラスは透明）。
+   窓の外は winView が描く：止まっている間は今のバス停の景色、走っている間は暗い夜道と流れる明かり */
+let ROOMV=null; function roomV(){ if(ROOMV) return ROOMV; const c=document.createElement('canvas'); c.width=LS; c.height=LT; const x=c.getContext('2d'); x.drawImage(IMG.bus_room,0,0,LS,LT); x.globalCompositeOperation='source-atop'; x.fillStyle='rgba(205,228,222,'+BRI+')'; x.fillRect(0,0,LS,LT); return ROOMV=retro(c,PX*K); }
+const WINR=[[0,512,208,446,0],[836,664,156,214,1]]; let WINC=null;
+function winView(){ if(!WINC){ WINC=document.createElement('canvas'); } const q=Math.max(1,PX*K), mv=S.st==='move', k=S.corr, im=(!mv&&k&&ok(k))?IMG[k]:null;
+  for(const r of WINR){ const w=Math.max(2,Math.round(r[2]/q)), h=Math.max(2,Math.round(r[3]/q)); WINC.width=w; WINC.height=h; const x=WINC.getContext('2d'); x.fillStyle='#05070a'; x.fillRect(0,0,w,h);
+    if(im){ const sw=im.naturalWidth*.42, sh=sw*r[3]/r[2], sx=r[4]?im.naturalWidth-sw:0, sy=im.naturalHeight*.56-sh*.62; x.drawImage(im,sx,Math.max(0,sy),sw,sh,0,0,w,h); x.fillStyle='rgba(0,4,10,.34)'; x.fillRect(0,0,w,h); }
+    else { x.fillStyle='#0b0f13'; x.fillRect(0,h*.62,w,h*.38); for(let i=0;i<3;i++){ const X=w+w*.6-(((S.shaftY||0)*.9/q+i*w*.75)%(w*2.3)); x.fillStyle='rgba(255,196,120,.55)'; x.fillRect(X,h*.22,Math.max(1,w*.05),h*.1); x.fillStyle='rgba(255,196,120,.10)'; x.fillRect(X-w*.06,h*.3,w*.17,h*.4); x.fillStyle='#1a2126'; x.fillRect(X+w*.02,h*.3,Math.max(1,w*.02),h*.7); } }
+    OG.imageSmoothingEnabled=false; OG.drawImage(WINC,r[0],r[1],r[2],r[3]); OG.imageSmoothingEnabled=true; } }
 let WALLBG=null; function wallBG(){ if(WALLBG) return WALLBG; const c=document.createElement('canvas'); c.width=LS; c.height=LT; const x=c.getContext('2d'), im=IMG.train_v, sy=24, sh=276; let y=0, f=false; while(y<LT){ x.save(); if(f){ x.translate(0,y+sh); x.scale(1,-1); x.drawImage(im,0,sy,1080,sh,0,0,LS,sh); } else x.drawImage(im,0,sy,1080,sh,0,y,LS,sh); x.restore(); y+=sh; f=!f; } x.fillStyle='rgba(205,228,222,'+BRI+')'; x.fillRect(0,0,LS,LT); const gr=x.createLinearGradient(0,TOY+TOH-30,0,TOY+TOH+70); gr.addColorStop(0,'rgba(0,0,0,0)'); gr.addColorStop(.35,'rgba(0,0,0,.55)'); gr.addColorStop(1,'rgba(0,0,0,.18)'); x.fillStyle=gr; x.fillRect(0,TOY+TOH-30,LS,100); return WALLBG=retro(c,PX*K); }
 /* 横長の画面の文字とボタン（1920×1080 の場所で描く） */
 const LX=330, RX=1592, BLX=PORT?540:1592, BLY=PORT?1690:800, BLR=PORT?108:140, MSGY=PORT?1505:1010, MF=PORT?52:52, DCX=TOX+TOW/2, DCY=TOY+TOH*.5;
@@ -476,7 +487,8 @@ function drawTear(){ const r=S.reap, t=r.t, FH=230*(PORT?1.15:1), fy=TOY+150*PK,
 function fudaK(tt){ if(!(S.guard>0)){ S.g0=0; return null; } if(!S.g0) S.g0=tt; const e=clamp((tt-S.g0)/.16,0,1); return {e, al:e*(S.guard<5&&Math.floor(tt*6)%2?.3:1)}; }   /* 無敵の間のお札：貼りつく動き・残り5秒で点滅 */
 function drawFuda(x,y,h,rot,k){ if(!k||!ok('ofuda')) return; const im=IMG.ofuda, w=h*im.naturalWidth/im.naturalHeight, s=1+(1-k.e)*.9; g.save(); g.translate(x,y); g.rotate(rot); g.scale(s,s); g.globalAlpha=k.al; g.shadowColor='rgba(0,0,0,.6)'; g.shadowBlur=14; g.shadowOffsetY=5; g.drawImage(im,-w/2,-h/2,w,h); g.restore(); }
 /* 電光掲示板（ドアの上）。1段目＝つぎの駅と終点まで、2段目＝いいねの残り。枠は、電車の絵にもともとある表示板のふちを引きのばして使う */
-const LEDB=PORT?{x:36,y:160,w:1008,h:172,c:20}:{x:560,y:34,w:800,h:184,c:20}, LEDC=document.createElement('canvas'), LEDG=LEDC.getContext('2d'); LEDC.width=LEDB.w-LEDB.c*2; LEDC.height=LEDB.h-LEDB.c*2;
+const FB={x:36,y:156,w:1008,h:200};   /* バスの運賃表の絵を置く場所（左の窓＝行き先、右のマス＝運賃） */
+const LEDB=PORT?{x:75,y:187,w:452,h:137,c:0}:{x:560,y:34,w:800,h:184,c:20}, LEDC=document.createElement('canvas'), LEDG=LEDC.getContext('2d'); LEDC.width=LEDB.w-LEDB.c*2; LEDC.height=LEDB.h-LEDB.c*2;
 const LEDM=(()=>{ const c=document.createElement('canvas'); c.width=c.height=6; const x=c.getContext('2d'); x.fillStyle='#fff'; x.beginPath(); x.arc(3,3,2.4,0,6.3); x.fill(); return c; })();
 /* ---- ギフト表を画面の中に入れる（2026-12-26）。上に妨害（5列×2段）、右の壁にお助け（たて並び）。?gt=0 で消せる ----
    絵の並び（img/gifticons_b.webp）：0バラ 1羊 2天才 3帽子と口ひげ 4小さな王冠 5カニ 6クラッカー 7歌うキノコ 8コーギー 9GG 10香水 11風船ガム 12ハートポーズ 13ローザ 14ドーナッツ 15フルーツの友達（299コインの代表）。-3＝フォロー */
@@ -496,7 +508,7 @@ function giftTable(){ if(!GTON) return; if(!GTC){ if(!ok('gifticons_b')||!ok('do
       else { x.font=FS(42); x.textAlign='center'; x.textBaseline='middle'; x.lineJoin='round'; x.lineWidth=8; x.strokeStyle='#000'; x.strokeText(t[1],X+w/2,Y+h*.42,w); x.fillStyle=t[2]; x.fillText(t[1],X+w/2,Y+h*.42,w); }
       x.restore(); };
     for(const it of GTJ){ const sp=it[3]||1, X=X0+col*CW+2, Y=Y0+row*(CH2+2), w=CW*sp-4, gs=CH2-12; cell(X,Y,w,CH2,'224,38,46'); pic(it[0],X+6,Y+3,sp>1?110:84,CH2-6); let ix=X+w-gs-6; for(let q=it[2].length-1;q>=0;q--){ ico(it[2][q],ix,Y+1,gs); ix-=gs+6; } tx(it[1],X+w/2,Y+CH2-13,sp>1?25:22,'#fff',w-10,'center'); col+=sp; if(col>=6){ col=0; row++; } }
-    const PX0=878, PW=196, RH=96, PY0=566, PH=RH*GTH.length+14; x.fillStyle='rgba(0,0,0,.62)'; x.beginPath(); if(x.roundRect) x.roundRect(PX0,PY0,PW,PH,16); else x.rect(PX0,PY0,PW,PH); x.fill(); x.lineWidth=2.5; x.strokeStyle='rgba(47,191,79,.85)'; x.stroke();
+    const PX0=878, PW=196, RH=96, PY0=1058, PH=RH*GTH.length+14; x.fillStyle='rgba(0,0,0,.62)'; x.beginPath(); if(x.roundRect) x.roundRect(PX0,PY0,PW,PH,16); else x.rect(PX0,PY0,PW,PH); x.fill(); x.lineWidth=2.5; x.strokeStyle='rgba(47,191,79,.85)'; x.stroke();
     GTH.forEach((it,k)=>{ const Y=PY0+7+k*RH; if(k){ x.fillStyle='rgba(255,255,255,.10)'; x.fillRect(PX0+10,Y-1,PW-20,2); } ico(it[0],PX0+4,Y+10,76); tx(it[1],PX0+86,Y+RH*.34,32,'#8dffa6',PW-92); tx(it[2],PX0+86,Y+RH*.70,23,'#fff',PW-92); });
     GTC=c; window.__gtc=c; }
   g.drawImage(GTC,0,0); }
@@ -509,14 +521,17 @@ function stamp(){ if(!STAMP){ const c=document.createElement('canvas'); c.width=
   OG.save(); OG.font=F(34); OG.textAlign='right'; OG.textBaseline='alphabetic'; OG.shadowColor='rgba(0,0,0,.9)'; OG.shadowBlur=6; OG.shadowOffsetY=2; OG.fillStyle='rgba(243,227,182,.92)'; OG.fillText('©かりねこ',LS-22,LT-22); OG.restore(); }
 function ledBoard(tt,mv,nm){ const B=LEDB, C=B.c, w=LEDC.width, h=LEDC.height;
   g.save(); g.shadowColor='rgba(0,0,0,.8)'; g.shadowBlur=28; g.shadowOffsetY=12; g.fillStyle='#060708'; g.fillRect(B.x+4,B.y+4,B.w-8,B.h-8); g.restore();
-  if(ok('train')){ const im=IMG.train, sx=713, sy=135, sw=495, sh=76, c=12, X=[sx,sx+c,sx+sw-c], Wd=[c,sw-2*c,c], Y=[sy,sy+c,sy+sh-c], Hd=[c,sh-2*c,c], DX=[B.x,B.x+C,B.x+B.w-C], DW2=[C,B.w-2*C,C], DY=[B.y,B.y+C,B.y+B.h-C], DH=[C,B.h-2*C,C]; for(let i=0;i<3;i++) for(let j=0;j<3;j++) if(!(i===1&&j===1)) g.drawImage(im,X[i],Y[j],Wd[i],Hd[j],DX[i],DY[j],DW2[i],DH[j]); }
+  if(PORT&&ok('fare')){ g.save(); g.shadowColor='rgba(0,0,0,.8)'; g.shadowBlur=24; g.shadowOffsetY=10; g.drawImage(IMG.fare,FB.x,FB.y,FB.w,FB.h); g.restore(); }
+  else if(ok('train')){ const im=IMG.train, sx=713, sy=135, sw=495, sh=76, c=12, X=[sx,sx+c,sx+sw-c], Wd=[c,sw-2*c,c], Y=[sy,sy+c,sy+sh-c], Hd=[c,sh-2*c,c], DX=[B.x,B.x+C,B.x+B.w-C], DW2=[C,B.w-2*C,C], DY=[B.y,B.y+C,B.y+B.h-C], DH=[C,B.h-2*C,C]; for(let i=0;i<3;i++) for(let j=0;j<3;j++) if(!(i===1&&j===1)) g.drawImage(im,X[i],Y[j],Wd[i],Hd[j],DX[i],DY[j],DW2[i],DH[j]); }
   g.fillStyle='#050607'; g.fillRect(B.x+C,B.y+C,w,h); g.save(); g.translate(B.x+C,B.y+C); g.fillStyle=LEDP||(LEDP=g.createPattern(LEDD,'repeat')); g.fillRect(0,0,w,h); g.restore();
-  const c=LEDG; c.globalCompositeOperation='source-over'; c.clearRect(0,0,w,h); c.textBaseline='middle'; c.font=FS(PORT?58:52);
+  const c=LEDG; c.globalCompositeOperation='source-over'; c.clearRect(0,0,w,h); c.textBaseline='middle'; c.font=FS(PORT?40:52);
   c.textAlign='left'; c.fillStyle=mv&&Math.floor(tt*2.5)%2?'#c97a22':'#ffb347'; c.fillText(nm,16,h*.27,w*.55);
   c.textAlign='right'; c.fillStyle='#6dff7c'; c.fillText('終点まで '+Math.max(0,S.floor-1)+'停',w-16,h*.27,w*.38);
   c.textAlign='center'; c.fillStyle='#ff4a34'; c.fillText('いいね あと'+Math.max(1,1000-((typeof TF!=='undefined'&&TF.likes)||0))+'回で テケテケ',w/2,h*.74,w-32);
   c.globalCompositeOperation='destination-in'; c.fillStyle=LEDQ||(LEDQ=c.createPattern(LEDM,'repeat')); c.fillRect(0,0,w,h); c.globalCompositeOperation='source-over';
-  g.save(); g.shadowColor='rgba(255,110,30,.6)'; g.shadowBlur=16; g.drawImage(LEDC,B.x+C,B.y+C); g.restore(); }
+  g.save(); g.shadowColor='rgba(255,110,30,.6)'; g.shadowBlur=16; g.drawImage(LEDC,B.x+C,B.y+C); g.restore();
+  if(PORT&&ok('fare')){ const gx=FB.x+1097/2143*FB.w, gw=963/2143*FB.w, cw=gw/6, rh=B.h/2, n=Math.max(0,S.floor-1); g.save(); g.textAlign='center'; g.textBaseline='middle'; g.shadowColor='rgba(255,120,30,.7)'; g.shadowBlur=10;
+    for(let i=0;i<6;i++){ const cx=gx+cw*(i+.5); g.font=FS(26); g.fillStyle='#6dff7c'; g.fillText(String(Math.max(0,n-i)),cx,B.y+rh*.5,cw-14); g.font=FS(28); g.fillStyle=(i===0&&mv&&Math.floor(tt*2.5)%2)?'#c97a22':'#ffb347'; g.fillText(String(170+i*40),cx,B.y+rh*1.5,cw-12); } g.restore(); } }
 let LEDP=null, LEDQ=null; const LEDD=(()=>{ const c=document.createElement('canvas'); c.width=c.height=6; const x=c.getContext('2d'); x.fillStyle='#2a2320'; x.beginPath(); x.arc(3,3,2.2,0,6.3); x.fill(); return c; })();   /* 消えている粒 */
 const INK='#17120e', PLW=PORT?500:452, PLH=PLW/3, PLY=PORT?424:306, PLL=PORT?284:474, PLR=PORT?796:1446, PS=PLW/452;   /* 乗車とWINの板は、電光掲示板のすぐ下・ドアの左右に置く（2026-12-25） */
 function plateNum(cx,label,num,col){ const x=cx-PLW/2, y=PLY-PLH/2; if(ok('plate')){ g.save(); g.shadowColor='rgba(0,0,0,.7)'; g.shadowBlur=20; g.shadowOffsetY=8; g.drawImage(IMG.plate,x,y,PLW,PLH); g.restore(); } g.save(); g.globalAlpha=.9; g.textBaseline='middle'; g.textAlign='left'; g.font=F(Math.round(50*PS)); g.fillStyle=INK; g.fillText(label,x+34*PS,y+PLH/2+3,130*PS); g.textAlign='right'; g.font=F(Math.round(84*PS),'Dela'); g.fillStyle=col; g.fillText(num,x+PLW-34*PS,y+PLH/2+5,PLW-220*PS); g.restore(); }
