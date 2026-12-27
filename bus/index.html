@@ -48,7 +48,7 @@ canvas{display:block;width:100%;height:100%}
    ・ギフトの受け取りは TikFinity（このパソコンの中の ws://localhost:21213）。APIキーは使わない
    ・ためし用のキー：0＝人 1＝誰か 2＝追われる人 3＝テケテケ 4＝くねくね 5＝人だったもの 6＝八尺様 7＝殺人鬼 8＝巨体 9＝黄金の紳士 M＝人だったもの Q＝ピエロ W＝口裂け女 E＝溶接マスクの大男 R＝Tレックス A＝一つ目の手 S＝能面グモ D＝三つ面 F＝鳥かご頭 G＝大口 H＝人形首 J＝花面
    ・絵は img フォルダ：frame＝内装（扉の所は透明）、c_＊＝扉の外の景色、door_l / door_r＝扉、h1〜h6＝人、m1〜m6＝人に化けたもの、ほかは名前のとおり */
-const VER='1227-151500';
+const VER='1227-153500';
 const Q=new URLSearchParams(location.search), num=(k,d)=>Q.get(k)!=null?+Q.get(k):d;
 const W=1080, H=1920, AUTO=Q.get('auto')!=='0', MAXP0=15, TOP=num('top',50);
 const PORT=Q.get('yoko')!=='1', LS=PORT?1080:1920, LT=PORT?1920:1080;   /* 2026-12-25：縦画面（1080×1920）がふつう。?yoko=1 で前の横画面 */   /* 駅のゲームは横向き（1920×1080）。まん中にドア、左右に電車の中 */
@@ -266,6 +266,7 @@ const S={st:'move',t:0,floor:TOP,target:TOP,ft:0,pass:0,win:0,D:1,vis:[],ghost:[
 try{ const o=JSON.parse(localStorage.getItem('bus_stats')||'null'); if(o){ S.win=o.v2?(o.win|0):Math.max(0,o.win|0); S.go=o.go|0; if(o.need>=1&&o.need<=100) S.need=o.need|0; } }catch(e){}   /* 前の決まりで付いたマイナスは、最初の1回だけ 0 に戻す */
 function save(){ try{ localStorage.setItem('bus_stats',JSON.stringify({win:S.win,go:S.go,need:S.need,v2:1})); }catch(e){} }
 function msg(s,col){ S.msgs.push({s,col:col||'#fff',t:0}); if(S.msgs.length>3) S.msgs.shift(); }
+const LOGT=num('logt',3.5);   /* 「◯◯さん 化け物を送りこんだ！」の札が出ている秒数（2026-12-27：景色が見えないので 20秒→3.5秒） */
 function logLine(owner,tx,jam,n){ if(!owner||owner==='みんな') return; n=n||1; const L=S.log, a=L[0]; if(a&&a.name===owner&&a.tx===tx&&a.t<4){ a.n+=n; a.t=0; a.pop=1; return; } L.unshift({name:owner,tx,jam:!!jam,n,t:0,pop:1}); if(L.length>3) L.length=3; }   /* 札に出す記録（新しい順に3つ。妨害＝黒っぽい札、お助け＝明るい札。同じ人が続けた時は ×数 にまとめる） */
 function addQueue(kind,owner,n,pic){ n=Math.min(30,Math.max(1,n|0)); if(kind!=='rand'){ const hu=kind==='human'||kind==='gold'; logLine(owner,hu?'人間を送りこんだ！':'化け物を送りこんだ！',!hu,n); } if(pic) loadFace(pic); for(let i=0;i<n;i++) S.queue.push({kind,owner,pic}); }
 
@@ -316,7 +317,7 @@ function update(dt){ S.t+=dt; for(const q of S.parts){ q.vy+=q.g*dt; q.x+=q.vx*d
   if(S.reap){ const r=S.reap; if(r.vid){ r.w=(r.w||0)+dt; r.t=(TEARV.ended||r.w>7)?TEARL+.01:Math.max(r.t,TEARV.currentTime||0); } else r.t+=dt;   /* 映像の時は、映像そのものの進み具合に合わせる（重い時でもずれない） */
     if(!r.cut&&r.t>=(r.vid?TEARC:.8)){ r.cut=true; S.guard=0; S.shake=Math.max(S.shake,r.vid?.5:.9); if(!r.vid) se('slash',.7); msg('無敵解除','#ff8a8a'); } if(r.t>(r.vid?TEARL:2.0)) S.reap=null; }   /* 無敵解除：手がのびてきて、お札をつかんで破る（2026-12-25。前は死神が切る演出） */
   S.dark=Math.max(0,(S.dark||0)-dt); S.peek=Math.max(0,(S.peek||0)-dt); S.jam=Math.max(0,S.jam-dt); S.guard=Math.max(0,S.guard-dt);
-  for(const m of S.msgs) m.t+=dt; S.msgs=S.msgs.filter(m=>m.t<3.2); for(const m of S.scr) m.t+=dt; for(const z of S.zaps) z.t+=dt; S.zaps=S.zaps.filter(z=>z.t<1.5); for(const a of S.log){ a.t+=dt; a.pop=Math.max(0,a.pop-dt*4); } S.log=S.log.filter(a=>a.t<20);
+  for(const m of S.msgs) m.t+=dt; S.msgs=S.msgs.filter(m=>m.t<3.2); for(const m of S.scr) m.t+=dt; for(const z of S.zaps) z.t+=dt; S.zaps=S.zaps.filter(z=>z.t<1.5); for(const a of S.log){ a.t+=dt; a.pop=Math.max(0,a.pop-dt*4); } S.log=S.log.filter(a=>a.t<LOGT);
   /* 明かりのちらつき。化け物が近いほど、よく消える */
   const hot=S.vis.some(v=>v.state==='come'&&v.t>0&&shown(v)&&vp(v)>.3);
   S.flick-=dt; if(S.flick<=0){ S.flick=hot?rnd(.3,1.1):rnd(.6,3.5); S.blk=Math.random()<(hot?.75:.5)?rnd(.04,hot?.16:.12):0; } S.blk=Math.max(0,S.blk-dt);
@@ -542,7 +543,7 @@ function hudL(tt){ { const k=fudaK(tt); drawFuda(TOX-4,TOY+150*PK,230*(PORT?1.15
   ledBoard(tt,mv,nm); giftTable();
   plateNum(PLL,'乗車',S.pass+' / '+S.need,S.pass>=S.need?'#0d5a1c':INK);   /* 乗車の板（2026-12-25。板の絵に、インクで書いたように入れる） */
   if(S.queue.length) text('外で待っている '+S.queue.length,PLL,PLY+PLH/2+(PORT?44:38),F(PORT?46:40),'#c9c2b0','center',DK,8);
-  S.log.forEach((a,i)=>{ const k=Math.min(1,(20-a.t)/1.5), z=1+a.pop*.1, tx=cut(a.name,8)+'さん　'+a.tx+(a.n>1?' ×'+a.n:''), yy=PORT?602+i*90:778+i*86,   /* 縦画面（バス版 2026-12-26）：札は板のすぐ下、お札の数の横あたりに3段まで。ドアのまん中は隠さない */
+  S.log.forEach((a,i)=>{ const k=Math.min(1,(LOGT-a.t)/.6), z=1+a.pop*.1, tx=cut(a.name,8)+'さん　'+a.tx+(a.n>1?' ×'+a.n:''), yy=PORT?602+i*90:778+i*86,   /* 縦画面（バス版 2026-12-26）：札は板のすぐ下、お札の数の横あたりに3段まで。ドアのまん中は隠さない */
      tg=a.jam?'tag_d':'tag_l', TW=PORT?850:664, TH=PORT?94:90, TX=PORT?446:336, TFz=PORT?46:42; g.save(); g.globalAlpha=k; g.textBaseline='middle';
     if(ok(tg)){ const w=TW*z, h=TH*z; g.save(); g.shadowColor='rgba(0,0,0,.6)'; g.shadowBlur=12; g.shadowOffsetY=5; g.drawImage(IMG[tg],TX-w/2,yy-h/2,w,h); g.restore(); g.font=F(Math.round(TFz*z)); g.textAlign='center'; g.fillStyle=a.jam?'#e6dff0':INK; if(a.jam){ g.shadowColor='rgba(0,0,0,.9)'; g.shadowBlur=6; } g.fillText(tx,TX,yy+2,TW*.84); }
     else { g.font=F(Math.round(44*z)); g.textAlign='left'; g.lineJoin='round'; g.strokeStyle=DK; g.lineWidth=11; g.strokeText(tx,26,yy,655); g.fillStyle=a.jam?'#ff7a6a':'#8dffa6'; g.fillText(tx,26,yy,655); }
