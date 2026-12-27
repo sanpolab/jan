@@ -77,7 +77,7 @@ function fromTikEvent(msg){
   const mid=pick(d.msgId,d.messageId)
   const userId=u.userId!=null&&u.userId!==''?String(u.userId):u.uniqueId?'@'+u.uniqueId:''
   if(!userId)return null
-  const base={userId,displayName:String(u.nickname||u.uniqueId||'ゲスト'),
+  const base={userId,handle:u.uniqueId?String(u.uniqueId).replace(/^@/,'').toLowerCase():'',displayName:String(u.nickname||u.uniqueId||'ゲスト'),
     avatarUrl:pic,avatarUrls:pics,eventId:mid!=null?String(mid):null}
   if(msg.event==='gift'){
     const id=pick(d.giftId,gd.id,gd.giftId),gtype=pick(d.giftType,gd.giftType)

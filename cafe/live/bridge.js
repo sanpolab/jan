@@ -54,10 +54,12 @@ const canEdit=o=>cur===o&&!idle&&t<duration
 // フォローで1杯出した人の記録（この端末に残す。フォローし直しても2杯目は出さない）
 const FKEY='cafe_followed';let FOLLOWED;try{FOLLOWED=new Set(JSON.parse(localStorage.getItem(FKEY)||'[]'))}catch{FOLLOWED=new Set()}
 function followCup(ev){
-  if(!settings.followCup||FOLLOWED.has(ev.userId))return
+  // 同じ人かどうかは「ユーザーの番号」と「@のID」の両方で見る（どちらかが前と同じなら、フォローし直しとみなして何もしない）
+  const keys=[ev.userId,ev.handle?'@'+ev.handle:''].filter(Boolean)
+  if(!settings.followCup||keys.some(k=>FOLLOWED.has(k)))return
   const tier=book.menu.tiers.slice().sort((a,b)=>a.coins-b.coins)[0]
   const r=book.treat(ev,tier);if(r.action!=='new')return
-  FOLLOWED.add(ev.userId);if(FOLLOWED.size>20000)FOLLOWED.delete(FOLLOWED.values().next().value)
+  keys.forEach(k=>FOLLOWED.add(k));if(FOLLOWED.size>40000)FOLLOWED.delete(FOLLOWED.values().next().value)
   try{localStorage.setItem(FKEY,JSON.stringify([...FOLLOWED]))}catch{}
   book.note({...ev,giftId:'-',giftName:'フォロー',unitCoins:0,count:1},'注文','フォローのお礼（'+tier.name+'相当）');r.orders.forEach(enqueue);drawLog()
 }
@@ -207,6 +209,14 @@ function hideButtons(on){if(on&&document.activeElement&&document.activeElement.b
 let lastTap=0
 document.addEventListener('pointerdown',e=>{if(!stageMain.classList.contains('nobtn')||document.querySelector('dialog[open]'))return;const now=performance.now();if(now-lastTap<400){hideButtons(false);lastTap=0}else lastTap=now})
 document.addEventListener('keydown',e=>{if((e.key==='h'||e.key==='H')&&!dialog.open&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))hideButtons(!stageMain.classList.contains('nobtn'))})
+
+// ---------- うっすら「AI学習禁止」の透かし。ゲームの上に1枚かぶせて、配信の映像に残す（?mka=0 で消せる。数字で濃さ） ----------
+{const v=parseFloat(new URLSearchParams(location.search).get('mka')),alpha=isFinite(v)?Math.max(0,Math.min(.5,v)):.055
+ if(alpha>0){const c=h('canvas',{id:'wm',width:800,height:1420}),x=c.getContext('2d')
+  c.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:30;pointer-events:none;opacity:'+alpha
+  x.translate(400,710);x.rotate(-.28);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle'
+  for(let r=-12;r<=12;r++){const o=(r%2)*210;x.font='bold '+(r%2?'25px':'31px')+" system-ui,'Hiragino Sans','Noto Sans JP',sans-serif";for(let q=-2;q<=2;q++)x.fillText(r%2?'無断複製・AI学習禁止':'AI学習禁止　NO AI TRAINING',q*560+o,r*112)}
+  stageMain.append(c)}}
 
 // ---------- テスト用ボタン（実ギフトは使わない） ----------
 let testSeq=0,lastTester=null,samePerson=false
