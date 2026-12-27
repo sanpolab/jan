@@ -107,8 +107,8 @@ class Receiver{
 // ---------- 注文帳：贈った本人の一杯だけを作る・上げる ----------
 // canEdit(order) は「いま制作中の一杯をまだ書き換えてよいか」を画面側が答える。
 class OrderBook{
-  constructor({menu,mock=false,repeat='upgrade',maxWaiting=3,canEdit=()=>false}={}){
-    this.menu=cleanMenu(menu);this.mock=mock;this.repeat=repeat;this.maxWaiting=maxWaiting;this.canEdit=canEdit
+  constructor({menu,mock=false,repeat='upgrade',maxWaiting=3,maxTotal=1000,canEdit=()=>false}={}){
+    this.menu=cleanMenu(menu);this.mock=mock;this.repeat=repeat;this.maxWaiting=maxWaiting;this.maxTotal=maxTotal;this.canEdit=canEdit
     this.waiting=[];this.current=null;this.sideSlot=0;this.log=[]
   }
   setMenu(menu){this.menu=cleanMenu(menu)}
@@ -136,12 +136,13 @@ class OrderBook{
     const mine=this.waiting.filter(o=>o.userId===ev.userId)
     if(this.repeat==='stack'){
       const made=[]
-      for(let i=0;i<Math.max(1,ev.count||1)&&mine.length+made.length<this.maxWaiting;i++)made.push(this.create(ev,tier))
+      for(let i=0;i<Math.max(1,ev.count||1)&&mine.length+made.length<this.maxWaiting&&this.waiting.length<this.maxTotal;i++)made.push(this.create(ev,tier))
       if(!made.length){this.note(ev,'見送り','待ちが上限');return {action:'ignored',reason:'待ちが上限'}}
       this.note(ev,'注文',tier.name+' ×'+made.length);return {action:'new',order:made[0],orders:made}
     }
     const live=this.current&&this.current.userId===ev.userId&&this.canEdit(this.current)?this.current:null
     const target=live||mine[0]
+    if(!target&&this.waiting.length>=this.maxTotal){this.note(ev,'見送り','待ちが上限');return {action:'ignored',reason:'待ちが上限'}}
     if(!target){const order=this.create(ev,tier);this.note(ev,'注文',tier.name);return {action:'new',order,orders:[order]}}
     if(this.rank(tier)<=target.rank){this.note(ev,'見送り','同じか下のメニュー');return {action:'ignored',reason:'同じか下のメニュー'}}
     this.fill(target,tier);target.name=ev.displayName||target.name

@@ -128,7 +128,7 @@ window.ChamLive={
 }
 ChamLive.ready=fetch('gift-menu.json').then(r=>r.json()).catch(()=>({sides:desserts.slice(),tiers:[]})).then(menu=>{
   fileMenu=ChamCore.cleanMenu(menu)
-  book=new ChamCore.OrderBook({menu:settings.menu||fileMenu,mock:mode==='mock',repeat:settings.repeat,maxWaiting:10,canEdit})
+  book=new ChamCore.OrderBook({menu:settings.menu||fileMenu,mock:mode==='mock',repeat:settings.repeat,maxWaiting:1000,maxTotal:1000,canEdit})
   buildTest();connect()
 })
 
@@ -264,7 +264,7 @@ function paint(){
     h('h3',{textContent:'ルール'}),
     h('div',{class:'row'},h('span',{textContent:'同じ人がまた投げた時'}),
       h('select',{style:'flex:1',onchange:e=>draft.repeat=e.target.value},
-        h('option',{value:'stack',textContent:'後ろにもう1杯ふえる（1個ごとに1杯・待ちは1人10杯まで）',selected:draft.repeat==='stack'}),
+        h('option',{value:'stack',textContent:'後ろにもう1杯ふえる（1個ごとに1杯・待ちは1000杯まで）',selected:draft.repeat==='stack'}),
         h('option',{value:'upgrade',textContent:'1人1杯（上のギフトなら格上げ・下げない）',selected:draft.repeat==='upgrade'}))),
     h('div',{class:'row'},h('input',{type:'checkbox',checked:!!draft.likeBoost,onchange:e=>draft.likeBoost=e.target.checked}),h('span',{textContent:'いいねで加速（作っている本人のいいねだけ）'})),
     h('div',{class:'row'},h('span',{textContent:'参加キーワード'}),
