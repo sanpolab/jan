@@ -3,7 +3,7 @@
 // キーはコードにもアドレスにも書かない。端末の保存場所（cafe_cloud）にだけ置き、画面にも記録にも書き出しにも出さない。
 ;(function(){
 const KEY='chamcafe.live.v1'
-const defaults={mode:'live',repeat:'stack',shelf:4,followCup:true,likeBoost:true,joinKeyword:'',joinTier:0,maxPages:12,menu:null}
+const defaults={mode:'live',repeat:'stack',shelf:18,followCup:true,likeBoost:true,joinKeyword:'',joinTier:0,maxPages:12,menu:null}
 const CKEY='cafe_cloud'
 const readCloud=()=>{try{return JSON.parse(localStorage.getItem(CKEY)||'{}')||{}}catch{return {}}}
 let CLOUD=readCloud()
@@ -13,6 +13,8 @@ const write=v=>{try{localStorage.setItem(KEY,JSON.stringify(v));return true}catc
 let settings=read()
 // 12-27：同じ人がまた投げたら、後ろにもう1杯ふえる形を標準にする（1回だけ直して、あとは設定で変えられる）
 if(!settings.mg1){settings.repeat='stack';settings.mg1=1;write(settings)}
+// 12-27：棚は3段・18個にもどす（4個だけの案は取りやめ。1回だけ直して、あとは設定で変えられる）
+if(!settings.mg5){settings.shelf=18;settings.mg5=1;write(settings)}
 // 12-27：仕上げをランダムにする（保存ずみの表にも1回だけ入れる。あとは設定で段ごとに変えられる）
 if(!settings.mg2){if(settings.menu&&settings.menu.tiers)settings.menu.tiers.forEach(t=>{if((t.toppings||[]).length)t.random=true});settings.mg2=1;write(settings)}
 const asked=new URLSearchParams(location.search).get('mode')
@@ -136,7 +138,7 @@ setInterval(()=>{if(RELOAD&&idle&&!queue.length&&!(book&&book.waiting.length)&&!
 const linkText=()=>({on:'● つながっています',wait:'○ つないでいます…',off:'○ つないでいます…'+(cloudOn()?why:'（TikFinityを起動してください）')})[link]
 window.ChamLive={
   mode,
-  get shelf(){return mode==='demo'?18:Number(settings.shelf)===18?18:4},   // 棚に置く完成したラテの数（デモは18人ぶん）
+  get shelf(){return mode==='demo'?18:Number(settings.shelf)===4?4:18},   // 棚に置く完成したラテの数（デモは18人ぶん）
   get maxPages(){return Math.max(1,Number(settings.maxPages)||12)},
   get replaceOld(){return settings.repeat!=='stack'},   // 「後ろにふえる」設定の時は、同じ人の前の一杯も棚に残す
   label(){return mode==='demo'?'DEMO':mode==='mock'?'TEST':link==='on'?'LIVE ●':'LIVE 未接続'},
@@ -309,8 +311,8 @@ function paint(){
         h('option',{value:'upgrade',textContent:'1人1杯（上のギフトなら格上げ・下げない）',selected:draft.repeat==='upgrade'}))),
     h('div',{class:'row'},h('span',{textContent:'棚に置く完成したラテ'}),
       h('select',{style:'flex:1',onchange:e=>draft.shelf=Number(e.target.value)},
-        h('option',{value:4,textContent:'4個（上に1列だけ・すっきり）',selected:Number(draft.shelf)!==18}),
-        h('option',{value:18,textContent:'18個（3段）',selected:Number(draft.shelf)===18}))),
+        h('option',{value:18,textContent:'18個（3段）',selected:Number(draft.shelf)!==4}),
+        h('option',{value:4,textContent:'4個（上に1列だけ）',selected:Number(draft.shelf)===4}))),
     h('div',{class:'row'},h('input',{type:'checkbox',checked:!!draft.followCup,onchange:e=>draft.followCup=e.target.checked}),h('span',{textContent:'フォローで1杯（いちばん安い段と同じ・1人1回だけ）'})),
     h('div',{class:'row'},h('input',{type:'checkbox',checked:!!draft.likeBoost,onchange:e=>draft.likeBoost=e.target.checked}),h('span',{textContent:'いいねで加速（作っている本人のいいねだけ）'})),
     h('div',{class:'row'},h('span',{textContent:'参加キーワード'}),
@@ -336,8 +338,8 @@ function save(){
   if(!menu.sides.length)menu.sides=fileMenu.sides.slice()
   const ids=menu.tiers.filter(t=>t.liveId).map(t=>t.liveId+':'+t.coins)
   if(new Set(ids).size!==ids.length){note='同じ本番IDと単価の段が2つあります。どちらかを直してください。';return paint()}
-  const shelfMoved=(Number(draft.shelf)===18?18:4)!==ChamLive.shelf&&mode!=='demo'
-  const next={...settings,shelf:Number(draft.shelf)===18?18:4,followCup:!!draft.followCup,repeat:draft.repeat,likeBoost:!!draft.likeBoost,joinKeyword:String(draft.joinKeyword||'').slice(0,20),
+  const shelfMoved=(Number(draft.shelf)===4?4:18)!==ChamLive.shelf&&mode!=='demo'
+  const next={...settings,shelf:Number(draft.shelf)===4?4:18,followCup:!!draft.followCup,repeat:draft.repeat,likeBoost:!!draft.likeBoost,joinKeyword:String(draft.joinKeyword||'').slice(0,20),
     joinTier:Math.min(menu.tiers.length-1,Number(draft.joinTier)||0),menu,mode:draft.mode}
   if(!write(next)){note='このブラウザでは保存できませんでした（ページを閉じると元に戻ります）。'}
   settings=next
