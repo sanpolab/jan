@@ -87,7 +87,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}   /* ゲ�
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1227-133500'; document.getElementById('ver').textContent=VER;
+const VER='1228-031000'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 /* 画面の形：ふつうは細い横長（1920×880）。アドレスに full=1 を付けると1画面まるまる（横長の画面なら1920×1080、縦長の画面なら1080×1920。full=yoko / full=tate で決め打ちもできる） */
@@ -427,10 +427,10 @@ function faceCam(){ const L=rouletteBuild.PL; if(!L||!build.rl||!build.rl.visibl
 /* 軽くするため、絵を描くのは1秒に30回まで（配信は30コマなので見た目は変わらない）。?fps=60 で元の細かさ */
 let lastR=0; const FPS_MS=1000/(Q('fps')?+Q('fps'):30);
 /* 速さ（1倍・2倍・3倍）。リモコンで切りかえる。おめでとうの表示と映像の長さは変えない。読みこみ直しても残るよう、この端末におぼえておく */
-let SPD=1; try{ const v=+localStorage.getItem('mrise_spd'); if(v===2||v===3) SPD=v; }catch(e){}
-function setSpd(v){ SPD=(v===2||v===3)?v:1; try{ localStorage.setItem('mrise_spd',String(SPD)); }catch(e){} spdUI(); } window.__spd=v=>{ if(v) setSpd(v); return SPD; };
+let SPD=1; try{ const v=+localStorage.getItem('mrise_spd'); if(v===1.5||v===2||v===3) SPD=v; }catch(e){}
+function setSpd(v){ SPD=(v===1.5||v===2||v===3)?v:1; try{ localStorage.setItem('mrise_spd',String(SPD)); }catch(e){} spdUI(); } window.__spd=v=>{ if(v) setSpd(v); return SPD; };
 function spdUI(){ const el=document.getElementById('stageNo'); if(el) el.dataset.spd=SPD>1?'×'+SPD:''; }
-function frame(now){ const dt=Math.min(.05,(now-last)/1000); last=now; if(!window.__frozen){ for(let i=0;i<SPD;i++) update(dt); camera(dt*SPD); faceCam(); rollTick(dt); if(now-lastR>=FPS_MS-3){ lastR=now; renderer.render(scene,cam); } } requestAnimationFrame(frame); }
+function frame(now){ const dt=Math.min(.05,(now-last)/1000); last=now; if(!window.__frozen){ { const n=Math.ceil(SPD); for(let i=0;i<n;i++) update(dt*SPD/n); }   /* 1.5倍速は、2回に分けて0.75ずつ進める */ camera(dt*SPD); faceCam(); rollTick(dt); if(now-lastR>=FPS_MS-3){ lastR=now; renderer.render(scene,cam); } } requestAnimationFrame(frame); }
 /* 点検用：時間を手で進める */
 window.__step=(sec)=>{ const n=Math.ceil(sec/(1/60)); for(let i=0;i<n;i++){ update(sec/n); camera(sec/n); } faceCam(); renderer.render(scene,cam); };
 window.__add=(n,type,by,force,pair)=>{ addBalls(n,type,by,pair===true?2:(pair||0)); if(force) S.q[S.q.length-1].force=force; };
@@ -494,7 +494,7 @@ setInterval(tfUI,2000);
 if(Q('notf')!=='1') tfConnect();
 window.remoteCmdSeen=()=>remoteCmd.seen||{}; window.__gift=(gname,coins,user,n,type1)=>tfEvent({event:'gift',data:{giftName:gname,diamondCount:coins,nickname:user||'テスト',uniqueId:'t_'+(user||'x'),giftId:9001,giftType:type1?1:0,repeatCount:n||1,repeatEnd:true}}); window.__tfEvent=tfEvent; window.__startX2=startX2; window.__x2On=x2On;
 /* リモコンからの合図（2倍タイムの開始・停止）。アドレスに room= がある時だけ */
-function remoteCmd(m){ if(!m || m.a!=='cmd') return; const id=String(m.t||''); remoteCmd.seen=remoteCmd.seen||{}; if(id){ if(remoteCmd.seen[id]) return; remoteCmd.seen[id]=1; } if(m.t && Date.now()-m.t>20000) return; const c=String(m.c||''); if(c==='x2') startX2(60); else if(c==='x2off') stopX2(); else if(/^spd:[123]$/.test(c)) setSpd(+c.slice(4));
+function remoteCmd(m){ if(!m || m.a!=='cmd') return; const id=String(m.t||''); remoteCmd.seen=remoteCmd.seen||{}; if(id){ if(remoteCmd.seen[id]) return; remoteCmd.seen[id]=1; } if(m.t && Date.now()-m.t>20000) return; const c=String(m.c||''); if(c==='x2') startX2(60); else if(c==='x2off') stopX2(); else if(/^spd:(1|1\.5|2|3)$/.test(c)) setSpd(+c.slice(4));
   else if(c.startsWith('ball:')){ const t=c.slice(5); if(BALL[t]) addBalls(t==='gold'?2:1,t,'テスト',t==='gold'?2:0,t==='rainbow'?TIER.length:0); }
   else if(/^f[1-4]$/.test(c)){ addBalls(1,'silver','テスト'); S.q[S.q.length-1].force=c==='f4'?['retry']:c==='f3'?['up','up','up',0]:c==='f2'?['up','up','up']:['up','chest']; }
   else if(c.startsWith('gift:')){ const a=c.slice(5).split('|'); window.__gift(a[0],+a[1]||0,'テスト',1); } }
