@@ -53,12 +53,15 @@ function fromTikEvent(msg){
   if(!msg||typeof msg!=='object'||!msg.data)return null
   const d=msg.data,u=d.user&&typeof d.user==='object'?d.user:d,gd=d.giftDetails||d.extendedGiftInfo||d.gift||{}
   const pick=(...a)=>a.find(x=>x!=null&&x!=='')
-  const pic=[d.profilePictureUrl,u.profilePictureUrl,d.avatarUrl,u.avatarUrl,(d.userDetails&&d.userDetails.profilePictureUrls||[])[0],(u.profilePicture&&u.profilePicture.urls||[])[0]].find(x=>typeof x==='string'&&/^https:\/\//.test(x))||''
+  // アイコン画像のアドレス：連携ソフトによって入っている場所が違うので、ありそうな所を全部ひろう（1つ目がだめでも次を試せるように）
+  const list=x=>Array.isArray(x)?x:x&&typeof x==='object'?[x.url,...(x.urls||[]),...(x.urlList||[]),...(x.url_list||[])]:[x]
+  const pics=[...new Set([d.profilePictureUrl,u.profilePictureUrl,d.avatarUrl,u.avatarUrl,d.userDetails&&d.userDetails.profilePictureUrls,u.userDetails&&u.userDetails.profilePictureUrls,u.profilePicture,d.profilePicture,u.profilePictureUrls,d.profilePictureUrls,u.avatarThumb,u.avatarMedium,u.avatarLarger,u.avatar_thumb,u.avatar_medium].flatMap(list).filter(x=>typeof x==='string'&&/^https:\/\//.test(x)))].slice(0,6)
+  const pic=pics[0]||''
   const mid=pick(d.msgId,d.messageId)
   const userId=u.userId!=null&&u.userId!==''?String(u.userId):u.uniqueId?'@'+u.uniqueId:''
   if(!userId)return null
   const base={userId,displayName:String(u.nickname||u.uniqueId||'ゲスト'),
-    avatarUrl:pic,eventId:mid!=null?String(mid):null}
+    avatarUrl:pic,avatarUrls:pics,eventId:mid!=null?String(mid):null}
   if(msg.event==='gift'){
     const id=pick(d.giftId,gd.id,gd.giftId),gtype=pick(d.giftType,gd.giftType)
     if(id==null)return null
@@ -123,7 +126,7 @@ class OrderBook{
     return order
   }
   create(ev,tier){
-    const order=this.fill({live:true,userId:ev.userId,eventId:ev.eventId,name:ev.displayName||'ゲスト',avatarUrl:ev.avatarUrl||'',sideIndex:-1},tier)
+    const order=this.fill({live:true,userId:ev.userId,eventId:ev.eventId,name:ev.displayName||'ゲスト',avatarUrl:ev.avatarUrl||'',avatarUrls:ev.avatarUrls||(ev.avatarUrl?[ev.avatarUrl]:[]),sideIndex:-1},tier)
     this.waiting.push(order);return order
   }
   // 戻り値 {action,order}。action: new / upgrade-current / upgrade-waiting / ignored / held

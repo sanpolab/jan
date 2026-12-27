@@ -21,25 +21,42 @@ let book=null,fileMenu={sides:[],tiers:[]},link='off',why='',chain=Promise.resol
 const ICONS=['🐼','🐶','🐨','🦊','🐯','🐸','🦁','🐵','🐹','🐧','🐰','🐻','🐮','🐷','🐱','🐺','🐣']
 const hash=s=>{let h=7;for(const ch of String(s))h=Math.imul(h,31)+ch.codePointAt(0)>>>0;return h}
 const shortName=s=>{const a=Array.from(String(s||'').replace(/\s+/g,' ').trim());return (a.length>12?a.slice(0,11).join('')+'…':a.join(''))||'ゲスト'}
-const PIC_HOSTS=['tiktokcdn.com','tiktokcdn-us.com','tiktokcdn-eu.com','tiktokv.com','ibyteimg.com','muscdn.com']
-async function avatar(url){
-  try{
-    const u=new URL(url)
-    if(u.protocol!=='https:'||!PIC_HOSTS.some(h=>u.hostname===h||u.hostname.endsWith('.'+h)))return null
-    const img=new Image();img.crossOrigin='anonymous';img.referrerPolicy='no-referrer';img.src=u.href
-    await Promise.race([img.decode(),new Promise((_,no)=>setTimeout(no,2500))])
-    const probe=document.createElement('canvas');probe.width=probe.height=1
-    const g=probe.getContext('2d');g.drawImage(img,0,0,1,1);g.getImageData(0,0,1,1)   // 読み出せない画像は使わない
-    return img
-  }catch{return null}
+// 視聴者のアイコンをラテアート用に読みこむ。TikTokの画像サーバーは外からの読み出しを許しているので（2026-12-27 に本物で確認）、
+// 許可つき（crossOrigin）で読む。届いたアドレスを順に全部ためし、だめなら時間をおいてもう一巡する。一度読めた人の画像は覚えておく。
+const FACES=new Map(),PICLOG=[]
+async function onePic(url,ms){
+  const u=new URL(url);if(u.protocol!=='https:')throw 0
+  const img=new Image();img.crossOrigin='anonymous';img.referrerPolicy='no-referrer';img.decoding='async';img.src=u.href
+  await Promise.race([img.decode(),new Promise((_,no)=>setTimeout(no,ms))])
+  if(!img.naturalWidth)throw 0
+  const probe=document.createElement('canvas');probe.width=probe.height=1
+  const g=probe.getContext('2d');g.drawImage(img,0,0,1,1);g.getImageData(0,0,1,1)   // ラテアートは色を読み出して描くので、読み出せるかをここで確かめる
+  return img
+}
+async function avatar(userId,urls){
+  if(FACES.has(userId))return FACES.get(userId)
+  urls=(urls||[]).filter(Boolean)
+  for(const ms of [7000,12000]){
+    for(const url of urls){
+      try{const img=await onePic(url,ms);FACES.set(userId,img);if(FACES.size>300)FACES.delete(FACES.keys().next().value);return img}catch{}
+    }
+    if(urls.length)await new Promise(ok=>setTimeout(ok,600))
+  }
+  return null
 }
 
 // ---------- 受信 → 本人の一杯 ----------
 const canEdit=o=>cur===o&&!idle&&t<duration
 function enqueue(order){
   order.name=shortName(order.name);order.icon=ICONS[hash(order.userId)%ICONS.length]
-  const pic=order.avatarUrl?avatar(order.avatarUrl):Promise.resolve(null)
-  chain=chain.then(()=>pic).then(img=>{if(img)order.img=img;queue.push(order);show()})
+  const urls=order.avatarUrls&&order.avatarUrls.length?order.avatarUrls:order.avatarUrl?[order.avatarUrl]:[]
+  const pic=avatar(order.userId,urls).then(img=>{
+    if(img){order.img=img;try{show()}catch{}}     // 列に並んだ後で読めた時も、順番が来る前なら間に合う
+    PICLOG.unshift({name:order.name,ok:!!img,had:urls.length});if(PICLOG.length>20)PICLOG.length=20
+    try{drawPics()}catch{}
+    return img})
+  // 画像が読めるまで少し待ってから列に入れる（最大8秒。ほかの人の順番は変えない）
+  chain=chain.then(()=>Promise.race([pic,new Promise(ok=>setTimeout(ok,8000))])).then(()=>{queue.push(order);show()})
 }
 function applyCurrent(o){        // 制作中の本人の一杯だけを書き換える
   if(cur!==o)return
@@ -52,7 +69,8 @@ function handle(raw){
   if(ev.type==='gift'){
     const r=book.gift(ev)
     if(r.action==='new')r.orders.forEach(enqueue)
-    else if(r.action==='upgrade-current')applyCurrent(r.order)
+    else if(r.order&&!r.order.img&&ev.avatarUrls&&ev.avatarUrls.length)avatar(r.order.userId,ev.avatarUrls).then(img=>{if(img&&cur!==r.order){r.order.img=img;show()}})
+    if(r.action==='upgrade-current')applyCurrent(r.order)
     else if(r.action==='upgrade-waiting')show()
     drawLog()
   }else if(ev.type==='like'){
@@ -102,6 +120,7 @@ window.ChamLive={
   served(p){if(book&&p&&p.live)book.finish(p)},
   guest(p){if(mode!=='demo')Object.assign(p,{live:true,userId:'guest:'+Date.now(),quality:1,toppings:names.slice(),sideIndex:-1});return p},
   inject(ev){if(mode==='mock')handle(ev)},
+  get pics(){return PICLOG.slice()},
   get waiting(){return book?book.waiting.length:0}
 }
 ChamLive.ready=fetch('gift-menu.json').then(r=>r.json()).catch(()=>({sides:desserts.slice(),tiers:[]})).then(menu=>{
@@ -167,6 +186,10 @@ function openSettings(){
   paint();if(!dialog.open)dialog.showModal()
 }
 function drawState(){const e=dialog.querySelector('.state');if(e)e.textContent=mode==='live'?srcName()+'　'+linkText():mode==='mock'?'テスト中：実ギフトは使いません。下のボタンで試せます。':'デモ：自動で18人が回ります（ギフトはつながりません）。'}
+function drawPics(){
+  const box=dialog.querySelector('.pics');if(!box)return
+  box.textContent=PICLOG.length?'アイコン：'+PICLOG.slice(0,6).map(x=>(x.ok?'○':x.had?'×読めず':'×届かず')+shortName(x.name)).join('　'):'アイコン：まだ誰も来ていません'
+}
 function drawLog(){
   const box=dialog.querySelector('.logs');if(!box||!book||!draft)return
   if(!book.log.length){box.replaceChildren(h('p',{textContent:'まだ届いていません。'}));return}
@@ -231,13 +254,14 @@ function paint(){
     h('div',{class:'row'},h('span',{textContent:'ユーザー名'}),h('input',{value:draft.cloud.user||'',style:'flex:1',placeholder:'配信するTikTokのID（@なし）',autocapitalize:'off',oninput:e=>draft.cloud.user=e.target.value.trim()})),
     h('div',{class:'row'},h('span',{textContent:'キー'}),h('input',{type:'password',value:draft.cloud.key||'',style:'flex:1',placeholder:'この端末にだけ保存されます',autocomplete:'off',oninput:e=>draft.cloud.key=e.target.value.trim()})),
     h('h3',{textContent:'届いたギフト（新しい順）'}),
+    h('p',{class:'pics'}),
     h('div',{class:'logs'}),
     h('h3',{textContent:'表の持ち運び'}),
     out,
     h('div',{class:'row'},h('button',{textContent:'書き出し',onclick:()=>{out.value=JSON.stringify(ChamCore.cleanMenu(m),null,1);out.select()}}),
       h('button',{textContent:'読み込み',onclick:()=>{try{const v=ChamCore.cleanMenu(JSON.parse(out.value));if(!v.tiers.length)throw 0;draft.menu=v;note='読み込みました。「保存」で反映します。'}catch{note='読み込めませんでした。書き出した文字をそのまま貼ってください。'}paint()}})),
     h('div',{class:'foot'},h('button',{textContent:'閉じる',onclick:()=>dialog.close()}),h('button',{class:'go',textContent:'保存',onclick:save}))].flat().filter(Boolean))
-  drawState();drawLog()
+  drawState();drawLog();drawPics()
 }
 function save(){
   const menu=ChamCore.cleanMenu(draft.menu)
