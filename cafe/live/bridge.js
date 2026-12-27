@@ -3,7 +3,7 @@
 // キーはコードにもアドレスにも書かない。端末の保存場所（cafe_cloud）にだけ置き、画面にも記録にも書き出しにも出さない。
 ;(function(){
 const KEY='chamcafe.live.v1'
-const defaults={mode:'live',repeat:'stack',followCup:true,likeBoost:true,joinKeyword:'',joinTier:0,maxPages:12,menu:null}
+const defaults={mode:'live',repeat:'stack',shelf:4,followCup:true,likeBoost:true,joinKeyword:'',joinTier:0,maxPages:12,menu:null}
 const CKEY='cafe_cloud'
 const readCloud=()=>{try{return JSON.parse(localStorage.getItem(CKEY)||'{}')||{}}catch{return {}}}
 let CLOUD=readCloud()
@@ -136,6 +136,7 @@ setInterval(()=>{if(RELOAD&&idle&&!queue.length&&!(book&&book.waiting.length)&&!
 const linkText=()=>({on:'● つながっています',wait:'○ つないでいます…',off:'○ つないでいます…'+(cloudOn()?why:'（TikFinityを起動してください）')})[link]
 window.ChamLive={
   mode,
+  get shelf(){return mode==='demo'?18:Number(settings.shelf)===18?18:4},   // 棚に置く完成したラテの数（デモは18人ぶん）
   get maxPages(){return Math.max(1,Number(settings.maxPages)||12)},
   get replaceOld(){return settings.repeat!=='stack'},   // 「後ろにふえる」設定の時は、同じ人の前の一杯も棚に残す
   label(){return mode==='demo'?'DEMO':mode==='mock'?'TEST':link==='on'?'LIVE ●':'LIVE 未接続'},
@@ -201,6 +202,7 @@ dialog.onclose=()=>{last=performance.now()}
 // ---------- ボタンを全部隠す（配信に映さない時用）。画面の「ボタンを隠す」1つで隠れる。
 // スペースキーは背景選択（backgrounds.js）が使う。ボタンをもどす時は、スペース→背景選択の中の「ボタンを出す」、または H キー、スマホは画面を2回タップ ----------
 const stageMain=document.querySelector('main')
+stageMain.classList.toggle('few',ChamLive.shelf<=6)
 const bgBtns=h('button',{id:'bgBtns',onclick:()=>{hideButtons(!stageMain.classList.contains('nobtn'));backgroundPicker.close()}})
 backgroundPicker.append(bgBtns)
 const nameBtns=()=>{bgBtns.textContent=stageMain.classList.contains('nobtn')?'ボタンを出す':'ボタンを全部隠す'}
@@ -305,6 +307,10 @@ function paint(){
       h('select',{style:'flex:1',onchange:e=>draft.repeat=e.target.value},
         h('option',{value:'stack',textContent:'後ろにもう1杯ふえる（1個ごとに1杯・待ちは1000杯まで）',selected:draft.repeat==='stack'}),
         h('option',{value:'upgrade',textContent:'1人1杯（上のギフトなら格上げ・下げない）',selected:draft.repeat==='upgrade'}))),
+    h('div',{class:'row'},h('span',{textContent:'棚に置く完成したラテ'}),
+      h('select',{style:'flex:1',onchange:e=>draft.shelf=Number(e.target.value)},
+        h('option',{value:4,textContent:'4個（上に1列だけ・すっきり）',selected:Number(draft.shelf)!==18}),
+        h('option',{value:18,textContent:'18個（3段）',selected:Number(draft.shelf)===18}))),
     h('div',{class:'row'},h('input',{type:'checkbox',checked:!!draft.followCup,onchange:e=>draft.followCup=e.target.checked}),h('span',{textContent:'フォローで1杯（いちばん安い段と同じ・1人1回だけ）'})),
     h('div',{class:'row'},h('input',{type:'checkbox',checked:!!draft.likeBoost,onchange:e=>draft.likeBoost=e.target.checked}),h('span',{textContent:'いいねで加速（作っている本人のいいねだけ）'})),
     h('div',{class:'row'},h('span',{textContent:'参加キーワード'}),
@@ -330,14 +336,15 @@ function save(){
   if(!menu.sides.length)menu.sides=fileMenu.sides.slice()
   const ids=menu.tiers.filter(t=>t.liveId).map(t=>t.liveId+':'+t.coins)
   if(new Set(ids).size!==ids.length){note='同じ本番IDと単価の段が2つあります。どちらかを直してください。';return paint()}
-  const next={...settings,followCup:!!draft.followCup,repeat:draft.repeat,likeBoost:!!draft.likeBoost,joinKeyword:String(draft.joinKeyword||'').slice(0,20),
+  const shelfMoved=(Number(draft.shelf)===18?18:4)!==ChamLive.shelf&&mode!=='demo'
+  const next={...settings,shelf:Number(draft.shelf)===18?18:4,followCup:!!draft.followCup,repeat:draft.repeat,likeBoost:!!draft.likeBoost,joinKeyword:String(draft.joinKeyword||'').slice(0,20),
     joinTier:Math.min(menu.tiers.length-1,Number(draft.joinTier)||0),menu,mode:draft.mode}
   if(!write(next)){note='このブラウザでは保存できませんでした（ページを閉じると元に戻ります）。'}
   settings=next
   const c={on:!!draft.cloud.on,user:String(draft.cloud.user||'').replace(/^@/,'').slice(0,40),key:String(draft.cloud.key||'').slice(0,200)}
   const moved=c.on!==!!CLOUD.on||c.user!==(CLOUD.user||'')||c.key!==(CLOUD.key||'')
   if(moved){CLOUD=c;try{localStorage.setItem(CKEY,JSON.stringify(c))}catch{}}
-  if(draft.mode!==mode){const u=new URL(location.href);u.searchParams.delete('mode');location.href=u.href;return}
+  if(draft.mode!==mode||shelfMoved){const u=new URL(location.href);u.searchParams.delete('mode');location.href=u.href;return}
   if(book){book.setMenu(menu);book.repeat=settings.repeat}
   if(moved){T.tries=0;T.wait=3000;why='';connect()}
   buildTest();dialog.close()

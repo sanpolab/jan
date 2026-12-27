@@ -58,6 +58,7 @@ footer label{flex:1}footer>*{font-size:2.74cqw}footer #gold{flex:1.25}
 .bowl{transition:opacity .35s}#tray.empty .bowl{opacity:0}
 main.waiting article,main.carding article{visibility:hidden}
 .mini span{white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;width:60px!important;left:50%!important;transform:translateX(-50%);padding:0 2px}
+.few .mini span{width:86px!important}
 .mini.sip{animation:sip .8s ease-in-out forwards;z-index:4}
 .mini.gone{animation:gone .65s ease forwards;z-index:4}
 @keyframes sip{0%{transform:translate(-50%,-50%)}28%{transform:translate(-50%,-95%)}45%{transform:translate(-50%,-95%) rotate(-34deg)}80%{transform:translate(-50%,-95%) rotate(-42deg)}100%{transform:translate(-50%,-50%)}}
@@ -102,7 +103,7 @@ main.deluxe .glit{display:block}main.deluxe.fly .glit{display:none}
 #pick{max-height:94dvh;overflow:auto}
 </style><main><div id=stage><div id=room><aside id=rack></aside><div id=dessertPlate class=dessert hidden></div><div id=msgCard hidden><div class=hd>Special Thanks</div><div class=to></div><div class=ln></div><div class=ms></div></div><div id=tray><canvas id=pot width=880 height=1120></canvas><div class=bowl></div><canvas id=scene style='width:600px' width=1200 height=1420></canvas><canvas id=treats width=800 height=840 hidden></canvas></div></div></div><section><header>Cham Café<button id=sound>♫ ASMR OFF</button><button id=bgButton aria-haspopup="dialog">背景</button><small id=count></small></header><nav id=q></nav><button id="flipRack" hidden>棚</button><article><span id=statusText></span><b id=who></b><progress id=bar max=1></progress></article><footer><label>＋ 写真<input id=file hidden type=file accept="image/*"></label><button id=like>♥ 加速</button><button id=detail>標準 ▾</button><button id=cupType>白磁</button><button id=gold>✦ 金箔</button><button id=dessertButton>小皿</button></footer></section></main><dialog id=pick><h2>トッピング</h2><p>好きな組み合わせを選んでください</p><div id=list></div><div><button id=allOn>全部のせ</button><button id=allOff>なし</button><button id=done>決定</button></div></dialog><dialog id=dessertMenu><button class=exit aria-label="閉じる" onclick="this.parentNode.close()">×</button><h2>サイドメニュー</h2><p>選んだ一皿をラテに添えます</p><div class=options></div></dialog><dialog id=bgPicker aria-labelledby=bgTitle><h2 id=bgTitle>背景を選ぶ</h2><button id=bgClose aria-label="閉じる">×</button><p id=bgHelp></p><div id=bgGrid></div></dialog><dialog id=cupDialog><button class=exit aria-label="閉じる" onclick="this.parentNode.close()">×</button><h2>カップを選ぶ</h2><div class=cupGrid></div></dialog><script src="backgrounds.js"></script><script src="extras/catalog.js"></script><script src="sides.js"></script><script src="finish.js"></script>
 <script src="rig.js"></script><script src="live/core.js"></script><script src="live/bridge.js"></script><script>
-const VER='1227-164208'
+const VER='1227-183558'
 let ac,master,stream,playing=false,buffers=[],enabled=false,quality=1,baseLevel=1,refresh=false
 const clips=['pour','set'].map(key=>fetch(key+'.mp3').then(r=>r.arrayBuffer()))
 sound.onclick=async()=>{
@@ -293,7 +294,7 @@ let pottery
 let backup=Promise.resolve();try{pottery=makeCup()}catch(e){backup=Promise.all([0,1,2,3].map(j=>Promise.all(Array.from({length:13},(_,k)=>load((j?'mug'+j+'-':'cup')+(k+3)+'.webp'))))).then(frames=>pottery=(tilt,j)=>frames[j][Math.round((tilt-.5)*40)-3])}
 let prevAngle=-1
 let phase=0,hold=0,slot=0
-const places=Array(18).fill(null)
+const places=Array(ChamLive.shelf).fill(null)   /* 棚に置く数：4（上に1列だけ。作っている所に目が行くように）か、18（3段） */
 let rackPage=0,recycle=0,sipping=null,sipDelay=0,cardDelay=0
 for(let k=0;k<9;k++){let s=document.createElement('div');s.className='glit';s.textContent='✦';let a=k*.7+.3,r=118+(k%3)*26;s.style.left=(183+Math.cos(a)*r)+'px';s.style.top=(398+Math.sin(a)*r*.8)+'px';s.style.animationDelay=(-k*.37)+'s';s.style.fontSize=(13+k%4*5)+'px';room.append(s)}
 function pageRack(page){
@@ -304,7 +305,7 @@ function pageRack(page){
  for(let [i,saved] of places.entries())if(saved)saved.node.hidden=Math.floor(i/18)!==page
 }
 flipRack.onclick=()=>pageRack((rackPage+1)%Math.ceil(places.length/18))
-function point(i){i%=18;return [194+(i%6-2.5)*62,[285,227,172][Math.floor(i/6)]]}
+function point(i){if(places.length<=6){let n=places.length,gap=Math.min(93,372/n);return [200+(i%n-(n-1)/2)*gap,285]}i%=18;return [194+(i%6-2.5)*62,[285,227,172][Math.floor(i/6)]]}
 function drink(saved){
 let node=saved.node;node.classList.add('sip')
 setTimeout(()=>{try{let g=node.querySelector('canvas').getContext('2d');g.clearRect(-200,-200,900,900);paintCup(g,.675,saved.style||0,.375)}catch{}node.querySelector('em')?.remove();node.querySelector('.miniDish')?.remove();node.classList.add('gone')},800)
