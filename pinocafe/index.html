@@ -103,7 +103,7 @@ main.deluxe .glit{display:block}main.deluxe.fly .glit{display:none}
 #pick{max-height:94dvh;overflow:auto}
 </style><main><div id=stage><div id=room><aside id=rack></aside><div id=dessertPlate class=dessert hidden></div><div id=msgCard hidden><div class=hd>Special Thanks</div><div class=to></div><div class=ln></div><div class=ms></div></div><div id=tray><canvas id=pot width=880 height=1120></canvas><div class=bowl></div><canvas id=scene style='width:600px' width=1200 height=1420></canvas><canvas id=treats width=800 height=840 hidden></canvas></div></div></div><section><header>Cham Café<button id=sound>♫ ASMR OFF</button><button id=bgButton aria-haspopup="dialog">背景</button><small id=count></small></header><nav id=q></nav><button id="flipRack" hidden>棚</button><article><span id=statusText></span><b id=who></b><progress id=bar max=1></progress></article><footer><label>＋ 写真<input id=file hidden type=file accept="image/*"></label><button id=like>♥ 加速</button><button id=detail>標準 ▾</button><button id=cupType>白磁</button><button id=gold>✦ 金箔</button><button id=dessertButton>小皿</button></footer></section></main><dialog id=pick><h2>トッピング</h2><p>好きな組み合わせを選んでください</p><div id=list></div><div><button id=allOn>全部のせ</button><button id=allOff>なし</button><button id=done>決定</button></div></dialog><dialog id=dessertMenu><button class=exit aria-label="閉じる" onclick="this.parentNode.close()">×</button><h2>サイドメニュー</h2><p>選んだ一皿をラテに添えます</p><div class=options></div></dialog><dialog id=bgPicker aria-labelledby=bgTitle><h2 id=bgTitle>背景を選ぶ</h2><button id=bgClose aria-label="閉じる">×</button><p id=bgHelp></p><div id=bgGrid></div></dialog><dialog id=cupDialog><button class=exit aria-label="閉じる" onclick="this.parentNode.close()">×</button><h2>カップを選ぶ</h2><div class=cupGrid></div></dialog><script src="backgrounds.js"></script><script src="extras/catalog.js"></script><script src="sides.js"></script><script src="finish.js"></script>
 <script src="rig.js"></script><script src="live/core.js"></script><script src="live/bridge.js"></script><script>
-const VER='1227-192428'
+const VER='1228-023350'
 let ac,master,stream,playing=false,buffers=[],enabled=false,quality=1,baseLevel=1,refresh=false
 const clips=['pour','set'].map(key=>fetch(key+'.mp3').then(r=>r.arrayBuffer()))
 sound.onclick=async()=>{
@@ -204,7 +204,7 @@ let nextCup=-1
 function rest(){cardDelay=0;msgCard.hidden=true;stage.parentNode.classList.remove('deluxe','fly','carding');cur=null;idle=true;phase=hold=0;t=0;boost=0;bar.value=0;who.textContent='';beginDish(-1);ChamLive.started(null);nextCup=ChamLive.random?rollCup(true):n%4;cupStyle(nextCup);tray.classList.add('empty');stage.parentNode.classList.add('waiting');show()}
 function next(){cupStyle(!ChamLive.random?n%4:nextCup>=0?nextCup:rollCup());nextCup=-1
 
-if(cur?.demo)queue.push(cur);cur=queue.shift();phase=hold=0;changeLevel(baseLevel);bar.value=0;reserve();show();t=0;shine=false;boost=0;n++;if(cur.live){changeLevel(cur.quality);active=new Set(cur.toppings);badges();beginDish(cur.sideIndex)}else beginDish();ChamLive.started(cur);cardDelay=cur.deluxe?2.6:0;stage.parentNode.classList.toggle('deluxe',!!cur.deluxe);stage.parentNode.classList.remove('fly','carding');if(cur.deluxe){msgCard.querySelector('.to').textContent=cur.name+' さん';msgCard.querySelector('.ms').textContent=cur.message||'ありがとう♡'}who.textContent=cur.name+' さん';m.clearRect(0,0,600,600)
+if(cur?.demo)queue.push(cur);cur=queue.shift();phase=hold=0;changeLevel(baseLevel);bar.value=0;if(cur.sample){sipDelay=0;if(sipping){drink(sipping);sipping=null}}else reserve();show();t=0;shine=false;boost=0;n++;if(cur.live){changeLevel(cur.quality);active=new Set(cur.toppings);badges();beginDish(cur.sideIndex)}else beginDish();ChamLive.started(cur);cardDelay=cur.deluxe?2.6:0;stage.parentNode.classList.toggle('deluxe',!!cur.deluxe);stage.parentNode.classList.remove('fly','carding');if(cur.deluxe){msgCard.querySelector('.to').textContent=cur.name+' さん';msgCard.querySelector('.ms').textContent=cur.message||'ありがとう♡'}who.textContent=cur.sample?'見本のラテ':cur.name+' さん';m.clearRect(0,0,600,600)
 a.fillStyle='#493022';a.fillRect(0,0,600,600)
 if(cur.img){let i=cur.img,d=Math.min(i.naturalWidth,i.naturalHeight);a.drawImage(i,(i.naturalWidth-d)/2,(i.naturalHeight-d)/2,d,d,0,0,600,600)}
 else{a.textAlign='center';a.textBaseline='middle';a.font='420px system-ui';a.fillText(cur.icon,300,320)}
@@ -360,8 +360,10 @@ tray.style.filter='drop-shadow(4px '+(7+9*S(flight*3.14))+'px 8px #1b0905aa)'+(l
 }
 function draw(now){if(pick.open||sideDialog.open||backgroundPicker.open){last=now;requestAnimationFrame(draw);return}
 if(idle){let dt=Math.min(.16,Math.max(0,(now-last)/1000));last=now
+if(!queue.length){let s=ChamLive.idle(dt);if(s)queue.push(s)}   /* 注文がない間は、見本の一杯を自動で作る（設定でON/OFF） */
 if(queue.length){let at=phase;idle=false;next();if(at>=.44){phase=.44;if(sideIndex>=0)beginDish(sideIndex,.44)}tray.classList.remove('empty');stage.parentNode.classList.remove('waiting')}   /* 置いてある空のカップに、そのまま注ぎ始める */
 else{phase=Math.min(.44,phase+dt);syncAudio();scene.style.opacity=0;positionCamera();statusText.textContent='';requestAnimationFrame(draw);return}}
+if(cur&&cur.sample&&queue.length){rest();last=now;requestAnimationFrame(draw);return}   /* 見本を作っている途中で注文が来たら、見本をやめてすぐ注文を作る */
 extraTime=active.size?1.25:0;
 let dt=Math.min(.16,Math.max(0,(now-last)/1000));last=now
 if(phase<.38&&phase+dt>=.38)tap(.94);phase+=dt
@@ -369,7 +371,7 @@ if(phase>1.1&&t<duration+1.05)t+=dt*5.25*(boost>0&&t<duration?2.5:1)
 else if(t>=duration+1.05)hold+=dt
 boost-=dt
 syncAudio();if(sipping&&hold>=extraTime+sideDelay+.85){drink(sipping);sipping=null}
-if(hold>=extraTime+sideDelay+sipDelay+cardDelay+1.82){tap(1.12);serve();ChamLive.served(cur);if(queue.length||cur.demo)next();else rest()}
+if(hold>=extraTime+sideDelay+sipDelay+cardDelay+1.82){tap(1.12);if(!cur.sample)serve();ChamLive.served(cur);if(queue.length||cur.demo)next();else rest()}
 if(phase>1.09&&(hold===0||refresh)){render();refresh=false}
 scene.style.opacity=phase<1.09?0:1
 positionCamera()

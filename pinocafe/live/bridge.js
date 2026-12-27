@@ -3,7 +3,7 @@
 // キーはコードにもアドレスにも書かない。端末の保存場所（cafe_cloud）にだけ置き、画面にも記録にも書き出しにも出さない。
 ;(function(){
 const KEY='chamcafe.live.v1'
-const defaults={mode:'live',repeat:'stack',shelf:18,followCup:true,likeBoost:true,joinKeyword:'',joinTier:0,maxPages:12,menu:null}
+const defaults={mode:'live',repeat:'stack',shelf:18,sample:/\/pinocafe\//.test(location.pathname),followCup:true,likeBoost:true,joinKeyword:'',joinTier:0,maxPages:12,menu:null}
 const CKEY='cafe_cloud'
 const readCloud=()=>{try{return JSON.parse(localStorage.getItem(CKEY)||'{}')||{}}catch{return {}}}
 let CLOUD=readCloud()
@@ -21,6 +21,7 @@ const asked=new URLSearchParams(location.search).get('mode')
 const mode=['demo','mock','live'].includes(asked)?asked:['demo','mock','live'].includes(settings.mode)?settings.mode:'live'
 const copy=x=>JSON.parse(JSON.stringify(x))
 const rx=new ChamCore.Receiver()
+let idleFor=0,sampleSeq=0,lastSample=''
 let book=null,fileMenu={sides:[],tiers:[]},link='off',why='',chain=Promise.resolve()
 
 // ---------- 名前と画像 ----------
@@ -149,8 +150,19 @@ window.ChamLive={
   get replaceOld(){return settings.repeat!=='stack'},   // 「後ろにふえる」設定の時は、同じ人の前の一杯も棚に残す
   label(){return mode==='demo'?'DEMO':mode==='mock'?'TEST':link==='on'?'LIVE ●':'LIVE 未接続'},
   waitText(){return mode==='mock'?'テスト用ギフトを待っています':'ギフトをお待ちしています'},
-  started(p){if(book)book.start(p&&p.live?p:null)},
-  served(p){if(book&&p&&p.live)book.finish(p)},
+  started(p){idleFor=0;if(book)book.start(p&&p.live&&!p.sample?p:null)},
+  served(p){if(book&&p&&p.live&&!p.sample)book.finish(p)},
+  // 注文がない時間が続いたら、見本の一杯を返す（カップ・ラテアート・トッピング・小皿はランダム。棚には置かない。注文が来たらそちらを優先）
+  idle(dt){
+    if(mode==='demo'||!settings.sample||!book||book.waiting.length)return null
+    idleFor+=dt;if(idleFor<3.5)return null
+    idleFor=0
+    const tiers=book.menu.tiers.filter(t=>!t.deluxe),t=tiers[Math.floor(Math.random()*tiers.length)],sides=book.menu.sides||[]
+    if(!t)return null
+    const tops=t.random?ChamCore.rollToppings(t.toppings,Math.random,t.kinds||2):[...t.toppings];tops.forEach(ensureTop)
+    let icon;do{icon=ICONS[Math.floor(Math.random()*ICONS.length)]}while(icon===lastSample&&ICONS.length>1);lastSample=icon
+    return {live:true,sample:true,deluxe:false,userId:'sample:'+(++sampleSeq),name:'見本',icon,quality:t.quality,toppings:tops,sideIndex:t.side&&sides.length?Math.floor(Math.random()*sides.length):-1}
+  },
   get random(){return mode!=='demo'},   // デモ以外はカップの種類を毎回ランダムにする
   guest(p){if(mode!=='demo')Object.assign(p,{live:true,deluxe:false,userId:'guest:'+Date.now(),quality:1,toppings:names.slice(0,11),sideIndex:-1});return p},
   inject(ev){if(mode==='mock')handle(ev)},
@@ -315,6 +327,7 @@ function paint(){
       h('select',{style:'flex:1',onchange:e=>draft.repeat=e.target.value},
         h('option',{value:'stack',textContent:'後ろにもう1杯ふえる（1個ごとに1杯・待ちは1000杯まで）',selected:draft.repeat==='stack'}),
         h('option',{value:'upgrade',textContent:'1人1杯（上のギフトなら格上げ・下げない）',selected:draft.repeat==='upgrade'}))),
+    h('div',{class:'row'},h('input',{type:'checkbox',checked:!!draft.sample,onchange:e=>draft.sample=e.target.checked}),h('span',{textContent:'注文がない間は、見本のラテを自動で作る（注文が来たらそちらを優先）'})),
     h('div',{class:'row'},h('span',{textContent:'棚に置く完成したラテ'}),
       h('select',{style:'flex:1',onchange:e=>draft.shelf=Number(e.target.value)},
         h('option',{value:18,textContent:'18個（3段）',selected:Number(draft.shelf)!==4}),
@@ -345,7 +358,7 @@ function save(){
   const ids=menu.tiers.filter(t=>t.liveId).map(t=>t.liveId+':'+t.coins)
   if(new Set(ids).size!==ids.length){note='同じ本番IDと単価の段が2つあります。どちらかを直してください。';return paint()}
   const shelfMoved=(Number(draft.shelf)===4?4:18)!==ChamLive.shelf&&mode!=='demo'
-  const next={...settings,shelf:Number(draft.shelf)===4?4:18,followCup:!!draft.followCup,repeat:draft.repeat,likeBoost:!!draft.likeBoost,joinKeyword:String(draft.joinKeyword||'').slice(0,20),
+  const next={...settings,sample:!!draft.sample,shelf:Number(draft.shelf)===4?4:18,followCup:!!draft.followCup,repeat:draft.repeat,likeBoost:!!draft.likeBoost,joinKeyword:String(draft.joinKeyword||'').slice(0,20),
     joinTier:Math.min(menu.tiers.length-1,Number(draft.joinTier)||0),menu,mode:draft.mode}
   if(!write(next)){note='このブラウザでは保存できませんでした（ページを閉じると元に戻ります）。'}
   settings=next
