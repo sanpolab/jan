@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>閉館後の肖像 ギフト表</title>
+<style>
+/* 閉館後の肖像のギフト表。7つのギフトを横1列の帯で映す。配信ソフトで横長（7：1.35）のわくに入れて使う。背景は透明。
+   上＝ゲームで実際に描かれる絵（額つき）、左下＝ギフト（背景なし）、下＝画風の名前。コイン数は出さない */
+@font-face{font-family:'Dela';src:url('./font/dela.woff2') format('woff2');font-display:swap}
+html,body{margin:0;background:transparent;overflow:hidden}
+#w{width:100vw;height:19.4vw;display:grid;grid-template-columns:repeat(7,1fr);gap:.4vw;padding:.25vw;box-sizing:border-box}
+.c{position:relative;min-width:0;border-radius:.9vw;overflow:hidden;background:#3a0c10 center 42%/122% no-repeat;box-shadow:0 0 0 .22vw #d9b05a inset,0 0 0 .42vw #2a0a0a inset}
+.c:after{content:'';position:absolute;inset:0;border-radius:.9vw;background:linear-gradient(transparent 56%,rgba(14,4,3,.95) 84%);box-shadow:0 0 0 .22vw #d9b05a inset}
+.g{position:absolute;left:.3vw;bottom:.5vw;width:5.2vw;height:5.2vw;z-index:2;background:center/contain no-repeat;filter:drop-shadow(0 .25vw .35vw rgba(0,0,0,.9))}
+.t{position:absolute;left:5.1vw;right:.35vw;bottom:.75vw;z-index:2;font-family:'Dela','Hiragino Mincho ProN',serif;color:#ffe9bd;font-size:1.32vw;line-height:1.15;text-align:center;-webkit-text-stroke:.34vw #1c0705;paint-order:stroke fill}
+</style></head><body>
+<div id="w">
+ <div class="c" style="background-image:url(gifts/art0.jpg)"><i class="g" style="background-image:url(gifts/rose.png)"></i><div class="t">鉛筆<br>デッサン</div></div>
+ <div class="c" style="background-image:url(gifts/art1.jpg)"><i class="g" style="background-image:url(gifts/finger.png)"></i><div class="t">水彩画</div></div>
+ <div class="c" style="background-image:url(gifts/art2.jpg)"><i class="g" style="background-image:url(gifts/rosa.png)"></i><div class="t">油絵</div></div>
+ <div class="c" style="background-image:url(gifts/art3.jpg)"><i class="g" style="background-image:url(gifts/perfume.png)"></i><div class="t">ステンド<br>グラス</div></div>
+ <div class="c" style="background-image:url(gifts/art4.jpg)"><i class="g" style="background-image:url(gifts/donut.png)"></i><div class="t">渦巻く<br>厚塗り</div></div>
+ <div class="c" style="background-image:url(gifts/art5.jpg)"><i class="g" style="background-image:url(gifts/genius.png)"></i><div class="t">呪われた<br>肖像画</div></div>
+ <div class="c" style="background-image:url(gifts/art6.jpg)"><i class="g" style="background-image:url(gifts/heartpose.png)"></i><div class="t">黄金の<br>肖像画</div></div>
+</div>
+</body></html>
