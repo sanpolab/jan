@@ -1,0 +1,111 @@
+{
+ "note": "ギフトと蟲の対応表。ギフトの名前（別名）と1個のコイン数の両方が合った時だけ召喚する。ゲームの「⚙ 連携」で変えた内容は、その端末に保存される（このファイルは最初の表）。",
+ "tiers": [
+  {
+   "name": "バラ",
+   "names": [
+    "Rose",
+    "ローズ"
+   ],
+   "coins": 1,
+   "species": "ant",
+   "mockId": "test-ant"
+  },
+  {
+   "name": "ハートミー",
+   "names": [
+    "Heart Me"
+   ],
+   "coins": 1,
+   "species": "hornet",
+   "mockId": "test-heartme"
+  },
+  {
+   "name": "フィンガーハート",
+   "names": [
+    "Finger Heart",
+    "指ハート"
+   ],
+   "coins": 5,
+   "species": "earwig",
+   "mockId": "test-earwig"
+  },
+  {
+   "name": "ローザ",
+   "names": [
+    "Rosa"
+   ],
+   "coins": 10,
+   "species": "mantis",
+   "mockId": "test-mantis"
+  },
+  {
+   "name": "香水",
+   "names": [
+    "Perfume"
+   ],
+   "coins": 20,
+   "species": "kabuto",
+   "mockId": "test-kabuto"
+  },
+  {
+   "name": "ドーナッツ",
+   "names": [
+    "Doughnut",
+    "Donut",
+    "ドーナツ"
+   ],
+   "coins": 30,
+   "species": "stag",
+   "mockId": "test-stag"
+  },
+  {
+   "name": "天才",
+   "names": [
+    "Genius"
+   ],
+   "coins": 50,
+   "species": "hornet",
+   "mockId": "test-hornet"
+  },
+  {
+   "name": "ハートポーズ",
+   "names": [
+    "Heart Pose"
+   ],
+   "coins": 100,
+   "species": "tarantula",
+   "mockId": "test-tarantula"
+  },
+  {
+   "name": "コーギー",
+   "names": [
+    "Corgi"
+   ],
+   "coins": 299,
+   "species": "scolopendra",
+   "mockId": "test-scolopendra"
+  },
+  {
+   "name": "マネーガン",
+   "names": [
+    "Money Gun",
+    "銭銃"
+   ],
+   "coins": 500,
+   "species": "scorpio",
+   "mockId": "test-scorpio"
+  },
+  {
+   "name": "ギャラクシー",
+   "names": [
+    "Galaxy",
+    "銀河"
+   ],
+   "coins": 1000,
+   "species": "hercules",
+   "mockId": "test-hercules"
+  }
+ ],
+ "follow": "フォローで出す蟲は、ゲームの「⚙ 連携」で選ぶ（最初はカブトムシ。フォローし直しでは出ない）"
+}
