@@ -134,6 +134,8 @@ const h=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const [
 document.head.append(h('style',{},`
 #liveGear{position:absolute;left:3cqw;top:22cqw;flex:none;padding:1.4cqw 2.4cqw;font-size:3cqw;opacity:.8}
 #liveTest{display:flex;gap:1cqw;width:100%;margin-top:1.4cqw}
+main.nobtn footer,main.nobtn #sound{visibility:hidden}
+main.nobtn #liveGear,main.nobtn #liveTest,main.nobtn #flipRack{display:none}
 #liveTest button{font-size:2.35cqw;padding:1.5cqw 0;background:#20302bdf;border-color:#9fd8c088}
 #liveSet{width:min(96vw,430px);max-height:94dvh;overflow:auto;padding:16px;text-align:left}
 #liveSet h2{text-align:center}#liveSet h3{margin:16px 0 6px;font-size:13px;color:#ffd9a6}
@@ -161,6 +163,14 @@ section.append(gear)
 const testBar=h('div',{id:'liveTest',hidden:true});section.append(testBar)
 const dialog=h('dialog',{id:'liveSet'});document.body.append(dialog)
 dialog.onclose=()=>{last=performance.now()}
+
+// ---------- ボタンを全部隠す（配信に映さない時用）。もどす時は画面を2回タップ、またはキーボードの H ----------
+const stageMain=document.querySelector('main')
+function hideButtons(on){stageMain.classList.toggle('nobtn',on);try{localStorage.setItem('cafe_hide',on?'1':'0')}catch{}}
+{const q=new URLSearchParams(location.search).get('btn');let on=false;try{on=localStorage.getItem('cafe_hide')==='1'}catch{};if(q==='0')on=true;if(q==='1')on=false;stageMain.classList.toggle('nobtn',on)}
+let lastTap=0
+document.addEventListener('pointerdown',e=>{if(!stageMain.classList.contains('nobtn')||dialog.open)return;const now=performance.now();if(now-lastTap<400){hideButtons(false);lastTap=0}else lastTap=now})
+document.addEventListener('keydown',e=>{if((e.key==='h'||e.key==='H')&&!dialog.open&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))hideButtons(!stageMain.classList.contains('nobtn'))})
 
 // ---------- テスト用ボタン（実ギフトは使わない） ----------
 let testSeq=0,lastTester=null,samePerson=false
@@ -235,6 +245,7 @@ function paint(){
     h('h2',{textContent:'ギフト連携の設定'}),
     h('div',{class:'row'},modeBtn('demo','デモ'),modeBtn('mock','テスト'),modeBtn('live','本番（LIVE）')),
     h('p',{class:'state'}),
+    h('div',{class:'row'},h('button',{textContent:'ボタンを全部隠す（もどす時は画面を2回タップ）',onclick:()=>{dialog.close();hideButtons(true)}})),
     note?h('p',{class:'held',textContent:note}):null,
     h('h3',{textContent:'ギフト表（ギフトの名前と単価の両方が合った時だけ、投げた本人の一杯に反映）'}),
     ...tiers,
