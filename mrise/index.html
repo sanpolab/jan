@@ -80,14 +80,14 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}   /* ゲ�
   <div id="flash"></div>
   <div class="hud" id="x2"><b>2倍タイム</b> 残り <span id="x2n">60</span>秒</div>
   <div class="hud" id="note">試作 ver <span id="ver"></span></div>
-  <div id="tp"><button data-t="silver">銀の玉を発射</button><button data-t="red">赤玉を発射</button><button data-t="gold">金の玉を発射</button><button data-t="silver" data-f="1">テスト：必ず宝箱まで行く玉</button><button data-t="silver" data-f="2">テスト：ルーレットまで行く玉</button><button data-t="silver" data-f="3">テスト：ジャックポット確定の玉</button><button data-t="silver" data-f="4">テスト：リトライに入る玉</button><button data-g="ハートミー|1">テスト：ハートミーが届く（銀の玉）</button><button data-g="歌うキノコ|99">テスト：歌うキノコが届く（赤玉）</button><button data-g="列車|899">テスト：列車が届く（金の玉3発・2段目から）</button><button data-g="未来との遭遇|1500">テスト：未来との遭遇が届く（金の玉3発・3段目から）</button><button data-g="コーギー|299">テスト：コーギーが届く（赤玉5発）</button><span id="glast"></span></div>
+  <div id="tp"><button data-t="silver">銀の玉を発射</button><button data-t="red">赤玉を発射</button><button data-t="gold">金の玉を発射</button><button data-t="silver" data-f="1">テスト：必ず宝箱まで行く玉</button><button data-t="silver" data-f="2">テスト：ルーレットまで行く玉</button><button data-t="silver" data-f="3">テスト：ジャックポット確定の玉</button><button data-t="silver" data-f="4">テスト：リトライに入る玉</button><button data-g="ハートミー|1">テスト：ハートミーが届く（銀の玉）</button><button data-g="折り鶴|99">テスト：折り鶴が届く（赤玉）</button><button data-g="レオン|4888">テスト：レオンが届く（虹の玉・4段目から）</button><button data-g="列車|899">テスト：列車が届く（金の玉5発・2段目から）</button><button data-g="未来との遭遇|1500">テスト：未来との遭遇が届く（金の玉3発・3段目から）</button><button data-g="コーギー|299">テスト：コーギーが届く（赤玉5発）</button><span id="glast"></span></div>
   <video id="vid" playsinline preload="auto" src="./vid/rl_in.mp4"></video>
   <div class="xx" id="xx"><div class="xray"></div><div class="xb"><img class="xi" src="./img/x2.webp" alt="2倍タイム"><div class="xn"></div></div></div>
   <div id="win"><div class="ray"></div><img class="burst" src="./img/kx_burst.webp" alt=""><img class="chest" src="./img/chest.webp" alt=""><div class="wtx"><div class="t1">宝箱 GET</div><div class="t3" id="winName"></div><div class="t4" id="winBall"></div></div></div>
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1226-154500'; document.getElementById('ver').textContent=VER;
+const VER='1227-132500'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 /* 画面の形：ふつうは細い横長（1920×880）。アドレスに full=1 を付けると1画面まるまる（横長の画面なら1920×1080、縦長の画面なら1080×1920。full=yoko / full=tate で決め打ちもできる） */
@@ -110,7 +110,7 @@ const TALL=FULL&&TATE, TALL_Y=(Q('ty')||'0,3.8,7.6').split(',').map(Number), TAL
    ・3段目：UP 25% → 4段目（山頂のルーレット）に行けるのは およそ190玉に1回
    ・4段目（ルーレット）：JACKPOT 52.5分の1、宝箱 30%、のこりハズレ → 1玉でJACKPOTは 1万分の1
    玉の色（銀・赤・金）で確率は変えていない */
-const P_T=[{up:.1425,retry:.05,out:.8075},{chest:1/3,up:.14,out:1-1/3-.14},{up:.25,chest:.125,out:.625}], ODDS={silver:P_T,red:P_T,gold:P_T}, RL_ODDS={jp:1/10000,chest:.30};
+const P_T=[{up:.1425,retry:.05,out:.8075},{chest:1/3,up:.14,out:1-1/3-.14},{up:.25,chest:.125,out:.625}], ODDS={silver:P_T,red:P_T,gold:P_T,rainbow:P_T}, RL_ODDS={jp:1/10000,chest:.30};
 const W_TRACK=2.2, BAY=.7, BR=.4, H_DRUM=1.7;
 const KIND={
   out:  {tx:'ハズレ',  c:0x2b2f3a, e:0x11141c, plate:['#f4f4f4','#bfc3cc'], ink:'#14161c'},
@@ -120,7 +120,7 @@ const KIND={
   q:    {tx:'？',      c:0x2a7bff, e:0x1560ff, plate:['#7fc0ff','#0d49c9'], ink:'#fff'},
   jp:   {tx:'JACKPOT', c:0xc23bff, e:0xa010ff, plate:['#ffd9ff','#8a14d6'], ink:'#fff'},
 };
-const BALL={silver:{n:'銀の玉',c:0xe6e9ee,css:'radial-gradient(circle at 35% 30%,#fff,#b9bfca 55%,#6d7480)'},red:{n:'赤玉',c:0xff1f3d,css:'radial-gradient(circle at 35% 30%,#ffc0c8,#ff1f3d 55%,#8a0018)'},gold:{n:'金の玉',c:0xffc93a,css:'radial-gradient(circle at 35% 30%,#fff6c9,#ffc93a 55%,#9a6a12)'}};
+const BALL={silver:{n:'銀の玉',c:0xe6e9ee,css:'radial-gradient(circle at 35% 30%,#fff,#b9bfca 55%,#6d7480)'},red:{n:'赤玉',c:0xff1f3d,css:'radial-gradient(circle at 35% 30%,#ffc0c8,#ff1f3d 55%,#8a0018)'},gold:{n:'金の玉',c:0xffc93a,css:'radial-gradient(circle at 35% 30%,#fff6c9,#ffc93a 55%,#9a6a12)'},rainbow:{n:'虹の玉',c:0xffffff,css:'radial-gradient(circle at 35% 30%,rgba(255,255,255,.95),rgba(255,255,255,0) 45%),conic-gradient(from 20deg,#ff3b3b,#ffb02e,#fff23d,#4be36a,#39c8ff,#6a5bff,#e055ff,#ff3b3b)'}};
 
 /* ───── 3Dの準備 ───── */
 const cv=document.getElementById('cv');
@@ -265,6 +265,8 @@ function build(){ const PT={}, TL=new THREE.TextureLoader(); let left=0; const t
 }
 const LAUNCH_A=Math.PI/2, TUBE_X=Q('tx')?+Q('tx'):4.3;   /* TUBE_X＝筒が真ん中からどれだけ左にあるか */
 const ballMat={}; for(const k in BALL) ballMat[k]=new THREE.MeshPhysicalMaterial({color:BALL[k].c,metalness:1,roughness:k==='silver'?.16:.14,clearcoat:1,clearcoatRoughness:.05,envMapIntensity:1.5});
+/* 虹の玉：七色のしま模様を玉に巻く */
+{ const c=document.createElement('canvas'); c.width=512; c.height=256; const g=c.getContext('2d'), gr=g.createLinearGradient(0,0,512,0); ['#ff3b3b','#ffb02e','#fff23d','#4be36a','#39c8ff','#6a5bff','#e055ff','#ff3b3b','#ffb02e','#fff23d','#4be36a','#39c8ff','#6a5bff','#e055ff','#ff3b3b'].forEach((col,i,a)=>gr.addColorStop(i/(a.length-1),col)); g.fillStyle=gr; g.fillRect(0,0,512,256); const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.wrapS=THREE.RepeatWrapping; ballMat.rainbow.map=t; ballMat.rainbow.metalness=.75; ballMat.rainbow.roughness=.2; ballMat.rainbow.emissive=new THREE.Color(0xffffff); ballMat.rainbow.emissiveMap=t; ballMat.rainbow.emissiveIntensity=.35; }
 const ball=new THREE.Mesh(new THREE.SphereGeometry(BR,48,32),ballMat.silver); ball.castShadow=true; ball.visible=false; scene.add(ball);
 const beam=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,1,24,1,true),new THREE.MeshBasicMaterial({color:0xff3050,transparent:true,opacity:0,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false})); scene.add(beam);
 /* 金の玉は2つ続けてレーンに出るので、玉と光の柱を2つずつ持つ */
@@ -275,7 +277,7 @@ const S={wa:[0,1,2],ww:[.4,-.4,.4],q:[],cur:null,t:0,camA:LAUNCH_A,camY:0,camR:T
 const $=id=>document.getElementById(id);
 /* マネーガンで2倍タイムを始めるか。今は止めてある（しくみは残してあり、リモコンからは始められる）。また使う時は true にする */
 const X2_GIFT=false;
-let PSEQ=1; const PRI={gold:0,red:1,silver:2};
+let PSEQ=1; const PRI={rainbow:-1,gold:0,red:1,silver:2};   /* 虹の玉がいちばん前 */
 let RELOAD=false;
 function addBalls(n,type,by,pair,startK){ for(let i=0;i<n;i++){ const o={type:type||'silver',by:by||'だれか'}; if(startK) o.startK=startK;   /* startK＝何段目から出すか（0＝1段目） */ if(pair) o.pair=PSEQ+Math.floor(i/pair); { const rk=PRI[o.type]||0; let j=S.q.findIndex(x=>(PRI[x.type]||0)>rk); if(j<0) j=S.q.length; S.q.splice(j,0,o); } }   /* 並ぶ順：金の玉がいちばん前、次に赤玉、銀の玉（ハートミー）はいつも一番うしろ。同じ色どうしは届いた順 */ if(pair) PSEQ+=Math.ceil(n/pair); hud(); }   /* pair＝何発ずつ組にして、まとめてレーンに出すか（金の玉は2、コーギーは5、その2倍は10） */
 function hud(){ $('waitN').textContent=S.q.length; const c=S.cur; $('who').style.display=c?'block':'none'; if(c){ $('who').innerHTML='<i style="background:'+BALL[c.type].css+'"></i><b>'+esc(c.by)+'</b> さんの'+BALL[c.type].n; }
@@ -340,7 +342,7 @@ const DC=Q('dc')?+Q('dc'):.45, SINK=Q('sink')?+Q('sink'):.25;   /* DC＝山の�
 const WSPD=Q('ws')?+Q('ws'):.34;   /* 穴の輪が回る速さ（1段目） */
 /* 新しい版が出ていたら、玉と玉の間で読みこみ直す。待ちの玉と2倍タイムの残りは、この画面の中におぼえておいて、読みこみ直したあとに戻す（待ちがたまっていても更新できる） */
 function saveReload(){ try{ sessionStorage.setItem('mrise_q',JSON.stringify({t:Date.now(),x2:S.x2||0,q:S.q.slice(0,4000).map(o=>[o.type,o.by,o.pair||0,o.startK||0])})); }catch(e){} location.reload(); }
-function next(){ if((S.balls&&S.balls.length) || S.winT>0) return; if(RELOAD && !window.__frozen){ RELOAD=false; saveReload(); return; } if(!S.q.length) return; const c=S.q.shift(), cs=[c]; if(c.pair) while(cs.length<GMAX && S.q[0] && S.q[0].pair===c.pair) cs.push(S.q.shift());   /* 同じ組の玉（金の2発、コーギーの5発・10発）は、まとめて同じレーンに出す */ cs.forEach((b,i)=>{ b.m=BALLS[i]; b.bm=BEAMS[i]; b.m.material=ballMat[b.type]; b.m.visible=!i; b.m.scale.setScalar(1); }); S.balls=cs; S.cur=c; startGroup(cs,c.startK||0); }
+function next(){ if((S.balls&&S.balls.length) || S.winT>0) return; if(RELOAD && !window.__frozen){ RELOAD=false; saveReload(); return; } if(!S.q.length) return; const c=S.q.shift(), cs=[c]; if(c.pair) while(cs.length<GMAX && S.q[0] && S.q[0].pair===c.pair) cs.push(S.q.shift());   /* 同じ組の玉（金の2発、コーギーの5発・10発）は、まとめて同じレーンに出す */ cs.forEach((b,i)=>{ b.m=BALLS[i]; b.bm=BEAMS[i]; b.m.material=ballMat[b.type]; b.m.visible=!i; b.m.scale.setScalar(1); }); S.balls=cs; S.cur=c; if((c.startK||0)>=TIER.length){ const k=TIER.length-1, ups=TIER[k].holes.map((h,i)=>h==='up'?i:-1).filter(i=>i>=0), hi=pick(ups); S.balls=[c]; cs.slice(1).reverse().forEach(b=>S.q.unshift(b)); Object.assign(c,{k,kind:'up',hi,loc:GATES[k][hi].a,ph:'rlup',t:0,sq:-1,off:0,idx:0,seenK:k,a:GATES[k][hi].a+S.wa[k],rho:TIER[k].r-PIN(k),y:TIER[k].y+BR}); GATES[k][hi].hot=true; pop('UP!','#ff3050'); hud(); return; }   /* 4段目スタート（虹の玉）：レーンは通らず、3段目のUPの穴から光の柱で山頂のルーレットへ */ startGroup(cs,c.startK||0); }
 function pop(tx,col){ const p=$('pop'); p.innerHTML=tx==='UP!'?'<img src="./img/up.webp" style="height:300px">':tx==='RETRY'?'<img src="./img/retry.webp" style="height:300px">':'<img src="./img/p_out.webp" style="height:200px">'; p.style.color=col; p.classList.remove('show'); void p.offsetWidth; p.classList.add('show'); }
 function lamp(k,hi,v){ const g=GATES[k][hi]; if(g.kind!=='out') g.gl.opacity=Math.min(1,v*.3); }
 function update(dt){ S.t+=dt; const HOLD=S.winT>0 && (S.balls||[]).some(b=>b.ph==='run'||b.ph==='in');   /* おめでとうが出ている間は、まだレーンにいる玉と輪を止めて待つ */ { const c0=S.cur, on=(c0&&c0.k>=SEA_K&&!/^rl(vid|win|end)?$/.test(c0.ph))?1:0; if(S.seaOn!==on){ S.seaOn=on; $('sea').style.opacity=on; } } if(S.flash>0){ S.flash=Math.max(0,S.flash-dt*2.2); $('flash').style.opacity=S.flash*S.flash; } for(let i=0;i<TGRP.length;i++){ S.wa[i]+=S.ww[i]*(HOLD?0:dt); TGRP[i].rotation.y=-S.wa[i]; } 
@@ -453,15 +455,16 @@ setInterval(x2UI,250);
    名前が少しちがって届いても、コイン数が同じで名前に決まった字が入っていれば同じものとして数える（ハートミーだけは名前がぴったりの時だけ） */
 const nrm=x=>{ let t=String(x||''); try{ t=t.normalize('NFKC'); }catch(e){} return t.toLowerCase().replace(/[\s　_\-・.!！'’]/g,''); };
 const GIFTS=[
-  {k:'red',coin:99,  names:['歌うキノコ','歌うきのこ','うたうキノコ','うたうきのこ','singingmushroom','singingmushrooms'], has:['キノコ','きのこ','mushroom']},
-  {k:'gold',coin:899,  names:['列車','train'], has:['列車','train'], mul:3, start:1},   /* 列車：金の玉3発、2段目から */
+  {k:'red',coin:99,  names:['折り鶴','おりづる','折鶴','papercrane','origamicrane'], has:['折り鶴','折鶴','鶴','crane']},
+  {k:'rainbow',coin:0, names:['レオン','子猫のレオン','leon','leonthekitten'], has:['レオン','leon'], any:true, start:3},   /* レオン（名前に「レオン」が入るギフト。コイン数は問わない）：虹の玉1発、4段目（ルーレット）から */
+  {k:'gold',coin:899,  names:['列車','train'], has:['列車','train'], mul:5, start:1},   /* 列車：金の玉5発、2段目から */
   {k:'gold',coin:1500, names:['未来との遭遇','futureencounter'], has:['未来との遭遇','未来','futureencounter','future'], mul:3, start:2},   /* 未来との遭遇：金の玉3発、3段目から */
   {k:'red',coin:299, names:['コーギー','コーギ','corgi'], has:['コーギ','corgi'], mul:5},   /* コーギー：赤玉5発 */
   {k:'silver',coin:1,   names:['ハートミー','ハトミ','heartme'], has:[]},
   {k:'x2',    coin:500, names:['マネーガン','moneygun'], has:['マネー','money']},
 ];
 for(const g of GIFTS){ g.names=g.names.map(nrm); g.has=g.has.map(nrm); }
-function giftKind(name,coins){ const k=nrm(name); if(!k) return null; giftKind.mul=1; giftKind.start=0; for(const g of GIFTS) if(g.names.includes(k)){ giftKind.mul=g.mul||1; giftKind.start=g.start||0; return g.k; } for(const g of GIFTS) if(+coins===g.coin && g.has.some(h=>k.includes(h))){ giftKind.mul=g.mul||1; giftKind.start=g.start||0; return g.k; } return null; }   /* mul＝1個で出る玉の数 */
+function giftKind(name,coins){ const k=nrm(name); if(!k) return null; giftKind.mul=1; giftKind.start=0; for(const g of GIFTS) if(g.names.includes(k)){ giftKind.mul=g.mul||1; giftKind.start=g.start||0; return g.k; } for(const g of GIFTS) if((g.any||+coins===g.coin) && g.has.some(h=>k.includes(h))){ giftKind.mul=g.mul||1; giftKind.start=g.start||0; return g.k; } return null; }   /* mul＝1個で出る玉の数 */
 const TF={ws:null,ok:false,wait:3000,tries:0,streak:{},urls:['ws://localhost:21213/','ws://127.0.0.1:21213/']}, GLOG=[]; window.__glog=GLOG;
 function applyGift(gname,coins,name,n){ const kind=giftKind(gname,coins), dbl=x2On()&&kind==='red',   /* 2倍タイムが効くのは赤玉のギフトだけ：金の玉になって2倍。ハートミー（銀の玉）は変わらず1発 */ balls=kind&&kind!=='x2'?Math.min(n*(giftKind.mul||1)*(dbl?2:1),2000):0; GLOG.unshift([String(gname||'（名前なし）').slice(0,28),+coins||0,kind||'',n,Date.now()]); if(GLOG.length>40) GLOG.length=40; const gl=$('glast'); const bt=dbl?'gold':kind; if(gl) gl.textContent='最後に届いたギフト：'+GLOG[0][0]+'（'+GLOG[0][1]+'コイン）×'+n+(kind==='x2'?' → 2倍タイム':kind?' → '+BALL[bt].n+' '+balls+'発':' → 対象外');
   if(!kind) return 0; if(kind==='x2'){ if(X2_GIFT) startX2(60,name); return 0; }   /* マネーガン：その時から1分。2倍タイム中にもう一度届いたら、そこからまた1分 */
@@ -492,13 +495,13 @@ if(Q('notf')!=='1') tfConnect();
 window.remoteCmdSeen=()=>remoteCmd.seen||{}; window.__gift=(gname,coins,user,n,type1)=>tfEvent({event:'gift',data:{giftName:gname,diamondCount:coins,nickname:user||'テスト',uniqueId:'t_'+(user||'x'),giftId:9001,giftType:type1?1:0,repeatCount:n||1,repeatEnd:true}}); window.__tfEvent=tfEvent; window.__startX2=startX2; window.__x2On=x2On;
 /* リモコンからの合図（2倍タイムの開始・停止）。アドレスに room= がある時だけ */
 function remoteCmd(m){ if(!m || m.a!=='cmd') return; const id=String(m.t||''); remoteCmd.seen=remoteCmd.seen||{}; if(id){ if(remoteCmd.seen[id]) return; remoteCmd.seen[id]=1; } if(m.t && Date.now()-m.t>20000) return; const c=String(m.c||''); if(c==='x2') startX2(60); else if(c==='x2off') stopX2(); else if(/^spd:[123]$/.test(c)) setSpd(+c.slice(4));
-  else if(c.startsWith('ball:')){ const t=c.slice(5); if(BALL[t]) addBalls(t==='gold'?2:1,t,'テスト',t==='gold'?2:0); }
+  else if(c.startsWith('ball:')){ const t=c.slice(5); if(BALL[t]) addBalls(t==='gold'?2:1,t,'テスト',t==='gold'?2:0,t==='rainbow'?TIER.length:0); }
   else if(/^f[1-4]$/.test(c)){ addBalls(1,'silver','テスト'); S.q[S.q.length-1].force=c==='f4'?['retry']:c==='f3'?['up','up','up',0]:c==='f2'?['up','up','up']:['up','chest']; }
   else if(c.startsWith('gift:')){ const a=c.slice(5).split('|'); window.__gift(a[0],+a[1]||0,'テスト',1); } }
 if(ROOM){ try{ new BroadcastChannel('mrisec_'+ROOM).onmessage=e=>remoteCmd(e.data); }catch(e){} const conn=h=>{ let es; try{ es=new EventSource('https://'+h+'/mrc'+ROOM+'/sse'); }catch(e){ return; } es.onmessage=e=>{ try{ const d=JSON.parse(e.data); if(d && d.message) remoteCmd(JSON.parse(d.message)); }catch(_){} }; es.onerror=()=>{ if(es.readyState===2) setTimeout(()=>conn(h),5000); }; }; ['ntfy.sh','ntfy.envs.net','ntfy.adminforge.de'].forEach(conn); }
 /* 新しい版が出たら、玉が出ていない時に自動で読みこみ直す */
 setInterval(()=>{ fetch('ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{ t=t.trim(); if(/^\d{4}-\d{6}$/.test(t) && t!==VER) RELOAD=true; }).catch(()=>{}); },45000);
-try{ const t=JSON.parse(sessionStorage.getItem('mrise_q')||'null'); sessionStorage.removeItem('mrise_q'); if(t && Date.now()-t.t<120000){ for(const a of t.q){ const o={type:BALL[a[0]]?a[0]:'silver',by:String(a[1]||'だれか')}; if(a[2]){ o.pair=+a[2]; PSEQ=Math.max(PSEQ,o.pair+1); } if(a[3]) o.startK=Math.min(TIER.length-1,+a[3]||0); S.q.push(o); } if(t.x2>Date.now()) S.x2=t.x2; hud(); } }catch(e){}   /* 読みこみ直す前の待ちの玉を戻す */
+try{ const t=JSON.parse(sessionStorage.getItem('mrise_q')||'null'); sessionStorage.removeItem('mrise_q'); if(t && Date.now()-t.t<120000){ for(const a of t.q){ const o={type:BALL[a[0]]?a[0]:'silver',by:String(a[1]||'だれか')}; if(a[2]){ o.pair=+a[2]; PSEQ=Math.max(PSEQ,o.pair+1); } if(a[3]) o.startK=Math.min(TIER.length,+a[3]||0); S.q.push(o); } if(t.x2>Date.now()) S.x2=t.x2; hud(); } }catch(e){}   /* 読みこみ直す前の待ちの玉を戻す */
 
 /* ───── © メダルスター の表記と、ごく薄い「AI学習禁止」の表記。設定やアドレスでは消せない。消されたり隠されたりしても2秒ごとに出し直す ───── */
 function mark(par,mid,up,top){ const P='important', set=(el,o)=>{ for(const k in o) el.style.setProperty(k,o[k],P); };
