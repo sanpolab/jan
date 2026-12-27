@@ -69,7 +69,7 @@ function handle(raw){
     if(!sp)return
     if(!firstFollow(ev))return note(row,'見送り','フォロー済み（2回目以降は出ません）')
     if(waiting.length>=settings.maxWaiting)return note(row,'見送り','待ちが上限')
-    waiting.push({eventId:('f:'+ev.userId).slice(0,160),species:sp,name,userId:String(ev.userId).slice(0,80)})
+    lineUp({eventId:('f:'+ev.userId).slice(0,160),species:sp,name,userId:String(ev.userId).slice(0,80),coins:0})
     lastGift=Date.now();note(row,'召喚',LABEL[sp]);pump();state();return
   }
   if(ev.type!=='gift')return
@@ -79,11 +79,12 @@ function handle(raw){
   let made=0
   for(let n=1;n<=units&&waiting.length<settings.maxWaiting;n++){
     const id=ev.streakId!=null&&!ev.loose&&!ev.noId?'s:'+ev.streakId+'#'+(first+n):ev.noId||ev.loose?'l:'+(++looseSeq)+':'+Date.now().toString(36):'e:'+ev.eventId+'#'+n
-    waiting.push({eventId:id.slice(0,160),species:tier.species,name,userId:String(ev.userId).slice(0,80)});made++
+    lineUp({eventId:id.slice(0,160),species:tier.species,name,userId:String(ev.userId).slice(0,80),coins:tier.coins});made++
   }
   lastGift=Date.now()
   note(ev,made?'召喚':'見送り',made?LABEL[tier.species]+(made>1?' ×'+made:'')+(offPrice?'（単価は表'+tier.coins+'）':''):'待ちが上限');pump();state()
 }
+function lineUp(w){let i=waiting.length;while(i>0&&waiting[i-1].coins<w.coins)i--;waiting.splice(i,0,w)}
 const WHY={loading:'準備中',paused:'停止中',full:'満員',triad:'三つ巴中',trial:'体験中'}
 let lastPump=0
 function pump(){
@@ -124,7 +125,7 @@ function connect(){
 }
 
 // ---------- 外から見える窓口（テスト・点検用） ----------
-window.KLive={mode,inject(ev){if(mode==='mock')handle(ev)},get waiting(){return waiting.length},get summoned(){return summoned},get link(){return link},get log(){return LOG.slice()}}
+window.KLive={mode,inject(ev){if(mode==='mock')handle(ev)},get waiting(){return waiting.length},get line(){return waiting.map(w=>w.species)},get summoned(){return summoned},get link(){return link},get log(){return LOG.slice()}}
 KLive.ready=fetch('gift-menu.json').then(r=>r.json()).catch(()=>({tiers:[]})).then(m=>{
   fileMenu=cleanMenu(m);menu=cleanMenu(settings.menu||fileMenu);if(!menu.tiers.length)menu=fileMenu
   buildTest();prices();connect();state()
@@ -133,7 +134,7 @@ KLive.ready=fetch('gift-menu.json').then(r=>r.json()).catch(()=>({tiers:[]})).th
 // ---------- 自動更新（待ちがなく、共闘中でもなく、しばらくギフトが来ていない時だけ） ----------
 let RELOAD=false
 setInterval(()=>{if(typeof VER!=='string'||!/^https?:/.test(location.protocol))return;fetch('ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=t.trim();if(/^\d{4}-\d{6}$/.test(t)&&t!==VER)RELOAD=true}).catch(()=>{})},45000)
-setInterval(()=>{if(RELOAD&&!waiting.length&&!G.state().raid&&Date.now()-lastGift>60000&&!dialog.open)location.reload()},1000)
+setInterval(()=>{if(RELOAD&&!waiting.length&&!G.state().raid&&!G.state().guests&&Date.now()-lastGift>60000&&!dialog.open)location.reload()   // 視聴者が出した蟲が1匹でも生きている間は、新しい版へ切り替えない（出ている蟲を消さない）},1000)
 
 // ---------- 画面の部品 ----------
 const h=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const [k,v] of Object.entries(props)){if(k==='class')e.className=v;else if(k.startsWith('on'))e[k]=v;else if(k in e&&k!=='list')e[k]=v;else e.setAttribute(k,v)}e.append(...kids.flat().filter(x=>x!=null&&x!==false));return e}
@@ -167,7 +168,7 @@ const main=document.querySelector('main'),footer=document.querySelector('footer'
 const badge=h('div',{id:'kstate'});main.append(badge)
 const testBar=h('div',{id:'ktest',hidden:true});footer.prepend(testBar)
 const dialog=h('dialog',{id:'kset'});document.body.append(dialog)
-footer.append(h('div',{id:'ktools'},h('button',{id:'kgear',textContent:'⚙ 連携',onclick:()=>openSettings()}),h('button',{id:'khide',textContent:'✕ 隠す',title:'ボタンを全部隠す。もどす時は H キー（スマホは画面を2回タップ）',onclick:()=>hideButtons(true)})))
+footer.append(h('div',{id:'ktools'},h('button',{id:'kgear',textContent:'⚙ 連携',onclick:()=>openSettings()}),h('button',{id:'khide',textContent:'✕ 隠す',title:'ボタンを全部隠す。出す時はスペースキー（スマホは画面を2回タップ）',onclick:()=>hideButtons(true)})))
 function state(){
   const on=mode==='live'&&link==='on'
   badge.dataset.on=on||mode==='mock'?1:0
@@ -175,10 +176,11 @@ function state(){
   if(badge.lastChild?.nodeValue!==t)badge.replaceChildren(h('i'),t)
 }
 function hideButtons(on){if(on&&document.activeElement&&document.activeElement.blur)document.activeElement.blur();main.classList.toggle('nobtn',on);try{localStorage.setItem('kodoku_hide',on?'1':'0')}catch{}}
-{const v=Q.get('btn');let on=false;try{on=localStorage.getItem('kodoku_hide')==='1'}catch{};if(v==='0')on=true;if(v==='1')on=false;main.classList.toggle('nobtn',on)}
+{const v=Q.get('btn');main.classList.toggle('nobtn',v!=='1')}   // 最初からボタンは隠す（アドレスに btn=1 を付けた時だけ最初から出す）
 let lastTap=0
 document.addEventListener('pointerdown',()=>{if(!main.classList.contains('nobtn')||dialog.open)return;const now=performance.now();if(now-lastTap<400){hideButtons(false);lastTap=0}else lastTap=now})
-document.addEventListener('keydown',e=>{if((e.key==='h'||e.key==='H')&&!document.querySelector('dialog[open]')&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))hideButtons(!main.classList.contains('nobtn'))})
+document.addEventListener('keydown',e=>{if((e.code==='Space'||e.key==='h'||e.key==='H')&&!e.repeat&&!document.querySelector('dialog[open]')&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){e.preventDefault();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();hideButtons(!main.classList.contains('nobtn'))}})
+document.addEventListener('keyup',e=>{if(e.code==='Space'&&!document.querySelector('dialog[open]')&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))e.preventDefault()})
 // 下の蟲の表の数字を、いまのギフト表のコイン数に合わせる（配信では値段表として映る）
 function prices(){
   if(mode==='demo')return
@@ -249,7 +251,8 @@ function paint(){
     h('div',{class:'row'},h('span',{textContent:'フォローで出す蟲'}),h('select',{style:'flex:1',onchange:e=>draft.follow=e.target.value},
       h('option',{value:'',textContent:'出さない',selected:!draft.follow}),SPECIES.map(sp=>h('option',{value:sp,textContent:LABEL[sp],selected:draft.follow===sp})))),
     h('p',{textContent:'フォローは1人1回だけ。フォローし直しでは出ません（この端末に記録）。'}),
-    h('p',{textContent:'定員は44匹（アリは1口で5匹）。満員・停止中は待機列に並び、空いたら届いた順に出ます。'}),
+    h('p',{textContent:'待機列は、コインの多いギフトが先（同じ値段は届いた順）。'}),
+    h('p',{textContent:'定員は'+G.state().capacity+'匹（アリは1口で5匹）。満員・停止中は待機列に並び、空いたら届いた順に出ます。'}),
     h('h3',{textContent:'スマホだけで配信する時（PCのTikFinityを使う時は空のまま）'}),
     h('div',{class:'row'},h('input',{type:'checkbox',checked:!!draft.cloud.on,onchange:e=>draft.cloud.on=e.target.checked}),h('span',{textContent:'スマホ用のつなぎ先を使う'})),
     h('div',{class:'row'},h('span',{textContent:'ユーザー名'}),h('input',{value:draft.cloud.user,style:'flex:1',placeholder:'配信するTikTokのID（@なし）',autocapitalize:'off',oninput:e=>draft.cloud.user=e.target.value.trim()})),

@@ -7,6 +7,8 @@
 <style>
 /* 下の蟲の一覧は出さない（その分、闘技場を下へ広げた）。実況の行は上へ、告知は広げた闘技場の中央より少し下へ */
 #deck{display:none}
+/* レイド戦（ボス共闘）は通常戦では起こさないので、案内と体験への入口も出さない */
+#records p:has(+a.test),#records a.test{display:none}
 #feed{top:20.2%}#banner{top:66%}#tip{top:74%}
 header:has(#raidHUD:not([hidden]))+#feed{top:22.6%}
 footer{padding-top:3cqw;background:linear-gradient(transparent,#0b100fd9 55%)}
@@ -49,4 +51,4 @@ footer{padding-top:3cqw;background:linear-gradient(transparent,#0b100fd9 55%)}
 <section class="clearline"><span id="clearText">右下のリセットで記録は消えません。</span><button id="clearBest">記録を消す</button><button id="cancelErase" hidden>戻る</button></section>
 </dialog>
 <div id="tip"></div><div id="load">蟲を呼び覚ましています…</div>
-<footer><section><button id="duel" title="オオムカデ、サソリ、ヘラクレスで新しい対戦を始めます">三つ巴</button><input id="owner" placeholder="名前を入力" maxlength="9" aria-label="召喚者"><button id="autoBtn" aria-pressed="true">自動 ON</button><button id="storm">豪雨</button><button id="reset">リセット</button></section><div id="deck"></div></footer></main><script>const VER='1228-032606'</script><script src="app.js"></script><script src="core.js"></script><script src="live.js"></script></html>
+<footer><section><button id="duel" title="オオムカデ、サソリ、ヘラクレスで新しい対戦を始めます">三つ巴</button><input id="owner" placeholder="名前を入力" maxlength="9" aria-label="召喚者"><button id="autoBtn" aria-pressed="true">自動 ON</button><button id="storm">豪雨</button><button id="reset">リセット</button></section><div id="deck"></div></footer></main><script>const VER='1228-035533'</script><script src="app.js"></script><script src="core.js"></script><script src="live.js"></script></html>
