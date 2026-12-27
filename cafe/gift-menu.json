@@ -1,0 +1,117 @@
+{
+  "sides": [
+    "クッキー",
+    "マカロン",
+    "クロワッサン",
+    "ショートケーキ",
+    "プリン",
+    "ティラミス"
+  ],
+  "tiers": [
+    {
+      "name": "バラ",
+      "coins": 1,
+      "mockId": "TEST_1",
+      "liveId": null,
+      "quality": 0,
+      "toppings": [],
+      "side": false,
+      "names": [
+        "バラ",
+        "薔薇",
+        "ばら",
+        "ローズ",
+        "rose"
+      ]
+    },
+    {
+      "name": "フィンガーハート",
+      "coins": 5,
+      "mockId": "TEST_5",
+      "liveId": null,
+      "quality": 1,
+      "toppings": [],
+      "side": false,
+      "names": [
+        "フィンガーハート",
+        "fingerheart"
+      ]
+    },
+    {
+      "name": "ローザー",
+      "coins": 10,
+      "mockId": "TEST_10",
+      "liveId": null,
+      "quality": 1,
+      "toppings": [
+        "ココア",
+        "シナモン",
+        "チョコソース",
+        "キャラメル",
+        "ホイップ",
+        "マシュマロ",
+        "いちご",
+        "金箔",
+        "花びら"
+      ],
+      "side": false,
+      "names": [
+        "ローザ",
+        "ローザー",
+        "rosa"
+      ]
+    },
+    {
+      "name": "香水",
+      "coins": 20,
+      "mockId": "TEST_20",
+      "liveId": null,
+      "quality": 1,
+      "toppings": [
+        "ココア",
+        "シナモン",
+        "チョコソース",
+        "キャラメル",
+        "ホイップ",
+        "マシュマロ",
+        "いちご",
+        "名前チョコ",
+        "金箔",
+        "花びら",
+        "泡の猫"
+      ],
+      "side": false,
+      "names": [
+        "香水",
+        "perfume"
+      ]
+    },
+    {
+      "name": "ドーナツ",
+      "coins": 30,
+      "mockId": "TEST_30",
+      "liveId": null,
+      "quality": 1,
+      "toppings": [
+        "ココア",
+        "シナモン",
+        "チョコソース",
+        "キャラメル",
+        "ホイップ",
+        "マシュマロ",
+        "いちご",
+        "名前チョコ",
+        "金箔",
+        "花びら",
+        "泡の猫"
+      ],
+      "side": true,
+      "names": [
+        "ドーナツ",
+        "ドーナッツ",
+        "doughnut",
+        "donut"
+      ]
+    }
+  ]
+}
