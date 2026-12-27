@@ -1,0 +1,12 @@
+{
+  "note": "閉館後の肖像のギフト表（仮）。ギフトの名前と単価の両方が合った時だけ、贈った人のアイコンを描く。style 画風0〜6、rim 額縁0〜7（-1は画風に合わせる）、effect 異変0〜5。割り当ては相談中。",
+  "tiers": [
+    {"name": "バラ", "names": ["バラ", "薔薇", "ばら", "ローズ", "rose"], "coins": 1, "mockId": "test-pencil", "style": 0, "rim": 0, "effect": 0},
+    {"name": "フィンガーハート", "names": ["フィンガーハート", "fingerheart"], "coins": 5, "mockId": "test-5", "style": 1, "rim": 1, "effect": 0},
+    {"name": "ローザ", "names": ["ローザ", "ローザー", "rosa"], "coins": 10, "mockId": "test-10", "style": 2, "rim": 2, "effect": 0},
+    {"name": "香水", "names": ["香水", "perfume"], "coins": 20, "mockId": "test-20", "style": 3, "rim": 3, "effect": 0},
+    {"name": "ドーナッツ", "names": ["ドーナツ", "ドーナッツ", "doughnut", "donut"], "coins": 30, "mockId": "test-30", "style": 4, "rim": 4, "effect": 0},
+    {"name": "天才", "names": ["天才", "genius"], "coins": 50, "mockId": "test-rose", "style": 5, "rim": 5, "effect": 1},
+    {"name": "ハートポーズ", "names": ["ハートポーズ", "heartpose"], "coins": 100, "mockId": "test-gold", "style": 6, "rim": 6, "effect": 0}
+  ]
+}

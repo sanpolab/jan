@@ -1,0 +1,4 @@
+{"eventId":"demo-01","userId":"u1","name":"ちゃむ","avatar":"cat.jpg","giftId":"test-pencil","unitCoins":1,"count":1,"final":true}
+{"eventId":"demo-02","userId":"u2","name":"額縁テスト🌹","avatar":"cat.jpg","giftId":"test-rose","unitCoins":50,"count":1,"final":true}
+{"eventId":"demo-02","userId":"u2","name":"額縁テスト🌹","avatar":"cat.jpg","giftId":"test-rose","unitCoins":50,"count":1,"final":true}
+{"eventId":"demo-03","userId":"u3","name":"画像取得失敗のテスト","avatar":"missing.jpg","giftId":"test-gold","unitCoins":100,"count":1,"final":true}
