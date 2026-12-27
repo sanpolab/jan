@@ -3,14 +3,18 @@
 ;(function(root){
 'use strict'
 
-const ALL_TOPPINGS=['ココア','シナモン','チョコソース','キャラメル','ホイップ','マシュマロ','いちご','名前チョコ','金箔','花びら','泡の猫']
-// 立体の素材で出るもの（1杯に1種類だけのせる）。それ以外は粉・ソース・金箔
-const SOLID=['ホイップ','マシュマロ','いちご','名前チョコ','花びら','泡の猫']
-// その段で使える仕上げの中から、立体を1種類＋それ以外を2個以上、毎回ちがう組み合わせでえらぶ
-function rollToppings(list,rand=Math.random){
-  const solid=list.filter(n=>SOLID.includes(n)),flat=list.filter(n=>!SOLID.includes(n)),out=[]
-  if(solid.length)out.push(solid[Math.floor(rand()*solid.length)%solid.length])
-  const want=Math.min(flat.length,2+Math.floor(rand()*Math.max(1,flat.length-1))),bag=flat.slice()
+// もとの11種 ＋ 追加トッピング24種 ＋ 立体ラテアート18種（名前は extras/catalog.json と同じ。立体ラテアートは頭に「泡の」を付ける）
+const TOPPINGS_OLD=['ココア','シナモン','チョコソース','キャラメル','ホイップ','マシュマロ','いちご','名前チョコ','金箔','花びら','泡の猫']
+const TOPPINGS_NEW=['木いちご','ブルーベリー','金箔ハート','ミント','ウエハース','オレンジ','ジンジャーマン','抹茶クリーム','チェリー','ミニドーナツ','白チョコの羽','星クッキー','マンゴー','いちじく','バニラアイス','花の和菓子','ピスタチオチョコ','焦がしバナナ','ハートパイ','ワッフル','マロングラッセ','キャンディケイン','キウイ','紫芋モンブラン']
+const FOAM_NEW=['泡の子犬','泡のパンダ','泡のうさぎ','泡のくま','泡のラッコ','泡のペンギン','泡のトラ','泡のコアラ','泡のアザラシ','泡のレッサーパンダ','泡のカピバラ','泡のゾウ','泡のハリネズミ','泡のカエル','泡のおやすみ月','泡のひよこ','泡のおばけ','泡の雪だるま']
+const ALL_TOPPINGS=[...TOPPINGS_OLD,...TOPPINGS_NEW,...FOAM_NEW]
+// 立体ラテアート（泡で作った動物など）。1杯に1つだけ
+const FOAM=['泡の猫',...FOAM_NEW]
+// その段でえらんだ物の中から、立体ラテアートを1つ（あれば必ず）＋ほかのトッピングを kinds 種類以上、毎回ちがう組み合わせでえらぶ
+function rollToppings(list,rand=Math.random,kinds=2){
+  const foam=list.filter(n=>FOAM.includes(n)),rest=list.filter(n=>!FOAM.includes(n)),out=[]
+  if(foam.length)out.push(foam[Math.floor(rand()*foam.length)%foam.length])
+  const least=Math.min(rest.length,Math.max(1,kinds)),want=Math.min(rest.length,least+Math.floor(rand()*3)),bag=rest.slice()
   for(let i=0;i<want;i++)out.push(bag.splice(Math.floor(rand()*bag.length)%bag.length,1)[0])
   return ALL_TOPPINGS.filter(n=>out.includes(n))
 }
@@ -27,6 +31,7 @@ function cleanMenu(raw){
     toppings:ALL_TOPPINGS.filter(n=>(t.toppings||[]).includes(n)),
     names:[...new Set((Array.isArray(t.names)?t.names:[]).map(x=>String(x).trim().slice(0,24)).filter(Boolean))].slice(0,12),
     random:!!t.random,
+    kinds:Math.max(0,Math.min(40,Math.round(Number(t.kinds)||0))),
     deluxe:!!t.deluxe,
     side:!!t.side
   })).filter(t=>t.name&&Number.isFinite(t.coins)&&t.coins>0)
@@ -84,6 +89,7 @@ function fromTikEvent(msg){
     if(!ev.eventId){ev.eventId='local:'+(++localSeq);ev.noId=true}
     return ev
   }
+  if(msg.event==='follow'||(msg.event==='social'&&/follow/i.test(String(d.displayType||d.label||''))))return {...base,type:'follow',eventId:base.eventId||'local:'+(++localSeq)}
   if(msg.event==='like')return {...base,type:'like',eventId:base.eventId||'local:'+(++localSeq),count:Math.max(1,Number(d.likeCount)||1)}
   if(msg.event==='chat')return {...base,type:'chat',eventId:base.eventId||'local:'+(++localSeq),comment:String(d.comment||'')}
   return null
@@ -131,7 +137,7 @@ class OrderBook{
   }
   fill(order,tier){
     order.menu=tier.name;order.coins=tier.coins;order.rank=this.rank(tier);order.quality=tier.quality
-    order.toppings=tier.random?rollToppings(tier.toppings,this.rand):[...tier.toppings]
+    order.toppings=tier.random?rollToppings(tier.toppings,this.rand,tier.kinds||2):[...tier.toppings]
     order.deluxe=!!tier.deluxe      // 豪華な一杯：大きいカップ＋メッセージカード。金箔は必ずのせる
     if(order.deluxe&&tier.toppings.includes('金箔')&&!order.toppings.includes('金箔'))order.toppings=ALL_TOPPINGS.filter(n=>n==='金箔'||order.toppings.includes(n))
     const sides=this.menu.sides
@@ -163,6 +169,11 @@ class OrderBook{
     this.note(ev,'格上げ',tier.name)
     return {action:live?'upgrade-current':'upgrade-waiting',order:target}
   }
+  // フォローのお礼など、ギフトなしで1杯だけ出す（だれに何回出すかは呼ぶ側で管理する）
+  treat(ev,tier){
+    if(!tier||!ev.userId||this.waiting.length>=this.maxTotal)return {action:'ignored'}
+    const order=this.create(ev,tier);return {action:'new',order,orders:[order]}
+  }
   // 参加キーワードなど、ギフトなしの登録（すでに注文がある人は増やさない）
   join(ev,tierIndex){
     const tier=this.menu.tiers[tierIndex]
@@ -174,7 +185,7 @@ class OrderBook{
   finish(order){if(this.current===order)this.current=null}
 }
 
-const api={ALL_TOPPINGS,SOLID,rollToppings,norm,sameGift,cleanMenu,findTier,makeOrder,fromTikEvent,Receiver,OrderBook}
+const api={ALL_TOPPINGS,TOPPINGS_OLD,TOPPINGS_NEW,FOAM,rollToppings,norm,sameGift,cleanMenu,findTier,makeOrder,fromTikEvent,Receiver,OrderBook}
 root.ChamCore=api
 if(typeof module==='object'&&module.exports)module.exports=api
 })(typeof globalThis!=='undefined'?globalThis:this)

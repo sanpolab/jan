@@ -56,7 +56,7 @@ footer label{flex:1}footer>*{font-size:2.74cqw}footer #gold{flex:1.25}
 #dessertPlate{z-index:2}
 #tray{z-index:1}
 .bowl{transition:opacity .35s}#tray.empty .bowl{opacity:0}
-main.waiting article{visibility:hidden}
+main.waiting article,main.carding article{visibility:hidden}
 .mini span{white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;width:60px!important;left:50%!important;transform:translateX(-50%);padding:0 2px}
 .mini.sip{animation:sip .8s ease-in-out forwards;z-index:4}
 .mini.gone{animation:gone .65s ease forwards;z-index:4}
@@ -80,20 +80,29 @@ article b{font-size:4.3cqw;margin:.3cqw 0 .6cqw;white-space:nowrap;overflow:hidd
 article progress{width:44cqw;height:1.2cqw}
 footer{margin-top:auto}
 /* 100コインの豪華な一杯：メッセージカードと金のきらめき */
-#msgCard{position:absolute;left:200px;top:214px;width:258px;padding:13px 16px 14px;text-align:center;color:#4a2408;border-radius:6px;z-index:3;
- background:linear-gradient(135deg,#fffaf0,#f6e7c8 55%,#efdcb4);box-shadow:0 0 0 1.5px #c9993a inset,0 0 0 5px #fff8e6 inset,0 0 0 6.5px #d9b05a inset,0 10px 22px #1a0803cc;transform:translate(-50%,-50%)}
+#msgCard{position:absolute;left:200px;top:214px;width:272px;height:204px;padding:62px 30px 0;text-align:center;color:#4a2408;border-radius:4px;z-index:3;
+ background:url(card.webp) center/100% 100%;box-shadow:0 10px 22px #1a0803cc;transform:translate(-50%,-50%)}
+#msgCard .hd{display:none}
 #msgCard .hd{font:italic bold 13px Georgia,serif;color:#b27a1c;letter-spacing:.12em}
 #msgCard .to{font:bold 21px 'Hiragino Mincho ProN','Yu Mincho','Noto Serif JP',serif;margin:5px 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #msgCard .ms{font:600 15px 'Hiragino Mincho ProN','Yu Mincho','Noto Serif JP',serif;line-height:1.35;word-break:break-all}
-#msgCard .ln{height:1px;margin:6px 22px;background:linear-gradient(90deg,transparent,#c9993a,transparent)}
+#msgCard .ln{height:1px;margin:7px 30px;background:linear-gradient(90deg,transparent,#c9993a,transparent)}
 .glit{position:absolute;color:#ffe9a8;font:18px serif;text-shadow:0 0 6px #ffc93c,0 0 14px #ffb300;animation:glit 1.5s ease-in-out infinite;z-index:2;display:none}
 main.deluxe .glit{display:block}main.deluxe.fly .glit{display:none}
 @keyframes glit{0%,100%{opacity:0;transform:scale(.3) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(40deg)}}
 .mini.deluxe canvas{transform:scale(1.32);transform-origin:50% 62%;filter:drop-shadow(0 0 3px #ffd36a) drop-shadow(0 0 7px #ffb300aa)}
 .mini.deluxe span{color:#ffe7a0;background:#6b4407e0!important;box-shadow:0 0 0 1px #e2b24a}
-</style><main><div id=stage><div id=room><aside id=rack></aside><div id=dessertPlate class=dessert hidden></div><div id=msgCard hidden><div class=hd>Special Thanks</div><div class=to></div><div class=ln></div><div class=ms></div></div><div id=tray><canvas id=pot width=800 height=800></canvas><div class=bowl></div><canvas id=scene style='width:600px' width=1200 height=1420></canvas><canvas id=treats width=800 height=840 hidden></canvas></div></div></div><section><header>Cham Café<button id=sound>♫ ASMR OFF</button><button id=bgButton aria-haspopup="dialog">背景</button><small id=count></small></header><nav id=q></nav><button id="flipRack" hidden>棚</button><article><span id=statusText></span><b id=who></b><progress id=bar max=1></progress></article><footer><label>＋ 写真<input id=file hidden type=file accept="image/*"></label><button id=like>♥ 加速</button><button id=detail>標準 ▾</button><button id=cupType>白磁</button><button id=gold>✦ 金箔</button><button id=dessertButton>小皿</button></footer></section></main><dialog id=pick><h2>トッピング</h2><p>好きな組み合わせを選んでください</p><div id=list></div><div><button id=allOn>全部のせ</button><button id=allOff>なし</button><button id=done>決定</button></div></dialog><dialog id=dessertMenu><button class=exit aria-label="閉じる" onclick="this.parentNode.close()">×</button><h2>サイドメニュー</h2><p>選んだ一皿をラテに添えます</p><div class=options></div></dialog><dialog id=bgPicker aria-labelledby=bgTitle><h2 id=bgTitle>背景を選ぶ</h2><button id=bgClose aria-label="閉じる">×</button><p id=bgHelp></p><div id=bgGrid></div></dialog><script src="backgrounds.js"></script><script src="sides.js"></script><script src="finish.js"></script>
+#pot{width:550px!important;height:700px!important}
+#cupDialog{width:min(95vw,560px);max-height:94dvh;overflow:auto;padding:16px}
+#cupDialog .cupGrid{display:grid!important;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:10px}
+#cupDialog .cupGrid button{padding:6px 2px 7px;border-radius:12px;font-size:11px;min-width:0;background:#3a251a}
+#cupDialog .cupGrid button:first-child{grid-column:1/-1;padding:11px 0;font-size:13px}
+#cupDialog .cupGrid img{display:block;width:100%;height:62px;object-fit:contain;border:0;border-radius:0;background:none;margin-bottom:3px}
+#cupDialog .cupGrid [aria-pressed=true]{background:#f8d599;color:#291811}
+#pick{max-height:94dvh;overflow:auto}
+</style><main><div id=stage><div id=room><aside id=rack></aside><div id=dessertPlate class=dessert hidden></div><div id=msgCard hidden><div class=hd>Special Thanks</div><div class=to></div><div class=ln></div><div class=ms></div></div><div id=tray><canvas id=pot width=880 height=1120></canvas><div class=bowl></div><canvas id=scene style='width:600px' width=1200 height=1420></canvas><canvas id=treats width=800 height=840 hidden></canvas></div></div></div><section><header>Cham Café<button id=sound>♫ ASMR OFF</button><button id=bgButton aria-haspopup="dialog">背景</button><small id=count></small></header><nav id=q></nav><button id="flipRack" hidden>棚</button><article><span id=statusText></span><b id=who></b><progress id=bar max=1></progress></article><footer><label>＋ 写真<input id=file hidden type=file accept="image/*"></label><button id=like>♥ 加速</button><button id=detail>標準 ▾</button><button id=cupType>白磁</button><button id=gold>✦ 金箔</button><button id=dessertButton>小皿</button></footer></section></main><dialog id=pick><h2>トッピング</h2><p>好きな組み合わせを選んでください</p><div id=list></div><div><button id=allOn>全部のせ</button><button id=allOff>なし</button><button id=done>決定</button></div></dialog><dialog id=dessertMenu><button class=exit aria-label="閉じる" onclick="this.parentNode.close()">×</button><h2>サイドメニュー</h2><p>選んだ一皿をラテに添えます</p><div class=options></div></dialog><dialog id=bgPicker aria-labelledby=bgTitle><h2 id=bgTitle>背景を選ぶ</h2><button id=bgClose aria-label="閉じる">×</button><p id=bgHelp></p><div id=bgGrid></div></dialog><dialog id=cupDialog><button class=exit aria-label="閉じる" onclick="this.parentNode.close()">×</button><h2>カップを選ぶ</h2><div class=cupGrid></div></dialog><script src="backgrounds.js"></script><script src="extras/catalog.js"></script><script src="sides.js"></script><script src="finish.js"></script>
 <script src="rig.js"></script><script src="live/core.js"></script><script src="live/bridge.js"></script><script>
-const VER='1227-161239'
+const VER='1227-162931'
 let ac,master,stream,playing=false,buffers=[],enabled=false,quality=1,baseLevel=1,refresh=false
 const clips=['pour','set'].map(key=>fetch(key+'.mp3').then(r=>r.arrayBuffer()))
 sound.onclick=async()=>{
@@ -157,13 +166,44 @@ return clip(.13+.1*petal+.65*ink+stem+edge+.04*S(d*.9+loop))
 const styles=['白磁','翡翠','紺碧','朱陶']
 let style=0
 function cupStyle(v){style=v%styles.length;prevAngle=-1;cupType.textContent='☕ '+styles[style]+' ↻'}
-cupType.onclick=()=>cupStyle(style+1)
-let nextCup=-1
-function rollCup(){let v=style;for(let i=0;i<8&&v===style;i++)v=Math.floor(Math.random()*styles.length);return v}   /* 前の一杯とちがうカップをランダムに */
-function rest(){cardDelay=0;msgCard.hidden=true;stage.parentNode.classList.remove('deluxe','fly');cur=null;idle=true;phase=hold=0;t=0;boost=0;bar.value=0;who.textContent='';beginDish(-1);ChamLive.started(null);nextCup=ChamLive.random?rollCup():n;cupStyle(nextCup);tray.classList.add('empty');stage.parentNode.classList.add('waiting');show()}
-function next(){cupStyle(!ChamLive.random?n:nextCup>=0?nextCup:rollCup());nextCup=-1
+cupType.onclick=()=>openCups()
 
-if(cur?.demo)queue.push(cur);cur=queue.shift();phase=hold=0;changeLevel(baseLevel);bar.value=0;reserve();show();t=0;shine=false;boost=0;n++;if(cur.live){changeLevel(cur.quality);active=new Set(cur.toppings);badges();beginDish(cur.sideIndex)}else beginDish();ChamLive.started(cur);cardDelay=cur.deluxe?2.6:0;stage.parentNode.classList.toggle('deluxe',!!cur.deluxe);stage.parentNode.classList.remove('fly');if(cur.deluxe){msgCard.querySelector('.to').textContent=cur.name+' さん';msgCard.querySelector('.ms').textContent=cur.message||'ありがとう♡'}who.textContent=cur.name+' さん';m.clearRect(0,0,600,600)
+/* ---- 追加のカップ24種（1枚絵）。液面のだ円が今の角度に合うように、ふちから上と胴体を別々にのびちぢみさせて描く ---- */
+const cupX=(window.ChamAssets||[]).filter(a=>a.type==='cups'&&a.surface),cupPics=new Map()
+styles.push(...cupX.map(a=>a.name))
+function cupPic(i){let a=cupX[i-4];if(!a)return null;let im=cupPics.get(i);if(!im){im=new Image();im.onload=()=>{prevAngle=-1};im.src=a.src;cupPics.set(i,im)}return im}
+const cupReady=i=>i<4||!!(cupPic(i)&&cupPic(i).naturalWidth)
+function paintCup(g,tilt,i,scale=1){
+if(i<4||!cupReady(i)){g.drawImage(pottery(tilt,i<4?i:0),0,0,800*scale,800*scale);return}
+let im=cupPic(i),[cx,cy,rx,ry]=cupX[i-4].surface,w=im.naturalWidth,h=im.naturalHeight
+let own=Math.min(.95,ry*h/(rx*w)),s=225.6/(rx*w)*scale,up=s*tilt/own,down=s*Math.sqrt(1-tilt*tilt)/Math.sqrt(1-own*own)
+let x0=320*scale-cx*w*s,yc=272*scale,step=1
+/* たての細い帯ごとに描く：液面のだ円の手前のふちより上は「だ円の角度」に、そこから下（胴体）は「胴体の見え方」に合わせる。ふちが丸くつながる */
+for(let x=0;x<w;x+=step){
+let u=(x+step/2-cx*w)/(rx*w),cut=Math.round(cy*h+(Math.abs(u)<1?ry*h*Math.sqrt(1-u*u):0)),edge=yc+(cut-cy*h)*up
+g.drawImage(im,x,cut-1,step,h-cut+1,x0+x*s,edge-down,step*s+.6,(h-cut+1)*down)
+g.drawImage(im,x,0,step,cut,x0+x*s,yc-cy*h*up,step*s+.6,cut*up)
+}
+}
+let cupMode=-2   /* -2 ランダム、0以上はそのカップに固定 */
+function rollCup(idleCup){
+if(cupMode>=0)return cupMode
+let pool=idleCup?4:styles.length,v=style
+for(let i=0;i<12&&(v===style||!cupReady(v));i++){v=Math.floor(Math.random()*pool);cupPic(v)}
+return cupReady(v)?v:Math.floor(Math.random()*4)
+}
+function openCups(){
+let grid=cupDialog.querySelector('.cupGrid');grid.replaceChildren()
+let add=(i,name,src)=>{let b=document.createElement('button');b.setAttribute('aria-pressed',String(cupMode===i));if(src){let pic=new Image();pic.src=src;pic.alt='';pic.loading='lazy';b.append(pic)}b.append(name);b.onclick=()=>{cupMode=i;if(i>=0){cupPic(i);cupStyle(i)}cupDialog.close()};grid.append(b)}
+add(-2,'ランダム（毎回かわる）')
+styles.forEach((name,i)=>add(i,name,i<4?(i?'mug'+i+'-':'cup')+'8.webp':cupX[i-4].src))
+cupDialog.showModal()
+}
+let nextCup=-1
+function rest(){cardDelay=0;msgCard.hidden=true;stage.parentNode.classList.remove('deluxe','fly','carding');cur=null;idle=true;phase=hold=0;t=0;boost=0;bar.value=0;who.textContent='';beginDish(-1);ChamLive.started(null);nextCup=ChamLive.random?rollCup(true):n%4;cupStyle(nextCup);tray.classList.add('empty');stage.parentNode.classList.add('waiting');show()}
+function next(){cupStyle(!ChamLive.random?n%4:nextCup>=0?nextCup:rollCup());nextCup=-1
+
+if(cur?.demo)queue.push(cur);cur=queue.shift();phase=hold=0;changeLevel(baseLevel);bar.value=0;reserve();show();t=0;shine=false;boost=0;n++;if(cur.live){changeLevel(cur.quality);active=new Set(cur.toppings);badges();beginDish(cur.sideIndex)}else beginDish();ChamLive.started(cur);cardDelay=cur.deluxe?2.6:0;stage.parentNode.classList.toggle('deluxe',!!cur.deluxe);stage.parentNode.classList.remove('fly','carding');if(cur.deluxe){msgCard.querySelector('.to').textContent=cur.name+' さん';msgCard.querySelector('.ms').textContent=cur.message||'ありがとう♡'}who.textContent=cur.name+' さん';m.clearRect(0,0,600,600)
 a.fillStyle='#493022';a.fillRect(0,0,600,600)
 if(cur.img){let i=cur.img,d=Math.min(i.naturalWidth,i.naturalHeight);a.drawImage(i,(i.naturalWidth-d)/2,(i.naturalHeight-d)/2,d,d,0,0,600,600)}
 else{a.textAlign='center';a.textBaseline='middle';a.font='420px system-ui';a.fillText(cur.icon,300,320)}
@@ -267,7 +307,7 @@ flipRack.onclick=()=>pageRack((rackPage+1)%Math.ceil(places.length/18))
 function point(i){i%=18;return [194+(i%6-2.5)*62,[285,227,172][Math.floor(i/6)]]}
 function drink(saved){
 let node=saved.node;node.classList.add('sip')
-setTimeout(()=>{try{let g=node.querySelector('canvas').getContext('2d');g.clearRect(0,0,300,300);g.drawImage(pottery(.675,saved.style||0),0,0,300,300)}catch{}node.querySelector('em')?.remove();node.querySelector('.miniDish')?.remove();node.classList.add('gone')},800)
+setTimeout(()=>{try{let g=node.querySelector('canvas').getContext('2d');g.clearRect(-200,-200,900,900);paintCup(g,.675,saved.style||0,.375)}catch{}node.querySelector('em')?.remove();node.querySelector('.miniDish')?.remove();node.classList.add('gone')},800)
 setTimeout(()=>node.remove(),1450)
 }
 function reserve(){
@@ -285,7 +325,7 @@ let [x,y]=point(slot)
 node.className='mini'+(cur.deluxe?' deluxe':'')
 node.style.left=x+'px';node.style.top=y+'px'
 top.width=top.height=300
-let g=top.getContext('2d');g.drawImage(pottery(.675,style),0,0,300,300);g.save();g.translate(120,102);g.scale(.6,.405);g.beginPath();g.arc(0,0,141,0,7);g.clip();g.drawImage(baseCoffee,50*baseCoffee.width/400,185*baseCoffee.height/710,274*baseCoffee.width/400,274*baseCoffee.height/710,-141,-141,282,282)
+let g=top.getContext('2d'),tall=style>=4&&cupReady(style);if(tall){g.translate(120,102);g.scale(.7,.7);g.translate(-120,-102)}paintCup(g,.675,style,.375);g.save();g.translate(120,102);g.scale(.6,.405);g.beginPath();g.arc(0,0,141,0,7);g.clip();g.drawImage(baseCoffee,50*baseCoffee.width/400,185*baseCoffee.height/710,274*baseCoffee.width/400,274*baseCoffee.height/710,-141,-141,282,282)
 g.drawImage(scene,2*(X-137),2*(Y-137),548,548,-141,-141,282,282)
 g.restore();if(!surfaceFx.hidden)g.drawImage(surfaceFx,0,-24,240,252);label.textContent=cur.name;node.append(top,label,document.createElement('em'));rack.append(node)
 if(sideIndex>=0){
@@ -305,12 +345,13 @@ let flight=ease((hold-extraTime-sideDelay-sipDelay-cardDelay-1.28)/.53),arrival=
 let dx=-12*z+(x-190)*flight-340*(1-arrival),dy=(y-407)*flight-31*S(flight*Math.PI)+48*(1-arrival)
 room.style.transform='translateY('+(-51*z)+'px) scale('+zoom+')'
 let pan=plateMotion(z,flight,arrival);if(flight>0&&rackPage!==Math.floor(slot/18))pageRack(Math.floor(slot/18));if(sideIndex>=0){dx-=9*flight;dy-=2*flight}dx-=86*pan;dy+=4*pan;let size=.537-(sideIndex>=0?.431:.397)*flight-.053*pan
-let lux=cur&&cur.deluxe,big=lux?1+.2*(1-z)*(1-flight)*arrival:1;if(lux){dx-=14*pan*(1-flight);size*=big}   /* 豪華な一杯：引いた画面ではカップを大きく見せる */
-if(lux){let a=ease((hold-extraTime-sideDelay-.95)/.4),out=clip(flight*1.7);msgCard.hidden=a<=0||out>=1;msgCard.style.opacity=a*(1-out);msgCard.style.transform='translate(-50%,-50%) translate('+((x-200)*flight)+'px,'+((y-214)*flight)+'px) scale('+((.55+.45*a)*(1-.75*flight))+') rotate(-2.5deg)';stage.parentNode.classList.toggle('fly',flight>0)}else if(!msgCard.hidden)msgCard.hidden=true
+let lux=cur&&cur.deluxe,big=lux?1+.2*(1-z)*(1-flight)*arrival:1;if(lux){dx-=14*pan*(1-flight);size*=big}
+if(style>=4&&cupReady(style)){size*=1-.24*(1-z);dy-=22*(1-z)*(1-flight)}   /* 背の高い1枚絵のカップは、引いた画面では少し小さく・少し上に置く */   /* 豪華な一杯：引いた画面ではカップを大きく見せる */
+if(lux){let a=ease((hold-extraTime-sideDelay-.95)/.4),out=clip(flight*1.7);msgCard.hidden=a<=0||out>=1;msgCard.style.opacity=a*(1-out);msgCard.style.transform='translate(-50%,-50%) translate('+((x-200)*flight)+'px,'+((y-214)*flight)+'px) scale('+((.55+.45*a)*(1-.75*flight))+') rotate(-2.5deg)';stage.parentNode.classList.toggle('fly',flight>0);stage.parentNode.classList.toggle('carding',!msgCard.hidden)}else if(!msgCard.hidden)msgCard.hidden=true
 let tilt=.575+Math.round(z*12+4*flight)/40
 toppings(tilt,hold);tray.style.setProperty("--shade",1-z*.95)
 if(tilt!==prevAngle){
-ctxPot.clearRect(0,0,800,800);ctxPot.drawImage(pottery(tilt,style),0,0,800,800);prevAngle=tilt
+ctxPot.clearRect(0,0,880,1120);paintCup(ctxPot,tilt,style);prevAngle=tilt
 bowl.style.transform=scene.style.transform='scaleY('+tilt+')'
 }
 tray.style.transform='translate('+dx+'px,'+dy+'px) scale('+size+','+size+') rotate('+(-4*(1-arrival)+3*S(flight*3.14))+'deg)'

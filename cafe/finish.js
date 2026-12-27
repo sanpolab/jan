@@ -1,4 +1,10 @@
 const names=['ココア','シナモン','チョコソース','キャラメル','ホイップ','マシュマロ','いちご','名前チョコ','金箔','花びら','泡の猫']
+// 追加素材（1枚絵）。トッピング24種はふちに1個ずつ、立体ラテアート18種は泡の猫と同じ場所に1つだけ置く
+const extraTop=(window.ChamAssets||[]).filter(a=>a.type==='toppings'),extraFoam=(window.ChamAssets||[]).filter(a=>a.type==='foam')
+const baseCount=names.length
+names.push(...extraTop.map(a=>a.name),...extraFoam.map(a=>'泡の'+a.name))
+const extraOf=new Map([...extraTop.map(a=>[a.name,a]),...extraFoam.map(a=>['泡の'+a.name,a])])
+function ensureTop(name){const a=extraOf.get(name);if(!a||assets[a.id+0])return;const image=new Image();image.onload=()=>signature='';image.src=a.src;assets[a.id+0]=assets[a.id+1]=assets[a.id+2]=image}
 let active=new Set(names),assets={},signature='',extraTime=0
 const surfaceFx=document.querySelector('#treats'),g=surfaceFx.getContext('2d')
 for(let name of ['whip','berry','rose','mallow','flower','cat','plaque'])for(let j=0;j<3;j++){
@@ -9,7 +15,7 @@ gold.textContent='仕上げ '+active.size;signature=''
 }
 names.forEach((name,i)=>{let b=document.createElement('button');b.textContent=name;b.onclick=()=>{if(active.has(name))active.delete(name);else active.add(name);badges()};list.append(b)})
 gold.onclick=()=>{pick.showModal();badges()}
-allOn.onclick=()=>{active=new Set(names);badges()}
+allOn.onclick=()=>{active=new Set(names.slice(0,baseCount));badges()}
 allOff.onclick=()=>{active.clear();badges()}
 done.onclick=()=>{pick.close();if(hold>0)hold=.001;last=performance.now()}
 pick.onclose=()=>last=performance.now()
@@ -50,7 +56,7 @@ shade.addColorStop(0,'#431600bd');shade.addColorStop(1,'#42140000');g.globalAlph
 g.save();g.translate(x,ground-height-w*.12*Math.sqrt(1-tilt*tilt));g.rotate(rot+(1-life)*.18)
 g.globalAlpha=life;let scale=pipe?life:1+.09*S(life*pi);g.scale(scale,scale)
 g.shadowColor='#35150166';g.shadowOffsetY=4;g.shadowBlur=5
-g.drawImage(img,-w/2,-w/2,w,w);g.shadowColor='transparent'
+let tall=w*img.naturalHeight/img.naturalWidth;g.drawImage(img,-w/2,-tall/2,w,tall);g.shadowColor='transparent'
 if(key==='plaque'){
 g.scale(1,.71+tilt*.29)
 let ink=g.createLinearGradient(0,-10,0,10)
@@ -66,10 +72,16 @@ if(has(6))item('berry',-102,-87,87,.73,.45)
 if(has(7))item('plaque',-3,114,130,-.074,.53)
 if(has(9))for(let [x,y,w,r] of [[-87,82,62,.4],[93,80,53,-.1],[118,52,34,.8]])item('flower',x,y,w,r,.55)
 if(has(10))item('cat',-6,-113,153,.025,.61,true)
+// 立体ラテアート（追加分）：泡の猫がなければ、えらばれた最初の1つを同じ場所に
+let foamOn=has(10)
+if(!foamOn)for(let a of extraFoam)if(active.has('泡の'+a.name)){ensureTop('泡の'+a.name);item(a.id,-4,-108,150,.02,.61,true);foamOn=true;break}
+// 追加トッピング：ふちの空いている場所に、えらばれた順に1個ずつ（もとの素材がある場所はよける）
+let spots=[[-140,!has(6)],[-52,!has(5)],[-24,!has(5)],[2,1],[24,!has(9)],[46,!has(9)],[66,!has(7)],[114,!has(7)],[137,!has(9)],[160,!has(4)],[184,!has(4)],[208,!has(4)],[-116,!has(6)&&!foamOn],[-64,!has(5)&&!foamOn]].filter(x=>x[1]).map(x=>x[0]*pi/180),k=0
+for(let a of extraTop)if(active.has(a.name)&&k<spots.length){ensureTop(a.name);let ang=spots[k],r=113;item(a.id,r*C(ang),r*S(ang),50,(k%3-1)*.22,.36+k*.03);k++}
 if(has(8)){
 for(let i=0;i<49;i++){
 let a=rand()*6.28,r=80+rand()*53,w=1+rand()*4,l=ease((p-.4-rand()*.32)/.25)
-if(!l||(has(10)&&S(a)<0&&Math.abs(C(a))<.59)||(has(7)&&S(a)>0&&Math.abs(C(a))<.63))continue
+if(!l||(foamOn&&S(a)<0&&Math.abs(C(a))<.59)||(has(7)&&S(a)>0&&Math.abs(C(a))<.63))continue
 g.save();g.translate(C(a)*r,S(a)*r*tilt-60*(1-l));g.rotate(a*7+l);g.scale(w*l,w*l);g.fillStyle=['#efad15','#ffdd49','#ffef8b'][i%3]
 g.beginPath();g.moveTo(-1,0);g.lineTo(.1,-.6);g.lineTo(.9,-.3);g.lineTo(.5,.7);g.lineTo(-.5,.43);g.fill();g.fillStyle='#fff7b8';g.fillRect(-.4,-.12,.8,.22);g.restore()}}
 }

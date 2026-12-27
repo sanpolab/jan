@@ -3,7 +3,7 @@
 // キーはコードにもアドレスにも書かない。端末の保存場所（cafe_cloud）にだけ置き、画面にも記録にも書き出しにも出さない。
 ;(function(){
 const KEY='chamcafe.live.v1'
-const defaults={mode:'live',repeat:'stack',likeBoost:true,joinKeyword:'',joinTier:0,maxPages:12,menu:null}
+const defaults={mode:'live',repeat:'stack',followCup:true,likeBoost:true,joinKeyword:'',joinTier:0,maxPages:12,menu:null}
 const CKEY='cafe_cloud'
 const readCloud=()=>{try{return JSON.parse(localStorage.getItem(CKEY)||'{}')||{}}catch{return {}}}
 let CLOUD=readCloud()
@@ -51,9 +51,20 @@ async function avatar(userId,urls){
 
 // ---------- 受信 → 本人の一杯 ----------
 const canEdit=o=>cur===o&&!idle&&t<duration
+// フォローで1杯出した人の記録（この端末に残す。フォローし直しても2杯目は出さない）
+const FKEY='cafe_followed';let FOLLOWED;try{FOLLOWED=new Set(JSON.parse(localStorage.getItem(FKEY)||'[]'))}catch{FOLLOWED=new Set()}
+function followCup(ev){
+  if(!settings.followCup||FOLLOWED.has(ev.userId))return
+  const tier=book.menu.tiers.slice().sort((a,b)=>a.coins-b.coins)[0]
+  const r=book.treat(ev,tier);if(r.action!=='new')return
+  FOLLOWED.add(ev.userId);if(FOLLOWED.size>20000)FOLLOWED.delete(FOLLOWED.values().next().value)
+  try{localStorage.setItem(FKEY,JSON.stringify([...FOLLOWED]))}catch{}
+  book.note({...ev,giftId:'-',giftName:'フォロー',unitCoins:0,count:1},'注文','フォローのお礼（'+tier.name+'相当）');r.orders.forEach(enqueue);drawLog()
+}
 const SAID=new Map()      // その人のいちばん新しいコメント（メッセージカード用。この配信の間だけ覚える）
 const cardText=s=>Array.from(String(s||'').replace(/\s+/g,' ').trim()).slice(0,26).join('')
 function enqueue(order){
+  (order.toppings||[]).forEach(ensureTop)
   order.name=shortName(order.name);if(order.deluxe)order.message=SAID.get(order.userId)||''
   order.icon=ICONS[hash(order.userId)%ICONS.length]
   const urls=order.avatarUrls&&order.avatarUrls.length?order.avatarUrls:order.avatarUrl?[order.avatarUrl]:[]
@@ -67,7 +78,7 @@ function enqueue(order){
 }
 function applyCurrent(o){        // 制作中の本人の一杯だけを書き換える
   if(cur!==o)return
-  changeLevel(o.quality);active=new Set(o.toppings);badges()
+  o.toppings.forEach(ensureTop);changeLevel(o.quality);active=new Set(o.toppings);badges()
   if(o.sideIndex!==sideIndex)beginDish(o.sideIndex,phase)
 }
 function handle(raw){
@@ -80,6 +91,7 @@ function handle(raw){
     if(r.action==='upgrade-current')applyCurrent(r.order)
     else if(r.action==='upgrade-waiting')show()
     drawLog()
+  }else if(ev.type==='follow'){followCup(ev)
   }else if(ev.type==='like'){
     if(settings.likeBoost&&cur&&cur.live&&cur.userId===ev.userId&&!idle&&t<duration)boost=3
   }else if(ev.type==='chat'){
@@ -129,7 +141,7 @@ window.ChamLive={
   started(p){if(book)book.start(p&&p.live?p:null)},
   served(p){if(book&&p&&p.live)book.finish(p)},
   get random(){return mode!=='demo'},   // デモ以外はカップの種類を毎回ランダムにする
-  guest(p){if(mode!=='demo')Object.assign(p,{live:true,deluxe:false,userId:'guest:'+Date.now(),quality:1,toppings:names.slice(),sideIndex:-1});return p},
+  guest(p){if(mode!=='demo')Object.assign(p,{live:true,deluxe:false,userId:'guest:'+Date.now(),quality:1,toppings:names.slice(0,11),sideIndex:-1});return p},
   inject(ev){if(mode==='mock')handle(ev)},
   get pics(){return PICLOG.slice()},
   get waiting(){return book?book.waiting.length:0}
@@ -138,6 +150,8 @@ ChamLive.ready=fetch('gift-menu.json').then(r=>r.json()).catch(()=>({sides:desse
   fileMenu=ChamCore.cleanMenu(menu)
   // 12-27：保存ずみの表に100コインの豪華な段がなければ、1回だけ足す
   if(!settings.mg3){if(settings.menu&&settings.menu.tiers&&!settings.menu.tiers.some(t=>t.deluxe)){const d=fileMenu.tiers.find(t=>t.deluxe);if(d)settings.menu.tiers.push(copy(d))}settings.mg3=1;write(settings)}
+  // 12-27：追加トッピング・立体ラテアートを保存ずみの表にも1回だけ入れる（同じコイン数の段の中身を新しい表に合わせる）
+  if(!settings.mg4){if(settings.menu&&settings.menu.tiers)for(const t of settings.menu.tiers){const d=fileMenu.tiers.find(x=>x.coins===t.coins);if(d&&d.random){t.toppings=d.toppings.slice();t.kinds=d.kinds;t.random=true}}settings.mg4=1;write(settings)}
   // 保存ずみの表の小皿が古い（品数が少ない）時は、新しい一覧に入れかえる
   if(settings.menu&&(settings.menu.sides||[]).length<fileMenu.sides.length){settings.menu.sides=fileMenu.sides.slice();write(settings)}
   book=new ChamCore.OrderBook({menu:settings.menu||fileMenu,mock:mode==='mock',repeat:settings.repeat,maxWaiting:1000,maxTotal:1000,canEdit})
@@ -153,7 +167,7 @@ document.head.append(h('style',{},`
 main.nobtn footer,main.nobtn #sound,main.nobtn #bgButton{visibility:hidden}
 #bgBtns{display:block;width:100%;margin-top:12px;padding:11px 4px;font-size:13px;border-radius:12px}
 main.nobtn #liveGear,main.nobtn #liveHide,main.nobtn #liveTest,main.nobtn #flipRack{display:none}
-#liveTest button{font-size:2cqw;padding:1.5cqw 0;white-space:nowrap;background:#20302bdf;border-color:#9fd8c088}
+#liveTest{flex-wrap:wrap}#liveTest button{flex:1 0 17%;font-size:2.2cqw;padding:1.5cqw 0;white-space:nowrap;background:#20302bdf;border-color:#9fd8c088}
 #liveSet{width:min(96vw,430px);max-height:94dvh;overflow:auto;padding:16px;text-align:left}
 #liveSet h2{text-align:center}#liveSet h3{margin:16px 0 6px;font-size:13px;color:#ffd9a6}
 #liveSet p{margin:4px 0;line-height:1.5}
@@ -165,7 +179,7 @@ main.nobtn #liveGear,main.nobtn #liveHide,main.nobtn #liveTest,main.nobtn #flipR
 #liveSet input[type=checkbox]{width:18px;height:18px;flex:none}
 #liveSet textarea{width:100%;height:84px;font:11px ui-monospace,monospace}
 #liveSet .tier{border:1px solid #6f5441;border-radius:14px;padding:8px;margin:8px 0;background:#33211a}
-#liveSet .chips{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px}
+#liveSet .chips{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px;max-height:150px;overflow:auto}
 #liveSet .chips button{padding:6px 0;font-size:11px;border-radius:9px}
 #liveSet .log{font-size:11px;border-top:1px solid #5a4334;padding:5px 0;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 #liveSet .log select{font-size:11px;padding:4px}
@@ -203,11 +217,12 @@ function buildTest(){
   const gifts=book.menu.tiers.filter(t=>t.mockId).map(t=>h('button',{textContent:t.coins+Array.from(t.name).slice(0,2).join(''),title:t.name+'（テスト）',onclick:()=>{
     if(!samePerson||!lastTester){testSeq++;lastTester={userId:'TEST-USER-'+testSeq,displayName:TEST_NAMES[(testSeq-1)%TEST_NAMES.length]}}
     handle({type:'gift',eventId:'test-'+Date.now()+'-'+Math.random(),...lastTester,giftId:t.mockId,giftName:t.name,unitCoins:t.coins,count:1})}}))
+  const follow=h('button',{textContent:'フォロー',title:'フォローされた時のテスト（同じ人は1回だけ）',onclick:()=>{if(!samePerson||!lastTester){testSeq++;lastTester={userId:'TEST-USER-'+testSeq,displayName:TEST_NAMES[(testSeq-1)%TEST_NAMES.length]}}handle({type:'follow',eventId:'fol-'+Date.now()+'-'+Math.random(),...lastTester})}})
   const heart=h('button',{textContent:'♥本人',title:'いま作っている人からのいいね',onclick:()=>{if(cur&&cur.userId)handle({type:'like',eventId:'like-'+Date.now(),userId:cur.userId,count:1})}})
   const demo=h('button',{textContent:'▶見本',title:'見本の8件を流す（5杯できれば正常）',onclick:async()=>{
     const text=await fetch('mock-events.jsonl').then(r=>r.text()).catch(()=>'')
     text.trim().split('\n').filter(Boolean).forEach((line,i)=>setTimeout(()=>{try{handle(JSON.parse(line))}catch{}},i*250))}})
-  testBar.replaceChildren(who,...gifts,heart,demo)
+  testBar.replaceChildren(who,...gifts,follow,heart,demo)
 }
 
 // ---------- 設定画面 ----------
@@ -261,7 +276,7 @@ function paint(){
         h('button',{textContent:'全部',onclick:()=>{t.toppings=ChamCore.ALL_TOPPINGS.slice();paint()}}),
         h('input',{type:'checkbox',checked:t.side,onchange:e=>t.side=e.target.checked}),h('span',{textContent:'小皿つき'})),
       h('div',{class:'row'},h('input',{type:'checkbox',checked:!!t.deluxe,onchange:e=>t.deluxe=e.target.checked}),h('span',{textContent:'豪華（大きいカップ＋メッセージカード）'})),
-      h('div',{class:'row'},h('input',{type:'checkbox',checked:!!t.random,onchange:e=>t.random=e.target.checked}),h('span',{textContent:'ランダム（下でえらんだ中から、立体1種類＋ほか2個以上）'})),
+      h('div',{class:'row'},h('input',{type:'checkbox',checked:!!t.random,onchange:e=>t.random=e.target.checked}),h('span',{textContent:'ランダム：立体ラテアート1つ＋トッピング'}),h('input',{type:'number',min:1,max:34,value:t.kinds||2,style:'width:52px',oninput:e=>t.kinds=Number(e.target.value)}),h('span',{textContent:'種類以上'})),
       h('div',{class:'chips'},chips))
   })
   const out=h('textarea',{placeholder:'「書き出し」で今の表がここに出ます。別のPCへ移す時はこの文字を写して「読み込み」。'})
@@ -273,13 +288,14 @@ function paint(){
     note?h('p',{class:'held',textContent:note}):null,
     h('h3',{textContent:'ギフト表（ギフトの名前と単価の両方が合った時だけ、投げた本人の一杯に反映）'}),
     ...tiers,
-    h('div',{class:'row'},h('button',{textContent:'＋ 段を追加',onclick:()=>{m.tiers.push({name:'新しいギフト',coins:1,mockId:'TEST_NEW_'+Date.now(),liveId:null,names:[],quality:1,toppings:[],random:false,deluxe:false,side:false});paint()}}),
+    h('div',{class:'row'},h('button',{textContent:'＋ 段を追加',onclick:()=>{m.tiers.push({name:'新しいギフト',coins:1,mockId:'TEST_NEW_'+Date.now(),liveId:null,names:[],quality:1,toppings:[],random:false,kinds:2,deluxe:false,side:false});paint()}}),
       h('button',{textContent:'最初の表に戻す',onclick:()=>{draft.menu=copy(fileMenu);note='最初の表に戻しました。「保存」で反映します。';paint()}})),
     h('h3',{textContent:'ルール'}),
     h('div',{class:'row'},h('span',{textContent:'同じ人がまた投げた時'}),
       h('select',{style:'flex:1',onchange:e=>draft.repeat=e.target.value},
         h('option',{value:'stack',textContent:'後ろにもう1杯ふえる（1個ごとに1杯・待ちは1000杯まで）',selected:draft.repeat==='stack'}),
         h('option',{value:'upgrade',textContent:'1人1杯（上のギフトなら格上げ・下げない）',selected:draft.repeat==='upgrade'}))),
+    h('div',{class:'row'},h('input',{type:'checkbox',checked:!!draft.followCup,onchange:e=>draft.followCup=e.target.checked}),h('span',{textContent:'フォローで1杯（いちばん安い段と同じ・1人1回だけ）'})),
     h('div',{class:'row'},h('input',{type:'checkbox',checked:!!draft.likeBoost,onchange:e=>draft.likeBoost=e.target.checked}),h('span',{textContent:'いいねで加速（作っている本人のいいねだけ）'})),
     h('div',{class:'row'},h('span',{textContent:'参加キーワード'}),
       h('input',{value:draft.joinKeyword,style:'flex:1',placeholder:'空なら使わない',oninput:e=>draft.joinKeyword=e.target.value}),
@@ -304,7 +320,7 @@ function save(){
   if(!menu.sides.length)menu.sides=fileMenu.sides.slice()
   const ids=menu.tiers.filter(t=>t.liveId).map(t=>t.liveId+':'+t.coins)
   if(new Set(ids).size!==ids.length){note='同じ本番IDと単価の段が2つあります。どちらかを直してください。';return paint()}
-  const next={...settings,repeat:draft.repeat,likeBoost:!!draft.likeBoost,joinKeyword:String(draft.joinKeyword||'').slice(0,20),
+  const next={...settings,followCup:!!draft.followCup,repeat:draft.repeat,likeBoost:!!draft.likeBoost,joinKeyword:String(draft.joinKeyword||'').slice(0,20),
     joinTier:Math.min(menu.tiers.length-1,Number(draft.joinTier)||0),menu,mode:draft.mode}
   if(!write(next)){note='このブラウザでは保存できませんでした（ページを閉じると元に戻ります）。'}
   settings=next
