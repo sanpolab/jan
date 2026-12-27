@@ -75,7 +75,7 @@ header{font-size:5.1cqw;text-shadow:0 1px 5px #170900}
 @media(max-width:540px){#bgGrid{grid-template-columns:repeat(3,1fr);gap:6px}#bgGrid img{height:18dvh}#bgPicker{padding:12px}}
 </style><main><div id=stage><div id=room><aside id=rack></aside><div id=dessertPlate class=dessert hidden></div><div id=tray><canvas id=pot width=800 height=800></canvas><div class=bowl></div><canvas id=scene style='width:600px' width=1200 height=1420></canvas><canvas id=treats width=800 height=840 hidden></canvas></div></div></div><section><header>Cham Café<button id=sound>♫ ASMR OFF</button><button id=bgButton aria-haspopup="dialog">背景</button><small id=count></small></header><nav id=q></nav><button id="flipRack" hidden>棚</button><article><span id=statusText></span><b id=who></b><progress id=bar max=1></progress></article><footer><label>＋ 写真<input id=file hidden type=file accept="image/*"></label><button id=like>♥ 加速</button><button id=detail>標準 ▾</button><button id=cupType>白磁</button><button id=gold>✦ 金箔</button><button id=dessertButton>小皿</button></footer></section></main><dialog id=pick><h2>トッピング</h2><p>好きな組み合わせを選んでください</p><div id=list></div><div><button id=allOn>全部のせ</button><button id=allOff>なし</button><button id=done>決定</button></div></dialog><dialog id=dessertMenu><button class=exit aria-label="閉じる" onclick="this.parentNode.close()">×</button><h2>サイドメニュー</h2><p>選んだ一皿をラテに添えます</p><div class=options></div></dialog><dialog id=bgPicker aria-labelledby=bgTitle><h2 id=bgTitle>背景を選ぶ</h2><button id=bgClose aria-label="閉じる">×</button><p id=bgHelp></p><div id=bgGrid></div></dialog><script src="backgrounds.js"></script><script src="sides.js"></script><script src="finish.js"></script>
 <script src="rig.js"></script><script src="live/core.js"></script><script src="live/bridge.js"></script><script>
-const VER='1227-155135'
+const VER='1227-155757'
 let ac,master,stream,playing=false,buffers=[],enabled=false,quality=1,baseLevel=1,refresh=false
 const clips=['pour','set'].map(key=>fetch(key+'.mp3').then(r=>r.arrayBuffer()))
 sound.onclick=async()=>{
@@ -140,8 +140,10 @@ const styles=['白磁','翡翠','紺碧','朱陶']
 let style=0
 function cupStyle(v){style=v%styles.length;prevAngle=-1;cupType.textContent='☕ '+styles[style]+' ↻'}
 cupType.onclick=()=>cupStyle(style+1)
-function rest(){cur=null;idle=true;phase=hold=0;t=0;boost=0;bar.value=0;who.textContent='';beginDish(-1);ChamLive.started(null);cupStyle(n);tray.classList.add('empty');stage.parentNode.classList.add('waiting');show()}
-function next(){cupStyle(n)
+let nextCup=-1
+function rollCup(){let v=style;for(let i=0;i<8&&v===style;i++)v=Math.floor(Math.random()*styles.length);return v}   /* 前の一杯とちがうカップをランダムに */
+function rest(){cur=null;idle=true;phase=hold=0;t=0;boost=0;bar.value=0;who.textContent='';beginDish(-1);ChamLive.started(null);nextCup=ChamLive.random?rollCup():n;cupStyle(nextCup);tray.classList.add('empty');stage.parentNode.classList.add('waiting');show()}
+function next(){cupStyle(!ChamLive.random?n:nextCup>=0?nextCup:rollCup());nextCup=-1
 
 if(cur?.demo)queue.push(cur);cur=queue.shift();phase=hold=0;changeLevel(baseLevel);bar.value=0;reserve();show();t=0;shine=false;boost=0;n++;if(cur.live){changeLevel(cur.quality);active=new Set(cur.toppings);badges();beginDish(cur.sideIndex)}else beginDish();ChamLive.started(cur);who.textContent=cur.name+' さん';m.clearRect(0,0,600,600)
 a.fillStyle='#493022';a.fillRect(0,0,600,600)

@@ -4,6 +4,16 @@
 'use strict'
 
 const ALL_TOPPINGS=['ココア','シナモン','チョコソース','キャラメル','ホイップ','マシュマロ','いちご','名前チョコ','金箔','花びら','泡の猫']
+// 立体の素材で出るもの（1杯に1種類だけのせる）。それ以外は粉・ソース・金箔
+const SOLID=['ホイップ','マシュマロ','いちご','名前チョコ','花びら','泡の猫']
+// その段で使える仕上げの中から、立体を1種類＋それ以外を2個以上、毎回ちがう組み合わせでえらぶ
+function rollToppings(list,rand=Math.random){
+  const solid=list.filter(n=>SOLID.includes(n)),flat=list.filter(n=>!SOLID.includes(n)),out=[]
+  if(solid.length)out.push(solid[Math.floor(rand()*solid.length)%solid.length])
+  const want=Math.min(flat.length,2+Math.floor(rand()*Math.max(1,flat.length-1))),bag=flat.slice()
+  for(let i=0;i<want;i++)out.push(bag.splice(Math.floor(rand()*bag.length)%bag.length,1)[0])
+  return ALL_TOPPINGS.filter(n=>out.includes(n))
+}
 
 // ---------- 対応表 ----------
 function cleanMenu(raw){
@@ -16,6 +26,7 @@ function cleanMenu(raw){
     quality:Math.max(0,Math.min(2,Math.round(Number(t.quality)||0))),
     toppings:ALL_TOPPINGS.filter(n=>(t.toppings||[]).includes(n)),
     names:[...new Set((Array.isArray(t.names)?t.names:[]).map(x=>String(x).trim().slice(0,24)).filter(Boolean))].slice(0,12),
+    random:!!t.random,
     side:!!t.side
   })).filter(t=>t.name&&Number.isFinite(t.coins)&&t.coins>0)
   return {sides,tiers}
@@ -109,7 +120,7 @@ class Receiver{
 class OrderBook{
   constructor({menu,mock=false,repeat='upgrade',maxWaiting=3,maxTotal=1000,canEdit=()=>false}={}){
     this.menu=cleanMenu(menu);this.mock=mock;this.repeat=repeat;this.maxWaiting=maxWaiting;this.maxTotal=maxTotal;this.canEdit=canEdit
-    this.waiting=[];this.current=null;this.sideSlot=0;this.log=[]
+    this.waiting=[];this.current=null;this.sideSlot=0;this.log=[];this.rand=Math.random
   }
   setMenu(menu){this.menu=cleanMenu(menu)}
   rank(tier){return tier.coins*1000+this.menu.tiers.indexOf(tier)}
@@ -119,7 +130,7 @@ class OrderBook{
   }
   fill(order,tier){
     order.menu=tier.name;order.coins=tier.coins;order.rank=this.rank(tier);order.quality=tier.quality
-    order.toppings=[...tier.toppings]
+    order.toppings=tier.random?rollToppings(tier.toppings,this.rand):[...tier.toppings]
     const sides=this.menu.sides
     if(tier.side&&sides.length){if(!(order.sideIndex>=0))order.sideIndex=this.sideSlot++%sides.length}
     else order.sideIndex=-1
@@ -160,7 +171,7 @@ class OrderBook{
   finish(order){if(this.current===order)this.current=null}
 }
 
-const api={ALL_TOPPINGS,norm,sameGift,cleanMenu,findTier,makeOrder,fromTikEvent,Receiver,OrderBook}
+const api={ALL_TOPPINGS,SOLID,rollToppings,norm,sameGift,cleanMenu,findTier,makeOrder,fromTikEvent,Receiver,OrderBook}
 root.ChamCore=api
 if(typeof module==='object'&&module.exports)module.exports=api
 })(typeof globalThis!=='undefined'?globalThis:this)

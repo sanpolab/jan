@@ -22,7 +22,8 @@
         "ばら",
         "ローズ",
         "rose"
-      ]
+      ],
+      "random": false
     },
     {
       "name": "フィンガーハート",
@@ -35,7 +36,8 @@
       "names": [
         "フィンガーハート",
         "fingerheart"
-      ]
+      ],
+      "random": false
     },
     {
       "name": "ローザー",
@@ -59,7 +61,8 @@
         "ローザ",
         "ローザー",
         "rosa"
-      ]
+      ],
+      "random": true
     },
     {
       "name": "香水",
@@ -84,7 +87,8 @@
       "names": [
         "香水",
         "perfume"
-      ]
+      ],
+      "random": true
     },
     {
       "name": "ドーナツ",
@@ -111,7 +115,8 @@
         "ドーナッツ",
         "doughnut",
         "donut"
-      ]
+      ],
+      "random": true
     }
   ]
 }

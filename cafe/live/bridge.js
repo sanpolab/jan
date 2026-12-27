@@ -13,6 +13,8 @@ const write=v=>{try{localStorage.setItem(KEY,JSON.stringify(v));return true}catc
 let settings=read()
 // 12-27：同じ人がまた投げたら、後ろにもう1杯ふえる形を標準にする（1回だけ直して、あとは設定で変えられる）
 if(!settings.mg1){settings.repeat='stack';settings.mg1=1;write(settings)}
+// 12-27：仕上げをランダムにする（保存ずみの表にも1回だけ入れる。あとは設定で段ごとに変えられる）
+if(!settings.mg2){if(settings.menu&&settings.menu.tiers)settings.menu.tiers.forEach(t=>{if((t.toppings||[]).length)t.random=true});settings.mg2=1;write(settings)}
 const asked=new URLSearchParams(location.search).get('mode')
 const mode=['demo','mock','live'].includes(asked)?asked:['demo','mock','live'].includes(settings.mode)?settings.mode:'live'
 const copy=x=>JSON.parse(JSON.stringify(x))
@@ -121,6 +123,7 @@ window.ChamLive={
   waitText(){return mode==='mock'?'テスト用ギフトを待っています':'ギフトをお待ちしています'},
   started(p){if(book)book.start(p&&p.live?p:null)},
   served(p){if(book&&p&&p.live)book.finish(p)},
+  get random(){return mode!=='demo'},   // デモ以外はカップの種類を毎回ランダムにする
   guest(p){if(mode!=='demo')Object.assign(p,{live:true,userId:'guest:'+Date.now(),quality:1,toppings:names.slice(),sideIndex:-1});return p},
   inject(ev){if(mode==='mock')handle(ev)},
   get pics(){return PICLOG.slice()},
@@ -248,6 +251,7 @@ function paint(){
         h('button',{textContent:'なし',onclick:()=>{t.toppings=[];paint()}}),
         h('button',{textContent:'全部',onclick:()=>{t.toppings=ChamCore.ALL_TOPPINGS.slice();paint()}}),
         h('input',{type:'checkbox',checked:t.side,onchange:e=>t.side=e.target.checked}),h('span',{textContent:'小皿つき'})),
+      h('div',{class:'row'},h('input',{type:'checkbox',checked:!!t.random,onchange:e=>t.random=e.target.checked}),h('span',{textContent:'ランダム（下でえらんだ中から、立体1種類＋ほか2個以上）'})),
       h('div',{class:'chips'},chips))
   })
   const out=h('textarea',{placeholder:'「書き出し」で今の表がここに出ます。別のPCへ移す時はこの文字を写して「読み込み」。'})
@@ -259,7 +263,7 @@ function paint(){
     note?h('p',{class:'held',textContent:note}):null,
     h('h3',{textContent:'ギフト表（ギフトの名前と単価の両方が合った時だけ、投げた本人の一杯に反映）'}),
     ...tiers,
-    h('div',{class:'row'},h('button',{textContent:'＋ 段を追加',onclick:()=>{m.tiers.push({name:'新しいギフト',coins:1,mockId:'TEST_NEW_'+Date.now(),liveId:null,names:[],quality:1,toppings:[],side:false});paint()}}),
+    h('div',{class:'row'},h('button',{textContent:'＋ 段を追加',onclick:()=>{m.tiers.push({name:'新しいギフト',coins:1,mockId:'TEST_NEW_'+Date.now(),liveId:null,names:[],quality:1,toppings:[],random:false,side:false});paint()}}),
       h('button',{textContent:'最初の表に戻す',onclick:()=>{draft.menu=copy(fileMenu);note='最初の表に戻しました。「保存」で反映します。';paint()}})),
     h('h3',{textContent:'ルール'}),
     h('div',{class:'row'},h('span',{textContent:'同じ人がまた投げた時'}),
