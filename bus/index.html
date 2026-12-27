@@ -48,7 +48,7 @@ canvas{display:block;width:100%;height:100%}
    ・ギフトの受け取りは TikFinity（このパソコンの中の ws://localhost:21213）。APIキーは使わない
    ・ためし用のキー：0＝人 1＝誰か 2＝追われる人 3＝テケテケ 4＝くねくね 5＝人だったもの 6＝八尺様 7＝殺人鬼 8＝巨体 9＝黄金の紳士 M＝人だったもの Q＝ピエロ W＝口裂け女 E＝溶接マスクの大男 R＝Tレックス A＝一つ目の手 S＝能面グモ D＝三つ面 F＝鳥かご頭 G＝大口 H＝人形首 J＝花面
    ・絵は img フォルダ：frame＝内装（扉の所は透明）、c_＊＝扉の外の景色、door_l / door_r＝扉、h1〜h6＝人、m1〜m6＝人に化けたもの、ほかは名前のとおり */
-const VER='1227-155000';
+const VER='1227-172000';
 const Q=new URLSearchParams(location.search), num=(k,d)=>Q.get(k)!=null?+Q.get(k):d;
 const W=1080, H=1920, AUTO=Q.get('auto')!=='0', MAXP0=15, TOP=num('top',50);
 const PORT=Q.get('yoko')!=='1', LS=PORT?1080:1920, LT=PORT?1920:1080;   /* 2026-12-25：縦画面（1080×1920）がふつう。?yoko=1 で前の横画面 */   /* 駅のゲームは横向き（1920×1080）。まん中にドア、左右に電車の中 */
@@ -267,11 +267,12 @@ try{ const o=JSON.parse(localStorage.getItem('bus_stats')||'null'); if(o){ S.win
 function save(){ try{ localStorage.setItem('bus_stats',JSON.stringify({win:S.win,go:S.go,need:S.need,v2:1})); }catch(e){} }
 function msg(s,col){ S.msgs.push({s,col:col||'#fff',t:0}); if(S.msgs.length>3) S.msgs.shift(); }
 if(num('hands',0)>0) need('hands'); const HANDON=num('hands',0)>0, SCRON=num('scr',0)>0;   /* 窓をたたく手と、窓のひっかき傷は、いったん消してある（2026-12-27）。キャラごとの専用の動きを作ってから入れ直す。?hands=1 / ?scr=1 で前の形を出せる */
+const GLHOLD=num('glhold',2.4);   /* 専用の動きがある化け物を締め出した時、発車までに見せる秒数 */
 const LOGT=num('logt',3.5);   /* 「◯◯さん 化け物を送りこんだ！」の札が出ている秒数（2026-12-27：景色が見えないので 20秒→3.5秒） */
 function logLine(owner,tx,jam,n){ if(!owner||owner==='みんな') return; n=n||1; const L=S.log, a=L[0]; if(a&&a.name===owner&&a.tx===tx&&a.t<4){ a.n+=n; a.t=0; a.pop=1; return; } L.unshift({name:owner,tx,jam:!!jam,n,t:0,pop:1}); if(L.length>3) L.length=3; }   /* 札に出す記録（新しい順に3つ。妨害＝黒っぽい札、お助け＝明るい札。同じ人が続けた時は ×数 にまとめる） */
 function addQueue(kind,owner,n,pic){ n=Math.min(30,Math.max(1,n|0)); if(kind!=='rand'){ const hu=kind==='human'||kind==='gold'; logLine(owner,hu?'人間を送りこんだ！':'化け物を送りこんだ！',!hu,n); } if(pic) loadFace(pic); for(let i=0;i<n;i++) S.queue.push({kind,owner,pic}); }
 
-function mk(type,owner,delay){ const T=TYPE[type], i=Math.floor(Math.random()*T.imgs.length), img=T.imgs[i], vk=VM[img]?img:(VM[type]?type:null); if(vk){ need('v_'+vk); if(VM[vk].ln) need('l_'+vk); } if(T.morph&&VM['x'+img.slice(1)]) need('v_x'+img.slice(1));
+function mk(type,owner,delay){ const T=TYPE[type], i=Math.floor(Math.random()*T.imgs.length), img=T.imgs[i], vk=VM[img]?img:(VM[type]?type:null); if(vk){ need('v_'+vk); if(VM[vk].ln) need('l_'+vk); if(GLON&&GL[vk]&&T.kind==='mon') need('g_'+vk); } if(T.morph&&VM['x'+img.slice(1)]) need('v_x'+img.slice(1));
   return {type,T,img,h:T.hs[i],owner,t:-delay,at:Math.random()*3,dur:rnd(T.dur[0],T.dur[1]),lane:rnd(-75,75),state:'come',rate:1,mp:rnd(.55,.76),it:0,near:false,stompT:0,snd:null,fv:T.fs?T.fs[1]:0,gj:0,gt:0,side:Math.random()<.5?0:1,ent:(ENT[type]&&Math.random()<ENTP)?pick(ENT[type]):null,p0:rnd(.5,.66)}; }
 const ENTP=num('ent',.35);
 function rollKind(extra){ /* extra＝扉を開けっぱなしにして待った回数。増えるほど人ではないものが来やすい */
@@ -323,7 +324,7 @@ function update(dt){ S.t+=dt; for(const q of S.parts){ q.vy+=q.g*dt; q.x+=q.vx*d
   const hot=S.vis.some(v=>v.state==='come'&&v.t>0&&shown(v)&&vp(v)>.3);
   S.flick-=dt; if(S.flick<=0){ S.flick=hot?rnd(.3,1.1):rnd(.6,3.5); S.blk=Math.random()<(hot?.75:.5)?rnd(.04,hot?.16:.12):0; } S.blk=Math.max(0,S.blk-dt);
   /* ガラスに張りついたもの：ときどき叩く */
-  for(const v of S.vis) if(v.state==='glass'){ v.at+=dt; v.gj=Math.max(0,v.gj-dt*1.3); if(S.st!=='over'&&Math.random()<dt*(v.T.kind==='mon'?1.4:.9)){ v.gj=.7; if(SCRON&&v.T.kind==='mon'&&!S.broken[(v.lane||0)>0?1:0]&&S.scr.length<16&&Math.random()<.6){ const dn=Math.random()<.75; S.scr.push({side:(v.lane||0)>0?1:0,x:rnd(.18,.82),y:dn?rnd(.08,.5):rnd(.5,.9),ang:(dn?1:-1)*(Math.PI/2+rnd(-.5,.5)),len:rnd(150,300),t:0,n:3+Math.floor(Math.random()*2),sp:rnd(13,19),bend:rnd(-.25,.25)}); se('creak',.38); } else { se(v.T.kind==='mon'?'thud':'bang',v.T.kind==='mon'?.5:.25); if(v.T.kind==='mon') S.shake=Math.max(S.shake,.2); } } }   /* 化け物は、窓を叩くほかに、爪でひっかいて傷を残す（2026-12-25） */
+  for(const v of S.vis) if(v.state==='glass'){ v.at+=dt; v.gc=(v.gc||0)+dt; v.gj=Math.max(0,v.gj-dt*1.3); if(S.st!=='over'&&Math.random()<dt*(v.T.kind==='mon'?1.4:.9)){ v.gj=.7; if(SCRON&&v.T.kind==='mon'&&!S.broken[(v.lane||0)>0?1:0]&&S.scr.length<16&&Math.random()<.6){ const dn=Math.random()<.75; S.scr.push({side:(v.lane||0)>0?1:0,x:rnd(.18,.82),y:dn?rnd(.08,.5):rnd(.5,.9),ang:(dn?1:-1)*(Math.PI/2+rnd(-.5,.5)),len:rnd(150,300),t:0,n:3+Math.floor(Math.random()*2),sp:rnd(13,19),bend:rnd(-.25,.25)}); se('creak',.38); } else { se(v.T.kind==='mon'?'thud':'bang',v.T.kind==='mon'?.5:.25); if(v.T.kind==='mon') S.shake=Math.max(S.shake,.2); } } }   /* 化け物は、窓を叩くほかに、爪でひっかいて傷を残す（2026-12-25） */
   if(S.st==='move'){ if(S.idle){ if(S.queue.length){ startMove(); } return; } S.shaftY+=dt*1500;
     if(S.t>.48){ if(!S.pre&&S.floor===S.target+1&&S.target>1){ planStop(); S.pre=true; } S.ft+=dt; if(S.ft>=.42){ S.ft=0; if(S.floor>S.target) S.floor--; if(S.floor<=S.target) arrive(); } } }
   else if(S.st==='opening'){ S.D=Math.max(0,1-S.t/.6); moveVis(dt); if(S.st==='opening'&&S.D<=0){ S.st='wait'; S.t=0; S.calm=0; } }
@@ -334,7 +335,7 @@ function update(dt){ S.t+=dt; for(const q of S.parts){ q.vy+=q.g*dt; q.x+=q.vx*d
       else { S.st='hold'; S.t=0; S.lastHit=S.vis.some(v=>v.state==='glass')?0:-9; } } }
   else if(S.st==='hold'){ moveVis(dt*2.2); if(S.st!=='hold') return;
     for(const v of S.vis) if(v.state==='glass'){ v.gt+=dt; if(v.T.smash&&!v.sm&&v.gt>.75&&!S.broken[v.side]){ v.sm=true; S.broken[v.side]=true; se('glassb',.6); S.shake=.9; S.flash=.35; burst(OX+(v.side?OW-160:160),OY+326,30,'glass'); S.pn=1+S.vis.filter(o=>o!==v&&o.T.smash&&(o.state==='glass'||o.state==='come')).length; S.st='pry'; S.pmode='win'; S.t=0; S.G=.3; S.pryT=0; S.pryWait=0; S.pv=v; for(const o of S.vis) if(o!==v&&o.T.smash&&(o.state==='glass'||o.state==='come')){ stop(o.snd); o.state='gone'; } return; } }
-    const left=S.vis.some(v=>v.state==='come'); if((!left&&S.t>.45&&S.t-S.lastHit>.95)||S.t>3.2){ for(const v of S.vis) if(v.state==='come'){ stop(v.snd); v.state='gone'; } startMove(); } }
+    const left=S.vis.some(v=>v.state==='come'), gl=S.vis.some(v=>glKey(v)); if((!left&&S.t>.45&&S.t-S.lastHit>(gl?GLHOLD:.95))||S.t>(gl?GLHOLD+2.6:3.2)){ for(const v of S.vis) if(v.state==='come'){ stop(v.snd); v.state='gone'; } startMove(); } }
   else if(S.st==='pry'){ const v=S.pv; if(S.t<S.pryWait){ v.stompT-=dt; if(v.stompT<=0){ v.stompT=.55; se('giant',.7); S.shake=.3; } return; }
     const win=S.pmode==='win', pn=Math.min(5,S.pn||1), boss=!win&&S.pb>0; S.pryT+=dt; S.G=Math.min(1,S.G+dt*(boss?.26:win?.36:.3)*(1+.3*(pn-1)));   /* pn体いると、押してくる力が強くなり、耐える時間ものびる */ if(!win) S.D=1-S.G*.42; v.stompT-=dt; v.at+=dt; if(v.stompT<=0){ v.stompT=.5; se(win?'thud':'kick',.7); S.shake=.5; if(Math.random()<.4) se('growl',.6); }
     if(S.G>=1){ if(!win) S.D=.5; gameOver(v); } else if(boss?S.pc>=S.pneed:S.pryT>=(win?3.0:3.6)+1.5*(pn-1)){ S.D=1; v.state='gone'; if(!win) se('shut',.6); msg((v.owner?cut(v.owner,8)+'さんの ':'')+NH+(win?' を追い払った':' を押さえきった'),'#ff9a8a'); S.st='hold'; S.t=0; S.lastHit=-9; } }
@@ -370,7 +371,21 @@ function drawOne(v,dyx,corr){ if(v.state!=='come'||v.t<=0||SIL1<=0) return drawO
   if(f<1){ SILA=1-f; drawOne0(v,dyx,corr); SILA=1; }
   const hm=v.T.kind==='human'||(v.T.morph&&!v.mo), pv=Object.create(v); if(v.silk==null) v.silk=Math.floor(Math.random()*6); if(!hm){ pv.type='human'; pv.T=TYPE.human; pv.img=TYPE.human.imgs[v.silk]; pv.h=TYPE.human.hs[v.silk]; pv.mo=false; } pv.face=null;
   SILA=f; SILB=true; try{ drawOne0(pv,dyx,corr); } finally { SILA=1; SILB=false; } }
-function drawOne0(v,dyx,corr){ if(v.state!=='come'&&v.state!=='in'&&v.state!=='glass') return; if(v.t<=0&&v.state==='come') return; const o=src(v); if(!o) return;
+/* ---- 締め出された化け物が、窓の向こうに張りつく専用の動き（2026-12-27。img/g_＊.webp＝横8こまずつ、1こま216×288、1秒10こま。Klingの動画から作った。丸のこ（saw）だけは1枚絵の切り貼り） ---- */
+const GL={welder: 43, neko: 37, killer: 37, icon: 39, nui: 40, trex: 42, kuchi: 40, teke: 28, kune: 42, saw: 40}, GLW=216, GLH=288, GLC=8, GLF=10, GLON=num('gl',1)>0;
+const GHD=[[0.4803,0.4375,0.1823],[0.5648,0.3568,0.2943],[0.5949,0.3776,0.3082],[0.5926,0.3724,0.303],[0.5914,0.3681,0.2969],[0.5914,0.3689,0.2977],[0.5926,0.3707,0.3012],[0.5602,0.3715,0.3021],[0.5926,0.3724,0.303],[0.5926,0.3733,0.3038],[0.5926,0.3741,0.3047],[0.5926,0.3724,0.303],[0.5926,0.3715,0.3021],[0.5602,0.3698,0.3003],[0.5926,0.3681,0.2986],[0.5602,0.3698,0.2986],[0.5914,0.3733,0.3003],[0.5903,0.3767,0.3003],[0.5891,0.3819,0.3021],[0.5012,0.3984,0.296],[0.485,0.4965,0.1858],[0.485,0.4679,0.2005],[0.485,0.4427,0.2292],[0.4896,0.4453,0.2578],[0.4919,0.4523,0.2405],[0.4873,0.4566,0.2361],[0.4873,0.4583,0.2344],[0.5197,0.4523,0.2509],[0.5312,0.4436,0.2595],[0.5266,0.4358,0.2561],[0.4896,0.4392,0.2361],[0.4896,0.4644,0.2318],[0.4896,0.447,0.2335],[0.4896,0.4323,0.2344],[0.5012,0.4401,0.2717],[0.4896,0.4592,0.2335],[0.4896,0.4444,0.2344],[0.522,0.4306,0.2526],[0.4896,0.4401,0.2352]];   /* 顔つき：こまごとの、アイコンをはる丸の位置（横, たて, 半径。こまの大きさに対する割合） */
+const glKey=v=>{ if(!GLON||!v||v.state!=='glass'||!v.T||v.T.kind!=='mon') return null; const k=vkey(v)||v.img; return GL[k]?k:null; };
+function glassClip(v,corr){ const k=glKey(v); if(!k||!ok('g_'+k)) return false;
+  const n=GL[k], per=2*(n-1), f0=Math.floor((v.gc||0)*GLF)%per, f=f0>=n?per-f0:f0, sx=(f%GLC)*GLW, sy=Math.floor(f/GLC)*GLH;
+  const all=S.vis.concat(S.ghost||[]).filter(o=>glKey(o)), two=all.length>1, i=Math.max(0,all.indexOf(v)); if(v.gsd==null) v.gsd=two?i%2:((v.lane||0)>0?1:0); if(two&&all.some(o=>o!==v&&o.gsd===v.gsd&&all.indexOf(o)<i)) v.gsd=1-v.gsd; const sd=v.gsd;   /* 窓は左右2枚。1体は片方の窓に張りつく（まん中は柱で顔がかくれるため） */
+  const w=OW*.66, h=w*GLH/GLW, jx=(Math.random()-.5)*22*(v.gj||0), jy=(Math.random()-.5)*14*(v.gj||0), x=(sd?OX+500:OX+160)-w/2+jx, y=OY+22+jy;
+  const am=(S.peek>0)?['255,25,25',.62,.1]:(AMB[corr||S.corr]||AMB.st_under);
+  g.save(); g.beginPath(); g.rect(sd?OX+OW/2:OX-40,OY-60,OW/2+40,OH+60); g.clip();
+  if(k==='icon'){ const hd=GHD[Math.min(GHD.length-1,f)], fx=x+hd[0]*w, fy=y+hd[1]*h, fr=hd[2]*h*1.04; g.save(); g.beginPath(); g.arc(fx,fy,fr,0,7); g.clip(); g.fillStyle='#1b1517'; g.fillRect(fx-fr,fy-fr,fr*2,fr*2);
+    if(v.face&&v.face.ok){ const fi=v.face.im, iw=fi.naturalWidth, ih=fi.naturalHeight, sq=Math.min(iw,ih); g.drawImage(fi,(iw-sq)/2,(ih-sq)/2,sq,sq,fx-fr,fy-fr,fr*2,fr*2); g.fillStyle=`rgba(${am[0]},${Math.min(.8,am[1]*1.1)})`; g.fillRect(fx-fr,fy-fr,fr*2,fr*2); }
+    const rg=g.createRadialGradient(fx,fy,fr*.55,fx,fy,fr); rg.addColorStop(0,'rgba(0,0,0,0)'); rg.addColorStop(1,'rgba(0,0,0,.6)'); g.fillStyle=rg; g.fillRect(fx-fr,fy-fr,fr*2,fr*2); g.restore(); }
+  const T2=prep(IMG['g_'+k],sx,sy,GLW,GLH,.1,am); g.drawImage(T2,x,y,w,h); g.restore(); return true; }
+function drawOne0(v,dyx,corr){ if(v.state!=='come'&&v.state!=='in'&&v.state!=='glass') return; if(v.t<=0&&v.state==='come') return; if(v.state==='glass'&&!SILB&&glassClip(v,corr)) return; const o=src(v); if(!o) return;
   const wk=v.state==='in'?null:(v.mo&&!VM['x'+v.img.slice(1)]?WK.xmo:WK[v.type]), w=wk?2*Math.PI*wk.hz:0, ph=v.at*w/2;
   let s, al=SILA, dy=dyx||0, jx=0, jy=0, dk;
   if(v.state==='glass'){ s=1.03; jx=(Math.random()-.5)*26*v.gj; jy=(Math.random()-.5)*18*v.gj; dk=.18; if(v.h<.7) dy-=OH*.2; }
