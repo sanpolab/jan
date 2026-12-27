@@ -48,7 +48,7 @@ canvas{display:block;width:100%;height:100%}
    ・ギフトの受け取りは TikFinity（このパソコンの中の ws://localhost:21213）。APIキーは使わない
    ・ためし用のキー：0＝人 1＝誰か 2＝追われる人 3＝テケテケ 4＝くねくね 5＝人だったもの 6＝八尺様 7＝殺人鬼 8＝巨体 9＝黄金の紳士 M＝人だったもの Q＝ピエロ W＝口裂け女 E＝溶接マスクの大男 R＝Tレックス A＝一つ目の手 S＝能面グモ D＝三つ面 F＝鳥かご頭 G＝大口 H＝人形首 J＝花面
    ・絵は img フォルダ：frame＝内装（扉の所は透明）、c_＊＝扉の外の景色、door_l / door_r＝扉、h1〜h6＝人、m1〜m6＝人に化けたもの、ほかは名前のとおり */
-const VER='1227-153500';
+const VER='1227-155000';
 const Q=new URLSearchParams(location.search), num=(k,d)=>Q.get(k)!=null?+Q.get(k):d;
 const W=1080, H=1920, AUTO=Q.get('auto')!=='0', MAXP0=15, TOP=num('top',50);
 const PORT=Q.get('yoko')!=='1', LS=PORT?1080:1920, LT=PORT?1920:1080;   /* 2026-12-25：縦画面（1080×1920）がふつう。?yoko=1 で前の横画面 */   /* 駅のゲームは横向き（1920×1080）。まん中にドア、左右に電車の中 */
@@ -72,7 +72,7 @@ function pix(){ if(!PX||g!==G0) return; LG.imageSmoothingEnabled=true; LG.drawIm
   if(PX<3){ /* 鮮明な設定：色は減らさず、ざらつきだけ軽く乗せる（軽い処理） */ LG.save(); LG.globalAlpha=.09; LG.globalCompositeOperation='overlay'; LG.fillStyle=LG.createPattern(NZ[Math.floor(Math.random()*3)],'repeat'); LG.translate(-Math.random()*128,-Math.random()*128); LG.fillRect(0,0,LW+128,LH+128); LG.restore(); g.save(); g.setTransform(1,0,0,1,0,0); g.imageSmoothingEnabled=false; g.drawImage(LC,0,0,W,H); g.imageSmoothingEnabled=true; g.restore(); return; } const d=LG.getImageData(0,0,LW,LH), a=d.data; let i=0; for(let y=0;y<LH;y++) for(let x=0;x<LW;x++,i+=4){ const t=(BAY[(y&3)*4+(x&3)]/16-.5)*QS+(Math.random()-.5)*14; a[i]=Math.round((a[i]+t)/QS)*QS; a[i+1]=Math.round((a[i+1]+t)/QS)*QS; a[i+2]=Math.round((a[i+2]+t)/QS)*QS; } LG.putImageData(d,0,0); g.save(); g.setTransform(1,0,0,1,0,0); g.imageSmoothingEnabled=false; g.drawImage(LC,0,0,W,H); g.imageSmoothingEnabled=true; g.restore(); }   /* 「閉」ボタンの場所と半径 */
 
 /* ---- 絵 ---- */
-const NAMES=['train','ofuda','door_l','door_r','door_lb','door_rb','shards','rubble','btn0','btn1','plate','tag_d','tag_l','train_v','bus_room','fare','hands','st_under','st_sea','st_rain','st_snow','st_sakura','st_summer','c_red','giant','x3','x6'];
+const NAMES=['train','ofuda','door_l','door_r','door_lb','door_rb','shards','rubble','btn0','btn1','plate','tag_d','tag_l','train_v','bus_room','fare','st_under','st_sea','st_rain','st_snow','st_sakura','st_summer','c_red','giant','x3','x6'];
 const IMG={};
 function need(k){ if(!IMG[k]){ const im=new Image(); im.src='img/'+k+'.webp'; IMG[k]=im; } }   /* 動きのコマ絵（v_＊、l_＊）は大きいので、出番が来た時に読みこむ */
 for(const k of NAMES) need(k);
@@ -266,6 +266,7 @@ const S={st:'move',t:0,floor:TOP,target:TOP,ft:0,pass:0,win:0,D:1,vis:[],ghost:[
 try{ const o=JSON.parse(localStorage.getItem('bus_stats')||'null'); if(o){ S.win=o.v2?(o.win|0):Math.max(0,o.win|0); S.go=o.go|0; if(o.need>=1&&o.need<=100) S.need=o.need|0; } }catch(e){}   /* 前の決まりで付いたマイナスは、最初の1回だけ 0 に戻す */
 function save(){ try{ localStorage.setItem('bus_stats',JSON.stringify({win:S.win,go:S.go,need:S.need,v2:1})); }catch(e){} }
 function msg(s,col){ S.msgs.push({s,col:col||'#fff',t:0}); if(S.msgs.length>3) S.msgs.shift(); }
+if(num('hands',0)>0) need('hands'); const HANDON=num('hands',0)>0, SCRON=num('scr',0)>0;   /* 窓をたたく手と、窓のひっかき傷は、いったん消してある（2026-12-27）。キャラごとの専用の動きを作ってから入れ直す。?hands=1 / ?scr=1 で前の形を出せる */
 const LOGT=num('logt',3.5);   /* 「◯◯さん 化け物を送りこんだ！」の札が出ている秒数（2026-12-27：景色が見えないので 20秒→3.5秒） */
 function logLine(owner,tx,jam,n){ if(!owner||owner==='みんな') return; n=n||1; const L=S.log, a=L[0]; if(a&&a.name===owner&&a.tx===tx&&a.t<4){ a.n+=n; a.t=0; a.pop=1; return; } L.unshift({name:owner,tx,jam:!!jam,n,t:0,pop:1}); if(L.length>3) L.length=3; }   /* 札に出す記録（新しい順に3つ。妨害＝黒っぽい札、お助け＝明るい札。同じ人が続けた時は ×数 にまとめる） */
 function addQueue(kind,owner,n,pic){ n=Math.min(30,Math.max(1,n|0)); if(kind!=='rand'){ const hu=kind==='human'||kind==='gold'; logLine(owner,hu?'人間を送りこんだ！':'化け物を送りこんだ！',!hu,n); } if(pic) loadFace(pic); for(let i=0;i<n;i++) S.queue.push({kind,owner,pic}); }
@@ -322,7 +323,7 @@ function update(dt){ S.t+=dt; for(const q of S.parts){ q.vy+=q.g*dt; q.x+=q.vx*d
   const hot=S.vis.some(v=>v.state==='come'&&v.t>0&&shown(v)&&vp(v)>.3);
   S.flick-=dt; if(S.flick<=0){ S.flick=hot?rnd(.3,1.1):rnd(.6,3.5); S.blk=Math.random()<(hot?.75:.5)?rnd(.04,hot?.16:.12):0; } S.blk=Math.max(0,S.blk-dt);
   /* ガラスに張りついたもの：ときどき叩く */
-  for(const v of S.vis) if(v.state==='glass'){ v.at+=dt; v.gj=Math.max(0,v.gj-dt*1.3); if(S.st!=='over'&&Math.random()<dt*(v.T.kind==='mon'?1.4:.9)){ v.gj=.7; if(v.T.kind==='mon'&&!S.broken[(v.lane||0)>0?1:0]&&S.scr.length<16&&Math.random()<.6){ const dn=Math.random()<.75; S.scr.push({side:(v.lane||0)>0?1:0,x:rnd(.18,.82),y:dn?rnd(.08,.5):rnd(.5,.9),ang:(dn?1:-1)*(Math.PI/2+rnd(-.5,.5)),len:rnd(150,300),t:0,n:3+Math.floor(Math.random()*2),sp:rnd(13,19),bend:rnd(-.25,.25)}); se('creak',.38); } else { se(v.T.kind==='mon'?'thud':'bang',v.T.kind==='mon'?.5:.25); if(v.T.kind==='mon') S.shake=Math.max(S.shake,.2); } } }   /* 化け物は、窓を叩くほかに、爪でひっかいて傷を残す（2026-12-25） */
+  for(const v of S.vis) if(v.state==='glass'){ v.at+=dt; v.gj=Math.max(0,v.gj-dt*1.3); if(S.st!=='over'&&Math.random()<dt*(v.T.kind==='mon'?1.4:.9)){ v.gj=.7; if(SCRON&&v.T.kind==='mon'&&!S.broken[(v.lane||0)>0?1:0]&&S.scr.length<16&&Math.random()<.6){ const dn=Math.random()<.75; S.scr.push({side:(v.lane||0)>0?1:0,x:rnd(.18,.82),y:dn?rnd(.08,.5):rnd(.5,.9),ang:(dn?1:-1)*(Math.PI/2+rnd(-.5,.5)),len:rnd(150,300),t:0,n:3+Math.floor(Math.random()*2),sp:rnd(13,19),bend:rnd(-.25,.25)}); se('creak',.38); } else { se(v.T.kind==='mon'?'thud':'bang',v.T.kind==='mon'?.5:.25); if(v.T.kind==='mon') S.shake=Math.max(S.shake,.2); } } }   /* 化け物は、窓を叩くほかに、爪でひっかいて傷を残す（2026-12-25） */
   if(S.st==='move'){ if(S.idle){ if(S.queue.length){ startMove(); } return; } S.shaftY+=dt*1500;
     if(S.t>.48){ if(!S.pre&&S.floor===S.target+1&&S.target>1){ planStop(); S.pre=true; } S.ft+=dt; if(S.ft>=.42){ S.ft=0; if(S.floor>S.target) S.floor--; if(S.floor<=S.target) arrive(); } } }
   else if(S.st==='opening'){ S.D=Math.max(0,1-S.t/.6); moveVis(dt); if(S.st==='opening'&&S.D<=0){ S.st='wait'; S.t=0; S.calm=0; } }
@@ -397,7 +398,7 @@ function drawOne0(v,dyx,corr){ if(v.state!=='come'&&v.state!=='in'&&v.state!=='g
   else g.drawImage(T2,L,Tp,cwd,chd);
   g.restore(); g.globalAlpha=1; if(ecl) g.restore();
   /* 締め出された化け物が、窓の向こうから手でたたく（2026-12-27。img/hands.webp＝4×4の16こま） */
-  if(v.state==='glass'&&v.T.kind==='mon'&&ok('hands')&&S.st!=='over'){ const sd=(v.lane||0)>0?1:0; if(!S.broken[sd]){ const wx=sd?OX+384:OX+44, ww=232, wy=OY+40, wh=546, f=Math.floor((v.at||0)*8.3)%16, k=1+.16*(v.gj||0), w=ww*1.14*k; g.save(); g.beginPath(); if(g.roundRect) g.roundRect(wx,wy,ww,wh,44); else g.rect(wx,wy,ww,wh); g.clip(); g.globalAlpha=.95; g.drawImage(IMG.hands,(f%4)*312,Math.floor(f/4)*312,312,312,wx+ww/2-w/2,wy+wh*.26-(w-ww)*.5,w,w); g.restore(); } } }
+  if(HANDON&&v.state==='glass'&&v.T.kind==='mon'&&ok('hands')&&S.st!=='over'){ const sd=(v.lane||0)>0?1:0; if(!S.broken[sd]){ const wx=sd?OX+384:OX+44, ww=232, wy=OY+40, wh=546, f=Math.floor((v.at||0)*8.3)%16, k=1+.16*(v.gj||0), w=ww*1.14*k; g.save(); g.beginPath(); if(g.roundRect) g.roundRect(wx,wy,ww,wh,44); else g.rect(wx,wy,ww,wh); g.clip(); g.globalAlpha=.95; g.drawImage(IMG.hands,(f%4)*312,Math.floor(f/4)*312,312,312,wx+ww/2-w/2,wy+wh*.26-(w-ww)*.5,w,w); g.restore(); } } }
 function drawShaft(){ g.fillStyle='#050708'; g.fillRect(OX,OY,OW,OH); g.fillStyle='#0c1012'; g.fillRect(OX,OY+OH*.62,OW,OH*.38); g.fillStyle='#11161a'; g.fillRect(OX,OY+250,OW,10); g.fillRect(OX,OY+300,OW,6); const sp=520, P=sp*3; for(let i=0;i<3;i++){ const x=OX+OW+sp-((S.shaftY*1.6+i*sp)%P); g.fillStyle='#161c20'; g.fillRect(x,OY,46,OH); g.fillStyle='#232c31'; g.fillRect(x,OY,5,OH); g.fillStyle='rgba(190,230,215,.5)'; g.fillRect(x+90,OY+150,150,14); } g.fillStyle='rgba(225,225,215,.55)'; for(let i=0;i<4;i++){ const x=OX+OW+260-((S.shaftY*2.2+i*300)%1200); g.fillRect(x,OY+OH*.9,170,12); } }   /* トンネルの中：柱と明かりが横に流れる */
 function draw(){ const tt=window.__tt!=null?window.__tt:performance.now()/1000; FXT=tt; g.save(); g.fillStyle='#000'; g.fillRect(0,0,W,H);
   let sx=0, sy=0; if(S.shake>0){ sx=(Math.random()-.5)*34*S.shake; sy=(Math.random()-.5)*34*S.shake; } if(S.st==='move'&&!S.idle) sy+=Math.sin(tt*38)*1.6; sy+=S.bump*S.bump*10; g.translate(sx,sy);
