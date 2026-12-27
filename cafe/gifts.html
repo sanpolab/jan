@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cham Café ギフト表</title>
+<style>
+/* Cham Café のギフト表。5つのギフトを横1列の帯で映す。配信ソフトで横長（5.4：1）のわくに入れて使う。背景は透明。
+   上＝ゲームで実際にできる一杯の絵、左下＝ギフト（背景なし）、下＝もらえるもの。コイン数は出さない */
+@font-face{font-family:'Dela';src:url('./font/dela.woff2') format('woff2');font-display:swap}
+@font-face{font-family:'Mpr';src:url('./font/mpr.woff2') format('woff2');font-display:swap}
+html,body{margin:0;background:transparent;overflow:hidden}
+#w{width:100vw;height:18.6vw;display:grid;grid-template-columns:repeat(5,1fr);gap:.5vw;padding:.3vw;box-sizing:border-box}
+.c{position:relative;min-width:0;border-radius:1.5vw;overflow:hidden;background:#2a160c center 30%/cover no-repeat;box-shadow:0 0 0 .3vw #e9c58a inset,0 0 0 .55vw #5a3418 inset}
+.c:after{content:'';position:absolute;inset:0;border-radius:1.5vw;background:linear-gradient(transparent 50%,rgba(24,10,3,.93) 86%);box-shadow:0 0 0 .3vw #e9c58a inset}
+.g{position:absolute;left:.4vw;bottom:.7vw;width:6.6vw;height:6.6vw;z-index:2;background:center/contain no-repeat;filter:drop-shadow(0 .3vw .4vw rgba(0,0,0,.85))}
+.t{position:absolute;left:6.6vw;right:.5vw;bottom:1vw;z-index:2;font-family:'Dela','Mpr',sans-serif;color:#fff3d6;font-size:1.78vw;line-height:1.12;text-align:center;-webkit-text-stroke:.42vw #2a1206;paint-order:stroke fill;white-space:nowrap}
+.t small{display:block;font-size:.62em;color:#ffd58a}
+</style></head><body>
+<div id="w">
+ <div class="c" style="background-image:url(gifts/cup0.jpg)"><i class="g" style="background-image:url(gifts/rose.png)"></i><div class="t"><small>アイコンが</small>ラテアート</div></div>
+ <div class="c" style="background-image:url(gifts/cup1.jpg)"><i class="g" style="background-image:url(gifts/finger.png)"></i><div class="t"><small>くっきり</small>きれいなラテ</div></div>
+ <div class="c" style="background-image:url(gifts/cup2.jpg)"><i class="g" style="background-image:url(gifts/rosa.png)"></i><div class="t"><small>いちご・ホイップ</small>トッピング</div></div>
+ <div class="c" style="background-image:url(gifts/cup3.jpg)"><i class="g" style="background-image:url(gifts/perfume.png)"></i><div class="t"><small>泡の猫・名前チョコ</small>全部のせ</div></div>
+ <div class="c" style="background-image:url(gifts/cup4.jpg)"><i class="g" style="background-image:url(gifts/donut.png)"></i><div class="t"><small>全部のせに</small>スイーツつき</div></div>
+</div>
+</body></html>
