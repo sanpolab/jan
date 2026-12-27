@@ -138,6 +138,8 @@ ChamLive.ready=fetch('gift-menu.json').then(r=>r.json()).catch(()=>({sides:desse
   fileMenu=ChamCore.cleanMenu(menu)
   // 12-27：保存ずみの表に100コインの豪華な段がなければ、1回だけ足す
   if(!settings.mg3){if(settings.menu&&settings.menu.tiers&&!settings.menu.tiers.some(t=>t.deluxe)){const d=fileMenu.tiers.find(t=>t.deluxe);if(d)settings.menu.tiers.push(copy(d))}settings.mg3=1;write(settings)}
+  // 保存ずみの表の小皿が古い（品数が少ない）時は、新しい一覧に入れかえる
+  if(settings.menu&&(settings.menu.sides||[]).length<fileMenu.sides.length){settings.menu.sides=fileMenu.sides.slice();write(settings)}
   book=new ChamCore.OrderBook({menu:settings.menu||fileMenu,mock:mode==='mock',repeat:settings.repeat,maxWaiting:1000,maxTotal:1000,canEdit})
   buildTest();connect()
 })
@@ -151,7 +153,7 @@ document.head.append(h('style',{},`
 main.nobtn footer,main.nobtn #sound,main.nobtn #bgButton{visibility:hidden}
 #bgBtns{display:block;width:100%;margin-top:12px;padding:11px 4px;font-size:13px;border-radius:12px}
 main.nobtn #liveGear,main.nobtn #liveHide,main.nobtn #liveTest,main.nobtn #flipRack{display:none}
-#liveTest button{font-size:2.35cqw;padding:1.5cqw 0;background:#20302bdf;border-color:#9fd8c088}
+#liveTest button{font-size:2cqw;padding:1.5cqw 0;white-space:nowrap;background:#20302bdf;border-color:#9fd8c088}
 #liveSet{width:min(96vw,430px);max-height:94dvh;overflow:auto;padding:16px;text-align:left}
 #liveSet h2{text-align:center}#liveSet h3{margin:16px 0 6px;font-size:13px;color:#ffd9a6}
 #liveSet p{margin:4px 0;line-height:1.5}

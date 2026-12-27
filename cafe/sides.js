@@ -1,7 +1,7 @@
-const desserts=['クッキー','マカロン','クロワッサン','ショートケーキ','プリン','ティラミス']
+const desserts=['クッキー','マカロン','クロワッサン','ショートケーキ','プリン','ティラミス','たまごサンド','ピザトースト','ハンバーガー','ホットドッグ','オムライス','パンケーキ','いちごタルト','抹茶ミルクレープ','シュークリーム','ワッフル']   // 6番目以降は1枚絵（どの角度でも同じ絵）
 const sideDialog=document.querySelector('#dessertMenu'),sidePlate=document.querySelector('#dessertPlate'),sideButton=document.querySelector('#dessertButton')
 let mode=-2,sideIndex=-1,sideDelay=0,plateSound=false,sideFrom=0
-const angles=Array.from({length:6},(_,i)=>[0,1,2].map(j=>{
+const angles=Array.from({length:desserts.length},(_,i)=>[0,1,2].map(j=>{
  const img=new Image();img.src='pastry/'+i+j+'.png';return img
 }))
 function positionDish(el,i,angle=1){
@@ -10,7 +10,7 @@ function positionDish(el,i,angle=1){
 }
 function beginDish(order,from=0){
  sideFrom=from
- sideIndex=order!==undefined?order:mode===-2?(n-1)%6:mode
+ sideIndex=order!==undefined?order:mode===-2?(n-1)%desserts.length:mode
  plateSound=false;sideDelay=sideIndex<0?0:1.42
  sidePlate.hidden=sideIndex<0
  sidePlate.dataset.img=""
@@ -40,7 +40,7 @@ function chooseDish(i){
  if(hold>0)hold=extraTime+.79
  beginDish();plateSound=true;sideDialog.close()
 }
-for(const i of [0,1,2,3,4,5,-2,-1]){
+for(const i of [...desserts.keys(),-2,-1]){
  let b=document.createElement('button')
  b.dataset.side=i;b.setAttribute('aria-pressed',mode===i)
  if(i>=0){let image=document.createElement('span');image.className='dessert';positionDish(image,i);b.append(image)}
