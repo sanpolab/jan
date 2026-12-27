@@ -1,0 +1,13 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cham Café｜素材一覧</title>
+<style>body{background:#241710;color:#fce9cc;font:15px system-ui;max-width:1100px;margin:auto;padding:15px}h1{font:italic bold 32px Georgia}button{background:#462e23;color:inherit;border:1px solid #805737;border-radius:12px;padding:10px;cursor:pointer}nav{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:15px}button[aria-pressed=true]{background:#ffe4b3;color:#422916}.samples{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}img{display:block;width:100%;height:140px;object-fit:contain;margin:5px auto}dialog{background:#302018;color:inherit;border:0;border-radius:18px;text-align:center;max-width:85vw}dialog img{width:min(70vw,430px);height:55vh}dialog::backdrop{background:#000b}a{color:#ffda85}</style>
+<h1>Cham Café</h1><p>追加素材 66点　／　小皿 6種類　／　背景 7種類</p><div id="library"></div><dialog id="viewer"><strong></strong><img><p></p><a download>画像を保存</a>　<button onclick="viewer.close()">閉じる</button></dialog>
+<script src="extras/catalog.js"></script><script src="extras/picker.js"></script><script>
+ChamPicker.mount(document.getElementById('library'),item=>{
+const d=document.getElementById('viewer'),bar=d.querySelector('p')
+d.querySelector('strong').textContent=item.name+' ・ '+item.id
+function show(src){d.querySelector('img').src=src;d.querySelector('a').href=src}
+bar.replaceChildren();show(item.src)
+item.angles?.forEach((src,i)=>{let b=document.createElement('button');b.textContent='角度 '+(i+1);b.onclick=()=>show(src);bar.append(b)})
+d.showModal()
+})
+</script></html>

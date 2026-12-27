@@ -1,0 +1,8 @@
+{"type": "gift", "eventId": "ev0", "userId": "A", "displayName": "むぎ", "giftId": "TEST_1", "unitCoins": 1, "count": 1}
+{"type": "gift", "eventId": "ev1", "userId": "B", "displayName": "むぎ", "giftId": "TEST_5", "unitCoins": 5, "count": 1}
+{"type": "gift", "eventId": "ev2", "userId": "C", "displayName": "そら", "giftId": "TEST_10", "unitCoins": 10, "count": 1}
+{"type": "gift", "eventId": "ev3", "userId": "D", "displayName": "もも", "giftId": "TEST_20", "unitCoins": 20, "count": 1}
+{"type": "gift", "eventId": "ev4", "userId": "E", "displayName": "あお", "giftId": "TEST_30", "unitCoins": 30, "count": 1}
+{"type": "gift", "eventId": "ev4", "userId": "E", "displayName": "あお", "giftId": "TEST_30", "unitCoins": 30, "count": 1}
+{"type": "gift", "eventId": "unknown", "userId": "E", "displayName": "あお", "giftId": "OTHER", "unitCoins": 30, "count": 1}
+{"type": "gift", "eventId": "mismatch", "userId": "E", "displayName": "あお", "giftId": "TEST_30", "unitCoins": 1, "count": 1}
