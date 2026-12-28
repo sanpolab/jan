@@ -87,7 +87,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}   /* ゲ�
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1227-233500'; document.getElementById('ver').textContent=VER;
+const VER='1228-173500'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 /* 画面の形：ふつうは細い横長（1920×880）。アドレスに full=1 を付けると1画面まるまる（横長の画面なら1920×1080、縦長の画面なら1080×1920。full=yoko / full=tate で決め打ちもできる） */
@@ -111,6 +111,10 @@ const TALL=FULL&&TATE, TALL_Y=(Q('ty')||'0,3.8,7.6').split(',').map(Number), TAL
    ・4段目（ルーレット）：JACKPOT 52.5分の1、宝箱 30%、のこりハズレ → 1玉でJACKPOTは 1万分の1
    玉の色（銀・赤・金）で確率は変えていない */
 const P_T=[{up:.1425,retry:.05,out:.8075},{chest:1/3,up:.14,out:1-1/3-.14},{up:.25,chest:.125,out:.625}], ODDS={silver:P_T,red:P_T,gold:P_T,rainbow:P_T}, RL_ODDS={jp:1/15,chest:.30};
+/* リモコンの色ボタンで、4段目（ルーレット）のJACKPOTの確率を切りかえる：ふつう＝15分の1、青＝15%、赤＝30%。読みこみ直しても残るよう、この端末におぼえておく */
+const JP_MODES={n:1/15,b:.15,r:.30}; let JP_MODE='n'; try{ const v=localStorage.getItem('mrise3_jp'); if(JP_MODES[v]) JP_MODE=v; }catch(e){} RL_ODDS.jp=JP_MODES[JP_MODE];
+function setJp(m){ JP_MODE=JP_MODES[m]?m:'n'; RL_ODDS.jp=JP_MODES[JP_MODE]; try{ localStorage.setItem('mrise3_jp',JP_MODE); }catch(e){} } window.__jp=m=>{ if(m) setJp(m); return JP_MODE+':'+RL_ODDS.jp; };
+window.__rlTest=N=>{ const r={jp:0,chest:0,out:0}; for(let i=0;i<N;i++){ const x=Math.random(); r[x<RL_ODDS.jp?'jp':x<RL_ODDS.jp+RL_ODDS.chest?'chest':'out']++; } return r; };
 const W_TRACK=2.2, BAY=.7, BR=.4, H_DRUM=1.7;
 const KIND={
   out:  {tx:'ハズレ',  c:0x2b2f3a, e:0x11141c, plate:['#f4f4f4','#bfc3cc'], ink:'#14161c'},
@@ -493,7 +497,7 @@ setInterval(tfUI,2000);
 if(Q('notf')!=='1') tfConnect();
 window.remoteCmdSeen=()=>remoteCmd.seen||{}; window.__gift=(gname,coins,user,n,type1)=>tfEvent({event:'gift',data:{giftName:gname,diamondCount:coins,nickname:user||'テスト',uniqueId:'t_'+(user||'x'),giftId:9001,giftType:type1?1:0,repeatCount:n||1,repeatEnd:true}}); window.__tfEvent=tfEvent; window.__startX2=startX2; window.__x2On=x2On;
 /* リモコンからの合図（2倍タイムの開始・停止）。アドレスに room= がある時だけ */
-function remoteCmd(m){ if(!m || m.a!=='cmd') return; const id=String(m.t||''); remoteCmd.seen=remoteCmd.seen||{}; if(id){ if(remoteCmd.seen[id]) return; remoteCmd.seen[id]=1; } if(m.t && Date.now()-m.t>20000) return; const c=String(m.c||''); if(c==='x2') startX2(60); else if(c==='x2off') stopX2(); else if(/^spd:[123]$/.test(c)) setSpd(+c.slice(4));
+function remoteCmd(m){ if(!m || m.a!=='cmd') return; const id=String(m.t||''); remoteCmd.seen=remoteCmd.seen||{}; if(id){ if(remoteCmd.seen[id]) return; remoteCmd.seen[id]=1; } if(m.t && Date.now()-m.t>20000) return; const c=String(m.c||''); if(c==='x2') startX2(60); else if(c==='x2off') stopX2(); else if(/^spd:[123]$/.test(c)) setSpd(+c.slice(4)); else if(/^jp:[nbr]$/.test(c)) setJp(c.slice(3));
   else if(c.startsWith('ball:')){ const t=c.slice(5); if(BALL[t]) addBalls(t==='gold'?2:1,t,'テスト',t==='gold'?2:0,t==='rainbow'?TIER.length:0); }
   else if(/^f[1-4]$/.test(c)){ addBalls(1,'silver','テスト'); S.q[S.q.length-1].force=c==='f4'?['retry']:c==='f3'?['up','up','up',0]:c==='f2'?['up','up','up']:['up','chest']; }
   else if(c.startsWith('gift:')){ const a=c.slice(5).split('|'); window.__gift(a[0],+a[1]||0,'テスト',1); } }
