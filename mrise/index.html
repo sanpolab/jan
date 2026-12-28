@@ -87,7 +87,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}   /* ゲ�
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1228-172000'; document.getElementById('ver').textContent=VER;
+const VER='1228-183500'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 /* 画面の形：ふつうは細い横長（1920×880）。アドレスに full=1 を付けると1画面まるまる（横長の画面なら1920×1080、縦長の画面なら1080×1920。full=yoko / full=tate で決め打ちもできる） */
@@ -98,9 +98,9 @@ const stage=document.getElementById('stage'); stage.style.width=SW+'px'; stage.s
    段ごとの穴の並び（見た目）と、入る確率（中身）。確率は「その段に来た玉が、どの種類の穴に入るか」。
    玉の色ごとに確率を変えられる（銀・赤・金）。 */
 const TIER=[
-  {r:7.0,y:0,   holes:['out','out','up','out','out','out','out','up','out','retry','out','out','up','out','out','out','out','up','out','out']},
+  {r:7.0,y:0,   holes:['out','up','out','out','out','up','out','out','out','up','out','retry','out','up','out','out','out','up','out','out']},
   {r:4.6,y:1.7, holes:['out','chest','out','out','out','up','out','out','chest','out','out','out','up','out']},
-  {r:2.2,y:3.4, holes:['out','up','out','chest','up','out','out','up']},
+  {r:2.2,y:3.4, holes:['out','up','out','chest','out','up','out','chest']},
 ];
 /* 縦長のまるまる版：段と段の間を大きくあけて、1つの高い富士山のまわりに3つの段が巻きつく形にする（横から見た、縦に長い山） */
 const TALL=FULL&&TATE, TALL_Y=(Q('ty')||'0,3.8,7.6').split(',').map(Number), TALL_H=0;   /* 段の間は、富士山が引きのばされて見えない広さにする */ if(TALL){ TIER.forEach((t,i)=>{ t.y=TALL_Y[i]; }); }
@@ -110,7 +110,9 @@ const TALL=FULL&&TATE, TALL_Y=(Q('ty')||'0,3.8,7.6').split(',').map(Number), TAL
    ・3段目：UP 25% → 4段目（山頂のルーレット）に行けるのは およそ190玉に1回
    ・4段目（ルーレット）：JACKPOT 52.5分の1、宝箱 30%、のこりハズレ → 1玉でJACKPOTは 1万分の1
    玉の色（銀・赤・金）で確率は変えていない */
-const P_T=[{up:.1425,retry:.05,out:.8075},{chest:1/3,up:.14,out:1-1/3-.14},{up:.25,chest:.125,out:.625}], ODDS={silver:P_T,red:P_T,gold:P_T,rainbow:P_T}, RL_ODDS={jp:1/10000,chest:.30};
+/* 2026-12-28 穴の数を変更（メダルスターの指定）：1段目 UP5・リトライ1・ハズレ14、3段目 UP2・宝箱2・ハズレ4。
+   確率は「穴1つあたりの当たりやすさ」を前と同じにして、穴の数のぶんだけ変えた：1段目UP 14.25%×5/4、3段目UP 25%×2/3、3段目の宝箱 12.5%×2 */
+const P_T=[{up:.178125,retry:.05,out:.771875},{chest:1/3,up:.14,out:1-1/3-.14},{up:1/6,chest:.25,out:1-1/6-.25}], ODDS={silver:P_T,red:P_T,gold:P_T,rainbow:P_T}, RL_ODDS={jp:1/10000,chest:.30};
 const W_TRACK=2.2, BAY=.7, BR=.4, H_DRUM=1.7;
 const KIND={
   out:  {tx:'ハズレ',  c:0x2b2f3a, e:0x11141c, plate:['#f4f4f4','#bfc3cc'], ink:'#14161c'},
