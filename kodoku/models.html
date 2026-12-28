@@ -31,6 +31,7 @@ button:active,a:active{transform:scale(.97)}
 #info{justify-content:start;gap:3cqw;margin-top:1.45cqw}
 footer p{font-size:2.9cqw;color:#c8bfae}button:disabled,a:not([href]){opacity:.45;pointer-events:none}
 </style>
+<link rel="stylesheet" href="intro.css?v=9">
 </head>
 <body><main>
 <canvas id="arena" width="900" height="1600" aria-label="立体モデル。ドラッグで回転と角度調整"></canvas>
@@ -41,10 +42,10 @@ footer p{font-size:2.9cqw;color:#c8bfae}button:disabled,a:not([href]){opacity:.4
 </header>
 <div id="load" role="status">立体モデルを準備中…</div>
 <footer>
-<nav aria-label="モデル操作"><button id="turn" disabled>回転停止</button><button id="hit" disabled>攻撃を見る</button><a id="save" download>GLB 保存</a></nav>
+<nav aria-label="モデル操作"><button id="turn" disabled>回転停止</button><button id="hit" disabled>攻撃を見る</button><button id="preview" hidden>召喚ムービー</button><a id="save" download>GLB 保存</a></nav>
 <nav id="picks" aria-label="蟲の選択"></nav>
 <p>ドラッグで角度を調整。GLBには形状と質感のみ保存されます。</p>
 <div id="task"></div>
 </footer>
 <div hidden><div id="feed"></div><div id="tip"></div><button id="camera"></button><button id="pause"></button><button id="autoBtn"></button><button id="storm"></button><button id="reset"></button><button id="duel"></button><div id="deck"></div></div>
-</main><script src="app.js"></script></body></html>
+</main><script src="app.js?v=9"></script></body></html>

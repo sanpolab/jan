@@ -1,0 +1,98 @@
+/* Share a single framing between the stage and the model viewer. */
+#preview {
+  flex:1.54;white-space:nowrap;font-size:2.95cqw;
+  color:#ffe4a6;background:linear-gradient(130deg,#583616,#2c1d11);
+  border-color:#d9ab62;
+}
+#preview::before {
+  display:inline-block;content:"";margin-right:1.2cqw;
+  border-left:2.1cqw solid currentColor;border-block:1.3cqw solid transparent;
+}
+#deck button:nth-child(7){
+  border-color:#bb9252aa;background:radial-gradient(ellipse at 47% 40%,#725238,#352519 60%,#16150e)
+}
+.summon-reel {
+  position:absolute;inset:23% 0 auto;height:40%;overflow:hidden;
+  pointer-events:none;isolation:isolate;opacity:0;
+  background:radial-gradient(ellipse at 68% 46%,#553619,#080905 78%);
+  text-shadow:0 .35cqw 1.6cqw #000;z-index:1;
+}
+.summon-reel.playing {
+  opacity:1;animation:reel-open var(--duration) linear both;
+}
+.summon-reel video,.reel-still,.reel-grade{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+}
+.reel-still{background:center/cover no-repeat}
+.summon-reel.still video{display:none}
+.still .reel-still{animation:reel-push var(--duration) linear both}
+.reel-grade{
+  background:linear-gradient(20deg,#090604f7 2%,#13090380 19%,transparent 43%),
+    linear-gradient(180deg,#08060394,transparent 20%,transparent 71%,#050505a8);
+}
+.summon-reel::before,.summon-reel::after{
+  position:absolute;content:"";width:104%;height:.48cqw;top:2cqw;left:-2%;
+  background:linear-gradient(90deg,#815428,#ffe5ae 18%,#c78a46 68%,#fff1bf 89%,#91521b);
+  transform:rotate(-2.1deg);box-shadow:0 1.05cqw 0 -.12cqw #ffd684bd,0 0 2cqw #000;z-index:1;
+}
+.summon-reel::after{top:auto;bottom:2cqw;transform:rotate(177.9deg)}
+.reel-price {
+  position:absolute;top:6.3cqw;left:0;white-space:nowrap;
+  padding:.75cqw 8cqw .75cqw 4.85cqw;letter-spacing:.06em;
+  font:700 3.4cqw/1.29 Georgia,"Hiragino Mincho ProN","Yu Mincho",serif;
+  color:#ffe0a2;background:linear-gradient(270deg,transparent,#100e0bbb 35%,#100e0bdf);
+}
+.reel-title{
+  position:absolute;bottom:6.5cqw;left:5cqw;right:3cqw;white-space:nowrap;
+}
+.playing .reel-title{animation:reel-title var(--duration) cubic-bezier(.24,.73,.37,.99) both}
+.reel-title div {
+  display:flex;align-items:center;gap:1.8cqw;
+  color:#ffe3b8;font:650 3.55cqw/1.4 system-ui;letter-spacing:.09em;
+}
+.reel-title div::before {
+  content:"";width:7.4cqw;height:1px;background:#edc681;box-shadow:0 1px 4px #3b1a04;
+}
+.reel-title b {
+  display:block;color:#fff1cf;letter-spacing:.065em;padding-top:.6cqw;
+  font:900 8.3cqw/1.1 "Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif;
+  text-shadow:0 .35cqw .1cqw #1e0e00,0 0 1.8cqw #120600;
+}
+@keyframes reel-open{
+  0%,100%{clip-path:polygon(0 53%,100% 47%,100% 47%,0 53%)}
+  4%,96%{clip-path:polygon(0 5%,100% 0,100% 95%,0 100%)}
+}
+@keyframes reel-title {
+  0%,3%{opacity:0;transform:translateX(-8cqw)}
+  10%,96%{opacity:1;transform:translateX(0)}
+  100%{opacity:0;transform:translateX(2cqw)}
+}
+@keyframes reel-push{
+  0%{transform:scale(1.15) translateX(3%)}
+  58%{transform:scale(1.02)}
+  70%{transform:scale(1.21) translateX(-2%)}
+  100%{transform:scale(1.13)}
+}
+.long.still .reel-still{animation-name:reel-push-long}
+@keyframes reel-push-long{
+  0%{transform:scale(1.17) translateX(3%)}
+  64%{transform:scale(1.02)}
+  74%{transform:scale(1.21) translateX(-2%)}
+  100%{transform:scale(1.13)}
+}
+@media (prefers-reduced-motion:reduce) {
+  .long.still .reel-still,.still .reel-still,.playing .reel-title,.summon-reel.playing{animation:none}
+}
+/* Keep the stage still, with the summon controls available below the movie. */
+.summoning #tip,.summoning #banner{visibility:hidden}
+#entranceStatus{
+  position:absolute;top:63%;left:50%;transform:translateX(-50%);
+  padding:.38cqw 5cqw .6cqw;white-space:nowrap;pointer-events:none;
+  color:#f5d498;letter-spacing:.05em;font:650 2.85cqw/1.4 system-ui;
+  background:linear-gradient(90deg,transparent,#0d0b07ee 15% 85%,transparent);
+  text-shadow:0 .2cqw .5cqw #000
+}
+#entranceStatus::before{
+  content:"";display:inline-block;width:.6cqw;height:2.1cqw;
+  background:#ffd38b;box-shadow:1.1cqw 0 #ffd38b;margin-right:2.6cqw
+}
