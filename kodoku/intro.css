@@ -58,6 +58,7 @@
   font:900 8.3cqw/1.1 "Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif;
   text-shadow:0 .35cqw .1cqw #1e0e00,0 0 1.8cqw #120600;
 }
+.long-title .reel-title b{font-size:6.2cqw;letter-spacing:.025em}
 @keyframes reel-open{
   0%,100%{clip-path:polygon(0 53%,100% 47%,100% 47%,0 53%)}
   4%,96%{clip-path:polygon(0 5%,100% 0,100% 95%,0 100%)}

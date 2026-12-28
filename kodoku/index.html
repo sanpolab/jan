@@ -2,10 +2,20 @@
 <style>
 *{box-sizing:border-box;touch-action:manipulation;-webkit-tap-highlight-color:transparent}body{margin:0;background:#060806;color:#fff7e7;font:14px system-ui;display:grid;place-items:center;height:100dvh}main{width:min(100vw,56.25dvh);aspect-ratio:9/16;position:relative;overflow:hidden;container-type:inline-size;background:#171914 url(floor.webp) center/cover;box-shadow:0 0 90px #241e13;user-select:none}canvas{display:block;width:100%;touch-action:none;cursor:grab}header,footer{position:absolute;left:0;width:100%;padding:3cqw}header{top:0;background:linear-gradient(#090d0b,#090d0bdd 51%,#090d0b87 76%,transparent);padding-bottom:8cqw;pointer-events:none}footer{bottom:0;padding-top:6cqw;padding-bottom:max(2cqw,env(safe-area-inset-bottom));background:linear-gradient(transparent,#0b100ff5 15%,#080c0b 90%)}button,input{color:#f3e7d3;background:#161c18cc;border:1px solid #d7c6a137;border-radius:1.15cqw;padding:1.48cqw;font:600 2.93cqw system-ui;cursor:pointer;pointer-events:auto}button:active{transform:scale(.94)}button[aria-pressed=true]{color:#f6d188;border-color:#eac77c88;background:#40311a9c}section{display:flex;align-items:center;gap:1.56cqw}strong{font:900 7.7cqw/1.1 "Yu Mincho",serif;letter-spacing:.1em;color:#ffdf9f;text-shadow:0 2px 8px #f8a43a33}em{font:2.14cqw Georgia;letter-spacing:.29em;color:#d7be87}#total{margin-left:auto;font-size:3cqw}#total:before{display:inline-block;content:"";width:1.25cqw;height:1.25cqw;margin-right:1.2cqw;background:#ace58d;border-radius:50%;box-shadow:0 0 9px #b6fc83}#king{display:flex;align-items:center;gap:2cqw;font:bold 3.35cqw serif;color:#ffe2a2;border-top:1px solid #fede944a;margin-top:2cqw;padding-top:1.7cqw;text-shadow:0 1px 4px black}#king b{color:#fff4dc}#king small{font:600 2.87cqw system-ui;margin-left:auto}#feed{font-size:2.9cqw;text-shadow:0 1px 4px #000;margin:1cqw 0;height:4.5cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff0db}
 #deck{display:grid;grid-template-columns:repeat(5,1fr);gap:1.1cqw;margin-top:1.8cqw}#deck button{position:relative;padding:0 0 1cqw;background:radial-gradient(ellipse at 40% 36%,#47413277,transparent 64%),linear-gradient(140deg,#262b24,#0d1211 84%);font-size:2.64cqw;border-top:1px solid #d1be9377;overflow:hidden;text-shadow:0 1px 3px #000}#deck img{display:block;width:94%;margin:2.45cqw auto .3cqw;height:11cqw;object-fit:contain;filter:drop-shadow(0 .75cqw .48cqw #000b)}#deck span{position:absolute;top:.3cqw;right:1.05cqw;font:bold 2.6cqw Georgia;color:#ffe3a2;text-shadow:0 1px 3px #000}#deck button:nth-child(n+8){border-color:#bb9252aa;background:radial-gradient(ellipse at 47% 40%,#725238,#352519 60%,#16150e)}input{width:24cqw;min-width:0;font-weight:400;cursor:text;user-select:text}input::placeholder{color:#c4bcac}footer section{justify-content:space-between}#duel{color:#ffe1a6;border-color:#d0a86a8a;background:linear-gradient(140deg,#533820,#251b11);font-family:serif}footer b{font:600 3.35cqw serif;letter-spacing:.06em}#tip,#load{position:absolute;top:64%;left:50%;transform:translateX(-50%);white-space:nowrap;background:linear-gradient(90deg,transparent,#100d07dc 20% 80%,transparent);padding:1.3cqw 10cqw;text-align:center;font:bold 3.7cqw serif;pointer-events:none;color:#ffdf95;text-shadow:0 1px 3px black;transition:opacity .23s}#load{top:44%;font-size:4cqw;pointer-events:auto}#tip{opacity:0}#load:empty{display:none}#deck button:disabled{opacity:.55}header button{padding:1.35cqw;min-width:7.6cqw}#camera{color:#ffdd95}#pause{font-variant-numeric:tabular-nums}
+#deck{grid-template-columns:repeat(20,minmax(0,1fr));gap:.8cqw}
+#deck button{grid-column:span 4;font-size:2.67cqw;padding-bottom:.65cqw;line-height:1.13}
+#deck img{height:8.8cqw;margin-top:1.85cqw;margin-bottom:.05cqw}
+#deck button:nth-child(n+11){background:linear-gradient(157deg,#274143,#0e1716);border-color:#599e97}
+#deck button:nth-child(13){background:linear-gradient(155deg,#732a20,#260e10);border-color:#db5141}
+#deck button:nth-child(14){background:linear-gradient(155deg,#0d4170,#05132c);border-color:#60b3eb;font-size:2.43cqw;letter-spacing:-.075em;white-space:nowrap}
+#deck button:nth-child(15){background:radial-gradient(ellipse at 48% 34%,#9f7651,#51392b 57%,#1d1611);border-color:#fdc06c;color:#ffe8bc}
+#deck button:nth-child(15) img {width:95%}
+#deck span{font-size:2.52cqw;top:.31cqw}
+footer{padding-top:4cqw}
 </style>
-<link rel="stylesheet" href="intro.css?v=9">
+<link rel="stylesheet" href="intro.css?v=14">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="蠱毒"><meta name="theme-color" content="#0b0f0d"><link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="league.css">
+<link rel="stylesheet" href="league.css?v=14">
 <style>
 /* 下の蟲の一覧は出さない（その分、闘技場を下へ広げた）。実況の行は上へ、告知は広げた闘技場の中央より少し下へ */
 /* スマホ：2回タップ（ボタンを出す合図）で画面が拡大してしまうのを止める。引っぱって画面がずれるのも止める */
@@ -14,8 +24,7 @@ html{background:#060806}
 #deck{display:none}
 /* レイド戦（ボス共闘）は通常戦では起こさないので、案内と体験への入口も出さない */
 #records p:has(+a.test),#records a.test{display:none}
-#feed{top:20.2%}#banner{top:66%}#tip{top:74%}
-header:has(#raidHUD:not([hidden]))+#feed{top:22.6%}
+#banner{top:66%}#tip{top:74%}
 footer{padding-top:3cqw;background:linear-gradient(transparent,#0b100fd9 55%)}
 </style>
 <main><canvas id="arena" width="900" height="1600" aria-label="蠱毒の闘技場。虫をタップして追跡、ドラッグで視点を回転"></canvas>
@@ -29,7 +38,6 @@ footer{padding-top:3cqw;background:linear-gradient(transparent,#0b100fd9 55%)}
 <div class="track"><div id="bossFill"></div></div>
 </div>
 </header>
-<div id="feed"></div>
 <div id="banner" role="status" hidden><b></b><span></span></div>
 <dialog id="mixer" aria-label="音量と試聴">
   <section><h2>音量と試聴</h2><button id="enableMixer">音を出す</button><button id="shutMix">閉じる</button></section>
@@ -56,4 +64,4 @@ footer{padding-top:3cqw;background:linear-gradient(transparent,#0b100fd9 55%)}
 <section class="clearline"><span id="clearText">右下のリセットで記録は消えません。</span><button id="clearBest">記録を消す</button><button id="cancelErase" hidden>戻る</button></section>
 </dialog>
 <div id="entranceStatus" role="status" hidden></div><div id="tip"></div><div id="load">蟲を呼び覚ましています…</div>
-<footer><section><button id="duel" title="オオムカデ、サソリ、ヘラクレスで新しい対戦を始めます">三つ巴</button><input id="owner" placeholder="名前を入力" maxlength="9" aria-label="召喚者"><button id="autoBtn" aria-pressed="true">自動 ON</button><button id="storm">豪雨</button><button id="reset">リセット</button></section><div id="deck"></div></footer></main><script>const VER='1228-141457'</script><script src="app.js?v=9"></script><script src="core.js"></script><script src="live.js"></script></html>
+<footer><div id="feed"></div><section><button id="duel" title="オオムカデ、サソリ、ヘラクレスで新しい対戦を始めます">三つ巴</button><input id="owner" placeholder="名前を入力" maxlength="9" aria-label="召喚者"><button id="autoBtn" aria-pressed="true">自動 ON</button><button id="storm">豪雨</button><button id="reset">リセット</button></section><div id="deck"></div></footer></main><script>const VER='1228-185253'</script><script src="app.js?v=14"></script><script src="core.js"></script><script src="live.js"></script></html>

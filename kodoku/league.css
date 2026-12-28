@@ -26,8 +26,10 @@ header{padding:2.55cqw 3cqw 6cqw;background:linear-gradient(180deg,#060d0bf7,#09
 #king{border:none;margin:0;padding:0 .2cqw;gap:1.6cqw;line-height:1.2;min-height:4.55cqw;font:600 3.02cqw system-ui;color:#e6ce9f}
 #king b{max-width:24cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #king small{font-size:3cqw;color:#ffdc86}
-#feed{position:absolute;top:66.4%;left:0;right:0;pointer-events:none;text-align:center;font:600 3.15cqw system-ui;background:linear-gradient(90deg,transparent,#0b0a07d9 24% 76%,transparent);padding:1cqw 1.3cqw;color:#fae9c9;height:6.55cqw;margin:0}
-#tip{top:63.7%}
+#feed{position:relative;width:100%;pointer-events:none;text-align:center;font:600 3.15cqw system-ui;background:linear-gradient(90deg,transparent,#0b0a07d9 24% 76%,transparent);padding:1cqw 1.3cqw;color:#fae9c9;height:6.55cqw;margin:0 0 1.3cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tip{top:56.5%}
+.summoning #feed{visibility:hidden}
+.summoning footer{background:transparent}
 #raidHUD{font:600 3.08cqw system-ui;color:#ffccaa}
 #raidHUD b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:.04em;font:700 3.45cqw serif;color:#ffe8c3}
 #timer{min-width:10cqw;text-align:center;color:#fff6db;border-left:1px solid #96513c;font:bold 3.66cqw Georgia;padding-left:1.45cqw}

@@ -38,7 +38,7 @@ function cleanMenu(raw){
     name:String(t.name??'').slice(0,24),coins:Number(t.coins),
     names:[...new Set((Array.isArray(t.names)?t.names:[]).map(x=>String(x).trim().slice(0,24)).filter(Boolean))].slice(0,12),
     mockId:t.mockId==null||t.mockId===''?null:String(t.mockId),liveId:t.liveId==null||t.liveId===''?null:String(t.liveId),
-    species:SPECIES.includes(t.species)?t.species:SPECIES[0]
+    species:SPECIES.includes(t.species)?t.species:SPECIES[0],byPrice:!!t.byPrice
   })).filter(t=>t.name&&Number.isFinite(t.coins)&&t.coins>0)
   return {tiers}
 }
@@ -46,7 +46,11 @@ function cleanMenu(raw){
 function findTier(ev){
   if(ev.giftId==null||ev.giftId==='')return {reason:'情報不足'}
   const same=menu.tiers.filter(t=>mode==='mock'?t.mockId!=null&&t.mockId===String(ev.giftId):(t.liveId!=null&&t.liveId===String(ev.giftId))||ChamCore.sameGift(t,ev.giftName))
-  if(!same.length)return {reason:'未登録'}
+  if(!same.length){
+    // 名前がどの段にも合わない時：『値段だけで判定』の段のうち、単価がぴったり合う段がちょうど1つならその蟲を出す
+    const price=mode==='mock'?[]:menu.tiers.filter(t=>t.byPrice&&ev.unitCoins===t.coins)
+    return price.length===1?{tier:price[0]}:{reason:'未登録'}
+  }
   const hit=same.filter(t=>ev.unitCoins===t.coins)
   if(!hit.length&&mode!=='mock'){
     // 名前（または登録したID）がぴったり同じ段が1つだけなら、届いた単価が表と違っていても召喚する（値段の変更や表の書きまちがいで無反応にしない）。
@@ -157,7 +161,8 @@ document.head.append(h('style',{},`
 #ktest{display:flex;flex-wrap:wrap;gap:.8cqw;margin-bottom:1.4cqw}
 #ktest button{flex:1 0 15%;font-size:2.3cqw;padding:1cqw .4cqw;background:#16251fe6;border-color:#8fcbb488;white-space:nowrap}
 main.nobtn header button:not(#rankOpen),main.nobtn #album,main.nobtn footer>section,main.nobtn #ktools,main.nobtn #ktest{display:none}
-main.nobtn footer{display:none}
+main.nobtn footer>section{display:none}
+main.nobtn footer{background:none;padding-top:0}
 #kset{width:min(96vw,440px);max-height:94dvh;overflow:auto;padding:16px;text-align:left;background:#10140f;color:#fff0d8;border:1px solid #b99a5e;border-radius:14px;font:13px system-ui,sans-serif}
 #kset::backdrop{background:#000a}
 #kset h2{margin:0 0 8px;text-align:center;font:bold 18px serif;color:#ffdf9f}#kset h3{margin:16px 0 6px;font-size:13px;color:#ffd9a6}
@@ -253,7 +258,8 @@ function paint(){
       h('input',{value:t.coins,type:'number',min:1,style:'width:70px',title:'1個のコイン数',oninput:e=>t.coins=Number(e.target.value)}),h('span',{textContent:'コイン'}),
       h('button',{class:'x',textContent:'✕',title:'この段を消す',onclick:()=>{m.tiers.splice(i,1);paint()}})),
     h('div',{class:'row'},h('span',{textContent:'別名'}),h('input',{value:t.names.join('、'),style:'flex:1',placeholder:'届く名前（、で区切る）',oninput:e=>t.names=e.target.value.split(/[、,，]/).map(x=>x.trim()).filter(Boolean)})),
-    h('div',{class:'row'},h('span',{textContent:'出す蟲'}),h('select',{style:'flex:1',onchange:e=>t.species=e.target.value},SPECIES.map(s=>h('option',{value:s,textContent:LABEL[s],selected:t.species===s}))))))
+    h('div',{class:'row'},h('span',{textContent:'出す蟲'}),h('select',{style:'flex:1',onchange:e=>t.species=e.target.value},SPECIES.map(s=>h('option',{value:s,textContent:LABEL[s],selected:t.species===s})))),
+    h('div',{class:'row'},h('input',{type:'checkbox',checked:!!t.byPrice,onchange:e=>t.byPrice=e.target.checked}),h('span',{textContent:'名前が合わなくても、このコイン数のギフトなら出す'}))))
   const out=h('textarea',{placeholder:'「書き出し」で今の表がここに出ます。別のPCへ移す時はこの文字を写して「読み込み」。'})
   dialog.replaceChildren(...[
     h('h2',{textContent:'ギフト連携の設定'}),

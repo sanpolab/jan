@@ -107,8 +107,56 @@
    "coins": 1000,
    "species": "hercules",
    "mockId": "test-hercules"
+  },
+  {
+   "name": "15コインのギフト",
+   "names": [],
+   "coins": 15,
+   "species": "frog",
+   "mockId": "test-frog",
+   "byPrice": true
+  },
+  {
+   "name": "帽子と口ひげ",
+   "names": [
+    "Hat and Mustache",
+    "帽子とひげ",
+    "帽子と口髭"
+   ],
+   "coins": 99,
+   "species": "gila",
+   "mockId": "test-gila"
+  },
+  {
+   "name": "999コインのギフト",
+   "names": [],
+   "coins": 999,
+   "species": "giraffa",
+   "mockId": "test-giraffa",
+   "byPrice": true
+  },
+  {
+   "name": "ラブシェルター",
+   "names": [
+    "Love Shelter"
+   ],
+   "coins": 1200,
+   "species": "ricky",
+   "mockId": "test-ricky"
+  },
+  {
+   "name": "クジラのダイビング",
+   "names": [
+    "Whale Diving",
+    "Whale diving",
+    "クジラダイビング"
+   ],
+   "coins": 2150,
+   "species": "viper",
+   "mockId": "test-viper",
+   "byPrice": true
   }
  ],
  "follow": "フォローで出す蟲は、ゲームの「⚙ 連携」で選ぶ（最初はカブトムシ。フォローし直しでは出ない）",
- "rev": 2
+ "rev": 3
 }

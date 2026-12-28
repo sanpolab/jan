@@ -30,22 +30,51 @@ button:active,a:active{transform:scale(.97)}
 #latin{letter-spacing:.055em;font-size:3.2cqw;font-style:italic}
 #info{justify-content:start;gap:3cqw;margin-top:1.45cqw}
 footer p{font-size:2.9cqw;color:#c8bfae}button:disabled,a:not([href]){opacity:.45;pointer-events:none}
+#picks{grid-template-columns:repeat(20,minmax(0,1fr));gap:.84cqw}
+#picks button{grid-column:span 4;padding:.6cqw 0}
+#picks button img{height:8.5cqw}
+#picks button:nth-child(15){color:#ffda99}
+#picks button:nth-child(14){color:#aaddff;font-size:2.41cqw;white-space:nowrap;letter-spacing:-.067em}
+#task{font:600 3.18cqw/1.5 system-ui;color:#efd092;margin-top:1.2cqw}
+#info #title{font-size:5.05cqw}
+#info.wide-title{display:block}
+#info.wide-title #latin{display:block;margin-top:.9cqw}
+#info.wide-title #title{font-size:5.2cqw}
+#macro{flex:none;margin-left:auto;padding:1.5cqw 2.2cqw;font-size:3cqw;letter-spacing:.05em}
+#macro[aria-pressed=true]{background:#392b19;border-color:#e4ba71;color:#ffe4ae}
+#forms{gap:1.1cqw;margin-top:2.15cqw}
+#forms button{font:600 2.91cqw/1.22 system-ui;white-space:nowrap;position:relative;color:#eee0c5;background:linear-gradient(#242a22f7,#121710f7);border-color:#ac98627d;padding:2.12cqw 0 2.45cqw;border-radius:.9cqw;overflow:hidden}
+#forms button.long{font-size:2.54cqw}
+#forms button[aria-pressed=true]{color:#ffdfa1;border-color:#edc274;background:linear-gradient(#604125,#342311);box-shadow:0 .6cqw 2.5cqw #120a03aa}
+#forms button[aria-pressed=true]::after{content:"";position:absolute;bottom:0;height:.53cqw;left:0;right:0;background:#ffda93;transform:scaleX(var(--progress,0));transform-origin:left}
+#task{font-size:2.92cqw;display:flex;justify-content:space-between;align-items:center;gap:1.5cqw}
+#task span{color:#dac9aa;font-weight:500}
+#hit[aria-pressed=true]{background:#553026;border-color:#faac77}
+#signature{display:flex;align-items:center;gap:2.55cqw;padding:1.25cqw 2.6cqw;border:1px solid #b58540a8;border-radius:.95cqw;width:100%;margin-top:1.7cqw;background:linear-gradient(112deg,#362616,#261e14f0 65%,#171813ed);line-height:1.4}
+#signature strong{color:#ffdf9e;font:700 3.55cqw serif;letter-spacing:.06em}
+#signature span{font-size:2.56cqw;letter-spacing:.13em;padding-right:2.65cqw;border-right:1px solid #d9b37483;color:#ebbf7b}
+#signature small{font:500 2.86cqw system-ui;letter-spacing:.04em;color:#fcf2d7;margin-left:auto}
+#signature small::before{content:"▶";padding-right:1.1cqw;font-size:2.36cqw}
+#signature[aria-pressed=true]{background:linear-gradient(105deg,#733a1d,#4f2b13 61%,#382419);border-color:#edbd77}
+#forms{margin-top:1.18cqw}
+#forms button{padding:1.8cqw 0}
 </style>
-<link rel="stylesheet" href="intro.css?v=9">
+<link rel="stylesheet" href="intro.css?v=14">
 </head>
 <body><main>
 <canvas id="arena" width="900" height="1600" aria-label="立体モデル。ドラッグで回転と角度調整"></canvas>
 <header>
-<section><small>蠱毒　/　立体図鑑</small><button id="audioBtn" style="flex:none;padding:1.4cqw 2cqw;margin-left:auto">音を出す</button><a href="./">蠱毒で対戦</a></section>
-<section id="info"><h1 id="title" aria-live="polite">オオムカデ</h1><small id="latin">Scolopendra</small></section>
+<section><small>蠱毒　/　立体図鑑</small><button id="audioBtn" style="flex:none;padding:1.4cqw 2cqw;margin-left:auto">音を出す</button><a id="fight" href="./">蠱毒で対戦</a></section>
+<section id="info"><h1 id="title" aria-live="polite">毒蛇</h1><small id="latin">Viperidae</small><button id="macro" hidden aria-pressed="false">顔を拡大</button></section>
 <p id="msg">ドラッグで回転・角度調整</p>
-</header>
+<button id="signature" aria-pressed="false" disabled><span>固有技</span><strong id="sigName">巻き締め</strong><small id="sigAction">相手と再生</small></button>
+<nav id="forms" aria-label="攻撃技を選んで再生"></nav></header>
 <div id="load" role="status">立体モデルを準備中…</div>
 <footer>
-<nav aria-label="モデル操作"><button id="turn" disabled>回転停止</button><button id="hit" disabled>攻撃を見る</button><button id="preview" hidden>召喚ムービー</button><a id="save" download>GLB 保存</a></nav>
+<nav aria-label="モデル操作"><button id="turn" disabled>回転停止</button><button id="hit" disabled aria-pressed="false">連続再生</button><button id="preview" hidden>召喚ムービー</button><a id="save" title="形状・質感のみを保存" download>GLB 保存</a></nav>
 <nav id="picks" aria-label="蟲の選択"></nav>
-<p>ドラッグで角度を調整。GLBには形状と質感のみ保存されます。</p>
+<p>上の技をタップして再生。ドラッグで視点を調整。</p>
 <div id="task"></div>
 </footer>
 <div hidden><div id="feed"></div><div id="tip"></div><button id="camera"></button><button id="pause"></button><button id="autoBtn"></button><button id="storm"></button><button id="reset"></button><button id="duel"></button><div id="deck"></div></div>
-</main><script src="app.js?v=9"></script></body></html>
+</main><script src="app.js?v=14"></script></body></html>
