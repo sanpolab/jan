@@ -15,6 +15,9 @@ const cloudOn=()=>!!(CLOUD.on&&CLOUD.user&&CLOUD.key),srcName=()=>cloudOn()?'ス
 const SPECIES=G.roster.map(r=>r.species),LABEL=Object.fromEntries(G.roster.map(r=>[r.species,r.label]))
 const rx=new ChamCore.Receiver()
 let fileMenu={tiers:[]},menu={tiers:[]},link='off',why='',lastGift=0
+// つなぎ先が返した理由をそのまま見せる用（キーらしい文字は消してから）。原因の切り分けに使う
+let said=''
+const hush=t=>{let v=String(t==null?'':t);if(CLOUD.key)v=v.split(CLOUD.key).join('＊＊＊');return v.replace(/tk_[A-Za-z0-9]{6,}/g,'＊＊＊').replace(/[\u0000-\u001f]/g,' ').slice(0,140)}
 const waiting=[],LOG=[]          // waiting：届いた順の待機列（1口＝1件）。ゲームが受け付けたら外す
 let looseSeq=0,summoned=0,blocked=''
 // フォロー済みの記録（この端末に保存）。フォローし直しでは出さない。利用者IDと @ID の両方で覚える
@@ -112,12 +115,16 @@ function connect(){
   let ws;if(link!=='on')setLink('wait')
   try{ws=new WebSocket(url)}catch{setLink('off');return again()}
   T.ws=ws
-  ws.onopen=()=>{T.tries=0;T.wait=3000;why='';setLink('on')}
-  ws.onmessage=m=>{let msg;try{msg=JSON.parse(m.data)}catch{return}try{const ev=ChamCore.fromTikEvent(msg);if(ev)handle(ev)}catch{}}
+  ws.onopen=()=>{T.tries=0;T.wait=3000;why='';said='';setLink('on')}
+  ws.onmessage=m=>{let msg;try{msg=JSON.parse(m.data)}catch{return}
+    if(cloudOn()&&msg&&(msg.event==='error'||msg.error||msg.type==='error')){const d=msg.data||msg;said=hush((d.code!=null?d.code+' ':'')+(d.message||d.error||d.reason||JSON.stringify(d)));drawState()}
+    try{const ev=ChamCore.fromTikEvent(msg);if(ev)handle(ev)}catch{}}
   ws.onerror=()=>{}
   ws.onclose=ev=>{
     if(T.ws!==ws)return
-    if(cloudOn()&&ev){const r=String(ev.reason||'').toLowerCase(),c=ev.code
+    if(cloudOn()&&ev){const r=(String(ev.reason||'')+' '+said).toLowerCase(),c=ev.code
+      if(ev.reason||(c&&c!==1000&&c!==1005&&c!==1006))said=hush('番号'+c+(ev.reason?' '+ev.reason:''))+(said&&!ev.reason?' ／ '+said:'')
+      else if(c===1006&&!said)said='番号1006（つなぐ前に切られました。キー・ユーザー名・電波のどれかです）'
       why=/not currently live|not live|offline/.test(r)?'（いまは配信していないようです）':/expired|evaluation|trial/.test(r)?'（キーの期限が切れています）':/limit|too many|concurrent|quota|rate/.test(r)||c===4429?'（同時につなげる数の上限です）':/key|unauthor|forbidden|auth|invalid/.test(r)||c===4401||c===4403?'（キーがちがうようです）':/not found|no such|user|unique/.test(r)?'（ユーザー名がちがうようです）':''
       if(/not currently live|not live/.test(r))T.wait=40000}
     setLink('off');again()
@@ -213,7 +220,7 @@ function buildTest(){
 let draft=null,msg=''
 const linkText=()=>({on:'● つながっています',wait:'○ つないでいます…',off:'○ つないでいます…'+(cloudOn()?why:'（TikFinityを起動してください）')})[link]
 function openSettings(){draft=copy(settings);draft.mode=mode;draft.menu=copy(menu);draft.cloud={on:!!CLOUD.on,user:CLOUD.user||'',key:CLOUD.key||''};msg='';paint();if(!dialog.open)dialog.showModal()}
-function drawState(){const e=dialog.querySelector('.state');if(e)e.textContent=TRIAL?'共闘体験の画面です。ギフトはつなぎません（通常戦でつながります）。':mode==='live'?srcName()+'　'+linkText():mode==='mock'?'テスト中：実ギフトは使いません。下のボタンで試せます。':'デモ：ギフトはつなぎません。下のボタンで蟲を出せます。'}
+function drawState(){const e=dialog.querySelector('.state');if(e)e.textContent=TRIAL?'共闘体験の画面です。ギフトはつなぎません（通常戦でつながります）。':mode==='live'?srcName()+'　'+linkText()+(cloudOn()&&link!=='on'&&said?'　｜　相手の返事：'+said:''):mode==='mock'?'テスト中：実ギフトは使いません。下のボタンで試せます。':'デモ：ギフトはつなぎません。下のボタンで蟲を出せます。'}
 function drawLog(){
   const box=dialog.querySelector('.logs');if(!box||!draft)return
   if(!LOG.length){box.replaceChildren(h('p',{textContent:'まだ届いていません。'}));return}
