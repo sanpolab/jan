@@ -44,7 +44,7 @@ canvas{display:block;width:100%;height:100%}
    ・ギフトの受け取りは TikFinity（このパソコンの中の ws://localhost:21213）。APIキーは使わない
    ・ためし用のキー：0＝人 1＝誰か 2＝追われる人 3＝テケテケ 4＝くねくね 5＝人だったもの 6＝八尺様 7＝殺人鬼 8＝巨体 9＝黄金の紳士 M＝人だったもの Q＝ピエロ W＝口裂け女 E＝溶接マスクの大男 R＝Tレックス A＝一つ目の手 S＝能面グモ D＝三つ面 F＝鳥かご頭 G＝大口 H＝人形首 J＝花面
    ・絵は img フォルダ：frame＝内装（扉の所は透明）、c_＊＝扉の外の景色、door_l / door_r＝扉、h1〜h6＝人、m1〜m6＝人に化けたもの、ほかは名前のとおり */
-const VER='1228-202000';
+const VER='1228-202500';
 /* ---- お試し版（サンプル）：2026-12-29 23:59（日本時間）を過ぎたら使えない ----
    端末の時計と、公開先の時計（ver.txt の返事についてくる日付）の両方で見る。端末の時計を戻しても、公開先の時計で止まる。過ぎていたら end.html に移る */
 const DG={err:[],ev:0,last:null,lastT:0,ign:0,close:'',opened:0,t0:Date.now(),imgNg:0};   /* 画面に出す「動かない原因」の材料（2026-12-28） */
@@ -461,7 +461,7 @@ function diagEv(m){ const ev=String(m.event||m.type||'').toLowerCase(), d=m.data
       if(mob) L.push('　原因：スマホ・タブレットで開いています。\n　→ TikFinity（アプリ版）を入れたパソコンで開いてください。');
       else if(!chromium) L.push('　原因：このブラウザは、同じパソコンの TikFinity につなげません。\n　→ Chrome か Edge、または OBS／TikTok LIVE Studio のブラウザソースで開いてください。');
       else L.push('　原因：同じパソコンで TikFinity（アプリ版）が動いていないか、TikFinity がまだ TikTok につながっていません。\n　→ このパソコンで TikFinity を開いて、TikTok ID をつないでください。\n　→ ブラウザ版の TikFinity や、別のパソコンの TikFinity では届きません。'); }
-    if(TITLE){ warn=true; L.push('▲ 今はタイトル画面です。「はじめる」を押すまで、ギフトは反応しません。'+(DG.ign?'（'+DG.ign+'件 届きましたが使っていません）':'')); }
+    if(TITLE){ warn=true; L.push('▲ 今はタイトル画面です。「スタート」を押すまで、ギフトは反応しません。'+(DG.ign?'（'+DG.ign+'件 届きましたが使っていません）':'')); }
     else if(PAUSE){ warn=true; L.push('▲ 一時停止中です。再開するまでギフトはたまります。'); }
     if(DG.err.length){ bad=true; L.push('✖ ゲームのエラー：'+DG.err[DG.err.length-1]+'\n　→ この画面を写真にとって、渡してくれた人に送ってください。'); }
     if(DG.imgNg) { warn=true; L.push('▲ 読みこめなかった絵が '+DG.imgNg+'個あります。通信が不安定かもしれません。ページを開き直してください。'); }
