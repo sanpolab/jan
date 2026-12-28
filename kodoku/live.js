@@ -58,7 +58,11 @@ function findTier(ev){
     const k=ChamCore.norm(ev.giftName),exact=same.filter(t=>(t.liveId!=null&&t.liveId===String(ev.giftId))||(k&&[t.name,...t.names].some(n=>ChamCore.norm(n)===k)))
     if(exact.length===1)return {tier:exact[0],offPrice:true}
   }
-  if(!hit.length)return {reason:'単価違い'}
+  if(!hit.length){
+    // 名前は一部だけ似ているが単価が合わない時も、『値段でも受ける』段のうち単価がぴったりの段がちょうど1つならその蟲を出す
+    const price=mode==='mock'?[]:menu.tiers.filter(t=>t.byPrice&&ev.unitCoins===t.coins)
+    return price.length===1?{tier:price[0]}:{reason:'単価違い'}
+  }
   if(hit.length>1)return {reason:'表が重複'}
   return {tier:hit[0]}
 }

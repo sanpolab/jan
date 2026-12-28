@@ -9,7 +9,8 @@
    ],
    "coins": 1,
    "species": "ant",
-   "mockId": "test-ant"
+   "mockId": "test-ant",
+   "byPrice": true
   },
   {
    "name": "ハートミー",
@@ -18,7 +19,8 @@
    ],
    "coins": 1,
    "species": "hornet",
-   "mockId": "test-heartme"
+   "mockId": "test-heartme",
+   "byPrice": false
   },
   {
    "name": "フィンガーハート",
@@ -28,7 +30,8 @@
    ],
    "coins": 5,
    "species": "earwig",
-   "mockId": "test-earwig"
+   "mockId": "test-earwig",
+   "byPrice": true
   },
   {
    "name": "ローザ",
@@ -37,7 +40,8 @@
    ],
    "coins": 10,
    "species": "mantis",
-   "mockId": "test-mantis"
+   "mockId": "test-mantis",
+   "byPrice": true
   },
   {
    "name": "香水",
@@ -46,7 +50,8 @@
    ],
    "coins": 20,
    "species": "kabuto",
-   "mockId": "test-kabuto"
+   "mockId": "test-kabuto",
+   "byPrice": true
   },
   {
    "name": "ドーナッツ",
@@ -57,7 +62,8 @@
    ],
    "coins": 30,
    "species": "stag",
-   "mockId": "test-stag"
+   "mockId": "test-stag",
+   "byPrice": true
   },
   {
    "name": "天才",
@@ -66,7 +72,8 @@
    ],
    "coins": 50,
    "species": "hornet",
-   "mockId": "test-hornet"
+   "mockId": "test-hornet",
+   "byPrice": true
   },
   {
    "name": "クラッカー",
@@ -77,7 +84,8 @@
    ],
    "coins": 100,
    "species": "tarantula",
-   "mockId": "test-tarantula"
+   "mockId": "test-tarantula",
+   "byPrice": true
   },
   {
    "name": "コーギー",
@@ -86,7 +94,8 @@
    ],
    "coins": 299,
    "species": "scolopendra",
-   "mockId": "test-scolopendra"
+   "mockId": "test-scolopendra",
+   "byPrice": true
   },
   {
    "name": "マネーガン",
@@ -96,7 +105,8 @@
    ],
    "coins": 500,
    "species": "scorpio",
-   "mockId": "test-scorpio"
+   "mockId": "test-scorpio",
+   "byPrice": true
   },
   {
    "name": "ギャラクシー",
@@ -106,7 +116,8 @@
    ],
    "coins": 1000,
    "species": "hercules",
-   "mockId": "test-hercules"
+   "mockId": "test-hercules",
+   "byPrice": true
   },
   {
    "name": "15コインのギフト",
@@ -125,11 +136,19 @@
    ],
    "coins": 99,
    "species": "gila",
-   "mockId": "test-gila"
+   "mockId": "test-gila",
+   "byPrice": true
   },
   {
-   "name": "999コインのギフト",
-   "names": [],
+   "name": "トラベルウィズユー",
+   "names": [
+    "Travel with You",
+    "Travel With You",
+    "travelwithyou",
+    "travelwithme",
+    "Travel with Me",
+    "トラベルウィズミー"
+   ],
    "coins": 999,
    "species": "giraffa",
    "mockId": "test-giraffa",
@@ -142,7 +161,8 @@
    ],
    "coins": 1200,
    "species": "ricky",
-   "mockId": "test-ricky"
+   "mockId": "test-ricky",
+   "byPrice": true
   },
   {
    "name": "クジラのダイビング",
@@ -158,5 +178,5 @@
   }
  ],
  "follow": "フォローで出す蟲は、ゲームの「⚙ 連携」で選ぶ（最初はカブトムシ。フォローし直しでは出ない）",
- "rev": 3
+ "rev": 4
 }
