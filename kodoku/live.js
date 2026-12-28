@@ -218,6 +218,7 @@ function buildTest(){
 
 // ---------- 設定画面 ----------
 let draft=null,msg=''
+const keyNote=k=>k?'いま入っているキー：'+k.length+'文字 ／ 最後の4文字「'+k.slice(-4)+'」（TikToolsの画面の末尾と同じか見くらべてください）':'キーはまだ入っていません。'
 const linkText=()=>({on:'● つながっています',wait:'○ つないでいます…',off:'○ つないでいます…'+(cloudOn()?why:'（TikFinityを起動してください）')})[link]
 function openSettings(){draft=copy(settings);draft.mode=mode;draft.menu=copy(menu);draft.cloud={on:!!CLOUD.on,user:CLOUD.user||'',key:CLOUD.key||''};msg='';paint();if(!dialog.open)dialog.showModal()}
 function drawState(){const e=dialog.querySelector('.state');if(e)e.textContent=TRIAL?'共闘体験の画面です。ギフトはつなぎません（通常戦でつながります）。':mode==='live'?srcName()+'　'+linkText()+(cloudOn()&&link!=='on'&&said?'　｜　相手の返事：'+said:''):mode==='mock'?'テスト中：実ギフトは使いません。下のボタンで試せます。':'デモ：ギフトはつなぎません。下のボタンで蟲を出せます。'}
@@ -264,7 +265,8 @@ function paint(){
     h('h3',{textContent:'スマホだけで配信する時（PCのTikFinityを使う時は空のまま）'}),
     h('div',{class:'row'},h('input',{type:'checkbox',checked:!!draft.cloud.on,onchange:e=>draft.cloud.on=e.target.checked}),h('span',{textContent:'スマホ用のつなぎ先を使う'})),
     h('div',{class:'row'},h('span',{textContent:'ユーザー名'}),h('input',{value:draft.cloud.user,style:'flex:1',placeholder:'配信するTikTokのID（@なし）',autocapitalize:'off',oninput:e=>draft.cloud.user=e.target.value.trim()})),
-    h('div',{class:'row'},h('span',{textContent:'キー'}),h('input',{type:'password',value:draft.cloud.key,style:'flex:1',placeholder:'この端末にだけ保存されます',autocomplete:'off',oninput:e=>draft.cloud.key=e.target.value.trim()})),
+    h('div',{class:'row'},h('span',{textContent:'キー'}),h('input',{type:'password',value:draft.cloud.key,style:'flex:1',placeholder:'この端末にだけ保存されます',autocomplete:'off',oninput:e=>{draft.cloud.key=e.target.value.replace(/\s+/g,'');const n=dialog.querySelector('.keynote');if(n)n.textContent=keyNote(draft.cloud.key)}})),
+    h('p',{class:'keynote',textContent:keyNote(draft.cloud.key)}),
     h('h3',{textContent:'届いたギフト（新しい順）'}),h('div',{class:'logs'}),
     h('h3',{textContent:'表の持ち運び'}),out,
     h('div',{class:'row'},h('button',{textContent:'書き出し',onclick:()=>{out.value=JSON.stringify(cleanMenu(m),null,1);out.select()}}),
@@ -279,7 +281,7 @@ function save(){
   const keys=m.tiers.map(t=>ChamCore.norm(t.name)+':'+t.coins)
   if(new Set(keys).size!==keys.length){msg='同じ名前・同じ単価の段が2つあります。どちらかを直してください。';return paint()}
   settings={...settings,mode:draft.mode,perGift:!!draft.perGift,follow:SPECIES.includes(draft.follow)?draft.follow:'',menu:m};write(settings);menu=m
-  const c={on:!!draft.cloud.on,user:String(draft.cloud.user||'').replace(/^@/,'').slice(0,40),key:String(draft.cloud.key||'').slice(0,200)}
+  const c={on:!!draft.cloud.on,user:String(draft.cloud.user||'').replace(/^@/,'').slice(0,40),key:String(draft.cloud.key||'').replace(/\s+/g,'').slice(0,200)}
   const moved=c.on!==!!CLOUD.on||c.user!==(CLOUD.user||'')||c.key!==(CLOUD.key||'')
   if(moved){CLOUD=c;try{localStorage.setItem(CKEY,JSON.stringify(c))}catch{}}
   if(draft.mode!==mode&&!TRIAL){const u=new URL(location.href);u.searchParams.delete('mode');location.href=u.href;return}
