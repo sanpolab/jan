@@ -139,6 +139,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
 #tp{background:rgba(12,7,8,.96) !important;border-color:#a9812f !important}#tp h3{color:#e9c46a !important}
 #ttl .rec{background:rgba(20,12,6,.7);border:1px solid #a9812f}
 #tp .jpset small{flex-basis:100%;color:#cbbf9f}
+#tp #pvBox button{font-size:.5em !important;padding:.5em 1em}
 #tp .jpset{font-size:2em !important;grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.6em 1.2em;align-items:center;color:#fff}
 #tp .jpset input{font:inherit;padding:.3em .5em;border-radius:.4em;border:1px solid #a9812f;background:#17100c;color:#fff}
 #tp .jpset #jpTx{width:14em}#tp .jpset #jpWin{width:6em}
@@ -221,6 +222,8 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
     <button class="j" data-a="dbl">確変モード<br>当たり穴が2つ</button><button class="j" data-a="x2">玉数2倍タイム<br>玉が2倍</button><button class="j" data-a="shake">皿をゆらす</button><button class="h" data-a="cap">フタ<br>FINALの当たりをふさぐ</button><button class="h" data-a="wipe">全消し</button>
     <h3>無料（コメント・いいね・フォロー）</h3>
     <button class="j" data-a="comment">コメント<br>玉1個</button><button class="j" data-a="like">いいね×1000<br>玉1個</button><button class="j" data-a="follow">フォロー<br>玉1個</button>
+    <h3>ぱぶろっく連携（大当たりでブルブル／ビリビリ）</h3>
+    <div class="jpset" id="pvBox"><label><input type="checkbox" id="pvOn"> 連携を使う（銀の玉で大当たり＝ブルブル、金の玉で大当たり＝ビリビリ）</label><label>IFTTTのキー <input id="pvKey" type="password" autocomplete="off" maxlength="80" placeholder="この端末にだけ保存" style="width:14em"></label><label>ブルブル：間 <input id="pvCdV" type="number" min="5" max="600" style="width:5em">秒　上限 <input id="pvMaxV" type="number" min="0" max="200" style="width:5em">回</label><label>ビリビリ：間 <input id="pvCdZ" type="number" min="30" max="600" style="width:5em">秒　上限 <input id="pvMaxZ" type="number" min="0" max="30" style="width:5em">回</label><button class="n" id="pvTV" type="button">ためしにブルブル</button><button class="n" id="pvTZ" type="button">ためしにビリビリ</button><button class="h" id="pvStop" type="button">止める</button><button class="n" id="pvClr" type="button">回数を0にもどす</button><div id="pvSt" style="flex-basis:100%;font-size:.9em;opacity:.85"></div></div>
     <h3>大当たりの時</h3>
     <div class="jpset"><label>出す文字 <input id="jpTx" maxlength="16" placeholder="例：罰ゲーム！"></label><label>Winカウンターに足す数 <input id="jpWin" type="number" step="1" placeholder="0"></label><label>見出しの文字 <input id="jpHead" maxlength="24" placeholder="例：5段目入ったら罰ゲーム" style="width:16em"></label><label><input type="checkbox" id="jpTick"> 今日の大当たり（当てた人と回数）を出す</label><button class="n" id="jpDayClr" type="button" style="font:inherit;padding:.3em .8em">今日の大当たりの記録を消す</button><label>当たりの穴の入りやすさ <input id="jpEase" type="number" min="5" max="100" step="5" style="width:5em"> %</label><small>入りやすさ：はじめは90（玉1個が大当たりまで行くのは、およそ1000個に1個）。小さくするほど、当たりの穴のふちではじかれて入りにくくなります（60でおよそ5000個に1個）。<br>Win：0なら何もしません。マイナスにすると減ります（オーバーレイのWinカウンターと同じ端末で開いている時）</small></div>
     <h3>音</h3>
@@ -244,7 +247,7 @@ try{ if(!localStorage.getItem('sanaekurun_mg12')){ localStorage.setItem('sanaeku
 try{ if(!localStorage.getItem('sanaekurun_mg13')){ localStorage.setItem('sanaekurun_mg13','1'); const m=JSON.parse(localStorage.getItem('sanaekurun_gifts')||'null'); if(m){ if(m.gold40 && /^スノーやまねこ/.test(m.gold40.name||'')){ if(!(m.gem350 && m.gem350.name)) m.gem350=m.gold40; delete m.gold40; } if(!(m.gem350 && m.gem350.name)) m.gem350={"id": null, "name": "スノーやまねこ", "coins": 2999, "ci": null, "pic": "./img/g_snowlynx.png", "alt": ["スノーヤマネコ", "スノー山猫", "スノー山ねこ", "Snow Lynx", "Snow Wildcat", "Snow Bobcat", "Snow Leopard"]}; localStorage.setItem('sanaekurun_gifts',JSON.stringify(m)); } } }catch(e){}   /* 2026-12-21：スノーやまねこ（2999）は 金の玉40 ではなく 銀の玉350個 に */
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1224-214000';
+const VER='1228-210407';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -385,7 +388,26 @@ function landed(q){ const d=DISH[q.d], [hx,hy]=holePos(d,q.hole), [sx,sy]=toScre
   burst(sx,sy,RUBY,8+q.d*4,180+q.d*40);
   if(q.d<LAST){ const n=q.d+1; flyTo(n,q.t,q.by,sx,sy,.55); if(q.fate) S.fly[S.fly.length-1].fate=q.fate; if(q.gw!=null) S.fly[S.fly.length-1].gw=q.gw; if(n===LAST){ se('jean',.5,.5); banner('FINAL に入った！',RUBY,q.by?q.by+' の玉':''); logAdd((q.by?q.by+' の玉':'玉')+' が FINAL へ',RUBY); } else se('bell',.22+q.d*.08,.14); return; }
   jackpot(q); }
-function jackpot(q){ const GJ=q.t===9; dayAdd(GJ?(q.by||'だれか')+'（金の玉）':q.by); S.jpN++; best++; try{ localStorage.setItem('sanaekurun_total',String(best)); }catch(e){} S.jp={t:6,by:q.by,type:q.t}; S.flash=.6; S.shake=.7; const d=DISH[LAST]; burst(d.x,d.y,GOLD,90,900); burst(W/2,H/2,GOLD,120,1100);
+/* 2026-12-28：ぱぶろっく連携（IFTTT の Webhooks 経由）。銀の玉で大当たり＝ブルブル、金の玉で大当たり＝ビリビリ。
+   ・IFTTT のキーは この端末の中（sanaekurun_pvk）にだけ置く。リモコンや中継には流さない。送り先は maker.ifttt.com だけ。
+   ・歯止め：はじめはオフ／次に鳴るまでの間／1配信の上限／「止める」。間があいていない分は捨てる（あとからまとめて鳴らさない）。
+   ・回数は端末に覚えておき、最後に鳴ってから6時間あいたら0にもどす（配信ソフトが読みこみ直しても上限がリセットされないように） */
+const PV=Object.assign({on:false,stop:false,cdV:10,cdZ:60,maxV:30,maxZ:10},(()=>{ try{ return JSON.parse(localStorage.getItem('sanaekurun_pv')||'{}')||{}; }catch(e){ return {}; } })());
+let PVC=(()=>{ try{ return Object.assign({v:0,z:0,tv:0,tz:0},JSON.parse(localStorage.getItem('sanaekurun_pvc')||'{}')||{}); }catch(e){ return {v:0,z:0,tv:0,tz:0}; } })();
+function pvSave(){ try{ localStorage.setItem('sanaekurun_pv',JSON.stringify(PV)); }catch(e){} if(window.__pvUI) window.__pvUI(); }
+function pvKey(){ try{ return (localStorage.getItem('sanaekurun_pvk')||'').trim(); }catch(e){ return ''; } }
+function pvNum(v,lo,hi,d){ v=parseInt(v,10); return isFinite(v)?Math.max(lo,Math.min(hi,v)):d; }
+function pvFire(kind,test){ const z=kind==='z', now=Date.now(), key=pvKey(), nm=z?'ビリビリ':'ブルブル';
+  if(Math.max(PVC.tv,PVC.tz)>0 && now-Math.max(PVC.tv,PVC.tz)>6*3600*1000){ PVC.v=0; PVC.z=0; }
+  if(!/^[A-Za-z0-9_-]{8,80}$/.test(key)) return 'キーが入っていません';
+  if(!test){ if(!PV.on) return 'オフ'; if(PV.stop) return '止めています';
+    const cd=pvNum(z?PV.cdZ:PV.cdV,z?30:5,600,z?60:10)*1000, mx=pvNum(z?PV.maxZ:PV.maxV,0,z?30:200,z?10:30);
+    if(now-(z?PVC.tz:PVC.tv)<cd) return '間をあけています'; if((z?PVC.z:PVC.v)>=mx){ return '上限に届きました'; } }
+  else { if(now-(z?PVC.tz:PVC.tv)<(z?10000:3000)) return '少し待ってください'; }
+  if(z){ PVC.z++; PVC.tz=now; } else { PVC.v++; PVC.tv=now; } try{ localStorage.setItem('sanaekurun_pvc',JSON.stringify(PVC)); }catch(e){}
+  try{ fetch('https://maker.ifttt.com/trigger/'+(z?'kurun_biri':'kurun_buru')+'/with/key/'+encodeURIComponent(key),{method:'GET',mode:'no-cors',cache:'no-store'}).catch(()=>{}); }catch(e){}
+  try{ logAdd('ぱぶろっく：'+nm+' を送った'+(test?'（ためし）':''),'#c9a0ff'); }catch(e){} if(window.__pvUI) window.__pvUI(); return 'ok'; }
+function jackpot(q){ const GJ=q.t===9; try{ pvFire(GJ?'z':'v'); }catch(e){} dayAdd(GJ?(q.by||'だれか')+'（金の玉）':q.by); S.jpN++; best++; try{ localStorage.setItem('sanaekurun_total',String(best)); }catch(e){} S.jp={t:6,by:q.by,type:q.t}; S.flash=.6; S.shake=.7; const d=DISH[LAST]; burst(d.x,d.y,GOLD,90,900); burst(W/2,H/2,GOLD,120,1100);
   play('fanfare',.8); play('cheer',.75); play('clap',.6); logAdd((q.by?q.by+' さん ':'')+(GJ?'金の玉で 大当たり！':'大当たり！'),GOLD);
   if(JP.win){ try{ let v=0; try{ v=JSON.parse(localStorage.getItem('ov_win')||'0')|0; }catch(e){} v=clamp(v+(JP.win|0),-999999,999999); localStorage.setItem('ov_win',String(v)); }catch(e){} } }
 
@@ -854,13 +876,23 @@ function ttlUI(){ const el=document.getElementById('ttl'); el.hidden=!TITLE; doc
 document.getElementById('ttl').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; if(b.id==='ttlGo'){ Game.start(); return; } if(b.id==='ttlGift'){ document.getElementById('cfgBtn').click(); return; } });
 if(/[?&]notitle=1/.test(location.search)){ TITLE=false; try{ audioInit(); }catch(e){} }   /* 配信ソフトに貼る時用：スタートを押さなくても始まる（音も鳴らせる所では鳴らす） */
 ttlUI();
+{ const $=id=>document.getElementById(id), on=$('pvOn'), k=$('pvKey'), st=$('pvSt'); let msg='';
+  const ui=window.__pvUI=()=>{ on.checked=!!PV.on; $('pvCdV').value=pvNum(PV.cdV,5,600,10); $('pvMaxV').value=pvNum(PV.maxV,0,200,30); $('pvCdZ').value=pvNum(PV.cdZ,30,600,60); $('pvMaxZ').value=pvNum(PV.maxZ,0,30,10); $('pvStop').textContent=PV.stop?'止めています（押すと再開）':'止める'; k.placeholder=pvKey()?'保存ずみ（変える時だけ入れる）':'この端末にだけ保存'; st.textContent=(PV.on?(PV.stop?'いまは止めています':'オン'):'オフ')+'　｜　この配信で ブルブル '+PVC.v+'回・ビリビリ '+PVC.z+'回'+(msg?'　｜　'+msg:''); };
+  on.addEventListener('change',()=>{ PV.on=on.checked; if(PV.on) PV.stop=false; pvSave(); });
+  k.addEventListener('change',()=>{ const v=k.value.trim(); if(/^[A-Za-z0-9_-]{8,80}$/.test(v)){ try{ localStorage.setItem('sanaekurun_pvk',v); }catch(e){} msg='キーを保存しました'; } else if(v) msg='キーの形がちがうようです'; k.value=''; ui(); });
+  [['pvCdV','cdV',5,600,10],['pvMaxV','maxV',0,200,30],['pvCdZ','cdZ',30,600,60],['pvMaxZ','maxZ',0,30,10]].forEach(([id,f,lo,hi,d])=>$(id).addEventListener('change',()=>{ PV[f]=pvNum($(id).value,lo,hi,d); pvSave(); }));
+  $('pvTV').addEventListener('click',ev=>{ ev.stopPropagation(); const r=pvFire('v',true); msg=r==='ok'?'ブルブルを送りました':r; ui(); });
+  $('pvTZ').addEventListener('click',ev=>{ ev.stopPropagation(); const r=pvFire('z',true); msg=r==='ok'?'ビリビリを送りました':r; ui(); });
+  $('pvStop').addEventListener('click',ev=>{ ev.stopPropagation(); PV.stop=!PV.stop; pvSave(); });
+  $('pvClr').addEventListener('click',ev=>{ ev.stopPropagation(); PVC={v:0,z:0,tv:0,tz:0}; try{ localStorage.setItem('sanaekurun_pvc',JSON.stringify(PVC)); }catch(e){} ui(); });
+  ui(); }
 { const a=document.getElementById('jpTx'), b=document.getElementById('jpWin'); a.value=JP.text||''; b.value=JP.win||''; { const h=document.getElementById('jpHead'), tk=document.getElementById('jpTick'); h.value=JP.head||''; tk.checked=JP.tick!==0; h.addEventListener('input',()=>{ JP.head=h.value.slice(0,24); jpSave(); }); h.addEventListener('keydown',ev=>ev.stopPropagation()); tk.addEventListener('change',()=>{ JP.tick=tk.checked?1:0; jpSave(); }); document.getElementById('jpDayClr').addEventListener('click',ev=>{ ev.stopPropagation(); dayClear(); }); } { const c=document.getElementById('jpEase'); c.value=JP.ez||100; c.addEventListener('change',()=>{ JP.ez=clamp(parseInt(c.value,10)||90,5,100); c.value=JP.ez; jpSave(); }); c.addEventListener('keydown',ev=>ev.stopPropagation()); } a.addEventListener('input',()=>{ JP.text=a.value.slice(0,16); jpSave(); }); b.addEventListener('input',()=>{ JP.win=clamp(parseInt(b.value,10)||0,-99999,99999); jpSave(); }); for(const e of [a,b]) e.addEventListener('keydown',ev=>ev.stopPropagation()); }
 gemSync();
 { const vb=document.getElementById('viewBtn'); const bb=document.getElementById('bgBtn'); vb.textContent=TATE?'横長の画面に切りかえ':'縦長の画面に切りかえ（FINALを大きく）'; bb.textContent=CLEAR?'背景を黒にする':'背景をすけさせる（配信で重ねる用）'; vb.addEventListener('click',ev=>{ ev.stopPropagation(); location.search='?view='+(TATE?'yoko':'tate')+'&bg='+(CLEAR?'clear':'black'); }); bb.addEventListener('click',ev=>{ ev.stopPropagation(); location.search='?view='+(TATE?'tate':'yoko')+'&bg='+(CLEAR?'black':'clear'); }); }
 /* リモコン：アドレスに room=合言葉 が付いている時、リモコンのページ（remote.html）で押したボタンをネット経由で受け取って動かす。中つぎは ntfy.sh。配信ソフトに貼った画面は押せないので、ギフトが反応しない時の手打ち用 */
-{ const ROOM=((/[?&]room=([A-Za-z0-9]+)/.exec(location.search)||[])[1]||'').slice(0,40), SEEN=new Set(), OKA=['gem1','gem5','gem10','gem30','gem40','gem100','gem200','gem500','gem2000','heart10','gem100b','gem350','gem800','gem3000','gold1b','gold40','x2b','from2','from3','from4','from5','grace','cap','dbl','x2','x2g','shake','wipe','gold1','gold30','skip','dayclr','allclr','xmason','xmasoff','shiroon','g2on','g2off','ezon','ezoff','liteon','liteoff'];
+{ const ROOM=((/[?&]room=([A-Za-z0-9]+)/.exec(location.search)||[])[1]||'').slice(0,40), SEEN=new Set(), OKA=['pvstop','pvgo','gem1','gem5','gem10','gem30','gem40','gem100','gem200','gem500','gem2000','heart10','gem100b','gem350','gem800','gem3000','gold1b','gold40','x2b','from2','from3','from4','from5','grace','cap','dbl','x2','x2g','shake','wipe','gold1','gold30','skip','dayclr','allclr','xmason','xmasoff','shiroon','g2on','g2off','ezon','ezoff','liteon','liteoff'];
   if(ROOM){ const go=host=>{ try{ const es=new EventSource('https://'+host+'/krn'+ROOM+'/sse'); es.onmessage=e=>{ try{ const d=JSON.parse(e.data); if(d.event!=='message') return; const p=JSON.parse(d.message); if(!p||!p.t||SEEN.has(p.t)||Math.abs(Date.now()-p.t)>120000||OKA.indexOf(p.a)<0) return; SEEN.add(p.t); const nm=String(p.n||'').slice(0,20)||'配信者'; tfLogAdd('リモコン：'+p.a); if(p.a==='liteon'||p.a==='liteoff'){ const on=p.a==='liteon'; if(on!==LITE){ try{ localStorage.setItem('sanaekurun_lite',on?'1':'0'); }catch(e){} const u=new URL(location.href); u.searchParams.delete('lite'); setTimeout(()=>location.replace(u.toString()),300); } return; }   /* 軽量モードの切りかえ：読みこみ直す（皿の上の玉は消える） */
- if(p.a==='xmason'||p.a==='xmasoff'||p.a==='shiroon'){ const on=p.a==='xmason', sw=p.a==='shiroon'; if(on!==XM || sw!==SW){ const u=new URL(location.href); u.searchParams.set('xmas',on?'1':'0'); if(sw) u.searchParams.set('skin','shiro'); else u.searchParams.delete('skin'); setTimeout(()=>location.replace(u.toString()),300); } return; }   /* 見た目の切りかえ：アドレスに xmas=1 を付け外しして読みこみ直す（皿の上の玉は消える） */ if(p.a==='g2on'||p.a==='g2off'){ g2Set(p.a==='g2on'); return; } if(p.a==='ezon'||p.a==='ezoff'){ ezSet(p.a==='ezon'); return; } if(p.a==='dayclr'){ dayClear(); return; } if(p.a==='allclr'){ Game.reset(); dayClear(); try{ best=0; localStorage.removeItem('sanaekurun_total'); }catch(_){} return; }   /* 1回も回っていない状態にもどす：玉・大当たりの回数・確変などの残り時間・今日の大当たり・最高記録 */   /* 今日の大当たりの記録を消す */ runFx(()=>Game[p.a](nm)); }catch(_){} }; es.onerror=()=>{ try{ es.close(); }catch(_){} setTimeout(()=>go(host),5000+Math.random()*3000); }; window.__relay=es; }catch(_){} }; for(const h of ['ntfy.sh','ntfy.envs.net','ntfy.adminforge.de']) go(h);   /* 中つぎは3か所で待つ（1か所が回数の上限で止まっても動くように） */ } }
+ if(p.a==='pvstop'||p.a==='pvgo'){ PV.stop=p.a==='pvstop'; pvSave(); logAdd(PV.stop?'ぱぶろっく：止めた':'ぱぶろっく：再開した','#c9a0ff'); return; } if(p.a==='xmason'||p.a==='xmasoff'||p.a==='shiroon'){ const on=p.a==='xmason', sw=p.a==='shiroon'; if(on!==XM || sw!==SW){ const u=new URL(location.href); u.searchParams.set('xmas',on?'1':'0'); if(sw) u.searchParams.set('skin','shiro'); else u.searchParams.delete('skin'); setTimeout(()=>location.replace(u.toString()),300); } return; }   /* 見た目の切りかえ：アドレスに xmas=1 を付け外しして読みこみ直す（皿の上の玉は消える） */ if(p.a==='g2on'||p.a==='g2off'){ g2Set(p.a==='g2on'); return; } if(p.a==='ezon'||p.a==='ezoff'){ ezSet(p.a==='ezon'); return; } if(p.a==='dayclr'){ dayClear(); return; } if(p.a==='allclr'){ Game.reset(); dayClear(); try{ best=0; localStorage.removeItem('sanaekurun_total'); }catch(_){} return; }   /* 1回も回っていない状態にもどす：玉・大当たりの回数・確変などの残り時間・今日の大当たり・最高記録 */   /* 今日の大当たりの記録を消す */ runFx(()=>Game[p.a](nm)); }catch(_){} }; es.onerror=()=>{ try{ es.close(); }catch(_){} setTimeout(()=>go(host),5000+Math.random()*3000); }; window.__relay=es; }catch(_){} }; for(const h of ['ntfy.sh','ntfy.envs.net','ntfy.adminforge.de']) go(h);   /* 中つぎは3か所で待つ（1か所が回数の上限で止まっても動くように） */ } }
 window.JewelGame=Game; window.__dbg={ dayAdd, dayClear, gemSet, gemN, get S(){ return S; }, Game, DISH, CFG, JP, update, draw, reset, get best(){ return best; }, get TITLE(){ return TITLE; }, set TITLE(v){ TITLE=v; ttlUI(); }, get PAUSE(){ return PAUSE; }, setPause };
 Promise.all([document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()].concat(Object.values(IMG).map(im=>new Promise(r=>{ if(im.complete) r(); else { im.onload=r; im.onerror=r; } })))).then(()=>{ window.__ready=true; requestAnimationFrame(loop); });
 </script>
