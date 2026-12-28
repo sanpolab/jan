@@ -44,16 +44,11 @@ canvas{display:block;width:100%;height:100%}
    ・ギフトの受け取りは TikFinity（このパソコンの中の ws://localhost:21213）。APIキーは使わない
    ・ためし用のキー：0＝人 1＝誰か 2＝追われる人 3＝テケテケ 4＝くねくね 5＝人だったもの 6＝八尺様 7＝殺人鬼 8＝巨体 9＝黄金の紳士 M＝人だったもの Q＝ピエロ W＝口裂け女 E＝溶接マスクの大男 R＝Tレックス A＝一つ目の手 S＝能面グモ D＝三つ面 F＝鳥かご頭 G＝大口 H＝人形首 J＝花面
    ・絵は img フォルダ：frame＝内装（扉の所は透明）、c_＊＝扉の外の景色、door_l / door_r＝扉、h1〜h6＝人、m1〜m6＝人に化けたもの、ほかは名前のとおり */
-const VER='1228-204500';
-/* ---- お試し版（サンプル）：2026-12-29 23:59（日本時間）を過ぎたら使えない ----
-   端末の時計と、公開先の時計（ver.txt の返事についてくる日付）の両方で見る。端末の時計を戻しても、公開先の時計で止まる。過ぎていたら end.html に移る */
+const VER='1228-212500';
+/* 期限は なくした（2026-12-28。前は 2026-12-29 23:59 で使えなくなる お試し版だった） */
 const DG={err:[],ev:0,last:null,lastT:0,ign:0,close:'',opened:0,t0:Date.now(),imgNg:0};   /* 画面に出す「動かない原因」の材料（2026-12-28） */
 window.addEventListener('error',e=>{ if(e&&e.target&&e.target.tagName==='IMG'){ DG.imgNg++; return; } DG.err.push(String(e.message||e.error||'エラー')+'（'+String(e.filename||'').split('/').pop()+':'+(e.lineno||0)+'）'); if(DG.err.length>3) DG.err.shift(); },true);
 window.addEventListener('unhandledrejection',e=>{ DG.err.push('読みこみの失敗：'+String(e.reason&&e.reason.message||e.reason||'')); if(DG.err.length>3) DG.err.shift(); });
-const LIMIT=Date.parse('2026-12-30T00:00:00+09:00');
-function endNow(){ try{ location.replace('end.html'); }catch(e){} }
-function checkEnd(){ if(Date.now()>=LIMIT) return endNow(); fetch('ver.txt?e'+Date.now(),{cache:'no-store'}).then(r=>{ const d=Date.parse(r.headers.get('date')||''); if(d&&d>=LIMIT) endNow(); }).catch(()=>{}); }
-checkEnd(); setInterval(checkEnd,30000);
 const Q=new URLSearchParams(location.search), num=(k,d)=>Q.get(k)!=null?+Q.get(k):d;
 const W=1080, H=1920, AUTO=Q.get('auto')!=='0', MAXP0=15, TOP=num('top',50);
 const SQ=Q.get('tall')!=='1', CY0=SQ?140:0, VH=SQ?1380:H;   /* ?tall=1 で前の縦長にもどせる */
@@ -494,7 +489,7 @@ function diagEv(m){ const ev=String(m.event||m.type||'').toLowerCase(), d=m.data
     if(DG.imgNg) { warn=true; L.push('▲ 読みこめなかった絵が '+DG.imgNg+'個あります。通信が不安定かもしれません。ページを開き直してください。'); }
     if(typeof AC!=='undefined'&&AC.state==='suspended'&&!TITLE){ L.push('▲ 音が止まっています。画面を1回クリックすると音が出ます。'); }
     const col=bad?'#ff5a4a':(warn?'#ffc247':'#4cd97b'); el.style.borderColor=col;
-    el.textContent=small?((bad?'✖ 動かない原因あり':(warn?'▲ 注意あり':'● 正常'))+'（タップでひらく）'):(L.join('\n')+'\nサンプル版 '+VER+'｜12月29日 23:59 まで｜タップでたたむ'); }
+    el.textContent=small?((bad?'✖ 動かない原因あり':(warn?'▲ 注意あり':'● 正常'))+'（タップでひらく）'):(L.join('\n')+'\nサンプル版 '+VER+'｜タップでたたむ'); }
   draw(); setInterval(draw,1000); })();
 if(Q.get('notf')!=='1') tfConnect(); tfUI();
 let RELOAD=false; setInterval(()=>{ fetch('ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{ t=t.trim(); if(/^\d{4}-\d{6}$/.test(t) && t!==VER) RELOAD=true; }).catch(()=>{}); },45000);
