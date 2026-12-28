@@ -19,7 +19,7 @@ let fileMenu={tiers:[]},menu={tiers:[]},link='off',why='',lastGift=0
 let said=''
 const hush=t=>{let v=String(t==null?'':t);if(CLOUD.key)v=v.split(CLOUD.key).join('＊＊＊');return v.replace(/tk_[A-Za-z0-9]{6,}/g,'＊＊＊').replace(/[\u0000-\u001f]/g,' ').slice(0,140)}
 const waiting=[],LOG=[]          // waiting：届いた順の待機列（1口＝1件）。ゲームが受け付けたら外す
-let looseSeq=0,summoned=0,blocked=''
+let looseSeq=0,summoned=0,blocked='',fileRev=0
 // フォロー済みの記録（この端末に保存）。フォローし直しでは出さない。利用者IDと @ID の両方で覚える
 const FKEY='kodoku_followed';let FOLLOWED=[];try{const v=JSON.parse(localStorage.getItem(FKEY)||'[]');if(Array.isArray(v))FOLLOWED=v.filter(x=>typeof x==='string').slice(-6000)}catch{}
 const FSET=new Set(FOLLOWED)
@@ -134,7 +134,9 @@ function connect(){
 // ---------- 外から見える窓口（テスト・点検用） ----------
 window.KLive={mode,inject(ev){if(mode==='mock')handle(ev)},get waiting(){return waiting.length},get line(){return waiting.map(w=>w.species)},get summoned(){return summoned},get link(){return link},get log(){return LOG.slice()}}
 KLive.ready=fetch('gift-menu.json').then(r=>r.json()).catch(()=>({tiers:[]})).then(m=>{
-  fileMenu=cleanMenu(m);menu=cleanMenu(settings.menu||fileMenu);if(!menu.tiers.length)menu=fileMenu
+  fileMenu=cleanMenu(m);const rev=Number(m&&m.rev)||0
+  if(settings.menu&&(Number(settings.menuRev)||0)!==rev){settings={...settings,menu:null,menuRev:rev};write(settings)}
+  fileRev=rev;menu=cleanMenu(settings.menu||fileMenu);if(!menu.tiers.length)menu=fileMenu
   buildTest();prices();connect();state()
 })
 
@@ -194,6 +196,14 @@ function prices(){
   if(mode==='demo')return
   ;[...$('deck').children].forEach((btn,i)=>{const t=menu.tiers.filter(t=>t.species===SPECIES[i]).sort((a,b)=>a.coins-b.coins)[0],s=btn.querySelector('span');if(s&&t)s.textContent=t.coins;if(t)btn.title=t.name+'（'+t.coins+'コイン）'})
 }
+
+// ---------- うっすら「AI学習禁止」の透かし。ゲームの上に1枚かぶせて、配信の映像に残す（?mka=0 で消せる。数字で濃さ） ----------
+{const v=parseFloat(Q.get('mka')),alpha=isFinite(v)?Math.max(0,Math.min(.5,v)):.055
+ if(alpha>0){const cv=h('canvas',{id:'wm',width:800,height:1420}),x=cv.getContext('2d')
+  cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:30;pointer-events:none;opacity:'+alpha
+  x.translate(400,710);x.rotate(-.28);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle'
+  for(let r=-12;r<=12;r++){const o=(r%2)*210;x.font='bold '+(r%2?'25px':'31px')+" system-ui,'Hiragino Sans','Noto Sans JP',sans-serif";for(let q=-2;q<=2;q++)x.fillText(r%2?'無断複製・AI学習禁止':'AI学習禁止　NO AI TRAINING',q*560+o,r*112)}
+  main.append(cv)}}
 
 // ---------- テスト用ボタン（実ギフトは使わない。ギフトと同じ道を通す） ----------
 let testSeq=0
@@ -280,7 +290,7 @@ function save(){
   if(!m.tiers.length){msg='ギフトが1つもありません。';return paint()}
   const keys=m.tiers.map(t=>ChamCore.norm(t.name)+':'+t.coins)
   if(new Set(keys).size!==keys.length){msg='同じ名前・同じ単価の段が2つあります。どちらかを直してください。';return paint()}
-  settings={...settings,mode:draft.mode,perGift:!!draft.perGift,follow:SPECIES.includes(draft.follow)?draft.follow:'',menu:m};write(settings);menu=m
+  settings={...settings,mode:draft.mode,perGift:!!draft.perGift,follow:SPECIES.includes(draft.follow)?draft.follow:'',menu:m,menuRev:fileRev};write(settings);menu=m
   const c={on:!!draft.cloud.on,user:String(draft.cloud.user||'').replace(/^@/,'').slice(0,40),key:String(draft.cloud.key||'').replace(/\s+/g,'').slice(0,200)}
   const moved=c.on!==!!CLOUD.on||c.user!==(CLOUD.user||'')||c.key!==(CLOUD.key||'')
   if(moved){CLOUD=c;try{localStorage.setItem(CKEY,JSON.stringify(c))}catch{}}

@@ -69,9 +69,11 @@
    "mockId": "test-hornet"
   },
   {
-   "name": "ハートポーズ",
+   "name": "クラッカー",
    "names": [
-    "Heart Pose"
+    "Confetti",
+    "Party Popper",
+    "パーティーポッパー"
    ],
    "coins": 100,
    "species": "tarantula",
@@ -107,5 +109,6 @@
    "mockId": "test-hercules"
   }
  ],
- "follow": "フォローで出す蟲は、ゲームの「⚙ 連携」で選ぶ（最初はカブトムシ。フォローし直しでは出ない）"
+ "follow": "フォローで出す蟲は、ゲームの「⚙ 連携」で選ぶ（最初はカブトムシ。フォローし直しでは出ない）",
+ "rev": 2
 }
