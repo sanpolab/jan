@@ -169,12 +169,14 @@ window.ChamLive={
   get pics(){return PICLOG.slice()},
   get waiting(){return book?book.waiting.length:0}
 }
-ChamLive.ready=fetch('gift-menu.json').then(r=>r.json()).catch(()=>({sides:desserts.slice(),tiers:[]})).then(menu=>{
+ChamLive.ready=fetch('gift-menu.json?v=1228-212643').then(r=>r.json()).catch(()=>({sides:desserts.slice(),tiers:[]})).then(menu=>{
   fileMenu=ChamCore.cleanMenu(menu)
   // 12-27：保存ずみの表に100コインの豪華な段がなければ、1回だけ足す
   if(!settings.mg3){if(settings.menu&&settings.menu.tiers&&!settings.menu.tiers.some(t=>t.deluxe)){const d=fileMenu.tiers.find(t=>t.deluxe);if(d)settings.menu.tiers.push(copy(d))}settings.mg3=1;write(settings)}
   // 12-27：追加トッピング・立体ラテアートを保存ずみの表にも1回だけ入れる（同じコイン数の段の中身を新しい表に合わせる）
   if(!settings.mg4){if(settings.menu&&settings.menu.tiers)for(const t of settings.menu.tiers){const d=fileMenu.tiers.find(x=>x.coins===t.coins);if(d&&d.random){t.toppings=d.toppings.slice();t.kinds=d.kinds;t.random=true}}settings.mg4=1;write(settings)}
+  // 12-28：ハートミー（1コイン）＝アイコンのラテアートに小皿（フード）つき を、保存ずみの表にも1回だけ足す
+  if(!settings.mg6){if(settings.menu&&settings.menu.tiers&&!settings.menu.tiers.some(t=>ChamCore.sameGift?ChamCore.sameGift(t,'ハートミー'):t.name==='ハートミー')){const d=fileMenu.tiers.find(t=>t.name==='ハートミー');if(d){const i=settings.menu.tiers.findIndex(t=>t.coins>1);const at=i<0?settings.menu.tiers.length:i;settings.menu.tiers.splice(at,0,copy(d));if(Number(settings.joinTier)>=at)settings.joinTier=Number(settings.joinTier)+1}}settings.mg6=1;write(settings)}
   // 保存ずみの表の小皿が古い（品数が少ない）時は、新しい一覧に入れかえる
   if(settings.menu&&(settings.menu.sides||[]).length<fileMenu.sides.length){settings.menu.sides=fileMenu.sides.slice();write(settings)}
   book=new ChamCore.OrderBook({menu:settings.menu||fileMenu,mock:mode==='mock',repeat:settings.repeat,maxWaiting:1000,maxTotal:1000,canEdit})
