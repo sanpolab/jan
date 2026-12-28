@@ -87,7 +87,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}   /* ゲ�
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1228-210500'; document.getElementById('ver').textContent=VER;
+const VER='1228-212500'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 /* 画面の形：ふつうは細い横長（1920×880）。アドレスに full=1 を付けると1画面まるまる（横長の画面なら1920×1080、縦長の画面なら1080×1920。full=yoko / full=tate で決め打ちもできる） */
@@ -469,7 +469,7 @@ const GIFTS=[
 for(const g of GIFTS){ g.names=g.names.map(nrm); g.has=g.has.map(nrm); }
 function giftKind(name,coins){ const k=nrm(name); if(!k) return null; giftKind.mul=1; giftKind.start=0; for(const g of GIFTS) if(g.names.includes(k)){ giftKind.mul=g.mul||1; giftKind.start=g.start||0; return g.k; } for(const g of GIFTS) if((g.any||+coins===g.coin) && g.has.some(h=>k.includes(h))){ giftKind.mul=g.mul||1; giftKind.start=g.start||0; return g.k; } return null; }   /* mul＝1個で出る玉の数 */
 const TF={ws:null,ok:false,wait:3000,tries:0,streak:{},urls:['ws://localhost:21213/','ws://127.0.0.1:21213/']}, GLOG=[]; window.__glog=GLOG;
-function applyGift(gname,coins,name,n){ const kind=giftKind(gname,coins), dbl=x2On()&&kind==='red',   /* 2倍タイムが効くのは赤玉のギフトだけ：金の玉になって2倍。ハートミー（銀の玉）は変わらず1発 */ balls=kind&&kind!=='x2'?Math.min(n*(giftKind.mul||1)*(dbl?2:1),2000):0; GLOG.unshift([String(gname||'（名前なし）').slice(0,28),+coins||0,kind||'',n,Date.now()]); if(GLOG.length>40) GLOG.length=40; const gl=$('glast'); const bt=dbl?'gold':kind; if(gl) gl.textContent='最後に届いたギフト：'+GLOG[0][0]+'（'+GLOG[0][1]+'コイン）×'+n+(kind==='x2'?' → 2倍タイム':kind?' → '+BALL[bt].n+' '+balls+'発':' → 対象外');
+function applyGift(gname,coins,name,n){ const kind=giftKind(gname,coins), dbl=x2On()&&!!kind&&kind!=='x2',   /* あいとさん用：2倍タイム中は、全部のギフトの玉が2倍（色とスタートの段はそのまま）。前から並んでいた玉は2倍にならない */ balls=kind&&kind!=='x2'?Math.min(n*(giftKind.mul||1)*(dbl?2:1),2000):0; GLOG.unshift([String(gname||'（名前なし）').slice(0,28),+coins||0,kind||'',n,Date.now()]); if(GLOG.length>40) GLOG.length=40; const gl=$('glast'); const bt=kind; if(gl) gl.textContent='最後に届いたギフト：'+GLOG[0][0]+'（'+GLOG[0][1]+'コイン）×'+n+(kind==='x2'?' → 2倍タイム':kind?' → '+BALL[bt].n+' '+balls+'発':' → 対象外');
   if(!kind) return 0; if(kind==='x2'){ if(X2_GIFT) startX2(60,name); return 0; }   /* マネーガン：その時から1分。2倍タイム中にもう一度届いたら、そこからまた1分 */
   { const gs=(giftKind.mul||1)*(dbl?2:1); addBalls(balls,bt,name,gs>1?gs:0,giftKind.start||0); } return balls; }
 function tfEvent(m){ const ev=String(m.event||m.type||'').toLowerCase(), d=m.data||m||{}, u=d.user||{}, name=d.nickname||u.nickname||d.uniqueId||u.uniqueId||'だれか', key=d.uniqueId||u.uniqueId||name;
