@@ -139,7 +139,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
 #tp{background:rgba(12,7,8,.96) !important;border-color:#a9812f !important}#tp h3{color:#e9c46a !important}
 #ttl .rec{background:rgba(20,12,6,.7);border:1px solid #a9812f}
 #tp .jpset small{flex-basis:100%;color:#cbbf9f}
-#tp #pvBox button{font-size:.5em !important;padding:.5em 1em}
+#tp #pvBox button{font-size:1em !important;padding:.35em .9em}
 #tp .jpset{font-size:2em !important;grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.6em 1.2em;align-items:center;color:#fff}
 #tp .jpset input{font:inherit;padding:.3em .5em;border-radius:.4em;border:1px solid #a9812f;background:#17100c;color:#fff}
 #tp .jpset #jpTx{width:14em}#tp .jpset #jpWin{width:6em}
@@ -247,7 +247,7 @@ try{ if(!localStorage.getItem('sanaekurun_mg12')){ localStorage.setItem('sanaeku
 try{ if(!localStorage.getItem('sanaekurun_mg13')){ localStorage.setItem('sanaekurun_mg13','1'); const m=JSON.parse(localStorage.getItem('sanaekurun_gifts')||'null'); if(m){ if(m.gold40 && /^スノーやまねこ/.test(m.gold40.name||'')){ if(!(m.gem350 && m.gem350.name)) m.gem350=m.gold40; delete m.gold40; } if(!(m.gem350 && m.gem350.name)) m.gem350={"id": null, "name": "スノーやまねこ", "coins": 2999, "ci": null, "pic": "./img/g_snowlynx.png", "alt": ["スノーヤマネコ", "スノー山猫", "スノー山ねこ", "Snow Lynx", "Snow Wildcat", "Snow Bobcat", "Snow Leopard"]}; localStorage.setItem('sanaekurun_gifts',JSON.stringify(m)); } } }catch(e){}   /* 2026-12-21：スノーやまねこ（2999）は 金の玉40 ではなく 銀の玉350個 に */
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1228-210407';
+const VER='1228-210925';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
