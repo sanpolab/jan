@@ -87,7 +87,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}   /* ゲ�
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1228-212000'; document.getElementById('ver').textContent=VER;
+const VER='1228-222500'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 /* 画面の形：ふつうは細い横長（1920×880）。アドレスに full=1 を付けると1画面まるまる（横長の画面なら1920×1080、縦長の画面なら1080×1920。full=yoko / full=tate で決め打ちもできる） */
@@ -461,14 +461,14 @@ const nrm=x=>{ let t=String(x||''); try{ t=t.normalize('NFKC'); }catch(e){} retu
 const GIFTS=[
   {k:'red',coin:99,  names:['歌うキノコ','歌うきのこ','うたうキノコ','うたうきのこ','singingmushroom','singingmushrooms'], has:['キノコ','きのこ','mushroom']},
   {k:'gold',coin:899,  names:['列車','train'], has:['列車','train'], mul:1, start:1},   /* 列車：金の玉1発、2段目から */
-  {k:'rainbow',coin:7000, names:['年越しスノボ','年越しスノーボード'], has:['スノボ','スノーボード','snowboard'], start:3},   /* 年越しスノボ（7000コイン）：虹の玉1発、4段目（ルーレット）から */
-  {k:'gold',coin:1500, names:['年越しホムパ','年越しホームパーティー','年越しホームパーティ'], has:['ホムパ','ホームパーティ','party'], mul:1, start:2},   /* 年越しホムパ（1500コイン）：金の玉1発、3段目から（未来との遭遇と入れかえ） */
-  {k:'red',coin:299, names:['うちでのこづち','打出の小槌','打ち出の小槌','打出の小づち','うちでの小槌'], has:['こづち','小槌','小づち','mallet'], mul:5},   /* うちでのこづち（299コイン）：赤玉5発（コーギーと入れかえ） */
+  {k:'rainbow',coin:7000, names:['年越しスノボ','年越しスノーボード'], has:['スノボ','スノーボード','snowboard','snow'], start:3, byCoin:true, not:['スポーツカー','sportscar']},   /* 年越しスノボ（7000コイン）：虹の玉1発、4段目（ルーレット）から */
+  {k:'gold',coin:1500, names:['年越しホムパ','年越しホームパーティー','年越しホームパーティ'], has:['ホムパ','ホームパーティ','party','home'], mul:1, start:2, byCoin:true, not:['未来との遭遇','未来','futureencounter','future']},   /* 年越しホムパ（1500コイン）：金の玉1発、3段目から（未来との遭遇と入れかえ） */
+  {k:'red',coin:299, names:['うちでのこづち','打出の小槌','打ち出の小槌','打出の小づち','うちでの小槌'], has:['こづち','小槌','小づち','mallet','hammer'], mul:5, byCoin:true, not:['コーギ','corgi']},   /* うちでのこづち（299コイン）：赤玉5発（コーギーと入れかえ） */
   {k:'silver',coin:1,   names:['ハートミー','ハトミ','heartme'], has:[]},
   {k:'x2',    coin:500, names:['マネーガン','moneygun'], has:['マネー','money']},
 ];
 for(const g of GIFTS){ g.names=g.names.map(nrm); g.has=g.has.map(nrm); }
-function giftKind(name,coins){ const k=nrm(name); if(!k) return null; giftKind.mul=1; giftKind.start=0; for(const g of GIFTS) if(g.names.includes(k)){ giftKind.mul=g.mul||1; giftKind.start=g.start||0; return g.k; } for(const g of GIFTS) if(+coins===g.coin && g.has.some(h=>k.includes(h))){ giftKind.mul=g.mul||1; giftKind.start=g.start||0; return g.k; } return null; }   /* mul＝1個で出る玉の数 */
+function giftKind(name,coins){ const k=nrm(name); if(!k) return null; giftKind.mul=1; giftKind.start=0; for(const g of GIFTS) if(g.names.includes(k)){ giftKind.mul=g.mul||1; giftKind.start=g.start||0; return g.k; } for(const g of GIFTS) if(+coins===g.coin && g.has.some(h=>k.includes(h))){ giftKind.mul=g.mul||1; giftKind.start=g.start||0; return g.k; } /* お正月のギフトは、届く時の名前がまだ分からない（英語の名前で届くことがある）。名前で見つからない時は、コイン数が同じなら受ける。ただし入れかえ前のギフト（コーギー・未来との遭遇など）は受けない */ for(const g of GIFTS) if(g.byCoin && +coins===g.coin && !(g.not||[]).some(h=>k.includes(nrm(h)))){ giftKind.mul=g.mul||1; giftKind.start=g.start||0; return g.k; } return null; }   /* mul＝1個で出る玉の数 */
 const TF={ws:null,ok:false,wait:3000,tries:0,streak:{},urls:['ws://localhost:21213/','ws://127.0.0.1:21213/']}, GLOG=[]; window.__glog=GLOG;
 function applyGift(gname,coins,name,n){ const kind=giftKind(gname,coins), dbl=x2On()&&kind==='red',   /* 2倍タイムが効くのは赤玉のギフトだけ：金の玉になって2倍。ハートミー（銀の玉）は変わらず1発 */ balls=kind&&kind!=='x2'?Math.min(n*(giftKind.mul||1)*(dbl?2:1),2000):0; GLOG.unshift([String(gname||'（名前なし）').slice(0,28),+coins||0,kind||'',n,Date.now()]); if(GLOG.length>40) GLOG.length=40; const gl=$('glast'); const bt=dbl?'gold':kind; if(gl) gl.textContent='最後に届いたギフト：'+GLOG[0][0]+'（'+GLOG[0][1]+'コイン）×'+n+(kind==='x2'?' → 2倍タイム':kind?' → '+BALL[bt].n+' '+balls+'発':' → 対象外');
   if(!kind) return 0; if(kind==='x2'){ if(X2_GIFT) startX2(60,name); return 0; }   /* マネーガン：その時から1分。2倍タイム中にもう一度届いたら、そこからまた1分 */
