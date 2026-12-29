@@ -89,7 +89,7 @@ function fromTikEvent(msg){
     if(!ev.eventId){ev.eventId='local:'+(++localSeq);ev.noId=true}
     return ev
   }
-  if(msg.event==='follow'||(msg.event==='social'&&/follow/i.test(String(d.displayType||d.label||''))))return {...base,type:'follow',eventId:base.eventId||'local:'+(++localSeq)}
+  if(msg.event==='follow'||(msg.event==='social'&&[d.action,d.displayType,d.label,d.type,d.socialType].some(x=>typeof x==='string'&&/follow/i.test(x))))return {...base,type:'follow',eventId:base.eventId||'local:'+(++localSeq)}
   if(msg.event==='like')return {...base,type:'like',eventId:base.eventId||'local:'+(++localSeq),count:Math.max(1,Number(d.likeCount)||1)}
   if(msg.event==='chat')return {...base,type:'chat',eventId:base.eventId||'local:'+(++localSeq),comment:String(d.comment||'')}
   return null
