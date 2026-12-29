@@ -87,7 +87,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}   /* ゲ�
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1230-022500'; document.getElementById('ver').textContent=VER;
+const VER='1230-024500'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 /* 見た目の切りかえ（2026-12-29・かりねこ）：リモコンの「ぴらみっどーん／ふじさーん」で切りかえる。えらんだ方は この端末が覚える。変わるのは見た目だけで、玉の動き・確率・ギフトは同じ */
 const PYRA=(()=>{ const q=Q('skin'); if(q) return q==='pyra'; try{ return localStorage.getItem('mrise2_skin')==='pyra'; }catch(e){ return false; } })(), PYS={mt:1,lane:1,lane_plain:1};
@@ -215,7 +215,9 @@ function summitGeo(R,h){ const N=160, pos=[], uv=[], col=[], idx=[], nz=(a,s)=>M
 const SEA_K=Q('sea')?+Q('sea'):9;   /* 雲海は今は使わない（まるまる版は背景が透明なので出さない） */ const RL_R=Q('rr')?+Q('rr'):3.7, RL_SEG=['jp','out','chest','out','chest','out','out','chest','out','chest','out','out'], RL_N=RL_SEG.length, RL_TAG=7;   /* 2026-12-30（かりねこ）：4段目を12マスに（JACKPOT1・虫3・タガメ1・ハズレ7）。当たる確率は前と同じ（マスの数とは別に決めている） */   /* RL_TAG＝虫のマスのうち、「タガメ」と書くマス（真下のマス） */   /* 絵の真上のマスから時計回り */
 const rlSegA=i=>Math.PI/2-i*TAU/RL_N;
 /* タガメ100%（2026-12-30・かりねこ）：リモコンでオンにすると、オフにするまで、4段目のルーレットまで来た玉は かならずタガメのマスに止まる（1〜3段目の確率は変わらない）。えらんだ方は この端末が覚える */
-let TAGA=(()=>{ try{ return localStorage.getItem('mrise2_taga')==='1'; }catch(e){ return false; } })(); function tagaSet(on){ TAGA=!!on; try{ localStorage.setItem('mrise2_taga',TAGA?'1':'0'); }catch(e){} } window.__taga=v=>{ if(v!==undefined) tagaSet(v); return TAGA; };   /* 盤の中での、マスiの真ん中の向き */
+let TAGA=(()=>{ try{ return localStorage.getItem('mrise2_taga')==='1'; }catch(e){ return false; } })(); function tagaSet(on){ TAGA=!!on; try{ localStorage.setItem('mrise2_taga',TAGA?'1':'0'); }catch(e){} } window.__taga=v=>{ if(v!==undefined) tagaSet(v); return TAGA; };
+/* 金の玉はJACKPOT確定（2026-12-30・かりねこ）：リモコンでオンにすると、オフにするまで、4段目のルーレットまで来た金の玉は かならずJACKPOTに止まる（1〜3段目の確率は変わらない。銀・赤の玉は変わらない）。タガメ100%と両方オンの時、金の玉はJACKPOT。この端末が覚える */
+let GJP=(()=>{ try{ return localStorage.getItem('mrise2_gjp')==='1'; }catch(e){ return false; } })(); function gjpSet(on){ GJP=!!on; try{ localStorage.setItem('mrise2_gjp',GJP?'1':'0'); }catch(e){} } window.__gjp=v=>{ if(v!==undefined) gjpSet(v); return GJP; };   /* 盤の中での、マスiの真ん中の向き */
 function rouletteBuild(tex){ const G=new THREE.Group(), N=96, prof=[[0,.34],[.1,.34],[.14,.2],[.5,.1],[.78,.04],[.86,.03],[.9,.1],[.93,.2],[1,.22]], pos=[], uv=[], idx=[], P=prof.length;
   for(let i=0;i<=N;i++){ const a=i/N*TAU; for(let j=0;j<P;j++){ const r=prof[j][0]*RL_R, rr=Math.min(prof[j][0],1); pos.push(Math.cos(a)*r,prof[j][1]*RL_R*.5,Math.sin(a)*r); uv.push(.5+Math.cos(a)*rr*.497,.5+Math.sin(a)*rr*.497); } }
   for(let i=0;i<N;i++) for(let j=0;j<P-1;j++){ const p=i*P+j, q=(i+1)*P+j; idx.push(p,p+1,q, q,p+1,q+1); }
@@ -406,7 +408,7 @@ function stepBall(c,dt){ const ball=c.m, beam=c.bm, T=TIER[c.k]; c.t+=dt;
       /* ルーレット登場の映像を全画面で流す。流せない時（読みこみ失敗など）は飛ばして先へ進む */
       const v=$('vid'); if(window.__frozen||Q('novid')){ S.vidDone=true; } else { v.style.display='block'; try{ v.pause(); }catch(e){} v.currentTime=0; v.muted=false; window.__vidMuted=false; v.onended=()=>{ S.vidDone=true; }; v.onerror=()=>{ S.vidDone=true; }; const pr=v.play(); if(pr&&pr.catch) pr.catch(()=>{ v.muted=true; window.__vidMuted=true; const p2=v.play(); if(p2&&p2.catch) p2.catch(()=>{ S.vidDone=true; }); }); } } }
   else if(c.ph==='rlvid'){ if(S.vidDone || c.t>18){ const v=$('vid'); v.pause(); v.style.display='none'; const RL=build.rl; RL.visible=true; RL.scale.setScalar(1); ball.visible=true; S.flash=1;
-      const rr0=Math.random(), rk=rr0<RL_ODDS.jp?'jp':rr0<RL_ODDS.jp+RL_ODDS.chest?'chest':'out', seg=(c.force&&c.force[3]!==undefined)?c.force[3]:TAGA?RL_TAG:(rk==='chest'?(Math.random()<1/3?RL_TAG:pick(RL_SEG.map((x,i)=>x==='chest'&&i!==RL_TAG?i:-1).filter(i=>i>=0))):pick(RL_SEG.map((x,i)=>x===rk?i:-1).filter(i=>i>=0))),   /* 虫とタガメの割合は前と同じ（虫のマスに止まるうち、3回に1回がタガメ） */ R=S.rl={seg,t:0,w0:rand(6.5,8),Tb:RL_T*.68};
+      const rr0=Math.random(), rk=rr0<RL_ODDS.jp?'jp':rr0<RL_ODDS.jp+RL_ODDS.chest?'chest':'out', seg=(c.force&&c.force[3]!==undefined)?c.force[3]:(GJP&&c.type==='gold')?RL_SEG.indexOf('jp'):TAGA?RL_TAG:(rk==='chest'?(Math.random()<1/3?RL_TAG:pick(RL_SEG.map((x,i)=>x==='chest'&&i!==RL_TAG?i:-1).filter(i=>i>=0))):pick(RL_SEG.map((x,i)=>x===rk?i:-1).filter(i=>i>=0))),   /* 虫とタガメの割合は前と同じ（虫のマスに止まるうち、3回に1回がタガメ） */ R=S.rl={seg,t:0,w0:rand(6.5,8),Tb:RL_T*.68};
       /* 盤の回り方（だんだんおそくなる）を先に決めて、止まった時にねらいのマスが手前に来るようにする */
       R.wA=tt=>{ const u=clamp(tt/RL_T,0,1); return R.w0*RL_T/3*(1-Math.pow(1-u,3))+.22*tt; }; R.a0=LAUNCH_A-rlSegA(seg)-R.wA(RL_T)+rand(-.12,.12); R.turn=rand(15,19); c.ph='rl'; c.t=0; se('s_spin',.55); ball.scale.setScalar(.85); } }
   else if(c.ph==='rl'){ const R=S.rl, RL=build.rl, wa=R.a0+R.wA(c.t), rIn=RL_R*.36, rOut=RL_R*.88, sy=r=>{ const x=r/RL_R; return RL.position.y+RL_R*.5*(x<.5?lerp(.2,.1,clamp((x-.14)/.36,0,1)):x<.78?lerp(.1,.04,(x-.5)/.28):.035)+BR*.85; }; RL.rotation.y=-wa; RL.scale.setScalar(1); build.rlGlow.rotation.z=wa*1.6; S.plFace=1; build.rlGlow.material.opacity=.45+.3*Math.sin(c.t*9)+(c.t>RL_T?.3:0);
@@ -517,7 +519,7 @@ window.remoteCmdSeen=()=>remoteCmd.seen||{}; window.__gift=(gname,coins,user,n,t
 /* リモコンからの合図（2倍タイムの開始・停止）。アドレスに room= がある時だけ */
 function remoteCmd(m){ if(!m || m.a!=='cmd') return; const id=String(m.t||''); remoteCmd.seen=remoteCmd.seen||{}; if(id){ if(remoteCmd.seen[id]) return; remoteCmd.seen[id]=1; } if(m.t && Date.now()-m.t>20000) return; const c=String(m.c||''); if(c==='x2') startX2(60); else if(c==='x2off') stopX2(); else if(/^spd:(10|[1-9])$/.test(c)) setSpd(+c.slice(4)); else if(c==='skin:pyra'||c==='skin:fuji'){ const want=c==='skin:pyra'; if(want!==PYRA){ try{ localStorage.setItem('mrise2_skin',want?'pyra':'fuji'); }catch(e){} saveReload(); } }   /* 見た目の切りかえ：待ちの玉を覚えてから読みこみ直す */ else if(/^jp:[br]$/.test(c)) setJp(c.slice(3));
   else if(c.startsWith('ball:')){ const t=c.slice(5); if(BALL[t]) addBalls(t==='gold'?2:1,t,'テスト',t==='gold'?2:0,t==='rainbow'?TIER.length:0); }
-  else if(c==='taga:on'||c==='taga:off') tagaSet(c==='taga:on'); else if(/^f[1-4]$/.test(c)){ addBalls(1,'silver','テスト'); S.q[S.q.length-1].force=c==='f4'?['retry']:c==='f3'?['up','up','up',0]:c==='f2'?['up','up','up']:['up','chest']; }
+  else if(c==='taga:on'||c==='taga:off') tagaSet(c==='taga:on'); else if(c==='gjp:on'||c==='gjp:off') gjpSet(c==='gjp:on'); else if(/^f[1-4]$/.test(c)){ addBalls(1,'silver','テスト'); S.q[S.q.length-1].force=c==='f4'?['retry']:c==='f3'?['up','up','up',0]:c==='f2'?['up','up','up']:['up','chest']; }
   else if(c.startsWith('gift:')){ const a=c.slice(5).split('|'); window.__gift(a[0],+a[1]||0,'テスト',1); } }
 if(ROOM){ try{ new BroadcastChannel('mrise2c_'+ROOM).onmessage=e=>remoteCmd(e.data); }catch(e){} const conn=h=>{ let es; try{ es=new EventSource('https://'+h+'/mrc'+ROOM+'/sse'); }catch(e){ return; } es.onmessage=e=>{ try{ const d=JSON.parse(e.data); if(d && d.message) remoteCmd(JSON.parse(d.message)); }catch(_){} }; es.onerror=()=>{ if(es.readyState===2) setTimeout(()=>conn(h),5000); }; }; ['ntfy.sh','ntfy.envs.net','ntfy.adminforge.de'].forEach(conn); }
 /* 新しい版が出たら、玉が出ていない時に自動で読みこみ直す */
