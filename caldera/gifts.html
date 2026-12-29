@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>恐竜蠱毒 ギフト表</title>
+<style>
+/* 恐竜蠱毒のギフト表。15マス（5列×3段）。配信ソフトで横長（5：3.75）のわくに入れて使う。背景は透明。
+   大きい絵＝出てくる恐竜、左下＝ギフト、下＝名前 */
+@font-face{font-family:'Dela';src:url('./font/dela.woff2') format('woff2');font-display:swap}
+html,body{margin:0;background:transparent;overflow:hidden}
+#w{width:100vw;display:grid;grid-template-columns:repeat(5,1fr);gap:.6vw;padding:.36vw;box-sizing:border-box}
+.c{position:relative;min-width:0;height:24.4vw;border-radius:1.2vw;overflow:hidden;background:radial-gradient(ellipse at 50% 38%,#5a4a30,#241c12 62%,#0f0c08);box-shadow:0 0 0 .24vw #e0bd7c inset,0 0 0 .5vw #120d07 inset}
+.c.hi{background:radial-gradient(ellipse at 50% 38%,#84582e,#3b2413 60%,#170f08)}
+.c.top{background:radial-gradient(ellipse at 50% 38%,#963a28,#401610 60%,#170a08)}
+.b{position:absolute;left:4%;right:4%;top:6%;height:62%;background:center/contain no-repeat;filter:drop-shadow(0 .8vw .6vw #000c)}
+.b.h{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 16%),linear-gradient(to top,transparent 0,#000 18%);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent 0,#000 16%),linear-gradient(to top,transparent 0,#000 18%);mask-composite:intersect}
+.g{position:absolute;left:.6vw;bottom:.7vw;width:7vw;height:7vw;background:center/contain no-repeat;filter:drop-shadow(0 .3vw .4vw rgba(0,0,0,.9))}
+.t{position:absolute;left:7.2vw;right:.5vw;bottom:1.2vw;font-family:'Dela','Hiragino Mincho ProN',serif;color:#ffe9bd;font-size:1.72vw;line-height:1.16;text-align:center;-webkit-text-stroke:.42vw #14100a;paint-order:stroke fill}
+</style></head><body>
+<div id="w">
+ <div class="c "><i class="b h" style="background-image:url(dino/raptor.webp)"></i><i class="g" style="background-image:url(gifts/rose.png)"></i><div class="t">ヴェロキ<br>ラプトル</div></div>
+ <div class="c "><i class="b" style="background-image:url(dino/saber.png)"></i><i class="g" style="background-image:url(gifts/heartme.png)"></i><div class="t">サーベル<br>タイガー</div></div>
+ <div class="c "><i class="b h" style="background-image:url(dino/para.webp)"></i><i class="g" style="background-image:url(gifts/finger.png)"></i><div class="t">パラサウロ<br>ロフス</div></div>
+ <div class="c "><i class="b h" style="background-image:url(dino/pachy.webp)"></i><i class="g" style="background-image:url(gifts/rosa.png)"></i><div class="t">パキケファロ<br>サウルス</div></div>
+ <div class="c "><i class="b h" style="background-image:url(dino/ptera.webp)"></i><i class="g" style="background-image:url(gifts/donut.png)"></i><div class="t">プテラノドン</div></div>
+ <div class="c "><i class="b h" style="background-image:url(dino/stego.webp)"></i><i class="g" style="background-image:url(gifts/genius.png)"></i><div class="t">ステゴ<br>サウルス</div></div>
+ <div class="c "><i class="b h" style="background-image:url(dino/anky.webp)"></i><i class="g" style="background-image:url(gifts/cracker.png)"></i><div class="t">アンキロ<br>サウルス</div></div>
+ <div class="c "><i class="b h" style="background-image:url(dino/trike.webp)"></i><i class="g" style="background-image:url(gifts/hearts.png)"></i><div class="t">トリケラ<br>トプス</div></div>
+ <div class="c hi"><i class="b" style="background-image:url(dino/pack.jpg)"></i><i class="g" style="background-image:url(gifts/corgi.png)"></i><div class="t">赤傷の系譜<br>パック</div></div>
+ <div class="c hi"><i class="b" style="background-image:url(dino/plesio.png)"></i><i class="g" style="background-image:url(gifts/gloves.png)"></i><div class="t">プレシオ<br>サウルス</div></div>
+ <div class="c hi"><i class="b" style="background-image:url(dino/quetzal.png)"></i><i class="g" style="background-image:url(gifts/moneygun.png)"></i><div class="t">ケツァル<br>コアトルス</div></div>
+ <div class="c hi"><i class="b h" style="background-image:url(dino/allo.webp)"></i><i class="g" style="background-image:url(gifts/swan.png)"></i><div class="t">アロサウルス</div></div>
+ <div class="c hi"><i class="b h" style="background-image:url(dino/spino.webp)"></i><i class="g" style="background-image:url(gifts/train.png)"></i><div class="t">スピノ<br>サウルス</div></div>
+ <div class="c hi"><i class="b" style="background-image:url(dino/mosa.png)"></i><i class="g" style="background-image:url(gifts/galaxy.png)"></i><div class="t">モサ<br>サウルス</div></div>
+ <div class="c top"><i class="b h" style="background-image:url(dino/rex.webp)"></i><i class="g" style="background-image:url(gifts/shelter.png)"></i><div class="t">ティラノ<br>サウルス</div></div>
+</div>
+</body></html>
