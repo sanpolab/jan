@@ -53,6 +53,12 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}   /* ゲ�
 #vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;background:#000}
 #win{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(ellipse at center,rgba(40,24,0,.82),rgba(0,0,0,.94))}
 #win{flex-direction:row!important;gap:10px}#win .chest{position:relative;height:520px;filter:drop-shadow(0 0 50px rgba(255,190,60,.7));animation:pulse 1.1s ease-in-out infinite alternate}#win .wtx{position:relative;display:flex;flex-direction:column;align-items:center}#win .t2i{position:relative;width:700px;margin:2px 0 0;filter:drop-shadow(0 0 30px rgba(255,190,60,.7));animation:pulse 1.1s ease-in-out infinite alternate}#win.show{display:flex;animation:fin .35s ease-out}
+/* 宝箱のおめでとうは右下の小さい枠に出す（玉の流れをかくさない） */
+#win.mini{left:auto!important;top:auto!important;right:28px!important;bottom:6px!important;width:548px;height:184px;gap:6px;border-radius:18px;border:3px solid #e9c46a;box-shadow:0 0 22px rgba(255,180,40,.7);overflow:hidden;background:radial-gradient(ellipse at center,rgba(60,36,0,.93),rgba(8,5,0,.96))!important}
+#win.mini .ray,#win.mini .burst,#win.mini .t4{display:none!important}
+#win.mini .chest{height:168px!important;margin:0!important;filter:none}
+#win.mini .t1{font-size:38px!important;letter-spacing:.12em}
+#win.mini .t3{line-height:1.05}
 @keyframes fin{from{opacity:0}to{opacity:1}}
 #win .ray{position:absolute;left:50%;top:50%;width:2600px;height:2600px;margin:-1300px;background:repeating-conic-gradient(rgba(255,214,110,.16) 0 6deg,transparent 6deg 15deg);animation:spin 30s linear infinite;mask-image:radial-gradient(circle,#000 0%,transparent 62%);-webkit-mask-image:radial-gradient(circle,#000 0%,transparent 62%)}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -87,7 +93,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}   /* ゲ�
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1229-141500'; document.getElementById('ver').textContent=VER;
+const VER='1229-143500'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 /* 画面の形：ふつうは細い横長（1920×880）。アドレスに full=1 を付けると1画面まるまる（横長の画面なら1920×1080、縦長の画面なら1080×1920。full=yoko / full=tate で決め打ちもできる） */
@@ -371,13 +377,13 @@ function saveReload(){ try{ sessionStorage.setItem('mrise_q',JSON.stringify({t:D
 function next(){ if((S.balls&&S.balls.length) || S.winT>0) return; if(RELOAD && !window.__frozen){ RELOAD=false; saveReload(); return; } if(!S.q.length) return; const c=S.q.shift(), cs=[c]; while(cs.length<GMAX && S.q[0] && (c.startK||0)<TIER.length && (S.q[0].startK||0)===(c.startK||0)) cs.push(S.q.shift());   /* 待っている玉は、色や人がちがっても、いっぺんに最大30発までレーンに出す */   /* 同じ組の玉（金の2発、コーギーの5発・10発）は、まとめて同じレーンに出す */ cs.forEach((b,i)=>{ b.m=BALLS[i]; b.bm=BEAMS[i]; b.m.material=ballMat[b.type]; b.m.visible=!i; b.m.scale.setScalar(1); }); S.balls=cs; S.cur=c; if((c.startK||0)>=TIER.length){ const k=TIER.length-1, ups=TIER[k].holes.map((h,i)=>h==='up'?i:-1).filter(i=>i>=0), hi=pick(ups); S.balls=[c]; cs.slice(1).reverse().forEach(b=>S.q.unshift(b)); Object.assign(c,{k,kind:'up',hi,loc:GATES[k][hi].a,ph:'rlup',t:0,sq:-1,off:0,idx:0,seenK:k,a:GATES[k][hi].a+S.wa[k],rho:TIER[k].r-PIN(k),y:TIER[k].y+BR}); GATES[k][hi].hot=true; pop('UP!','#ff3050'); hud(); return; }   /* 4段目スタート（虹の玉）：レーンは通らず、3段目のUPの穴から光の柱で山頂のルーレットへ */ startGroup(cs,c.startK||0); }
 function pop(tx,col){ const p=$('pop'); p.innerHTML=tx==='UP!'?'<img src="./img/up.webp" style="height:300px">':tx==='RETRY'?'<img src="./img/retry.webp" style="height:300px">':'<img src="./img/p_out.webp" style="height:200px">'; p.style.color=col; p.classList.remove('show'); void p.offsetWidth; p.classList.add('show'); }
 function lamp(k,hi,v){ const g=GATES[k][hi]; if(g.kind!=='out') g.gl.opacity=Math.min(1,v*.3); }
-function update(dt){ S.t+=dt; const HOLD=S.winT>0 && (S.balls||[]).some(b=>b.ph==='run'||b.ph==='in');   /* おめでとうが出ている間は、まだレーンにいる玉と輪を止めて待つ */ { const c0=S.cur, on=(c0&&c0.k>=SEA_K&&!/^rl(vid|win|end)?$/.test(c0.ph))?1:0; if(S.seaOn!==on){ S.seaOn=on; $('sea').style.opacity=on; } } if(S.flash>0){ S.flash=Math.max(0,S.flash-dt*2.2); $('flash').style.opacity=S.flash*S.flash; } for(let i=0;i<TGRP.length;i++){ S.wa[i]+=S.ww[i]*(HOLD?0:dt); TGRP[i].rotation.y=-S.wa[i]; } 
+function update(dt){ S.t+=dt; const HOLD=S.winT>0 && !S.winMini && (S.balls||[]).some(b=>b.ph==='run'||b.ph==='in');   /* おめでとうが出ている間は、まだレーンにいる玉と輪を止めて待つ */ { const c0=S.cur, on=(c0&&c0.k>=SEA_K&&!/^rl(vid|win|end)?$/.test(c0.ph))?1:0; if(S.seaOn!==on){ S.seaOn=on; $('sea').style.opacity=on; } } if(S.flash>0){ S.flash=Math.max(0,S.flash-dt*2.2); $('flash').style.opacity=S.flash*S.flash; } for(let i=0;i<TGRP.length;i++){ S.wa[i]+=S.ww[i]*(HOLD?0:dt); TGRP[i].rotation.y=-S.wa[i]; } 
   for(const row of GATES) for(const g of row){ if(g.kind!=='out' && !g.hot) g.gl.opacity=.5+.12*Math.sin(S.t*3+g.a*3); }
   if(S.winT>0){ S.winT-=dt/SPD; if(S.winT<=0){ $('win').classList.remove('show'); } }
   if(!S.balls || !S.balls.length){ S.cur=null; next(); return; }
   for(const c of S.balls.slice()) stepBall(c,(HOLD&&(c.ph==='run'||c.ph==='in'))?0:dt);
   /* UPの穴に入った玉は、いっしょに出たもう1発の結果が出るまで穴の中で待つ。そろったら、いっしょに上の段へ（山頂のルーレットは1発ずつ） */
-  const B=S.balls; if(B.length && S.winT<=0 && B.every(b=>b.ph==='hold')){ if(B[0].k<TIER.length-1) B.forEach(b=>{ b.ph='up'; b.t=0; }); else { B[0].ph='rlup'; B[0].t=0; } }
+  const B=S.balls; if(B.length && (S.winT<=0||S.winMini) && B.every(b=>b.ph==='hold')){ if(B[0].k<TIER.length-1) B.forEach(b=>{ b.ph='up'; b.t=0; }); else { B[0].ph='rlup'; B[0].t=0; } }
   if(B.length && B.every(b=>b.ph==='up'&&b.t>=2.1)){ B.forEach(b=>{ const g=GATES[b.k][b.hi]; g.hot=false; lamp(b.k,b.hi,g.base); }); startGroup(B,B[0].k+1); }
   S.cur=S.balls[0]||null;
 }
@@ -421,7 +427,7 @@ function stepBall(c,dt){ const ball=c.m, beam=c.bm, T=TIER[c.k]; c.t+=dt;
     if(c.t>=3.5 && !R.s2){ R.s2=1; se('s_spin',.45); } if(c.t>=RL_T-4.5 && !R.s3){ R.s3=1; se('s_roll',.6); } { const u=c.t/RL_T; if(u<.93){ R.gara=(R.gara===undefined?0:R.gara)-dt; if(R.gara<=0){ R.gara=.9; sfx('gara',u>.65?.3:.55); } } } if(c.t>=RL_T && !R.fl){ R.fl=1; S.flash=1; se('s_don',.7); sfx('jakon',.75); sfx('jean',.7); } if(c.t>=RL_T+1.3){ const res=RL_SEG[R.seg]; if(res==='out'){ pop('ハズレ','#fff'); se('bad',.45); c.ph='rlend'; c.t=0; } else { c.kind=res; c.ph='rlwin'; win(c,res==='jp'?'JACKPOT':'宝箱 GET'); } } }
   else if(c.ph==='rlwin'){ if(S.winT<=0){ build.rl.visible=false; done(c); } }
   else if(c.ph==='rlend'){ if(c.t>1.4){ build.rl.visible=false; done(c); } }
-  else if(c.ph==='win'){ c.a=c.loc+S.wa[c.k]; lamp(c.k,c.hi,2.2+1.5*Math.sin(c.t*30)); if(S.winT<=0){ GATES[c.k][c.hi].hot=false; lamp(c.k,c.hi,GATES[c.k][c.hi].base); done(c); } }
+  else if(c.ph==='win'){ c.a=c.loc+S.wa[c.k]; lamp(c.k,c.hi,2.2+1.5*Math.sin(c.t*30)); if(S.winT<=0 || (S.winMini && c.t>1.5)){ GATES[c.k][c.hi].hot=false; lamp(c.k,c.hi,GATES[c.k][c.hi].base); done(c); } }
   if(S.balls.includes(c)){ ball.position.set(Math.cos(c.a)*c.rho,c.y,Math.sin(c.a)*c.rho); }
 }
 function done(c){ c.m.visible=false; S.balls=S.balls.filter(b=>b!==c); S.cur=S.balls[0]||null; hud(); }
@@ -433,7 +439,7 @@ let vidOK=false; function vidUnlock(){ if(vidOK) return; const v=$('vid'); if(!v
 function sendWin(c){ sendMsg({a:'win',kind:c.kind==='jp'?'jp':'chest',by:String(c.by||'').slice(0,24),type:c.type,t:Date.now()}); }
 function sendMsg(m){ if(!ROOM || window.__frozen) return; window.__sent.push(m); try{ new BroadcastChannel('mrise_'+ROOM).postMessage(m); }catch(e){}
   const body=JSON.stringify(m), H=['ntfy.sh','ntfy.envs.net','ntfy.adminforge.de']; const tryH=i=>{ if(i>=H.length) return; fetch('https://'+H[i]+'/mrw'+ROOM,{method:'POST',body}).then(r=>{ if(!r.ok) tryH(i+1); }).catch(()=>tryH(i+1)); }; tryH(0); }
-function win(c,title){ sendWin(c); if(c.kind==='jp'){ se('s_jpc',.7); se('fanfare',.6); se('cheer',.6); se('clap',.5); se('m_rain',.55); } else { se('fanfare',.6); se('cheer',.5); } $('win').style.background=c.kind==='jp'?'#000 url(./img/jp_bg.webp) center/cover no-repeat':''; document.querySelector('#win .chest').style.display=c.kind==='chest'?'block':'none'; S.winT=Q('shot')?999:6; document.querySelector('#win .t1').textContent=title; { const nm=String(c.by||''), w=[...nm].reduce((a,ch)=>a+(ch.charCodeAt(0)<256?.62:1),0), av=TATE?1000:(c.kind==='chest'?1050:1650), fs=Math.max(40,Math.min(250,Math.floor(av/(w+1.35)))), e=esc(nm), lay=(t,z)=>'<span class="nm" style="font-size:'+z+'px"><span class="s">'+t+'</span><span class="f">'+t+'</span></span>'; $('winName').innerHTML=lay(e,fs)+lay(' さん',Math.round(fs*.42)); }   /* 名前は太い金文字で、入るかぎり大きく。長い名前は入る大きさまで小さくする */ $('winBall').innerHTML='<i style="background:'+BALL[c.type].css+'"></i>'+BALL[c.type].n+'で 入賞'; $('win').classList.add('show'); }
+function win(c,title){ sendWin(c); if(c.kind==='jp'){ se('s_jpc',.7); se('fanfare',.6); se('cheer',.6); se('clap',.5); se('m_rain',.55); } else { se('fanfare',.6); se('cheer',.5); } $('win').style.background=c.kind==='jp'?'#000 url(./img/jp_bg.webp) center/cover no-repeat':''; document.querySelector('#win .chest').style.display=c.kind==='chest'?'block':'none'; const mini=c.kind==='chest'&&!FULL&&Q('bigwin')!=='1'; S.winMini=mini; $('win').classList.toggle('mini',mini); S.winT=Q('shot')?999:(mini?4:6); document.querySelector('#win .t1').textContent=title; { const nm=String(c.by||''), w=[...nm].reduce((a,ch)=>a+(ch.charCodeAt(0)<256?.62:1),0), av=mini?330:TATE?1000:(c.kind==='chest'?1050:1650), fs=Math.max(mini?22:40,Math.min(mini?70:250,Math.floor(av/(w+1.35)))), e=esc(nm), lay=(t,z)=>'<span class="nm" style="font-size:'+z+'px"><span class="s">'+t+'</span><span class="f">'+t+'</span></span>'; $('winName').innerHTML=lay(e,fs)+lay(' さん',Math.round(fs*.42)); }   /* 名前は太い金文字で、入るかぎり大きく。長い名前は入る大きさまで小さくする */ $('winBall').innerHTML='<i style="background:'+BALL[c.type].css+'"></i>'+BALL[c.type].n+'で 入賞'; $('win').classList.add('show'); }
 /* カメラ：玉を外がわから追いかける */
 function camera(dt){ const c=S.cur, k=c?c.k:0, T=TIER[k]; let ty=T.y, kk=k; if(c && c.ph==='up' && c.t>.5){ kk=k+1; ty=TIER[kk].y; }
   const f=dt>=1?1:1-Math.exp(-dt*3.2); S.camY+=(ty-S.camY)*f; S.camR+=(TIER[kk].r-S.camR)*f; if(S.camH===undefined){ S.camH=CAMHS[0]; S.camL=CAMLYS[0]; } S.camH+=(CAMHS[kk]-S.camH)*f; S.camL+=(CAMLYS[kk]-S.camL)*f; if(S.camX===undefined) S.camX=CAMXS[0]; S.camX+=(CAMXS[kk]-S.camX)*f; const A=LAUNCH_A;
