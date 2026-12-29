@@ -1,6 +1,6 @@
 {
- "rev": 1,
- "note": "仮のギフト表（2026-12-29）。ブラキオ・テリジノ・マンモスは未設定（パックからは出る）。",
+ "rev": 2,
+ "note": "2026-12-29 に決めたギフト表。ブラキオ・テリジノ・マンモスはギフトなし（パックから出る）。クジラ2150は何も出さない。",
  "tiers": [
   {
    "name": "バラ",
@@ -12,6 +12,18 @@
    "liveId": null,
    "species": "raptor",
    "byPrice": true
+  },
+  {
+   "name": "ハートミー",
+   "names": [
+    "Heart Me",
+    "ハトミ"
+   ],
+   "coins": 1,
+   "mockId": "test-saber",
+   "liveId": null,
+   "species": "saber",
+   "byPrice": false
   },
   {
    "name": "フィンガーハート",
@@ -59,17 +71,6 @@
    "byPrice": true
   },
   {
-   "name": "帽子と口ひげ",
-   "names": [
-    "Hat and Mustache"
-   ],
-   "coins": 99,
-   "mockId": "test-saber",
-   "liveId": null,
-   "species": "saber",
-   "byPrice": true
-  },
-  {
    "name": "クラッカー",
    "names": [
     "Confetti",
@@ -82,24 +83,15 @@
    "byPrice": true
   },
   {
-   "name": "恋のメガネ",
+   "name": "ハート",
    "names": [
-    "Love Glasses",
-    "Heart Glasses"
+    "Hearts",
+    "Heart"
    ],
-   "coins": 149,
-   "mockId": "test-allo",
-   "liveId": null,
-   "species": "allo",
-   "byPrice": true
-  },
-  {
-   "name": "199コインのギフト",
-   "names": [],
    "coins": 199,
-   "mockId": "test-pack",
+   "mockId": "test-trike",
    "liveId": null,
-   "species": "pack",
+   "species": "trike",
    "byPrice": true
   },
   {
@@ -108,10 +100,23 @@
     "Corgi"
    ],
    "coins": 299,
+   "mockId": "test-pack",
+   "liveId": null,
+   "species": "pack",
+   "byPrice": false
+  },
+  {
+   "name": "グローブ",
+   "names": [
+    "Boxing Gloves",
+    "ボクシンググローブ",
+    "Gloves"
+   ],
+   "coins": 299,
    "mockId": "test-plesio",
    "liveId": null,
    "species": "plesio",
-   "byPrice": true
+   "byPrice": false
   },
   {
    "name": "マネーガン",
@@ -119,20 +124,33 @@
     "Money Gun"
    ],
    "coins": 500,
-   "mockId": "test-trike",
-   "liveId": null,
-   "species": "trike",
-   "byPrice": true
-  },
-  {
-   "name": "トラベルウィズユー",
-   "names": [
-    "Travel with You"
-   ],
-   "coins": 999,
    "mockId": "test-quetzal",
    "liveId": null,
    "species": "quetzal",
+   "byPrice": true
+  },
+  {
+   "name": "白鳥",
+   "names": [
+    "Swan",
+    "スワン"
+   ],
+   "coins": 699,
+   "mockId": "test-allo",
+   "liveId": null,
+   "species": "allo",
+   "byPrice": true
+  },
+  {
+   "name": "列車",
+   "names": [
+    "Train",
+    "電車"
+   ],
+   "coins": 899,
+   "mockId": "test-spino",
+   "liveId": null,
+   "species": "spino",
    "byPrice": true
   },
   {
@@ -142,9 +160,9 @@
     "銀河"
    ],
    "coins": 1000,
-   "mockId": "test-spino",
+   "mockId": "test-mosa",
    "liveId": null,
-   "species": "spino",
+   "species": "mosa",
    "byPrice": true
   },
   {
@@ -153,17 +171,6 @@
     "Love Shelter"
    ],
    "coins": 1200,
-   "mockId": "test-mosa",
-   "liveId": null,
-   "species": "mosa",
-   "byPrice": true
-  },
-  {
-   "name": "クジラのダイビング",
-   "names": [
-    "Whale Diving"
-   ],
-   "coins": 2150,
    "mockId": "test-rex",
    "liveId": null,
    "species": "rex",
