@@ -1,10 +1,10 @@
 // ウミガメ救出作戦 ｜ TikTok LIVE のギフト → ゲームの window.onGift(name, count) へ渡す係。
-// ゲーム本体（Shore-v5-10000.html）には手を入れずに枠の中で動かし、このファイルは外側のページから関数を直接呼ぶだけ。
+// ゲーム本体（Shore-v5-fx.html）には手を入れずに枠の中で動かし、このファイルは外側のページから関数を直接呼ぶだけ。
 // ゲームの描画・音・操作・画面の部品には手を入れない。ボタンの代わり押しもしない。
 // つなぎ先は TikFinity（このPC）か、スマホ用のつなぎ先。キーはファイルにもアドレスにも書かず、端末の保存場所にだけ置く。
 ;(function(){
 'use strict'
-const VER='1229-135648'   // 公開した版の番号（ver.txt と同じ値）
+const VER='1229-152820'   // 公開した版の番号（ver.txt と同じ値）
 const C=window.ShoreCore,frame=document.getElementById('game');if(!C||!frame)return
 const game=()=>{try{return frame.contentWindow}catch(e){return null}}
 const KEY='shore.live.v1',CKEY='shore_cloud',Q=new URLSearchParams(location.search)
@@ -44,6 +44,7 @@ function handleMessage(msg){
   const {slot,how,reason}=C.findSlot(table,fresh)
   if(!slot){stats.held++;return note(fresh,'保留',reason)}
   applyGift(slot.key,fresh.count)
+  popGift(fresh.displayName,slot.key,fresh.count)
   note(fresh,'反映',slot.label+' ×'+fresh.count+(fresh.total>fresh.count?'（連投の合計 '+fresh.total+'）':'')+(how==='単価'?'　※コイン数で判定':''))
 }
 
@@ -111,6 +112,38 @@ function whenLoaded(){
   if(Q.get('clean')==='1')try{frame.contentDocument.querySelector('main').classList.add('clean')}catch(e){}
 }
 frame.addEventListener('load',whenLoaded);try{if(frame.contentDocument&&frame.contentDocument.readyState==='complete')whenLoaded()}catch(e){}
+
+// ---------- ギフトの通知（投げた人の名前と増減数を、ゲーム画面の右はしにポンと出す。ゲームの外側に重ねるだけ） ----------
+const UNIT={rose:100,perfume:-1000,donut:3000}
+const pops=h('div',{id:'slpop'});document.body.append(pops)
+document.head.append(h('style',{},`
+#slpop{position:fixed;z-index:5;pointer-events:none;display:flex;flex-direction:column;align-items:flex-end;gap:calc(var(--u,4px)*1.3);overflow:hidden}
+#slpop div{display:flex;align-items:center;gap:calc(var(--u,4px)*1.6);max-width:100%;box-sizing:border-box;background:#fffffff2;color:#24343a;border-radius:99px 0 0 99px;padding:calc(var(--u,4px)*.9) calc(var(--u,4px)*2.2) calc(var(--u,4px)*.9) calc(var(--u,4px)*.9);font:800 calc(var(--u,4px)*3.5)/1.15 "Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",system-ui,sans-serif;box-shadow:0 calc(var(--u,4px)*.5) calc(var(--u,4px)*1.6) #0006;animation:slin .34s cubic-bezier(.2,1.5,.4,1) both,slout .4s ease-in 2.7s both}
+#slpop b{flex:none;border-radius:99px;padding:calc(var(--u,4px)*.7) calc(var(--u,4px)*2);color:#fff;font-weight:900;font-size:1.08em;letter-spacing:.02em}
+#slpop .add b{background:#ff4b5c}#slpop .cut b{background:#18c49a}
+#slpop span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes slin{from{transform:translateX(110%) scale(.7)}to{transform:none}}
+@keyframes slout{to{transform:translateX(110%);opacity:0}}
+`))
+// ゲームの画面（縦長の枠）の位置に合わせる
+function placePops(){try{const m=frame.contentDocument.querySelector('main').getBoundingClientRect(),f=frame.getBoundingClientRect();if(!m.width)return
+  pops.style.cssText='left:'+(f.left+m.left+m.width*.34)+'px;width:'+(m.width*.66)+'px;top:'+(f.top+m.top+m.height*.44)+'px;max-height:'+(m.height*.26)+'px;--u:'+(m.width/100)+'px'}catch(e){}}
+window.addEventListener('resize',placePops);frame.addEventListener('load',placePops);setInterval(placePops,1500)
+// 「ピロリン」は効果音ラボの音。ゲームの音が入っている時（音有）だけ鳴らす
+const chimes=[0,1,2,3].map(()=>{const a=new Audio();a.volume=.75;return a});let chimeI=0,chimeT=0
+// 音のファイルは、ページの読み込みを待たせないよう少し後から取りに行く
+setTimeout(()=>{fetch('snd/notify.mp3').then(r=>r.ok?r.blob():Promise.reject()).then(b=>{const u=URL.createObjectURL(b);chimes.forEach(a=>{a.src=u})}).catch(()=>{chimes.forEach(a=>{a.preload='none';a.src='snd/notify.mp3'})})},1200)
+function chime(){try{const b=frame.contentDocument.getElementById('sound');if(!b||b.textContent!=='音有')return
+  const now=performance.now();if(now-chimeT<90)return;chimeT=now;const a=chimes[chimeI++%chimes.length];if(!a.src)return;a.currentTime=0;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+function popGift(name,key,count){
+  const amt=(UNIT[key]||0)*count;if(!amt)return
+  placePops()
+  const who=Array.from(String(name||'')).slice(0,10).join('')
+  const el=h('div',{class:amt>0?'add':'cut'},h('b',{textContent:(amt>0?'+':'−')+Math.abs(amt).toLocaleString()}),h('span',{textContent:who}))
+  pops.append(el);while(pops.children.length>4)pops.firstChild.remove()
+  setTimeout(()=>el.remove(),3150)
+  if(amt>0)chime()
+}
 
 // ---------- 設定画面 ----------
 let draft=null,msg=''
