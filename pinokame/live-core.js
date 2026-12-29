@@ -8,9 +8,9 @@ const norm=x=>{let t=String(x==null?'':x);try{t=t.normalize('NFKC')}catch(e){}re
 
 // ギフト表の最初の形。ギフトの番号（ID）は決め打ちしない。名前で見分け、届いた番号は設定画面から後で登録できる。
 const DEFAULT_TABLE=[
-  {key:'rose',label:'バラ',effect:'＋100',coins:1,names:['Rose','バラ','ローズ','薔薇'],ids:[]},
-  {key:'perfume',label:'香水',effect:'−1,000',coins:20,names:['Perfume','香水','パフューム'],ids:[]},
-  {key:'donut',label:'ドーナツ',effect:'＋3,000',coins:30,names:['Doughnut','Donut','ドーナツ','ドーナッツ'],ids:[]}
+  {key:'rose',label:'バラ',effect:'＋100',coins:1,names:['Rose','バラ','ローズ','薔薇'],ids:[],byPrice:true},
+  {key:'perfume',label:'香水',effect:'−1,000',coins:20,names:['Perfume','香水','パフューム'],ids:[],byPrice:true},
+  {key:'donut',label:'ドーナツ',effect:'＋3,000',coins:30,names:['Doughnut','Donut','ドーナツ','ドーナッツ'],ids:[],byPrice:true}
 ]
 function cleanTable(raw){
   const list=Array.isArray(raw)?raw:[]
@@ -19,10 +19,10 @@ function cleanTable(raw){
     const names=[...new Set((Array.isArray(t.names)?t.names:d.names).map(x=>String(x).trim().slice(0,40)).filter(Boolean))].slice(0,16)
     const ids=[...new Set((Array.isArray(t.ids)?t.ids:[]).map(x=>String(x).trim().slice(0,40)).filter(Boolean))].slice(0,16)
     const coins=Number(t.coins)
-    return {key:d.key,label:d.label,effect:d.effect,coins:Number.isFinite(coins)&&coins>0?Math.floor(coins):d.coins,names:names.length?names:[...d.names],ids}
+    return {key:d.key,label:d.label,effect:d.effect,coins:Number.isFinite(coins)&&coins>0?Math.floor(coins):d.coins,names:names.length?names:[...d.names],ids,byPrice:t.byPrice==null?true:!!t.byPrice}
   })
 }
-// どのギフトかを決める。①登録した番号 ②名前がぴったり ③名前が届かない時だけ単価。どれにも合わなければ保留（勝手には反映しない）
+// どのギフトかを決める。①登録した番号 ②名前がぴったり ③名前が届かない・合わない時は1個のコイン数（「コイン数でも受ける」が入っているギフトだけ。蠱毒と同じ考え方）。どれにも合わなければ保留
 function findSlot(table,ev){
   const id=ev.giftId==null?'':String(ev.giftId),k=norm(ev.giftName)
   const byId=id?table.filter(t=>t.ids.includes(id)):[]
@@ -35,6 +35,8 @@ function findSlot(table,ev){
     if(byCoin.length===1)return {slot:byCoin[0],how:'単価'}
     return {slot:null,reason:'名前が届いていない'}
   }
+  const byCoin=table.filter(t=>t.byPrice&&Number(ev.unitCoins)===t.coins)
+  if(byCoin.length===1)return {slot:byCoin[0],how:'単価'}
   return {slot:null,reason:'対象外のギフト'}
 }
 

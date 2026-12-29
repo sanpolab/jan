@@ -4,7 +4,7 @@
 // つなぎ先は TikFinity（このPC）か、スマホ用のつなぎ先。キーはファイルにもアドレスにも書かず、端末の保存場所にだけ置く。
 ;(function(){
 'use strict'
-const VER='1229-123751'   // 公開した版の番号（ver.txt と同じ値）
+const VER='1229-135648'   // 公開した版の番号（ver.txt と同じ値）
 const C=window.ShoreCore,frame=document.getElementById('game');if(!C||!frame)return
 const game=()=>{try{return frame.contentWindow}catch(e){return null}}
 const KEY='shore.live.v1',CKEY='shore_cloud',Q=new URLSearchParams(location.search)
@@ -13,7 +13,7 @@ const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}ca
 let table=C.cleanTable(load(KEY,{}).table),CLOUD=load(CKEY,{})
 const cloudOn=()=>!!(CLOUD.on&&CLOUD.user&&CLOUD.key),srcName=()=>cloudOn()?'スマホ用のつなぎ先':'TikFinity'
 const rx=new C.Receiver(),LOG=[],stats={received:0,applied:0,duplicate:0,held:0,units:{rose:0,perfume:0,donut:0}}
-const PHONE=(()=>{try{return matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches}catch(e){return false}})()
+const PHONE=(()=>{try{return matchMedia('(pointer:coarse)').matches}catch(e){return false}})()
 let link='off',why='',said='',dialog=null
 
 // ---------- ゲームへ渡す（ゲームの準備ができるまでは、届いた順のまま待たせる） ----------
@@ -44,7 +44,7 @@ function handleMessage(msg){
   const {slot,how,reason}=C.findSlot(table,fresh)
   if(!slot){stats.held++;return note(fresh,'保留',reason)}
   applyGift(slot.key,fresh.count)
-  note(fresh,'反映',slot.label+' ×'+fresh.count+(fresh.total>fresh.count?'（連投の合計 '+fresh.total+'）':'')+(how==='単価'?'　※単価で判定':''))
+  note(fresh,'反映',slot.label+' ×'+fresh.count+(fresh.total>fresh.count?'（連投の合計 '+fresh.total+'）':'')+(how==='単価'?'　※コイン数で判定':''))
 }
 
 // ---------- つなぐ・切れたら自動でつなぎ直す（ゲームは読み込み直さない・リセットしない） ----------
@@ -148,6 +148,7 @@ function paint(){
   const slots=draft.table.map(t=>h('div',{class:'slot'},
     h('div',{class:'row'},h('b',{textContent:t.label+'　'+t.effect}),h('span',{textContent:'1個 '+t.coins+'コイン'})),
     h('div',{class:'row'},h('span',{textContent:'届く名前'}),h('input',{value:t.names.join('、'),style:'flex:1',title:'TikTokから届くギフトの名前（、で区切る）',oninput:e=>t.names=e.target.value.split(/[、,，]/).map(x=>x.trim()).filter(Boolean)})),
+    h('div',{class:'row'},h('input',{type:'checkbox',checked:!!t.byPrice,onchange:e=>t.byPrice=e.target.checked}),h('span',{textContent:'名前が合わなくても、'+t.coins+'コインのギフトなら受ける'})),
     t.ids.length?h('div',{class:'row'},h('span',{textContent:'登録した番号：'+t.ids.join('、')}),h('button',{style:'flex:none',textContent:'番号を消す',onclick:()=>{t.ids=[];paint()}})):null))
   const tb=(text,fn,title)=>h('button',{textContent:text,title:title||'',onclick:fn})
   dialog.replaceChildren(...[
@@ -161,7 +162,7 @@ function paint(){
     h('div',{class:'row'},h('span',{textContent:'ユーザー名'}),h('input',{value:draft.cloud.user,style:'flex:1',placeholder:'配信するTikTokのID（@なし）',autocapitalize:'off',autocomplete:'off',oninput:e=>draft.cloud.user=e.target.value.trim()})),
     h('div',{class:'row'},h('span',{textContent:'キー'}),h('input',{type:'password',value:draft.cloud.key,style:'flex:1',placeholder:'この端末にだけ保存されます',autocomplete:'off',oninput:e=>{draft.cloud.key=e.target.value.replace(/\s+/g,'');const n=dialog.querySelector('.keynote');if(n)n.textContent=keyNote(draft.cloud.key)}})),
     h('p',{class:'keynote',textContent:keyNote(draft.cloud.key)}),
-    h('h3',{textContent:'反応するギフト（この3つだけ。ほかのギフトでは何も起きません）'}),
+    h('h3',{textContent:'反応するギフト（バラ・香水・ドーナツ）'}),
     ...slots,
     h('div',{class:'row'},tb('最初の表に戻す',()=>{draft.table=C.cleanTable([]);msg='最初の表に戻しました。「保存」で反映します。';paint()})),
     h('h3',{textContent:'届いたギフト（新しい順）'}),h('p',{class:'sum'}),h('div',{class:'logs'}),
