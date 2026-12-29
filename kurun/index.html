@@ -246,7 +246,7 @@ try{ if(!localStorage.getItem('kurun_mg12')){ localStorage.setItem('kurun_mg12',
 try{ if(!localStorage.getItem('kurun_mg13')){ localStorage.setItem('kurun_mg13','1'); const m=JSON.parse(localStorage.getItem('kurun_gifts')||'null'); if(m){ if(m.gold40 && /^スノーやまねこ/.test(m.gold40.name||'')){ if(!(m.gem350 && m.gem350.name)) m.gem350=m.gold40; delete m.gold40; } if(!(m.gem350 && m.gem350.name)) m.gem350={"id": null, "name": "スノーやまねこ", "coins": 2999, "ci": null, "pic": "./img/g_snowlynx.png", "alt": ["スノーヤマネコ", "スノー山猫", "スノー山ねこ", "Snow Lynx", "Snow Wildcat", "Snow Bobcat", "Snow Leopard"]}; localStorage.setItem('kurun_gifts',JSON.stringify(m)); } } }catch(e){}   /* 2026-12-21：スノーやまねこ（2999）は 金の玉40 ではなく 銀の玉350個 に */
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1229-130753';
+const VER='1229-133640';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -480,7 +480,7 @@ function update(dt){ T+=dt; gsCheck(); if(S.zw) S.zw.t+=dt; if(AG.src && !S.jp &
       if(mv){ if(!S.kx) banner('金の玉は 確変のあとで','#ffd76a','確変が終わったら 同じ段から再開'); logAdd('金の玉 ×'+mv+' は確変が終わるまで待機','#ffd76a'); } }
     else if(G.length && !S.kx){ let n=0; for(const w of G){ n+=w.n; if(w.d<=0) S.q.push({n:w.n,t:9,by:w.by}); else for(let i=0;i<w.n;i++){ const d=DISH[w.d]; flyTo(w.d,9,w.by,d.x+rand(-60,60),d.y-d.R*KY-160,.5); } } G.length=0; banner('金の玉 再開！','#ffd76a',''); logAdd('金の玉 ×'+n+' を再開','#ffd76a'); se('jean',.5,.3); } }
   /* 待っている玉を、左上から1段目へ順に出す */
-  if(S.q.length){ S.qT-=dt; let guard=0; while(S.q.length && S.qT<=0 && countIn(skp(0))<((false && qLeft()>40)?96:CFG.maxIn[skp(0)]) /* 待ちが多い時は、1段目に同時に入れる数を64→96に（通る割合が変わらないことは試し回しで確認ずみ） */ && guard++<10){ /* 出す順番：3回に2回は「残りが一番少ない人」、1回は「一番先に並んだ人」。大量の玉の後ろで、1個や5個のギフトが長く待たされないように */ let bi=0; if(S.q.length>1 && (S.qi=(S.qi||0)+1)%3){ for(let i=1;i<S.q.length;i++) if(S.q[i].n<S.q[bi].n) bi=i; } const b=S.q[bi]; flyTo(0,b.t===9?9:b.t===7?7:3,b.by,DISH[0].x+rand(-1,1)*(TATE?120:230),TATE?560:-40,.2); b.mix=1; if(--b.n<=0) S.q.splice(bi,1); S.qT+=qLeft()>60?CFG.feedFast:CFG.feed; } if(S.qT<-.5) S.qT=0; }
+  if(S.q.length){ S.qT-=dt; let guard=0; while(S.q.length && S.qT<=0 && countIn(skp(0))<((false && qLeft()>40)?96:CFG.maxIn[skp(0)]) /* 待ちが多い時は、1段目に同時に入れる数を64→96に（通る割合が変わらないことは試し回しで確認ずみ） */ && guard++<10){ /* 出す順番：3回に2回は「残りが一番少ない人」、1回は「一番先に並んだ人」。大量の玉の後ろで、1個や5個のギフトが長く待たされないように */ let bi=0; if(S.q.length>1 && (S.qi=(S.qi||0)+1)%3){ for(let i=1;i<S.q.length;i++) if(S.q[i].n<S.q[bi].n) bi=i; } /* 2026-12-29：金の玉が待っていたら、ほかの玉より先に出す（先に並んだ金の玉から） */ { const gi=S.q.findIndex(w=>w.t===9); if(gi>=0) bi=gi; } const b=S.q[bi]; flyTo(0,b.t===9?9:b.t===7?7:3,b.by,DISH[0].x+rand(-1,1)*(TATE?120:230),TATE?560:-40,.2); b.mix=1; if(--b.n<=0) S.q.splice(bi,1); S.qT+=qLeft()>60?CFG.feedFast:CFG.feed; } if(S.qT<-.5) S.qT=0; }
   for(const f of S.fly){ f.t+=dt; if(f.t>=f.dur){ f.done=true; enter(f.to,f.type,f.by,f.x0,f.y0,f.fate,f.gw); } } S.fly=S.fly.filter(f=>!f.done);
   for(const q of S.gems) stepGem(q,dt); collide(); S.gems=S.gems.filter(q=>!q.dead); }
 
