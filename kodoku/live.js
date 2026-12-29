@@ -116,7 +116,8 @@ function pump(){
 setInterval(pump,120)
 
 // ---------- 受信元（今までのゲームと同じ2つ） ----------
-const T={ws:null,tries:0,wait:3000,timer:0}
+const T={ws:null,tries:0,wait:3000,timer:0,heard:0,opens:0}   // heard：最後に何かを受け取った時刻　opens：つながった回数
+const WD=Math.max(15,+Q.get('wd')||180)*1000   // 見はりの間（ふつうは3分。wd=秒 は点検用）
 function setLink(v){link=v;state();drawState()}
 function connect(){
   if(mode!=='live')return
@@ -127,8 +128,8 @@ function connect(){
   let ws;if(link!=='on')setLink('wait')
   try{ws=new WebSocket(url)}catch{setLink('off');return again()}
   T.ws=ws
-  ws.onopen=()=>{T.tries=0;T.wait=3000;why='';said='';setLink('on')}
-  ws.onmessage=m=>{let msg;try{msg=JSON.parse(m.data)}catch{return}
+  ws.onopen=()=>{T.tries=0;T.wait=3000;why='';said='';T.heard=Date.now();T.opens++;setLink('on')}
+  ws.onmessage=m=>{T.heard=Date.now();let msg;try{msg=JSON.parse(m.data)}catch{return}
     if(cloudOn()&&msg&&(msg.event==='error'||msg.error||msg.type==='error')){const d=msg.data||msg;said=hush((d.code!=null?d.code+' ':'')+(d.message||d.error||d.reason||JSON.stringify(d)));drawState()}
     try{const ev=ChamCore.fromTikEvent(msg);if(ev)handle(ev)}catch{}}
   ws.onerror=()=>{}
@@ -143,8 +144,15 @@ function connect(){
   }
 }
 
+// 見はり：「接続中」のまま何も届かなくなった時（回線の一瞬の切れ・PCのスリープなどで、切れたことに気づけない時）は、自分でつなぎ直す。
+// 同じ通知がもう一度来ても重複は受信側で落とすので、つなぎ直しで二重に出ることはない。配信が静かなだけの時もあるので、間は長め（3分）。
+setInterval(()=>{if(mode==='live'&&link==='on'&&T.heard&&Date.now()-T.heard>WD){T.heard=Date.now();connect()}},5000)
+// 画面にもどった時・回線がもどった時は、すぐつなぎ直す
+addEventListener('online',()=>{if(mode==='live')connect()})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mode==='live'&&link!=='on')connect()})
+
 // ---------- 外から見える窓口（テスト・点検用） ----------
-window.KLive={mode,inject(ev){if(mode==='mock')handle(ev)},get waiting(){return waiting.length},get line(){return waiting.map(w=>w.species)},get summoned(){return summoned},get link(){return link},get log(){return LOG.slice()}}
+window.KLive={mode,inject(ev){if(mode==='mock')handle(ev)},get waiting(){return waiting.length},get line(){return waiting.map(w=>w.species)},get summoned(){return summoned},get link(){return link},get opens(){return T.opens},get log(){return LOG.slice()}}
 KLive.ready=fetch('gift-menu.json').then(r=>r.json()).catch(()=>({tiers:[]})).then(m=>{
   fileMenu=cleanMenu(m);const rev=Number(m&&m.rev)||0
   if(settings.menu&&(Number(settings.menuRev)||0)!==rev){settings={...settings,menu:null,menuRev:rev};write(settings)}
@@ -244,7 +252,7 @@ let draft=null,msg=''
 const keyNote=k=>k?'いま入っているキー：'+k.length+'文字 ／ 最後の4文字「'+k.slice(-4)+'」（TikToolsの画面の末尾と同じか見くらべてください）':'キーはまだ入っていません。'
 const linkText=()=>({on:'● つながっています',wait:'○ つないでいます…',off:'○ つないでいます…'+(cloudOn()?why:'（TikFinityを起動してください）')})[link]
 function openSettings(){draft=copy(settings);draft.mode=mode;draft.menu=copy(menu);draft.cloud={on:!!CLOUD.on,user:CLOUD.user||'',key:CLOUD.key||''};msg='';paint();if(!dialog.open)dialog.showModal()}
-function drawState(){const e=dialog.querySelector('.state');if(e)e.textContent=TRIAL?'共闘体験の画面です。ギフトはつなぎません（通常戦でつながります）。':mode==='live'?srcName()+'　'+linkText()+(cloudOn()&&link!=='on'&&said?'　｜　相手の返事：'+said:''):mode==='mock'?'テスト中：実ギフトは使いません。下のボタンで試せます。':'デモ：ギフトはつなぎません。下のボタンで蟲を出せます。'}
+function drawState(){const e=dialog.querySelector('.state');if(e)e.textContent=TRIAL?'共闘体験の画面です。ギフトはつなぎません（通常戦でつながります）。':mode==='live'?srcName()+'　'+linkText()+(link==='on'&&T.heard?'　（最後に受信：'+Math.round((Date.now()-T.heard)/1000)+'秒前）':'')+(cloudOn()&&link!=='on'&&said?'　｜　相手の返事：'+said:''):mode==='mock'?'テスト中：実ギフトは使いません。下のボタンで試せます。':'デモ：ギフトはつなぎません。下のボタンで蟲を出せます。'}
 function drawLog(){
   const box=dialog.querySelector('.logs');if(!box||!draft)return
   if(!LOG.length){box.replaceChildren(h('p',{textContent:'まだ届いていません。'}));return}
