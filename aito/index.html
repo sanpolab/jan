@@ -236,7 +236,7 @@ try{ const D='{"gem5": {"id": null, "name": "ハートミー", "coins": 1, "ci":
 try{ if(localStorage.getItem('aito_gv')!=='23'){ localStorage.removeItem('aito_gifts'); localStorage.removeItem('aito_gdef'); localStorage.setItem('aito_gv','23'); }   /* 2026-12-29（あいと）：ギフト表を作り直した。ハートミー＝銀5、ローザ＝銀1、ハート199＝金1、コーギー＝銀30、銀河＝銀100、歌うキノコ＝2段目から2、すばらしい！500＝3段目から2、マネーガン＝2倍タイム。赤玉はなし */ }catch(e){}
 /* あいと さんに渡す用（aito）。メダルスター（kuro3）と同じ見た目・確率・段数。ギフトだけちがう：ハートミー＝玉×100、ハートポーズ（100）＝玉×100、ラムネ（200）＝3段目から、マネーガン（500）＝2倍タイム、銀河＝玉×1000。kuro3 を直しても、こちらは自動では変わらない */ 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1229-204500';
+const VER='1229-211000';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -735,7 +735,7 @@ function fxBulk(f,name,n){ if(!GEMS[f[0]] || n<2) return false; runFx(()=>addGem
 function tfGift(gf,name,n){ const coin=gf.coins!=null?'（'+gf.coins+'コイン）':'';
   if(TF.learn){ const id=TF.learn; TF.learn=null; if(TF.seqLearn){ const k=FX_LIST.findIndex(f=>f[0]===id); let nx=null; for(let q=k+1;q<FX_LIST.length;q++){ if(TF.map[FX_LIST[q][0]] && TF.map[FX_LIST[q][0]].name){ nx=FX_LIST[q][0]; break; } } if(nx) TF.learn=nx; else { TF.seqLearn=false; tfLogAdd('順番に受信登録：ぜんぶ終わりました'); } } { const old=TF.map[id]||{}; TF.map[id]={id:gf.id,name:old.name||gf.name,rx:gf.name,coins:gf.coins!=null?gf.coins:old.coins,pic:gf.pic||null,ci:old.ci!=null?old.ci:null}; } tfSave(); cfgBuild(); tfLogAdd('登録：'+gf.name+coin+' → '+(FX_LIST.find(f=>f[0]===id)||[])[2]); return; }
   let hit=FX_LIST.filter(f=>{ const b=TF.map[f[0]]; return b && !b.off && ((b.id!=null && gf.id!=null && String(b.id)===String(gf.id)) || (b.name && tfNorm(b.name)===tfNorm(gf.name)) || (b.rx && tfNorm(b.rx)===tfNorm(gf.name)) || (b.alt && b.alt.some(t=>tfNorm(t)===tfNorm(gf.name))) || enHit(b,gf)); }), byCoin=false;
-  if(false && !hit.length && gf.coins!=null){ const same=FX_LIST.filter(f=>{ const b=TF.map[f[0]]; return b && !b.off && b.id==null && b.coins!=null && Number(b.coins)===Number(gf.coins); }); if(same.length===1){ hit=same; byCoin=true; } }
+  /* 2026-12-29（あいと）：名前が合わなくても、同じコイン数のギフトが表に1つだけなら、そのギフトとして受ける（10コイン以上だけ。ローザで玉が出ないとの知らせがあったため） */ if(!hit.length && gf.coins!=null && Number(gf.coins)>=10){ const same=FX_LIST.filter(f=>{ const b=TF.map[f[0]]; return b && !b.off && b.id==null && b.coins!=null && Number(b.coins)===Number(gf.coins); }); if(same.length===1){ hit=same; byCoin=true; } }
   /* 英語の名前で届いて、同じコイン数の候補が2つ以上ある時：①英数字の部分が合うもの（G.O.A.T. Busker ⇔ G.O.A.T.バスカー）②英語名が分かっている別のギフトを外して1つに決まるもの、を自動でえらぶ */
   if(false && !hit.length && gf.coins!=null){ const r=namePick(gf); if(r){ hit=[r[0]]; if(r[1]){ const b=TF.map[r[0][0]]; if(gf.id!=null) b.id=gf.id; b.rx=gf.name; tfSave(); tfLogAdd('名前で見分けた：'+gf.name+' → '+r[0][2]); } else byCoin=true; } }
   { let ch=false; for(const f of hit){ const b=TF.map[f[0]]; if(byCoin) continue; if(b.id==null && gf.id!=null){ b.id=gf.id; ch=true; } if(b.coins==null && gf.coins!=null){ b.coins=gf.coins; ch=true; } if(!b.pic && gf.pic){ b.pic=gf.pic; ch=true; } } if(ch) tfSave(); }
