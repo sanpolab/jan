@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ウミガメ救出作戦 ギフト表</title>
+<style>
+/* ウミガメ救出作戦のギフト表。3つのギフトを横1列の帯で映す。配信ソフトで横長（3.2：1）のわくに入れて使う。背景は透明。
+   上＝ゲームで実際にそうなる甲羅の絵、左上＝ギフト（背景なし）、下＝起きること。コイン数は出さない。
+   赤いふち＝フジツボが増える（妨害）、緑のふち＝フジツボが取れる（お助け） */
+@font-face{font-family:'Dela';src:url('./font/dela.woff2') format('woff2');font-display:swap}
+@font-face{font-family:'Mpr';src:url('./font/mpr.woff2') format('woff2');font-display:swap}
+html,body{margin:0;background:transparent;overflow:hidden}
+#w{width:100vw;height:31.2vw;display:grid;grid-template-columns:repeat(3,1fr);gap:.9vw;padding:.5vw;box-sizing:border-box}
+.c{position:relative;min-width:0;border-radius:2.6vw;overflow:hidden;background:#0c2a31 center/cover no-repeat}
+.c:after{content:'';position:absolute;inset:0;border-radius:2.6vw;background:linear-gradient(transparent 42%,rgba(4,26,32,.94) 88%);box-shadow:0 0 0 .55vw var(--k) inset,0 0 0 1vw rgba(4,26,32,.75) inset}
+.bad{--k:#ff6b5e}.good{--k:#6ff0b0}
+.g{position:absolute;left:1.5vw;top:1.6vw;width:13vw;height:13vw;z-index:2;background:center/contain no-repeat;filter:drop-shadow(0 .5vw .7vw rgba(0,0,0,.85))}
+.t{position:absolute;left:0;right:0;bottom:1.7vw;z-index:2;font-family:'Dela','Mpr',sans-serif;color:#fff;font-size:6.6vw;line-height:1.05;text-align:center;-webkit-text-stroke:1vw #06262e;paint-order:stroke fill;white-space:nowrap}
+.t small{display:block;font-size:.4em;color:var(--k);-webkit-text-stroke:.7vw #06262e}
+.bad .t b{color:#ffd9d3}.good .t b{color:#c9ffe6}.t b{font-weight:400}
+</style></head><body>
+<div id="w">
+ <div class="c bad" style="background-image:url(gifts/bg_rose.jpg)"><i class="g" style="background-image:url(gifts/rose.png)"></i><div class="t"><small>フジツボ</small><b>+100</b></div></div>
+ <div class="c good" style="background-image:url(gifts/bg_perfume.jpg)"><i class="g" style="background-image:url(gifts/perfume.png)"></i><div class="t"><small>フジツボ</small><b>−1,000</b></div></div>
+ <div class="c bad" style="background-image:url(gifts/bg_donut.jpg)"><i class="g" style="background-image:url(gifts/donut.png)"></i><div class="t"><small>フジツボ</small><b>+3,000</b></div></div>
+</div>
+</body></html>
