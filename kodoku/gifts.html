@@ -2,19 +2,19 @@
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>蠱毒 ギフト表</title>
 <style>
-/* 蠱毒のギフト表。18マス（6列×3段）。配信ソフトで横長（6：3.7）のわくに入れて使う。背景は透明。
+/* 蠱毒のギフト表。20マス（5列×4段）。配信ソフトでほぼ真四角（5：4.9）のわくに入れて使う。背景は透明。
    大きい絵＝出てくる生き物、左下＝ギフト（背景なし。名前を決めていない段はコイン数）、下＝名前 */
 @font-face{font-family:'Dela';src:url('./font/dela.woff2') format('woff2');font-display:swap}
 html,body{margin:0;background:transparent;overflow:hidden}
-#w{width:100vw;display:grid;grid-template-columns:repeat(6,1fr);gap:.5vw;padding:.3vw;box-sizing:border-box}
-.c{position:relative;min-width:0;height:20vw;border-radius:1vw;overflow:hidden;background:radial-gradient(ellipse at 50% 38%,#4a4433,#1d211b 62%,#0b0f0d);box-shadow:0 0 0 .2vw #d1be93 inset,0 0 0 .42vw #0c100e inset}
+#w{width:100vw;display:grid;grid-template-columns:repeat(5,1fr);gap:.6vw;padding:.36vw;box-sizing:border-box}
+.c{position:relative;min-width:0;height:24vw;border-radius:1.2vw;overflow:hidden;background:radial-gradient(ellipse at 50% 38%,#4a4433,#1d211b 62%,#0b0f0d);box-shadow:0 0 0 .2vw #d1be93 inset,0 0 0 .42vw #0c100e inset}
 .c.hi{background:radial-gradient(ellipse at 50% 38%,#7a5a3c,#392819 60%,#15140e)}
 .c.top{background:radial-gradient(ellipse at 50% 38%,#8a3a30,#3b1714 60%,#150c0b)}
 .b{position:absolute;left:5%;right:5%;top:7%;height:66%;background:center/contain no-repeat;filter:drop-shadow(0 .7vw .5vw #000c)}
-.g{position:absolute;left:.5vw;bottom:.6vw;width:5.6vw;height:5.6vw;background:center/contain no-repeat;filter:drop-shadow(0 .25vw .35vw rgba(0,0,0,.9))}
-.f,.n{position:absolute;left:.7vw;bottom:1.1vw;font:900 2.1vw 'Dela',sans-serif;color:#8ff0df;-webkit-text-stroke:.36vw #07201c;paint-order:stroke fill;line-height:1.1;text-align:center}
-.n{color:#ffd76a;-webkit-text-stroke:.36vw #2a1903;font-size:2.5vw;bottom:.9vw}.n small{display:block;font-size:1.15vw}
-.t{position:absolute;left:6vw;right:.4vw;bottom:1.1vw;font-family:'Dela','Hiragino Mincho ProN',serif;color:#ffe9bd;font-size:1.5vw;line-height:1.15;text-align:center;-webkit-text-stroke:.36vw #14100a;paint-order:stroke fill}
+.g{position:absolute;left:.6vw;bottom:.7vw;width:6.7vw;height:6.7vw;background:center/contain no-repeat;filter:drop-shadow(0 .25vw .35vw rgba(0,0,0,.9))}
+.f,.n{position:absolute;left:.7vw;bottom:1.1vw;font:900 2.5vw 'Dela',sans-serif;color:#8ff0df;-webkit-text-stroke:.36vw #07201c;paint-order:stroke fill;line-height:1.1;text-align:center}
+.n{color:#ffd76a;-webkit-text-stroke:.36vw #2a1903;font-size:3vw;bottom:1.1vw}.n small{display:block;font-size:1.38vw}
+.t{position:absolute;left:7.2vw;right:.5vw;bottom:1.3vw;font-family:'Dela','Hiragino Mincho ProN',serif;color:#ffe9bd;font-size:1.8vw;line-height:1.15;text-align:center;-webkit-text-stroke:.36vw #14100a;paint-order:stroke fill}
 
 </style></head><body>
 <div id="w">
@@ -29,9 +29,11 @@ html,body{margin:0;background:transparent;overflow:hidden}
  <div class="c "><i class="b" style="background-image:url(5.webp)"></i><i class="g" style="background-image:url(gifts/genius.png)"></i><div class="t">スズメバチ</div></div>
  <div class="c "><i class="b" style="background-image:url(11.webp)"></i><i class="g" style="background-image:url(gifts/hat.png)"></i><div class="t">毒トカゲ</div></div>
  <div class="c "><i class="b" style="background-image:url(6.webp)"></i><i class="g" style="background-image:url(gifts/cracker.png)"></i><div class="t">タラン<br>チュラ</div></div>
+ <div class="c "><i class="b" style="background-image:url(intro/paraponera.webp)"></i><i class="g" style="background-image:url(gifts/glasses.png)"></i><div class="t">パラポネラ</div></div>
  <div class="c hi"><i class="b" style="background-image:url(7.webp)"></i><i class="g" style="background-image:url(gifts/corgi.png)"></i><div class="t">オオムカデ</div></div>
  <div class="c hi"><i class="b" style="background-image:url(lot/pack.webp)"></i><div class="n">199<small>コイン</small></div><div class="t">カード<br>ガチャ</div></div>
  <div class="c hi"><i class="b" style="background-image:url(8.webp)"></i><i class="g" style="background-image:url(gifts/moneygun.png)"></i><div class="t">サソリ</div></div>
+ <div class="c hi"><i class="b" style="background-image:url(intro/oniyanma.webp)"></i><i class="g" style="background-image:url(gifts/swan.png)"></i><div class="t">オニヤンマ</div></div>
  <div class="c hi"><i class="b" style="background-image:url(14.webp)"></i><i class="g" style="background-image:url(gifts/travel.png)"></i><div class="t">ギラファ</div></div>
  <div class="c hi"><i class="b" style="background-image:url(9.webp)"></i><i class="g" style="background-image:url(gifts/galaxy.png)"></i><div class="t">ヘラクレス</div></div>
  <div class="c hi"><i class="b" style="background-image:url(13.webp)"></i><i class="g" style="background-image:url(gifts/shelter.png)"></i><div class="t">リッキー<br>ブルー</div></div>

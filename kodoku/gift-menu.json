@@ -183,8 +183,32 @@
    "species": "gacha199",
    "mockId": "test-gacha",
    "byPrice": true
+  },
+  {
+   "name": "恋のメガネ",
+   "names": [
+    "Love Glasses",
+    "Heart Glasses"
+   ],
+   "coins": 149,
+   "mockId": "test-paraponera",
+   "liveId": null,
+   "species": "paraponera",
+   "byPrice": true
+  },
+  {
+   "name": "白鳥",
+   "names": [
+    "Swan",
+    "スワン"
+   ],
+   "coins": 699,
+   "mockId": "test-oniyanma",
+   "liveId": null,
+   "species": "oniyanma",
+   "byPrice": true
   }
  ],
  "follow": "フォローで出す蟲は、ゲームの「⚙ 連携」で選ぶ（最初はカブトムシ。フォローし直しでは出ない）",
- "rev": 5
+ "rev": 6
 }

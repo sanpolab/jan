@@ -99,11 +99,14 @@ function handle(raw){
 function lineUp(w){let i=waiting.length;while(i>0&&waiting[i-1].coins<w.coins)i--;waiting.splice(i,0,w)}
 const WHY={loading:'準備中',paused:'停止中',full:'満員',triad:'三つ巴中',trial:'体験中'}
 let lastPump=0
+let skinBag=[],lastSkin=''
 function pump(){
   const now=performance.now()
   if(!waiting.length){if(blocked){blocked='';state()}return}
   if(now-lastPump<320)return
-  const w=waiting[0],r=G.summon(w)
+  // 毒蛇の柄：5柄を1つの袋に入れてまぜ、全部出るまで同じ柄を出さない（同じ色ばかり続かないように）。袋が空になったらまぜ直す
+  const w=waiting[0];if(w.species==='viper'&&!w.skin){if(!skinBag.length){skinBag=G.skins.map(x=>x.id);for(let i=skinBag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[skinBag[i],skinBag[j]]=[skinBag[j],skinBag[i]]};if(skinBag.length>1&&skinBag[skinBag.length-1]===lastSkin)skinBag.unshift(skinBag.pop())};w.skin=lastSkin=skinBag.pop()}
+  const r=G.summon(w)
   if(r.ok){waiting.shift();summoned++;lastPump=now;blocked=''}
   else if(r.reason==='duplicate')waiting.shift()
   else if(WHY[r.reason]){if(blocked!==WHY[r.reason])blocked=WHY[r.reason]}

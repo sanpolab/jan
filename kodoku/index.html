@@ -12,6 +12,11 @@
 #deck button:nth-child(15) img {width:95%}
 #deck span{font-size:2.52cqw;top:.31cqw}
 footer{padding-top:4cqw}
+#deck{grid-template-columns:repeat(6,minmax(0,1fr));gap:.65cqw}
+#deck button{grid-column:span 1;font-size:2.25cqw;letter-spacing:-.05em}
+#deck button:nth-child(n+16){background:linear-gradient(145deg,#385d49,#101715);border-color:#b9e283}
+#deck button:nth-child(14){font-size:2cqw}#deck button:nth-child(17){grid-column:span 2;background:linear-gradient(145deg,#67371d,#201410);border-color:#fda75b}
+#deck button:nth-child(n+16) img{object-fit:cover;border-radius:1.4cqw;width:86%}
 </style>
 <link rel="stylesheet" href="intro.css?v=14">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="蠱毒"><meta name="theme-color" content="#0b0f0d"><link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
@@ -81,5 +86,5 @@ footer{padding-top:3cqw;background:linear-gradient(transparent,#0b100fd9 55%)}
 <section class="clearline"><span id="clearText">右下のリセットで記録は消えません。</span><button id="clearBest">記録を消す</button><button id="cancelErase" hidden>戻る</button></section>
 </dialog>
 <div id="entranceStatus" role="status" hidden></div><div id="tip"></div><div id="load">蟲を呼び覚ましています…</div>
-<footer><div id="feed"></div><section><button id="duel" title="オオムカデ、サソリ、ヘラクレスで新しい対戦を始めます">三つ巴</button><input id="owner" placeholder="名前を入力" maxlength="9" aria-label="召喚者"><button id="autoBtn" aria-pressed="true">自動 ON</button><button id="storm">豪雨</button><button id="reset">リセット</button></section><div id="deck"></div></footer></main><script>const VER='1229-153645'</script><script src="app.js?v=21"></script><script src="core.js"></script><script src="live.js"></script></html>
+<footer><div id="feed"></div><section><button id="duel" title="オオムカデ、サソリ、ヘラクレスで新しい対戦を始めます">三つ巴</button><input id="owner" placeholder="名前を入力" maxlength="9" aria-label="召喚者"><button id="autoBtn" aria-pressed="true">自動 ON</button><button id="storm">豪雨</button><button id="reset">リセット</button></section><div id="deck"></div></footer></main><script>const VER='1230-003949'</script><script src="app.js?v=25"></script><script src="core.js"></script><script src="live.js"></script></html>
 
