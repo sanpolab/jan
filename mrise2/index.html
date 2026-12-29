@@ -87,7 +87,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}   /* ゲ�
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1230-021500'; document.getElementById('ver').textContent=VER;
+const VER='1230-022500'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 /* 見た目の切りかえ（2026-12-29・かりねこ）：リモコンの「ぴらみっどーん／ふじさーん」で切りかえる。えらんだ方は この端末が覚える。変わるのは見た目だけで、玉の動き・確率・ギフトは同じ */
 const PYRA=(()=>{ const q=Q('skin'); if(q) return q==='pyra'; try{ return localStorage.getItem('mrise2_skin')==='pyra'; }catch(e){ return false; } })(), PYS={mt:1,lane:1,lane_plain:1};
@@ -517,7 +517,7 @@ window.remoteCmdSeen=()=>remoteCmd.seen||{}; window.__gift=(gname,coins,user,n,t
 /* リモコンからの合図（2倍タイムの開始・停止）。アドレスに room= がある時だけ */
 function remoteCmd(m){ if(!m || m.a!=='cmd') return; const id=String(m.t||''); remoteCmd.seen=remoteCmd.seen||{}; if(id){ if(remoteCmd.seen[id]) return; remoteCmd.seen[id]=1; } if(m.t && Date.now()-m.t>20000) return; const c=String(m.c||''); if(c==='x2') startX2(60); else if(c==='x2off') stopX2(); else if(/^spd:(10|[1-9])$/.test(c)) setSpd(+c.slice(4)); else if(c==='skin:pyra'||c==='skin:fuji'){ const want=c==='skin:pyra'; if(want!==PYRA){ try{ localStorage.setItem('mrise2_skin',want?'pyra':'fuji'); }catch(e){} saveReload(); } }   /* 見た目の切りかえ：待ちの玉を覚えてから読みこみ直す */ else if(/^jp:[br]$/.test(c)) setJp(c.slice(3));
   else if(c.startsWith('ball:')){ const t=c.slice(5); if(BALL[t]) addBalls(t==='gold'?2:1,t,'テスト',t==='gold'?2:0,t==='rainbow'?TIER.length:0); }
-  else if(c==='taga:on'||c==='taga:off') tagaSet(c==='taga:on'); else if(/^f[1-5]$/.test(c)){ addBalls(1,'silver','テスト'); S.q[S.q.length-1].force=c==='f5'?['up','up','up',RL_TAG]:c==='f4'?['retry']:c==='f3'?['up','up','up',0]:c==='f2'?['up','up','up']:['up','chest']; }
+  else if(c==='taga:on'||c==='taga:off') tagaSet(c==='taga:on'); else if(/^f[1-4]$/.test(c)){ addBalls(1,'silver','テスト'); S.q[S.q.length-1].force=c==='f4'?['retry']:c==='f3'?['up','up','up',0]:c==='f2'?['up','up','up']:['up','chest']; }
   else if(c.startsWith('gift:')){ const a=c.slice(5).split('|'); window.__gift(a[0],+a[1]||0,'テスト',1); } }
 if(ROOM){ try{ new BroadcastChannel('mrise2c_'+ROOM).onmessage=e=>remoteCmd(e.data); }catch(e){} const conn=h=>{ let es; try{ es=new EventSource('https://'+h+'/mrc'+ROOM+'/sse'); }catch(e){ return; } es.onmessage=e=>{ try{ const d=JSON.parse(e.data); if(d && d.message) remoteCmd(JSON.parse(d.message)); }catch(_){} }; es.onerror=()=>{ if(es.readyState===2) setTimeout(()=>conn(h),5000); }; }; ['ntfy.sh','ntfy.envs.net','ntfy.adminforge.de'].forEach(conn); }
 /* 新しい版が出たら、玉が出ていない時に自動で読みこみ直す */
