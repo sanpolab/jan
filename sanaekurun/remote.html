@@ -26,6 +26,15 @@ summary{font-size:15px;color:#e9c46a;padding:12px 0;cursor:pointer}
 <button data-a="gold1" style="grid-column:1/-1;border-color:#ffd76a;color:#ffd76a">金の玉を1個入れる（試し打ち）</button><button data-a="skip" style="grid-column:1/-1;border-color:#ff9a3d;color:#ff9a3d">1段ふっとばし（1分間、2nd・3rd・4thのどれか1段が消える）</button><button data-a="gold30" style="grid-column:1/-1;border-color:#ffd76a;color:#ffd76a">金の玉を30個入れる（ジェット機と同じ）</button><button data-a="g2off">金の玉：2倍タイムでも1個</button><button data-a="g2on">金の玉：2倍タイムは2個</button><button data-a="ezon" style="border-color:#cfd6e4;color:#e8eefc">銀の玉：甘くする（約500分の1）</button><button data-a="ezoff" style="border-color:#cfd6e4;color:#e8eefc">銀の玉：元の確率にもどす（約720分の1）</button><button data-a="liteon" style="border-color:#8fd0ff;color:#cfe9ff">軽量モード：オン（画面が重い時）</button><button data-a="liteoff" style="border-color:#8fd0ff;color:#cfe9ff">軽量モード：オフ（元の画質）</button><button class="n" data-a="allclr" style="grid-column:1/-1">ぜんぶリセット（1回も回っていない状態にもどす）</button>
 <button data-a="pvstop" style="grid-column:1/-1;background:#5a1020;border-color:#ff6a6a;color:#ffd0d0;font-weight:900">⚡ ぱぶろっくを止める（ブルブル・ビリビリを送らない）</button><button data-a="pvgo" style="grid-column:1/-1">ぱぶろっくを再開する</button><button class="n" data-a="dayclr" style="grid-column:1/-1">今日の大当たりをリセット（上の「今日の大当たり」を空にする）</button><!--XM0--><button data-a="xmason" style="background:#0f5a2c;border-color:#e9c46a">🎄 クリスマスの見た目にする</button><button data-a="shiroon" style="background:#e9eaee;color:#111;border-color:#e8102a">白い皿の見た目にする</button><button data-a="xmasoff">ふつうの見た目にもどす</button><p style="grid-column:1/-1;margin:.2em 0 0;font-size:.85em;opacity:.8">見た目を変えると、配信ソフトの画面が読みこみ直されます（皿の上の玉は消えます）。玉が落ちていない時に押してください。</p><!--XM1-->
 </div>
+<details id="pvd"><summary>⚡ ぱぶろっく連携（このリモコンから鳴らす）</summary>
+<p>配信の画面で大当たりが出ると、このリモコンに知らせが届いて、ここからブルブル／ビリビリを送ります。<b>配信中は、このページを開いたままにしてください</b>（閉じたり、スマホの画面を消したりすると鳴りません）。連携をオンにするリモコンは1つだけにしてください（2つでオンにすると2回鳴ります）。</p>
+<label style="display:block;margin:.5em 0"><input type="checkbox" id="pvOn" style="width:auto"> 連携を使う（銀の玉で大当たり＝ブルブル、金の玉で大当たり＝ビリビリ）</label>
+<label style="display:block;margin:.5em 0">IFTTTのキー <input id="pvKey" type="password" autocomplete="off" maxlength="400" placeholder="この端末にだけ保存"></label>
+<label style="display:block;margin:.5em 0">ブルブル：間 <input id="pvCdV" type="number" min="5" max="600" style="width:5em">秒　上限 <input id="pvMaxV" type="number" min="0" max="200" style="width:5em">回</label>
+<label style="display:block;margin:.5em 0">ビリビリ：間 <input id="pvCdZ" type="number" min="30" max="600" style="width:5em">秒　上限 <input id="pvMaxZ" type="number" min="0" max="30" style="width:5em">回</label>
+<div class="g"><button class="s" id="pvTV" type="button">ためしにブルブル</button><button class="s" id="pvTZ" type="button">ためしにビリビリ</button><button class="s" id="pvClr" type="button" style="grid-column:1/-1">回数を0にもどす</button></div>
+<p id="pvSt" style="font-weight:700"></p>
+</details>
 <details id="su"><summary>はじめの準備（1回だけ）</summary><h2>配信ソフトに貼るアドレス</h2>
 <p>下のアドレスを、配信ソフトのソースに貼ってください（合言葉が入っています。前に貼ったアドレスは、これに貼りかえてください）。</p>
 <!--XM0--><label style="display:block;margin:.4em 0"><input type="checkbox" id="xm" style="width:auto"> クリスマスの見た目のアドレスにする</label><!--XM1--><code id="u"></code>
@@ -46,7 +55,31 @@ const xm=document.getElementById('xm'), mk=()=>{ const x=(xm&&xm.checked)?'&xmas
 const copy=(t,b)=>{ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>say('コピーしました'),()=>{ document.getElementById('u').textContent=t; say('下のわくのアドレスを長押ししてコピーしてください',1); }); };
 const done=()=>{ try{ localStorage.setItem('sanaekurun_rdone','1'); }catch(e){} }; document.getElementById('cp').onclick=()=>{ copy(uT); done(); }; document.getElementById('cp2').onclick=()=>{ copy(uY); done(); }; document.getElementById('cpr').onclick=()=>copy(uR); document.getElementById('cpb').onclick=()=>{ copy(uT+'&bg=black'); done(); }; document.getElementById('cpb2').onclick=()=>{ copy(uY+'&bg=black'); done(); };
 const nm=document.getElementById('nm'); try{ nm.value=localStorage.getItem('sanaekurun_rname')||''; }catch(e){} nm.oninput=()=>{ try{ localStorage.setItem('sanaekurun_rname',nm.value); }catch(e){} };
+/* ぱぶろっく連携：キーはこの端末の中（sanaekurun_pvk）にだけ置く。中つぎには流さない。送り先は maker.ifttt.com だけ。歯止め（間・上限・止める）はゲームの画面と同じ */
+const PV=Object.assign({on:false,stop:false,cdV:10,cdZ:60,maxV:30,maxZ:10},(()=>{ try{ return JSON.parse(localStorage.getItem('sanaekurun_pv')||'{}')||{}; }catch(e){ return {}; } })());
+let PVC=(()=>{ try{ return Object.assign({v:0,z:0,tv:0,tz:0},JSON.parse(localStorage.getItem('sanaekurun_pvc')||'{}')||{}); }catch(e){ return {v:0,z:0,tv:0,tz:0}; } })(), pvMsg='';
+const PVKRE=/^[^\s\/?#&]{8,200}$/, pvKey=()=>{ try{ return (localStorage.getItem('sanaekurun_pvk')||'').trim(); }catch(e){ return ''; } }, pvNum=(v,lo,hi,d)=>{ v=parseInt(v,10); return isFinite(v)?Math.max(lo,Math.min(hi,v)):d; };
+function pvClean(v){ v=String(v||'').trim(); const m=v.match(/\/with\/key\/([^\s\/?#]+)/)||v.match(/key\s*(?:is)?\s*[:：]\s*([^\s]+)/i); if(m) v=m[1]; return v.replace(/^["'「『]+|["'」』。.,]+$/g,'').replace(/\s+/g,''); }
+function pvSave(){ try{ localStorage.setItem('sanaekurun_pv',JSON.stringify(PV)); }catch(e){} pvUI(); }
+function pvFire(kind,test){ const z=kind==='z', now=Date.now(), key=pvKey();
+  try{ PVC=Object.assign({v:0,z:0,tv:0,tz:0},JSON.parse(localStorage.getItem('sanaekurun_pvc')||'{}')||{}); }catch(e){}
+  if(Math.max(PVC.tv,PVC.tz)>0 && now-Math.max(PVC.tv,PVC.tz)>6*3600*1000){ PVC.v=0; PVC.z=0; }
+  if(!PVKRE.test(key)) return 'キーが入っていません';
+  if(!test){ if(!PV.on) return 'オフ'; if(PV.stop) return '止めています'; const cd=pvNum(z?PV.cdZ:PV.cdV,z?30:5,600,z?60:10)*1000, mx=pvNum(z?PV.maxZ:PV.maxV,0,z?30:200,z?10:30); if(now-(z?PVC.tz:PVC.tv)<cd) return '間をあけています'; if((z?PVC.z:PVC.v)>=mx) return '上限に届きました'; }
+  else { if(now-(z?PVC.tz:PVC.tv)<(z?10000:3000)) return '少し待ってください'; }
+  if(z){ PVC.z++; PVC.tz=now; } else { PVC.v++; PVC.tv=now; } try{ localStorage.setItem('sanaekurun_pvc',JSON.stringify(PVC)); }catch(e){}
+  try{ fetch('https://maker.ifttt.com/trigger/'+(z?'kurun_biri':'kurun_buru')+'/with/key/'+encodeURIComponent(key),{method:'GET',mode:'no-cors',cache:'no-store'}).catch(()=>{}); }catch(e){} return 'ok'; }
+const $p=id=>document.getElementById(id);
+function pvUI(){ $p('pvOn').checked=!!PV.on; $p('pvCdV').value=pvNum(PV.cdV,5,600,10); $p('pvMaxV').value=pvNum(PV.maxV,0,200,30); $p('pvCdZ').value=pvNum(PV.cdZ,30,600,60); $p('pvMaxZ').value=pvNum(PV.maxZ,0,30,10); $p('pvKey').placeholder=pvKey()?'保存ずみ（変える時だけ入れる）':'この端末にだけ保存'; $p('pvSt').textContent=(PV.on?(PV.stop?'いまは止めています':'オン（このページを開いたままに）'):'オフ')+'　｜　この配信で ブルブル '+PVC.v+'回・ビリビリ '+PVC.z+'回'+(pvMsg?'　｜　'+pvMsg:''); }
+$p('pvOn').onchange=()=>{ PV.on=$p('pvOn').checked; if(PV.on) PV.stop=false; pvSave(); };
+$p('pvKey').onchange=()=>{ const raw=$p('pvKey').value, v=pvClean(raw); if(PVKRE.test(v)){ try{ localStorage.setItem('sanaekurun_pvk',v); }catch(e){} pvMsg='キーを保存しました（'+v.length+'文字）'; } else if(raw.trim()) pvMsg='キーを読み取れませんでした'; $p('pvKey').value=''; pvUI(); };
+[['pvCdV','cdV',5,600,10],['pvMaxV','maxV',0,200,30],['pvCdZ','cdZ',30,600,60],['pvMaxZ','maxZ',0,30,10]].forEach(([id,f,lo,hi,d])=>{ $p(id).onchange=()=>{ PV[f]=pvNum($p(id).value,lo,hi,d); pvSave(); }; });
+$p('pvTV').onclick=()=>{ const r=pvFire('v',true); pvMsg=r==='ok'?'ブルブルを送りました':r; pvUI(); }; $p('pvTZ').onclick=()=>{ const r=pvFire('z',true); pvMsg=r==='ok'?'ビリビリを送りました':r; pvUI(); };
+$p('pvClr').onclick=()=>{ PVC={v:0,z:0,tv:0,tz:0}; try{ localStorage.setItem('sanaekurun_pvc',JSON.stringify(PVC)); }catch(e){} pvUI(); };
+pvUI(); try{ if(PV.on) $p('pvd').open=true; }catch(e){}
+/* 配信の画面からの「大当たり」の知らせを受ける（f=1 は、配信の画面がもう自分で鳴らした印。その時はここでは鳴らさない） */
+{ const SEENJ=new Set(); ['ntfy.sh','ntfy.envs.net','ntfy.adminforge.de'].forEach(host=>{ try{ const es=new EventSource('https://'+host+'/krn'+room+'p/sse'); es.onmessage=e=>{ try{ const d=JSON.parse(e.data); if(d.event!=='message') return; const p=JSON.parse(d.message); if(!p||!p.t||(p.j!=='v'&&p.j!=='z')||SEENJ.has(p.t)||Math.abs(Date.now()-p.t)>60000) return; SEENJ.add(p.t); const nm=p.j==='z'?'ビリビリ':'ブルブル'; if(p.f){ pvMsg='大当たり：配信の画面が'+nm+'を送りました'; pvUI(); return; } const r=pvFire(p.j); pvMsg=r==='ok'?'大当たり：'+nm+'を送りました':'大当たり（'+nm+'）：'+r+'ので送っていません'; pvUI(); }catch(_e){} }; }catch(_e){} }); }
 let last=0;
-document.addEventListener('click',e=>{ const b=e.target.closest('button[data-a]'); if(!b) return; const now=Date.now(); if(now-last<400) return; last=now; if(b.dataset.a==='wipe' && !confirm('皿の上と待ちの玉をぜんぶ消します。よろしいですか？')) return;
+document.addEventListener('click',e=>{ const b=e.target.closest('button[data-a]'); if(!b) return; if(b.dataset.a==='pvstop'||b.dataset.a==='pvgo'){ PV.stop=b.dataset.a==='pvstop'; pvSave(); } const now=Date.now(); if(now-last<400) return; last=now; if(b.dataset.a==='wipe' && !confirm('皿の上と待ちの玉をぜんぶ消します。よろしいですか？')) return;
   say('送っています…'); { const body=JSON.stringify({a:b.dataset.a,n:nm.value.trim().slice(0,20),t:now}), H=['ntfy.sh','ntfy.envs.net','ntfy.adminforge.de'], s0=(+sessionStorage.getItem('rh')||0)%H.length; const tryH=i=>{ if(i>=H.length){ say('送れませんでした。少し待ってからもう一度',1); return; } const k=(s0+i)%H.length; fetch('https://'+H[k]+'/krn'+room,{method:'POST',body}).then(r=>{ if(r.ok){ try{ sessionStorage.setItem('rh',k); }catch(e){} say('送りました：'+b.textContent); } else tryH(i+1); }).catch(()=>tryH(i+1)); }; tryH(0); } });   /* 中つぎが回数の上限で止まったら、次の中つぎに自動で切りかえる */
 </script></body></html>

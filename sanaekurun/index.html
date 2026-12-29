@@ -247,7 +247,7 @@ try{ if(!localStorage.getItem('sanaekurun_mg12')){ localStorage.setItem('sanaeku
 try{ if(!localStorage.getItem('sanaekurun_mg13')){ localStorage.setItem('sanaekurun_mg13','1'); const m=JSON.parse(localStorage.getItem('sanaekurun_gifts')||'null'); if(m){ if(m.gold40 && /^スノーやまねこ/.test(m.gold40.name||'')){ if(!(m.gem350 && m.gem350.name)) m.gem350=m.gold40; delete m.gold40; } if(!(m.gem350 && m.gem350.name)) m.gem350={"id": null, "name": "スノーやまねこ", "coins": 2999, "ci": null, "pic": "./img/g_snowlynx.png", "alt": ["スノーヤマネコ", "スノー山猫", "スノー山ねこ", "Snow Lynx", "Snow Wildcat", "Snow Bobcat", "Snow Leopard"]}; localStorage.setItem('sanaekurun_gifts',JSON.stringify(m)); } } }catch(e){}   /* 2026-12-21：スノーやまねこ（2999）は 金の玉40 ではなく 銀の玉350個 に */
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1229-001959';
+const VER='1229-113823';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -409,7 +409,11 @@ function pvFire(kind,test){ const z=kind==='z', now=Date.now(), key=pvKey(), nm=
   if(z){ PVC.z++; PVC.tz=now; } else { PVC.v++; PVC.tv=now; } try{ localStorage.setItem('sanaekurun_pvc',JSON.stringify(PVC)); }catch(e){}
   try{ fetch('https://maker.ifttt.com/trigger/'+(z?'kurun_biri':'kurun_buru')+'/with/key/'+encodeURIComponent(key),{method:'GET',mode:'no-cors',cache:'no-store'}).catch(()=>{}); }catch(e){}
   try{ logAdd('ぱぶろっく：'+nm+' を送った'+(test?'（ためし）':''),'#c9a0ff'); }catch(e){} if(window.__pvUI) window.__pvUI(); return 'ok'; }
-function jackpot(q){ const GJ=q.t===9; try{ pvFire(GJ?'z':'v'); }catch(e){} dayAdd(GJ?(q.by||'だれか')+'（金の玉）':q.by); S.jpN++; best++; try{ localStorage.setItem('sanaekurun_total',String(best)); }catch(e){} S.jp={t:6,by:q.by,type:q.t}; S.flash=.6; S.shake=.7; const d=DISH[LAST]; burst(d.x,d.y,GOLD,90,900); burst(W/2,H/2,GOLD,120,1100);
+/* 2026-12-29：大当たりの知らせをリモコンへ送る（合言葉つきのアドレスの時だけ）。配信ソフトの中の画面にはキーを入れにくいので、キーを入れてあるリモコンの方から鳴らせるようにする。
+   送るのは「銀か金か」「この画面がもう鳴らしたか」だけ。キーや名前は送らない */
+const PVROOM=((/[?&]room=([A-Za-z0-9]+)/.exec(location.search)||[])[1]||'').slice(0,40);
+function pvNote(kind,fired){ if(!PVROOM) return; const body=JSON.stringify({j:kind,f:fired?1:0,t:Date.now()}), H=['ntfy.sh','ntfy.envs.net','ntfy.adminforge.de']; const tryH=i=>{ if(i>=H.length) return; try{ fetch('https://'+H[i]+'/krn'+PVROOM+'p',{method:'POST',body}).then(r=>{ if(!r.ok) tryH(i+1); }).catch(()=>tryH(i+1)); }catch(e){} }; tryH(0); }
+function jackpot(q){ const GJ=q.t===9; try{ const r=pvFire(GJ?'z':'v'); pvNote(GJ?'z':'v',r==='ok'); }catch(e){} dayAdd(GJ?(q.by||'だれか')+'（金の玉）':q.by); S.jpN++; best++; try{ localStorage.setItem('sanaekurun_total',String(best)); }catch(e){} S.jp={t:6,by:q.by,type:q.t}; S.flash=.6; S.shake=.7; const d=DISH[LAST]; burst(d.x,d.y,GOLD,90,900); burst(W/2,H/2,GOLD,120,1100);
   play('fanfare',.8); play('cheer',.75); play('clap',.6); logAdd((q.by?q.by+' さん ':'')+(GJ?'金の玉で 大当たり！':'大当たり！'),GOLD);
   if(JP.win){ try{ let v=0; try{ v=JSON.parse(localStorage.getItem('ov_win')||'0')|0; }catch(e){} v=clamp(v+(JP.win|0),-999999,999999); localStorage.setItem('ov_win',String(v)); }catch(e){} } }
 
