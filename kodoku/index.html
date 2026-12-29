@@ -15,13 +15,20 @@ footer{padding-top:4cqw}
 </style>
 <link rel="stylesheet" href="intro.css?v=14">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="蠱毒"><meta name="theme-color" content="#0b0f0d"><link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="league.css?v=14">
+<link rel="stylesheet" href="league.css?v=19">
+<link rel="stylesheet" href="offer.css?v=18">
 <style>
 /* 下の蟲の一覧は出さない（その分、闘技場を下へ広げた）。実況の行は上へ、告知は広げた闘技場の中央より少し下へ */
 /* スマホ：2回タップ（ボタンを出す合図）で画面が拡大してしまうのを止める。引っぱって画面がずれるのも止める */
 html,body{touch-action:manipulation;overscroll-behavior:none;-webkit-text-size-adjust:100%}
 html{background:#060806}
 #deck{display:none}
+/* 連勝ランキングに出す、贈った人のアイコン */
+img.who{flex:none;width:6.4cqw;height:6.4cqw;border-radius:50%;object-fit:cover;box-shadow:0 0 0 .3cqw #d7c08a99;background:#1b1f1a}
+#rows img.who{width:8cqw;height:8cqw}
+.top:has(img.who){grid-template-columns:3.1cqw 5.8cqw minmax(0,1fr);gap:.8cqw}
+.top:has(img.who) .place{font-size:4.2cqw}
+.top img.who{width:5.8cqw;height:5.8cqw}
 /* レイド戦（ボス共闘）は通常戦では起こさないので、案内と体験への入口も出さない */
 #records p:has(+a.test),#records a.test{display:none}
 #banner{top:66%}#tip{top:74%}
@@ -41,16 +48,24 @@ footer{padding-top:3cqw;background:linear-gradient(transparent,#0b100fd9 55%)}
 <div id="banner" role="status" hidden><b></b><span></span></div>
 <dialog id="mixer" aria-label="音量と試聴">
   <section><h2>音量と試聴</h2><button id="enableMixer">音を出す</button><button id="shutMix">閉じる</button></section>
-  <label>攻撃・召喚<input id="mix-combat" type="range" min="0" max="100" step="1"><output></output></label>
-  <label>森・雨音<input id="mix-env" type="range" min="0" max="100" step="1"><output></output></label>
-  <label>演出音<input id="mix-events" type="range" min="0" max="100" step="1"><output></output></label>
+  <label>攻撃・召喚<input id="mix-combat" aria-label="攻撃・召喚" type="range" min="0" max="100" step="1"><output for="mix-combat"></output></label>
+  <label>森・雨音<input id="mix-env" aria-label="森・雨音" type="range" min="0" max="100" step="1"><output for="mix-env"></output></label>
+  <label>羽音<input id="mix-wings" aria-label="羽音" type="range" min="0" max="100" step="1"><output for="mix-wings"></output></label>
+  <label>演出音<input id="mix-events" aria-label="演出音" type="range" min="0" max="100" step="1"><output for="mix-events"></output></label>
+  <div class="quietControls"><button type="button" id="muteWings">羽音を消す</button><button type="button" id="quietMix">環境音・羽音を控えめに</button></div>
+  <h3>自然音・戦闘音を試す</h3>
+  <div class="cueList fieldCues">
+   <button data-cue="soil">落ち葉</button><button data-cue="pinch">大アゴ</button><button data-cue="knock">角と甲殻</button>
+   <button data-cue="earth">着地</button><button data-cue="grove">森の音</button><button data-cue="wings">羽音</button>
+  </div>
+  <p id="soundHint" role="status">ボタンを押すと設定中の音量で試聴できます。</p>
   <h3>演出音を試す</h3>
   <div class="cueList">
    <button data-cue="molt">脱皮・回復</button><button data-cue="fall">王者陥落</button>
    <button data-cue="arrival">ボス降臨</button><button data-cue="pulse">衝撃波</button>
    <button data-cue="victory">討伐成功</button><button data-cue="defense">防衛成功</button>
   </div>
-  <p id="soundHint" role="status">試聴中は対戦を一時停止します。</p>
+
 </dialog>
 <dialog id="records" aria-label="連勝ランキング">
 <section class="booktitle"><h2>連勝ランキング</h2><button id="shut" aria-label="閉じる">閉じる</button></section>
@@ -64,4 +79,4 @@ footer{padding-top:3cqw;background:linear-gradient(transparent,#0b100fd9 55%)}
 <section class="clearline"><span id="clearText">右下のリセットで記録は消えません。</span><button id="clearBest">記録を消す</button><button id="cancelErase" hidden>戻る</button></section>
 </dialog>
 <div id="entranceStatus" role="status" hidden></div><div id="tip"></div><div id="load">蟲を呼び覚ましています…</div>
-<footer><div id="feed"></div><section><button id="duel" title="オオムカデ、サソリ、ヘラクレスで新しい対戦を始めます">三つ巴</button><input id="owner" placeholder="名前を入力" maxlength="9" aria-label="召喚者"><button id="autoBtn" aria-pressed="true">自動 ON</button><button id="storm">豪雨</button><button id="reset">リセット</button></section><div id="deck"></div></footer></main><script>const VER='1228-215619'</script><script src="app.js?v=14c"></script><script src="core.js"></script><script src="live.js"></script></html>
+<footer><div id="feed"></div><section><button id="duel" title="オオムカデ、サソリ、ヘラクレスで新しい対戦を始めます">三つ巴</button><input id="owner" placeholder="名前を入力" maxlength="9" aria-label="召喚者"><button id="autoBtn" aria-pressed="true">自動 ON</button><button id="storm">豪雨</button><button id="reset">リセット</button></section><div id="deck"></div></footer></main><script>const VER='1229-133410'</script><script src="app.js?v=19"></script><script src="core.js"></script><script src="live.js"></script></html>

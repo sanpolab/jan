@@ -74,13 +74,14 @@ function handle(raw){
   if(mode==='demo')return
   const ev=rx.accept(raw);if(!ev)return
   const name=Array.from(String(ev.displayName||'').replace(/[\u0000-\u001f\u007f]/g,'').replace(/\s+/g,' ').trim()).slice(0,9).join('').trim()||'ゲスト'
+  const pic=(Array.isArray(ev.avatarUrls)?ev.avatarUrls:[]).find(u=>typeof u==='string'&&/^https:\/\/[^\s"'<>]{4,600}$/.test(u))||''   // 贈った人のアイコン
   if(ev.type==='follow'){
     const sp=SPECIES.includes(settings.follow)?settings.follow:''
     const row={displayName:ev.displayName,giftId:'',giftName:'フォロー',unitCoins:0,count:1}
     if(!sp)return
     if(!firstFollow(ev))return note(row,'見送り','フォロー済み（2回目以降は出ません）')
     if(waiting.length>=settings.maxWaiting)return note(row,'見送り','待ちが上限')
-    lineUp({eventId:('f:'+ev.userId).slice(0,160),species:sp,name,userId:String(ev.userId).slice(0,80),coins:0})
+    lineUp({eventId:('f:'+ev.userId).slice(0,160),species:sp,name,userId:String(ev.userId).slice(0,80),coins:0,...(pic?{avatar:pic}:{})})
     lastGift=Date.now();note(row,'召喚',LABEL[sp]);pump();state();return
   }
   if(ev.type!=='gift')return
@@ -90,7 +91,7 @@ function handle(raw){
   let made=0
   for(let n=1;n<=units&&waiting.length<settings.maxWaiting;n++){
     const id=ev.streakId!=null&&!ev.loose&&!ev.noId?'s:'+ev.streakId+'#'+(first+n):ev.noId||ev.loose?'l:'+(++looseSeq)+':'+Date.now().toString(36):'e:'+ev.eventId+'#'+n
-    lineUp({eventId:id.slice(0,160),species:tier.species,name,userId:String(ev.userId).slice(0,80),coins:tier.coins});made++
+    lineUp({eventId:id.slice(0,160),species:tier.species,name,userId:String(ev.userId).slice(0,80),coins:tier.coins,...(pic?{avatar:pic}:{})});made++
   }
   lastGift=Date.now()
   note(ev,made?'召喚':'見送り',made?LABEL[tier.species]+(made>1?' ×'+made:'')+(offPrice?'（単価は表'+tier.coins+'）':''):'待ちが上限');pump();state()
@@ -165,7 +166,7 @@ document.head.append(h('style',{},`
 #ktest{display:flex;flex-wrap:wrap;gap:.8cqw;margin-bottom:1.4cqw}
 #ktest button{flex:1 0 15%;font-size:2.3cqw;padding:1cqw .4cqw;background:#16251fe6;border-color:#8fcbb488;white-space:nowrap}
 main.nobtn header button:not(#rankOpen),main.nobtn #album,main.nobtn footer>section,main.nobtn #ktools,main.nobtn #ktest{display:none}
-main.nobtn footer>section{display:none}
+main.nobtn footer>section,main.nobtn #offerBar{display:none}
 main.nobtn footer{background:none;padding-top:0}
 #kset{width:min(96vw,440px);max-height:94dvh;overflow:auto;padding:16px;text-align:left;background:#10140f;color:#fff0d8;border:1px solid #b99a5e;border-radius:14px;font:13px system-ui,sans-serif}
 #kset::backdrop{background:#000a}

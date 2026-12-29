@@ -40,7 +40,9 @@ footer p{font-size:2.9cqw;color:#c8bfae}button:disabled,a:not([href]){opacity:.4
 #info.wide-title{display:block}
 #info.wide-title #latin{display:block;margin-top:.9cqw}
 #info.wide-title #title{font-size:5.2cqw}
-#macro{flex:none;margin-left:auto;padding:1.5cqw 2.2cqw;font-size:3cqw;letter-spacing:.05em}
+#slither[aria-pressed=true]{color:#ffde96;border-color:#ffd28a;background:#4b331c}
+#slither,#macro{flex:none;margin-left:auto;padding:1.5cqw 2.2cqw;font-size:3cqw;letter-spacing:.05em}
+#slither:not([hidden]) + #macro{margin-left:0}
 #macro[aria-pressed=true]{background:#392b19;border-color:#e4ba71;color:#ffe4ae}
 #forms{gap:1.1cqw;margin-top:2.15cqw}
 #forms button{font:600 2.91cqw/1.22 system-ui;white-space:nowrap;position:relative;color:#eee0c5;background:linear-gradient(#242a22f7,#121710f7);border-color:#ac98627d;padding:2.12cqw 0 2.45cqw;border-radius:.9cqw;overflow:hidden}
@@ -65,7 +67,7 @@ footer p{font-size:2.9cqw;color:#c8bfae}button:disabled,a:not([href]){opacity:.4
 <canvas id="arena" width="900" height="1600" aria-label="立体モデル。ドラッグで回転と角度調整"></canvas>
 <header>
 <section><small>蠱毒　/　立体図鑑</small><button id="audioBtn" style="flex:none;padding:1.4cqw 2cqw;margin-left:auto">音を出す</button><a id="fight" href="./">蠱毒で対戦</a></section>
-<section id="info"><h1 id="title" aria-live="polite">毒蛇</h1><small id="latin">Viperidae</small><button id="macro" hidden aria-pressed="false">顔を拡大</button></section>
+<section id="info"><h1 id="title" aria-live="polite">毒蛇</h1><small id="latin">Viperidae</small><button id="slither" hidden aria-pressed="false">蛇行</button><button id="macro" hidden aria-pressed="false">顔を拡大</button></section>
 <p id="msg">ドラッグで回転・角度調整</p>
 <button id="signature" aria-pressed="false" disabled><span>固有技</span><strong id="sigName">巻き締め</strong><small id="sigAction">相手と再生</small></button>
 <nav id="forms" aria-label="攻撃技を選んで再生"></nav></header>
@@ -77,4 +79,4 @@ footer p{font-size:2.9cqw;color:#c8bfae}button:disabled,a:not([href]){opacity:.4
 <div id="task"></div>
 </footer>
 <div hidden><div id="feed"></div><div id="tip"></div><button id="camera"></button><button id="pause"></button><button id="autoBtn"></button><button id="storm"></button><button id="reset"></button><button id="duel"></button><div id="deck"></div></div>
-</main><script src="app.js?v=14c"></script></body></html>
+</main><script src="app.js?v=19"></script></body></html>

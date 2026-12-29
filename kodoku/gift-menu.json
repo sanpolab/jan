@@ -175,8 +175,16 @@
    "species": "viper",
    "mockId": "test-viper",
    "byPrice": true
+  },
+  {
+   "name": "199コインのギフト",
+   "names": [],
+   "coins": 199,
+   "species": "gacha199",
+   "mockId": "test-gacha",
+   "byPrice": true
   }
  ],
  "follow": "フォローで出す蟲は、ゲームの「⚙ 連携」で選ぶ（最初はカブトムシ。フォローし直しでは出ない）",
- "rev": 4
+ "rev": 5
 }

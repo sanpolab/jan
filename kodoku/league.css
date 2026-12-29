@@ -86,3 +86,14 @@ button:disabled{cursor:default}
 #mixer .cueList button{background:linear-gradient(138deg,#36301f,#1a1912);padding:2.7cqw 1.7cqw;border-color:#bd975866}
 #mixer .cueList button:focus{border-color:#e9b966;color:#ffda93}
 #mixer p{font-size:3.22cqw;color:#ddd3bc;margin:3cqw 0 0}
+#mixer .quietControls{display:flex;gap:1.6cqw;margin:2.5cqw 0 4cqw}
+#mixer .quietControls button{min-height:9.5cqw;padding-inline:2.75cqw;font-size:3.2cqw;flex:auto}
+#mixer #muteWings{color:#ffe6ae;border-color:#dbb36888}
+#mixer #muteWings[aria-pressed=true]{background:#f1cf8f;color:#1a150d}
+#mixer .cueList{grid-template-columns:repeat(3,minmax(0,1fr))}
+#mixer .cueList button{padding:2.85cqw .4cqw;letter-spacing:.01em;font-size:3.35cqw}
+#mixer .fieldCues button{background:linear-gradient(142deg,#273d30,#111e19);border-color:#68886c94;color:#edfae9}
+#mixer #soundHint{min-height:4.7cqw;line-height:1.45;color:#e6d9be;letter-spacing:0}
+#mixer h3{font:700 3.65cqw/1.4 system-ui;letter-spacing:.04em}
+#mixer h2{font:750 4.9cqw/1.3 "Hiragino Mincho ProN","Yu Mincho",serif;color:#ffebb9;margin-block:0}
+#mixer section{gap:1.55cqw}
