@@ -236,7 +236,7 @@ try{ const D='{"gem5": {"id": null, "name": "ハートミー", "coins": 1, "ci":
 try{ if(localStorage.getItem('aito_gv')!=='23'){ localStorage.removeItem('aito_gifts'); localStorage.removeItem('aito_gdef'); localStorage.setItem('aito_gv','23'); }   /* 2026-12-29（あいと）：ギフト表を作り直した。ハートミー＝銀5、ローザ＝銀1、ハート199＝金1、コーギー＝銀30、銀河＝銀100、歌うキノコ＝2段目から2、すばらしい！500＝3段目から2、マネーガン＝2倍タイム。赤玉はなし */ }catch(e){}
 /* あいと さんに渡す用（aito）。メダルスター（kuro3）と同じ見た目・確率・段数。ギフトだけちがう：ハートミー＝玉×100、ハートポーズ（100）＝玉×100、ラムネ（200）＝3段目から、マネーガン（500）＝2倍タイム、銀河＝玉×1000。kuro3 を直しても、こちらは自動では変わらない */ 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1229-211000';
+const VER='1229-221500';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -328,7 +328,7 @@ const capped=(d,k)=>S.capT>0 && d.i===LAST && isWin(d,k);   /* フタは FINAL �
 const countIn=i=>{ let n=0; for(const q of S.gems) if(q.d===i) n++; for(const f of S.fly) if(f.to===i) n++; return n; };
 /* 玉を皿のふちから入れる。fromX,fromY＝どこから飛んできたか（その方向のふちから、ふちに沿って転がり出す） */
 function enter(i,type,by,fromX,fromY,fate,gw){ const d=DISH[i], phi=Math.atan2((fromY-d.y)/KY,fromX-d.x)+rand(-.12,.12), a=phi-ang(i), r=d.Ri-d.gr-2, dir=i%2?-1:1, v=rand(600,800)*d.s, vin=rand(10,90)*d.s;
-  S.gems.push({tag:!!by && (type===9 || i>=2 || Math.random()<.16),d:i,x:Math.cos(a)*r,y:Math.sin(a)*r,vx:-Math.sin(a)*v*dir-Math.cos(a)*vin,vy:Math.cos(a)*v*dir-Math.sin(a)*vin,t:type,xc:Math.floor(Math.random()*6),by:by||null,rot:rand(0,TAU),st:'roll',ft:0,hole:-1,age:0}); S.reach[i]++;
+  S.gems.push({tag:!!by,   /* 2026-12-29（あいと）：1段目・2段目の玉にも、いつも名前を付ける（前は1・2段目は たまにだけ） */ d:i,x:Math.cos(a)*r,y:Math.sin(a)*r,vx:-Math.sin(a)*v*dir-Math.cos(a)*vin,vy:Math.cos(a)*v*dir-Math.sin(a)*vin,t:type,xc:Math.floor(Math.random()*6),by:by||null,rot:rand(0,TAU),st:'roll',ft:0,hole:-1,age:0}); S.reach[i]++;
   /* 先に結果を決める仕組み（確変・玉数2倍の間は使わない）：
      4段目に届いた時に「この玉は大当たりまで行くか」を決めて、行く玉の時だけアメイジング・グレイスが流れる（＝流れたら必ず入る）。
      当たる割合は今までと同じになるよう、4段目とFINALの通る率（P4・P5）から計算している。4段目を通らずFINALへ直接来た玉は、FINALに届いた時に決める */
@@ -488,7 +488,7 @@ function drawTags(d){ for(let k=0;k<d.nh;k++){ if(!isWin(d,k)) continue; const [
 function drawGems(i){ const d=DISH[i], L=[]; for(const q of S.gems){ if(q.d!==i) continue; const [sx,sy]=toScreen(d,q.x,q.y); L.push([sy,sx,q]); } L.sort((a,b)=>a[0]-b[0]);
   for(const [sy,sx,q] of L){ if(q.st==='fall'){ const k=clamp(q.ft/.34,0,1); gem(XM&&q.t!==9?10+(q.xc||0):q.t,sx,sy-d.gr*.45+k*d.gr*.9,d.gr*(1-.6*k),q.rot,1-k*.85); } else gem(XM&&q.t!==9?10+(q.xc||0):q.t,sx,sy-d.gr*.45,d.gr,q.rot); }
   /* 投げた人の名前（たまに出す。3段目から先の玉にはいつも出す） */
-  let n=0; for(const [sy,sx,q] of L){ if(!q.tag || q.st!=='roll') continue; if(++n>(i>=2?6:3)) break; nameTag(q.by,sx,sy-d.gr*1.45-14); } }
+  let n=0; for(const [sy,sx,q] of L){ if(!q.tag || q.st!=='roll') continue; if(++n>8) break; nameTag(q.by,sx,sy-d.gr*1.45-14); } }
 /* 確変に入った時のカットイン。絵（kx_burst＝赤と金の爆発、kx_ruby＝大きなルビー）があれば使い、なければ今ある絵で描く */
 function modeBox(x,y,a,b,left,total,col){ g.fillStyle='rgba(8,5,6,.8)'; rr(x,y,562,116,14); g.fill(); g.strokeStyle=col; g.lineWidth=3; g.stroke(); txt(a,x+26,y+40,34,col,'left','#000',FONTD); txt(b,x+26,y+86,24,'#fff','left',null,FONTD); gold(String(Math.ceil(left)),x+496,y+52,74,'right'); txt('秒',x+504,y+68,26,GOLD,'left',null,FONTD); g.fillStyle=col; g.fillRect(x+2,y+110,558*clamp(left/total,0,1),5); }
 function drawKx(){ const k=S.kx, X2=k.kind==='x2', t=k.t, out=clamp((t-2.45)/.45,0,1), a=clamp(t/.12,0,1)*(1-out), cx=W/2, cy=H/2-20;
@@ -524,7 +524,7 @@ function draw(){ const sx=S.shake>0?rand(-1,1)*S.shake*16:0, sy=S.shake>0?rand(-
   if(S.gw && S.gw.length){ const d=DISH[LAST], n=S.gw.reduce((a,w)=>a+w.n,0), tx='金の玉 ×'+n+' 待機中（確変のあと再開）'; if(TATE) txt(tx,d.x+30,d.y-d.R*KY-34,24,'#ffd76a','left','#000',FONTD); else txt(tx,335,884,22,'#ffd76a','center','#000',FONTD); }
   if(GLOT && (S.gems.some(q=>q.t===9) || S.fly.some(f=>f.type===9) || S.q.some(b=>b.t===9))){ const d=DISH[LAST]; if(TATE) txt('金の玉の大当たり＝1万分の1の抽選',d.x+30,d.y-d.R*KY-34,24,'#ffd76a','left','#000',FONTD); else txt('金の玉の大当たり＝1万分の1の抽選',335,884,22,'#ffd76a','center','#000',FONTD); }   /* 金の玉がある間は、抽選であることを画面に出す */
   /* 飛んでいる玉（上の段から下の段へ落ちる） */
-  for(const f of S.fly){ const k=clamp(f.t/f.dur,0,1), d=DISH[f.to], e=k*k, x=lerp(f.x0,f.x1,k), y=lerp(f.y0,f.y1-d.gr*.45,e), r=d.gr*(1+.35*Math.sin(k*Math.PI)); { const gr=g.createRadialGradient(x,y,0,x,y,r*2.6); gr.addColorStop(0,'rgba(255,220,140,.45)'); gr.addColorStop(1,'rgba(255,220,140,0)'); g.fillStyle=gr; g.beginPath(); g.arc(x,y,r*2.6,0,TAU); g.fill(); } gem(f.type,x,y,r,k*9); if(f.by && f.to>=2) nameTag(f.by,x,y-r*1.4-14); }
+  for(const f of S.fly){ const k=clamp(f.t/f.dur,0,1), d=DISH[f.to], e=k*k, x=lerp(f.x0,f.x1,k), y=lerp(f.y0,f.y1-d.gr*.45,e), r=d.gr*(1+.35*Math.sin(k*Math.PI)); { const gr=g.createRadialGradient(x,y,0,x,y,r*2.6); gr.addColorStop(0,'rgba(255,220,140,.45)'); gr.addColorStop(1,'rgba(255,220,140,0)'); g.fillStyle=gr; g.beginPath(); g.arc(x,y,r*2.6,0,TAU); g.fill(); } gem(f.type,x,y,r,k*9); if(f.by) nameTag(f.by,x,y-r*1.4-14); }
   for(const p of S.parts){ g.globalAlpha=clamp(p.t*3,0,1); g.fillStyle=p.c; g.beginPath(); g.arc(p.x,p.y,p.s/2,0,TAU); g.fill(); } g.globalAlpha=1;
   g.restore();
   if(!TATE){
