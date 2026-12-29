@@ -1,0 +1,173 @@
+{
+ "rev": 1,
+ "note": "仮のギフト表（2026-12-29）。ブラキオ・テリジノ・マンモスは未設定（パックからは出る）。",
+ "tiers": [
+  {
+   "name": "バラ",
+   "names": [
+    "Rose"
+   ],
+   "coins": 1,
+   "mockId": "test-raptor",
+   "liveId": null,
+   "species": "raptor",
+   "byPrice": true
+  },
+  {
+   "name": "フィンガーハート",
+   "names": [
+    "Finger Heart"
+   ],
+   "coins": 5,
+   "mockId": "test-para",
+   "liveId": null,
+   "species": "para",
+   "byPrice": true
+  },
+  {
+   "name": "ローザ",
+   "names": [
+    "Rosa"
+   ],
+   "coins": 10,
+   "mockId": "test-pachy",
+   "liveId": null,
+   "species": "pachy",
+   "byPrice": true
+  },
+  {
+   "name": "ドーナッツ",
+   "names": [
+    "Doughnut",
+    "ドーナツ"
+   ],
+   "coins": 30,
+   "mockId": "test-ptera",
+   "liveId": null,
+   "species": "ptera",
+   "byPrice": true
+  },
+  {
+   "name": "天才",
+   "names": [
+    "Genius"
+   ],
+   "coins": 50,
+   "mockId": "test-stego",
+   "liveId": null,
+   "species": "stego",
+   "byPrice": true
+  },
+  {
+   "name": "帽子と口ひげ",
+   "names": [
+    "Hat and Mustache"
+   ],
+   "coins": 99,
+   "mockId": "test-saber",
+   "liveId": null,
+   "species": "saber",
+   "byPrice": true
+  },
+  {
+   "name": "クラッカー",
+   "names": [
+    "Confetti",
+    "Party Popper"
+   ],
+   "coins": 100,
+   "mockId": "test-anky",
+   "liveId": null,
+   "species": "anky",
+   "byPrice": true
+  },
+  {
+   "name": "恋のメガネ",
+   "names": [
+    "Love Glasses",
+    "Heart Glasses"
+   ],
+   "coins": 149,
+   "mockId": "test-allo",
+   "liveId": null,
+   "species": "allo",
+   "byPrice": true
+  },
+  {
+   "name": "199コインのギフト",
+   "names": [],
+   "coins": 199,
+   "mockId": "test-pack",
+   "liveId": null,
+   "species": "pack",
+   "byPrice": true
+  },
+  {
+   "name": "コーギー",
+   "names": [
+    "Corgi"
+   ],
+   "coins": 299,
+   "mockId": "test-plesio",
+   "liveId": null,
+   "species": "plesio",
+   "byPrice": true
+  },
+  {
+   "name": "マネーガン",
+   "names": [
+    "Money Gun"
+   ],
+   "coins": 500,
+   "mockId": "test-trike",
+   "liveId": null,
+   "species": "trike",
+   "byPrice": true
+  },
+  {
+   "name": "トラベルウィズユー",
+   "names": [
+    "Travel with You"
+   ],
+   "coins": 999,
+   "mockId": "test-quetzal",
+   "liveId": null,
+   "species": "quetzal",
+   "byPrice": true
+  },
+  {
+   "name": "ギャラクシー",
+   "names": [
+    "Galaxy",
+    "銀河"
+   ],
+   "coins": 1000,
+   "mockId": "test-spino",
+   "liveId": null,
+   "species": "spino",
+   "byPrice": true
+  },
+  {
+   "name": "ラブシェルター",
+   "names": [
+    "Love Shelter"
+   ],
+   "coins": 1200,
+   "mockId": "test-mosa",
+   "liveId": null,
+   "species": "mosa",
+   "byPrice": true
+  },
+  {
+   "name": "クジラのダイビング",
+   "names": [
+    "Whale Diving"
+   ],
+   "coins": 2150,
+   "mockId": "test-rex",
+   "liveId": null,
+   "species": "rex",
+   "byPrice": true
+  }
+ ]
+}
