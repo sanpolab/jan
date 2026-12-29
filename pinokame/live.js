@@ -1,10 +1,10 @@
 // ウミガメ救出作戦 ｜ TikTok LIVE のギフト → ゲームの window.onGift(name, count) へ渡す係。
-// ゲーム本体（Shore-v4.html）は1文字も変えずに枠の中で動かし、このファイルは外側のページから関数を直接呼ぶだけ。
+// ゲーム本体（Shore-v5.html）は1文字も変えずに枠の中で動かし、このファイルは外側のページから関数を直接呼ぶだけ。
 // ゲームの描画・音・操作・画面の部品には手を入れない。ボタンの代わり押しもしない。
 // つなぎ先は TikFinity（このPC）か、スマホ用のつなぎ先。キーはファイルにもアドレスにも書かず、端末の保存場所にだけ置く。
 ;(function(){
 'use strict'
-const VER='1229-112241'   // 公開した版の番号（ver.txt と同じ値）
+const VER='1229-113956'   // 公開した版の番号（ver.txt と同じ値）
 const C=window.ShoreCore,frame=document.getElementById('game');if(!C||!frame)return
 const game=()=>{try{return frame.contentWindow}catch(e){return null}}
 const KEY='shore.live.v1',CKEY='shore_cloud',Q=new URLSearchParams(location.search)
