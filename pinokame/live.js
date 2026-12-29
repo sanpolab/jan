@@ -4,7 +4,7 @@
 // つなぎ先は TikFinity（このPC）か、スマホ用のつなぎ先。キーはファイルにもアドレスにも書かず、端末の保存場所にだけ置く。
 ;(function(){
 'use strict'
-const VER='1229-122751'   // 公開した版の番号（ver.txt と同じ値）
+const VER='1229-123751'   // 公開した版の番号（ver.txt と同じ値）
 const C=window.ShoreCore,frame=document.getElementById('game');if(!C||!frame)return
 const game=()=>{try{return frame.contentWindow}catch(e){return null}}
 const KEY='shore.live.v1',CKEY='shore_cloud',Q=new URLSearchParams(location.search)
@@ -13,6 +13,7 @@ const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}ca
 let table=C.cleanTable(load(KEY,{}).table),CLOUD=load(CKEY,{})
 const cloudOn=()=>!!(CLOUD.on&&CLOUD.user&&CLOUD.key),srcName=()=>cloudOn()?'スマホ用のつなぎ先':'TikFinity'
 const rx=new C.Receiver(),LOG=[],stats={received:0,applied:0,duplicate:0,held:0,units:{rose:0,perfume:0,donut:0}}
+const PHONE=(()=>{try{return matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches}catch(e){return false}})()
 let link='off',why='',said='',dialog=null
 
 // ---------- ゲームへ渡す（ゲームの準備ができるまでは、届いた順のまま待たせる） ----------
@@ -115,9 +116,9 @@ frame.addEventListener('load',whenLoaded);try{if(frame.contentDocument&&frame.co
 let draft=null,msg=''
 const copy=x=>JSON.parse(JSON.stringify(x))
 const keyNote=k=>k?'いま入っているキー：'+k.length+'文字 ／ 最後の4文字「'+k.slice(-4)+'」':'キーはまだ入っていません。'
-const linkText=()=>Q.get('live')==='0'?'○ つないでいません（アドレスに live=0 が付いています）':({on:'● つながっています',wait:'○ つないでいます…',off:'○ つなぎ直しています…'+(cloudOn()?why:'（TikFinityを起動してください）')})[link]
+const linkText=()=>PHONE&&!cloudOn()?'○ まだつないでいません（下の3つを入れて「保存」を押してください）':Q.get('live')==='0'?'○ つないでいません（アドレスに live=0 が付いています）':({on:'● つながっています',wait:'○ つないでいます…',off:'○ つなぎ直しています…'+(cloudOn()?why:'（TikFinityを起動してください）')})[link]
 function openSettings(){draft={table:copy(table),cloud:{on:!!CLOUD.on,user:CLOUD.user||'',key:CLOUD.key||''}};msg='';paint();if(!dialog.open)dialog.showModal()}
-function drawState(){const e=dialog&&dialog.querySelector('.state');if(e)e.textContent=srcName()+'　'+linkText()+(cloudOn()&&link!=='on'&&said?'　｜　相手の返事：'+said:'')}
+function drawState(){const e=dialog&&dialog.querySelector('.state');if(e)e.textContent=(PHONE&&!cloudOn()?'':srcName()+'　')+linkText()+(cloudOn()&&link!=='on'&&said?'　｜　相手の返事：'+said:'')}
 function drawLog(){
   const box=dialog&&dialog.querySelector('.logs');if(!box||!draft)return
   const sum=dialog.querySelector('.sum');if(sum)sum.textContent='反映した合計：バラ '+stats.units.rose+'個 ／ 香水 '+stats.units.perfume+'個 ／ ドーナツ '+stats.units.donut+'個　（二重で届いて外した通知 '+stats.duplicate+'件）'
@@ -151,10 +152,11 @@ function paint(){
   const tb=(text,fn,title)=>h('button',{textContent:text,title:title||'',onclick:fn})
   dialog.replaceChildren(...[
     h('h2',{textContent:'ギフト連携の設定'}),
-    h('p',{textContent:'この画面は、アドレスの最後に ?set=1 を付けた時だけ出ます。ふだんの画面・配信の画面には出ません。'}),
+    h('p',{textContent:'この画面は、スマホで画面を2本指で1秒長押しするか、アドレスの最後に ?set=1 を付けると出ます。ふだんの画面・配信の画面には出ません。'}),
     h('p',{class:'state'}),
     msg?h('p',{class:'held',textContent:msg}):null,
     h('h3',{textContent:'スマホだけで配信する時（PCのTikFinityを使う時は空のまま）'}),
+    h('p',{textContent:'下の3つ（チェック・ユーザー名・キー）を入れて「保存」を押すと、自動でつながります。'}),
     h('div',{class:'row'},h('input',{type:'checkbox',checked:!!draft.cloud.on,onchange:e=>draft.cloud.on=e.target.checked}),h('span',{textContent:'スマホ用のつなぎ先を使う'})),
     h('div',{class:'row'},h('span',{textContent:'ユーザー名'}),h('input',{value:draft.cloud.user,style:'flex:1',placeholder:'配信するTikTokのID（@なし）',autocapitalize:'off',autocomplete:'off',oninput:e=>draft.cloud.user=e.target.value.trim()})),
     h('div',{class:'row'},h('span',{textContent:'キー'}),h('input',{type:'password',value:draft.cloud.key,style:'flex:1',placeholder:'この端末にだけ保存されます',autocomplete:'off',oninput:e=>{draft.cloud.key=e.target.value.replace(/\s+/g,'');const n=dialog.querySelector('.keynote');if(n)n.textContent=keyNote(draft.cloud.key)}})),
@@ -184,5 +186,16 @@ function save(){
 
 // ---------- 外から見える窓口（点検用。キーは出さない） ----------
 window.ShoreLive={ver:VER,inject:handleMessage,open:()=>openSettings(),reconnect:connect,get link(){return link},get source(){return srcName()},get log(){return LOG.slice()},get stats(){return copy(stats)},get waiting(){return pending.length}}
-connect();if(Q.get('set')==='1')openSettings()
+connect()
+// スマホ（指でさわる端末）で、まだスマホ用のつなぎ先を入れていない時は、開いた時に設定画面を出す（PC・配信ソフトでは出さない）
+if(Q.get('set')==='1'||(PHONE&&!cloudOn()&&Q.get('live')!=='0'&&Q.get('clean')!=='1'&&Q.get('set')!=='0'))openSettings()
+// ② スマホではアドレスを打ちにくいので、画面を2本指で1秒長押しすると設定画面が出る（ゲームの部品は足さない・ゲームの操作には使われていない動き）
+let holdT=0
+const holdOn=e=>{clearTimeout(holdT);if(e.touches&&e.touches.length===2&&!dialog.open)holdT=setTimeout(()=>openSettings(),1000)},holdOff=()=>clearTimeout(holdT)
+function watchHold(doc){if(!doc||doc.__slHold)return;doc.__slHold=1;doc.addEventListener('touchstart',holdOn,{passive:true});for(const n of ['touchend','touchcancel'])doc.addEventListener(n,holdOff,{passive:true})}
+watchHold(document);frame.addEventListener('load',()=>{try{watchHold(frame.contentDocument)}catch(e){}});try{if(frame.contentDocument&&frame.contentDocument.readyState==='complete'&&frame.contentDocument.querySelector('main'))watchHold(frame.contentDocument)}catch(e){}
+// ③ 配信中にスマホの画面が勝手に消えないようにする（対応している端末だけ）
+let wake=null
+const keepAwake=()=>{try{if(navigator.wakeLock&&!document.hidden&&!wake)navigator.wakeLock.request('screen').then(w=>{wake=w;w.addEventListener('release',()=>{wake=null})}).catch(()=>{})}catch(e){}}
+keepAwake();document.addEventListener('visibilitychange',keepAwake);for(const n of ['pointerdown','touchstart'])document.addEventListener(n,keepAwake,{passive:true})
 })()
