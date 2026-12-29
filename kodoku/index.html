@@ -32,6 +32,7 @@ img.who{flex:none;width:6.4cqw;height:6.4cqw;border-radius:50%;object-fit:cover;
 /* レイド戦（ボス共闘）は通常戦では起こさないので、案内と体験への入口も出さない */
 #records p:has(+a.test),#records a.test{display:none}
 #banner{top:66%}#tip{top:74%}
+#feed{display:none!important}
 footer{padding-top:3cqw;background:linear-gradient(transparent,#0b100fd9 55%)}
 </style>
 <main><canvas id="arena" width="900" height="1600" aria-label="蠱毒の闘技場。虫をタップして追跡、ドラッグで視点を回転"></canvas>
@@ -79,4 +80,4 @@ footer{padding-top:3cqw;background:linear-gradient(transparent,#0b100fd9 55%)}
 <section class="clearline"><span id="clearText">右下のリセットで記録は消えません。</span><button id="clearBest">記録を消す</button><button id="cancelErase" hidden>戻る</button></section>
 </dialog>
 <div id="entranceStatus" role="status" hidden></div><div id="tip"></div><div id="load">蟲を呼び覚ましています…</div>
-<footer><div id="feed"></div><section><button id="duel" title="オオムカデ、サソリ、ヘラクレスで新しい対戦を始めます">三つ巴</button><input id="owner" placeholder="名前を入力" maxlength="9" aria-label="召喚者"><button id="autoBtn" aria-pressed="true">自動 ON</button><button id="storm">豪雨</button><button id="reset">リセット</button></section><div id="deck"></div></footer></main><script>const VER='1229-133410'</script><script src="app.js?v=19"></script><script src="core.js"></script><script src="live.js"></script></html>
+<footer><div id="feed"></div><section><button id="duel" title="オオムカデ、サソリ、ヘラクレスで新しい対戦を始めます">三つ巴</button><input id="owner" placeholder="名前を入力" maxlength="9" aria-label="召喚者"><button id="autoBtn" aria-pressed="true">自動 ON</button><button id="storm">豪雨</button><button id="reset">リセット</button></section><div id="deck"></div></footer></main><script>const VER='1229-140155'</script><script src="app.js?v=19"></script><script src="core.js"></script><script src="live.js"></script></html>
