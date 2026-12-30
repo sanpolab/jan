@@ -1,6 +1,6 @@
 {
- "rev": 2,
- "note": "2026-12-30 に決めたギフト表。500は マネーガン＝シュモクザメ、それ以外の500＝タカアシガニ。",
+ "rev": 3,
+ "note": "2026-12-31：ブループ＝流星群、モンハナシャコ＝リラックスグース。399は リラックスグース＝シャコ、それ以外の399＝タコ。500は マネーガン＝シュモクザメ、それ以外の500＝タカアシガニ。",
  "tiers": [
   {
    "name": "バラ",
@@ -241,6 +241,28 @@
    "mockId": "test-orca",
    "liveId": null,
    "species": "orca",
+   "byPrice": true
+  },
+  {
+   "name": "リラックスグース",
+   "names": [
+    "Relaxed Goose"
+   ],
+   "coins": 399,
+   "mockId": "test-mantis_shrimp",
+   "liveId": null,
+   "species": "mantis_shrimp",
+   "byPrice": false
+  },
+  {
+   "name": "流星群",
+   "names": [
+    "Meteor Shower"
+   ],
+   "coins": 3000,
+   "mockId": "test-bloop",
+   "liveId": null,
+   "species": "bloop",
    "byPrice": true
   }
  ]

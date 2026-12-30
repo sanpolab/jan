@@ -9,7 +9,7 @@ const defaults={mode:'live',perGift:true,maxWaiting:1000,menu:null,follow:''}   
 const read=()=>{try{return {...defaults,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{return {...defaults}}}
 const write=v=>{try{localStorage.setItem(KEY,JSON.stringify(v));return true}catch{return false}}
 let settings=read(),CLOUD={};try{CLOUD=JSON.parse(localStorage.getItem(CKEY)||'{}')||{}}catch{}
-const Q=new URLSearchParams(location.search),asked=Q.get('mode'),TRIAL=['new','intros','show','skills','reel','guide','rank','rig'].some(k=>Q.has(k))   // 試用専用の画面ではギフトをつながない
+const Q=new URLSearchParams(location.search),asked=Q.get('mode'),TRIAL=['new','intros','show','skills','reel','guide','rank','rig','fx'].some(k=>Q.has(k))   // 試用専用の画面ではギフトをつながない
 const MODES=['demo','mock','live'],mode=TRIAL?'demo':MODES.includes(asked)?asked:MODES.includes(settings.mode)?settings.mode:'live'
 const copy=x=>JSON.parse(JSON.stringify(x))
 const cloudOn=()=>!!(CLOUD.on&&CLOUD.user&&CLOUD.key),srcName=()=>cloudOn()?'スマホ用のつなぎ先':'TikFinity'
@@ -159,7 +159,15 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mode==='l
 window.KLive=window.ALive={mode,inject(ev){if(mode==='mock')handle(ev)},get waiting(){return waiting.length},get line(){return waiting.map(w=>w.species)},get summoned(){return summoned},get link(){return link},get opens(){return T.opens},get log(){return LOG.slice()}}
 KLive.ready=fetch('gift-menu.json').then(r=>r.json()).catch(()=>({tiers:[]})).then(m=>{
   fileMenu=cleanMenu(m);const rev=Number(m&&m.rev)||0
-  if(settings.menu&&(Number(settings.menuRev)||0)!==rev){settings={...settings,menu:null,menuRev:rev};write(settings)}
+  if(settings.menu&&(Number(settings.menuRev)||0)!==rev){
+    // ギフト表が新しくなった時：設定画面で登録したギフトIDと別名、自分で足した段は引きつぎ、残りは新しい表にする
+    const old=cleanMenu(settings.menu).tiers,next=copy(fileMenu)
+    for(const o of old){
+      const t=next.tiers.find(t=>t.species===o.species&&t.coins===o.coins)
+      if(t){if(o.liveId&&!t.liveId)t.liveId=o.liveId;t.names=[...new Set([...t.names,...o.names])].slice(0,12)}
+      else if(/^test-new-/.test(o.mockId||'')&&!next.tiers.some(t=>t.coins===o.coins&&ChamCore.norm(t.name)===ChamCore.norm(o.name)))next.tiers.push(o)
+    }
+    settings={...settings,menu:next,menuRev:rev};write(settings)}
   fileRev=rev;menu=cleanMenu(settings.menu||fileMenu);if(!menu.tiers.length)menu=fileMenu
   buildTest();prices();connect();state()
 })

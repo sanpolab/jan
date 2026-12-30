@@ -1,0 +1,50 @@
+<!doctype html><html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>深海蠱毒 ｜ ABYSS 10</title>
+<meta name="theme-color" content="#001324">
+<link rel="preload" href="img/trench.webp" as="image">
+<link rel="icon" href="fin.svg"><link rel="stylesheet" href="style.css">
+</head>
+<body><main><canvas hidden id="lot" width="900" height="1600"></canvas>
+<video id="moving" playsinline muted loop autoplay preload="auto" poster="img/ocean.webp" src="reef.mp4" aria-hidden="true"></video>
+<canvas id="water" width="900" height="1600" aria-label="魚たちが戦う海中アリーナ"></canvas>
+<header>
+<div class="brand"><img src="fin.svg" alt=""><div class="wordmark"><h1>深海蠱毒</h1><span>ABYSS</span></div></div>
+<div id="alive"><i></i><strong>11</strong>匹</div>
+<div class="actions">
+<button id="expand" aria-label="配信表示へ切り替え" data-icon="expand"></button>
+<button id="skills" aria-label="全19種の固有技を再生"><span data-icon="play"></span>固有技</button>
+<button id="audio" aria-label="音をオン" data-icon="mute"></button><button id="pause" data-icon="pause" aria-label="一時停止"></button><button id="settings" data-icon="settings" aria-label="設定"></button>
+</div>
+</header>
+<button id="leader" aria-label="連勝ランキングを開く">
+<div class="boardLabel"><span data-icon="crown"></span><span>連勝</span><span>ランキング</span></div><div id="top"></div>
+</button>
+<div id="pending" hidden></div>
+<div id="splash">海中へ潜航中…</div>
+<button id="resume" hidden><span data-icon="play"></span>再開</button>
+<div id="toast" hidden></div>
+<section id="console">
+<div id="feed"><span data-icon="wave"></span><span id="news">生き物をタップして召喚</span></div>
+<div id="tools">
+<label class="name"><span data-icon="user"></span><input aria-label="召喚者名" id="who" type="text" placeholder="召喚者名" autocomplete="off" maxlength="18"></label>
+<button id="introsTop" aria-label="全13種の登場映像を再生"><span data-icon="film"></span>登場</button>
+<button id="guide"><span data-icon="book"></span>図鑑</button>
+<button id="auto" role="switch" aria-checked="true">自動参戦<i></i></button>
+</div>
+<div id="zones"><button id="great">深海と大型種</button><button id="reef">沿岸と沖合</button><button id="crab" style="font-size:2.45cqw;letter-spacing:0">タカアシガニ<br>1500</button><button id="mantis_shrimp">モンハナシャコ<br>999</button><button id="bloop">ブループ<br>3000</button><button id="gacha">深海パック</button></div><div id="deck"></div>
+</section>
+<dialog id="sheet" aria-labelledby="subtitle"><div class="panel">
+<div class="panel-title"><h2 id="subtitle"></h2><button id="close" aria-label="閉じる" data-icon="close"></button></div>
+<div id="contents"></div>
+</div></dialog>
+<button id="demoExit" hidden>対戦に戻る</button>
+<nav id="movieControls" aria-label="映像の操作" hidden>
+<button id="prevFish" aria-label="ひとつ前の生き物"><svg viewBox="0 0 24 24"><path d="M6 4v16M19 5 9 12l10 7Z"/></svg></button>
+<button id="playback" aria-label="デモを一時停止"></button>
+<button id="nextFish" aria-label="次の生き物"><svg viewBox="0 0 24 24"><path d="M18 4v16M5 5l10 7-10 7Z"/></svg></button>
+<button id="altMove" hidden>技 A ⇄</button><span id="sceneLabel"></span><button id="replayFish">もう一度</button>
+</nav>
+</main>
+<script src="app.js" defer></script>
+<script>const VER='1231-015849';</script><script src="core.js" defer></script><script src="live.js" defer></script></body></html>
