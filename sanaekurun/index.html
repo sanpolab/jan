@@ -189,7 +189,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none}
     <p>1段の数 <button class="tc" type="button" data-c="6">6</button> <button class="tc" type="button" data-c="7">7</button> <button class="tc" type="button" data-c="9">9</button>　<button id="tblCopy" type="button">URLをコピー</button> <button id="cfgTable" type="button">ひらく</button></p>
     <p id="tblNote">このChromeで開いた表は、ギフトを変えると数秒で自動で変わります。配信ソフトにURLを貼る場合は、ギフトを変えたあとにもう一度コピーして貼り直してください。</p>
     <h3>ギフト以外</h3>
-    <div class="row jam"><div class="nm">コメント<small>玉が1個入る（同じ人は30秒に1回）</small></div><button id="optChat" type="button"></button></div>
+    <div class="row jam"><div class="nm">コメント<small>玉が1個入る（同じ人は5分に1回）</small></div><button id="optChat" type="button"></button></div>
     <div class="row jam"><div class="nm">いいね1000回<small>玉が1個入る</small></div><button id="optLike" type="button"></button></div>
     <div class="row help"><div class="nm">フォロー<small>玉が1個入る</small></div><button id="optFollow" type="button"></button></div>
     <div class="row both"><div class="nm">ギフト表のコイン数<small>オフにすると、ギフト表のギフトの絵にコイン数を出さない</small></div><button id="optCoin" type="button"></button></div>
@@ -247,7 +247,7 @@ try{ if(!localStorage.getItem('sanaekurun_mg12')){ localStorage.setItem('sanaeku
 try{ if(!localStorage.getItem('sanaekurun_mg13')){ localStorage.setItem('sanaekurun_mg13','1'); const m=JSON.parse(localStorage.getItem('sanaekurun_gifts')||'null'); if(m){ if(m.gold40 && /^スノーやまねこ/.test(m.gold40.name||'')){ if(!(m.gem350 && m.gem350.name)) m.gem350=m.gold40; delete m.gold40; } if(!(m.gem350 && m.gem350.name)) m.gem350={"id": null, "name": "スノーやまねこ", "coins": 2999, "ci": null, "pic": "./img/g_snowlynx.png", "alt": ["スノーヤマネコ", "スノー山猫", "スノー山ねこ", "Snow Lynx", "Snow Wildcat", "Snow Bobcat", "Snow Leopard"]}; localStorage.setItem('sanaekurun_gifts',JSON.stringify(m)); } } }catch(e){}   /* 2026-12-21：スノーやまねこ（2999）は 金の玉40 ではなく 銀の玉350個 に */
 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1229-224959';
+const VER='1230-133423';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -455,8 +455,8 @@ const Game={
   x2(n){ S.x2T=Math.min(300,Math.max(S.x2T,0)+CFG.x2Sec); S.kx={t:0,by:n||null,step:99,kind:'x2'}; S.ban=null; S.flash=Math.max(S.flash,.35); logAdd((n||'だれか')+' が 玉数2倍タイムに入れた','#8fc7ff'); },
   /* 全消し：皿の上の玉と、待っている玉をぜんぶ消す（妨害） */
   wipe(n){ for(const q of S.gems){ const d=DISH[q.d], [sx,sy]=toScreen(d,q.x,q.y); burst(sx,sy,'#8d8674',3,160); } S.gems=[]; S.fly=[]; S.q=[]; S.flash=Math.max(S.flash,.25); se('glass',.5,.3); banner('全消し…','#c9c2b0',(n||'だれか')+' さん'); logAdd((n||'だれか')+' が 玉をぜんぶ消した','#c9c2b0'); },
-  /* 無料の反応。コメント＝玉1個（同じ人は30秒に1回）、いいね（タップ）1000回ごと＝玉1個、フォロー＝玉1個（リフォローなし）、シェア＝なし、サブスク＝玉30個 */
-  comment(n){ const now=performance.now(), k=String(n||''); if(CMT[k] && now-CMT[k]<30000) return; CMT[k]=now; addGems(1,0,n,true); },
+  /* 無料の反応。コメント＝玉1個（同じ人は5分に1回）、いいね（タップ）1000回ごと＝玉1個、フォロー＝玉1個（リフォローなし）、シェア＝なし、サブスク＝玉30個 */
+  comment(n){ const now=performance.now(), k=String(n||''); if(CMT[k] && now-CMT[k]<300000) return;   /* 2026-12-30：コメントの玉は 同じ人につき5分に1回（もとは30秒） */ CMT[k]=now; addGems(1,0,n,true); },
   like(c,n){ likeAcc+=Math.max(1,c|0); let k=0; while(likeAcc>=1000 && k<3){ likeAcc-=1000; k++; addGems(1,0,n,true); } if(likeAcc>=1000) likeAcc=likeAcc%1000; },
   /* 金の玉：1個だけ入る特別な玉（玉数2倍タイムの間は2個）。大当たりに入ると「金の玉で大当たり」と出て、今日の大当たりにも（金の玉）と残る */
   skip(n){ const by=n||'だれか'; if(S.skT>0){ S.skT=Math.min(300,S.skT+SKSEC); banner(NAME[S.skI]+' ふっとび 延長！','#ff9a3d',by+' さん（あと'+Math.ceil(S.skT)+'秒）'); logAdd(by+' が ふっとびを'+SKSEC+'秒のばした','#ff9a3d'); se('heavy',.6,.3); return; }
