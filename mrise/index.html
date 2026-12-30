@@ -76,7 +76,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}   /* ゲ�
 #tp{position:absolute;left:230px;bottom:16px;display:flex;gap:12px}#tp{flex-wrap:wrap;max-width:1180px}#tp button{font:900 22px MPR,sans-serif;color:#fff6dc;background:rgba(12,8,4,.88);border:2px solid #a9812f;border-radius:14px;padding:10px 16px;touch-action:manipulation}#tp button:active{background:#a9812f;color:#1a1002}
 #tick{position:absolute;left:1012px;top:18px;width:402px;height:62px;overflow:hidden;background:rgba(8,5,6,.86);pointer-events:none;font-family:JS,'Noto Serif CJK JP','Noto Serif JP','Yu Mincho',serif;font-weight:900;font-size:30px;line-height:62px;color:#e9c46a;white-space:nowrap;text-shadow:0 0 6px rgba(255,190,60,.45)}#tick:before,#tick:after{content:'';position:absolute;left:0;right:0;height:3px;background:linear-gradient(90deg,rgba(233,196,106,0),#e9c46a 50%,rgba(233,196,106,0))}#tick:before{top:0}#tick:after{bottom:0}#tick span{position:absolute;left:0;top:0;padding-left:402px;animation:tick 20s linear infinite;will-change:transform}@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-100%)}}
 #stage.tate #tick{left:22px;top:272px;width:1036px;height:50px;font-size:30px;line-height:50px}#stage.tate #tick span{padding-left:1036px}
-#tick.ext{position:fixed;right:auto;left:0;top:0;width:1920px;height:56px;font-size:32px;line-height:56px;transform-origin:0 0;z-index:5;background:rgba(8,5,6,.94)}#tick.ext span{padding-left:1920px}#stage.tin #win.mini{bottom:62px!important}
+#tick.ext{position:fixed;width:1920px;height:100px;font-size:56px;line-height:100px;transform-origin:0 0;z-index:5;background:rgba(8,5,6,.94)}#tick.ext span{padding-left:1920px}
 #note{left:40px;bottom:30px;font-size:20px;color:#8d8062;font-family:MPR,sans-serif}
 </style></head><body>
 <div id="stage">
@@ -97,15 +97,15 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}   /* ゲ�
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1231-011500'; document.getElementById('ver').textContent=VER;
+const VER='1231-013500'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 /* 画面の形：ふつうは細い横長（1920×880）。アドレスに full=1 を付けると1画面まるまる（横長の画面なら1920×1080、縦長の画面なら1080×1920。full=yoko / full=tate で決め打ちもできる） */
 const FULL=Q('full'), TATE=FULL==='tate'||(FULL&&FULL!=='yoko'&&innerHeight>innerWidth*1.2), SW=FULL?(TATE?1080:1920):1920, SH=FULL?(TATE?1920:1080):880;
-const stage=document.getElementById('stage'); stage.style.width=SW+'px'; stage.style.height=SH+'px'; if(FULL){ stage.classList.add('full'); stage.style.background='transparent'; }   /* まるまる版は背景を透明にする（後ろの配信画面が見える） */ if(TATE) stage.classList.add('tate'); /* 当たった人の帯（細い横長の時）：ゲームのすぐ下に出す。窓がゲームより縦に56ぶん長ければ、ゲームの外の下に付く（配信ソフトの高さを 880→936 にする）。長さが足りない時は、ゲームのいちばん下に重ねて出す */
-const TBAR=56, tickEl=document.getElementById('tick'), TEXT=false;   /* 2026-12-31：帯はゲームの下ではなく、名前の帯の右どなりに置く（下に出す仕組みは使わない） */ if(TEXT){ document.body.appendChild(tickEl); tickEl.classList.add('ext'); }
-function fit(){ let s=Math.min(innerWidth/SW,innerHeight/SH), out=false; if(TEXT){ const s2=Math.min(innerWidth/SW,innerHeight/(SH+TBAR)); if(s2>=s*.97){ s=s2; out=true; } } stage.style.transform='scale('+s+') translate(-50%,-50%)'; stage.style.top=out?((innerHeight-TBAR*s)/2)+'px':'';
-  if(TEXT){ const top=out?(innerHeight-TBAR*s)/2+SH*s/2:innerHeight/2+SH*s/2-TBAR*s; tickEl.style.left=((innerWidth-SW*s)/2)+'px'; tickEl.style.top=top+'px'; tickEl.style.transform='scale('+s+')'; stage.classList.toggle('tin',!out); } } addEventListener('resize',fit); fit();
+const stage=document.getElementById('stage'); stage.style.width=SW+'px'; stage.style.height=SH+'px'; if(FULL){ stage.classList.add('full'); stage.style.background='transparent'; }   /* まるまる版は背景を透明にする（後ろの配信画面が見える） */ if(TATE) stage.classList.add('tate'); /* 当たった人の帯（細い横長の時・2026-12-31）：ゲームの上の外側に、横いっぱいで出す。窓がゲームより縦に100ぶん長い時だけ（配信ソフトの高さを 880→980 にする）。長さが足りない時は、名前の帯の右どなりの小さい帯のまま */
+const TBAR=100, tickEl=document.getElementById('tick'), TEXT=!FULL && Q('tick')!=='0'; let TOUT=false;
+function fit(){ let s=Math.min(innerWidth/SW,innerHeight/SH), out=false; if(TEXT){ const s2=Math.min(innerWidth/SW,innerHeight/(SH+TBAR)); if(s2>=s*.97){ s=s2; out=true; } } const cy=out?(innerHeight+TBAR*s)/2:0; stage.style.transform='scale('+s+') translate(-50%,-50%)'; stage.style.top=out?cy+'px':'';
+  if(TEXT){ if(out!==TOUT){ TOUT=out; (out?document.body:stage).appendChild(tickEl); tickEl.classList.toggle('ext',out); if(window.__tickDur) window.__tickDur(); } tickEl.style.left=out?((innerWidth-SW*s)/2)+'px':''; tickEl.style.top=out?(cy-SH*s/2-TBAR*s)+'px':''; tickEl.style.transform=out?'scale('+s+')':''; } } addEventListener('resize',fit); fit();
 
 /* ───── 決めごと（数字はぜんぶ仮。あとで変えられる） ─────
    段ごとの穴の並び（見た目）と、入る確率（中身）。確率は「その段に来た玉が、どの種類の穴に入るか」。
@@ -447,7 +447,8 @@ let vidOK=false; function vidUnlock(){ if(vidOK) return; const v=$('vid'); if(!v
 const tday=()=>{ const d=new Date(Date.now()-5*3600e3); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); };
 let DAY=(()=>{ try{ const o=JSON.parse(localStorage.getItem('mrise_day')||'{}'); if(o && o.d===tday() && o.w) return o; }catch(e){} return {d:tday(),w:{}}; })();
 function tickTx(){ if(DAY.d!==tday()) DAY={d:tday(),w:{}}; const L=Object.keys(DAY.w).map(k=>[k,DAY.w[k]]).filter(e=>e[1][1]>0).sort((a,b)=>b[1][1]-a[1][1]); return '本日のJACKPOT　'+(L.length?L.map(e=>'【'+e[0]+' ×'+e[1][1]+'】').join('　'):'まだ いません'); }   /* 2026-12-31：出すのはJACKPOTを当てた人だけ（宝箱は出さない） */
-function tickSet(){ const el=$('tickS'); if(!el) return; const tx=tickTx(); if(el.textContent===tx) return; el.textContent=tx; el.style.animationDuration=Math.max(14,(tx.length*32+(TATE?1036:402))/110).toFixed(1)+'s'; }
+function tickSet(){ const el=$('tickS'); if(!el) return; const tx=tickTx(); if(el.textContent===tx) return; el.textContent=tx; tickDur(); }
+function tickDur(){ const el=$('tickS'); if(el) el.style.animationDuration=(TOUT?Math.max(14,(el.textContent.length*58+1920)/200):Math.max(14,(el.textContent.length*32+(TATE?1036:402))/110)).toFixed(1)+'s'; } window.__tickDur=tickDur;
 function dayAdd(n,jp){ if(DAY.d!==tday()) DAY={d:tday(),w:{}}; n=String(n||'だれか').slice(0,24); const e=DAY.w[n]||(DAY.w[n]=[0,0]); e[jp?1:0]++; try{ localStorage.setItem('mrise_day',JSON.stringify(DAY)); }catch(e){} if($('tickS') && $('tickS').textContent.indexOf('まだ いません')>=0) tickSet(); }
 if(Q('tick')==='0') $('tick').style.display='none'; else { tickSet(); $('tickS').addEventListener('animationiteration',tickSet); }   /* 流れ終わるたびに新しい中身にする（とちゅうで文字が飛ばないように） */
 window.__day=()=>DAY; window.__dayAdd=dayAdd; window.__tickSet=tickSet;
