@@ -118,7 +118,8 @@ function pump(){
 setInterval(pump,120)
 
 // ---------- 受信元（今までのゲームと同じ2つ） ----------
-const T={ws:null,tries:0,wait:3000,timer:0}
+const T={ws:null,tries:0,wait:3000,timer:0,heard:0,opens:0}   // heard：最後に何かを受け取った時刻　opens：つながった回数
+const WD=Math.max(15,+Q.get('wd')||180)*1000   // 見はりの間（ふつうは3分。wd=秒 は点検用）
 function setLink(v){link=v;state();drawState()}
 function connect(){
   if(mode!=='live')return
@@ -129,8 +130,8 @@ function connect(){
   let ws;if(link!=='on')setLink('wait')
   try{ws=new WebSocket(url)}catch{setLink('off');return again()}
   T.ws=ws
-  ws.onopen=()=>{T.tries=0;T.wait=3000;why='';said='';setLink('on')}
-  ws.onmessage=m=>{let msg;try{msg=JSON.parse(m.data)}catch{return}
+  ws.onopen=()=>{T.tries=0;T.wait=3000;why='';said='';T.heard=Date.now();T.opens++;setLink('on')}
+  ws.onmessage=m=>{T.heard=Date.now();let msg;try{msg=JSON.parse(m.data)}catch{return}
     if(cloudOn()&&msg&&(msg.event==='error'||msg.error||msg.type==='error')){const d=msg.data||msg;said=hush((d.code!=null?d.code+' ':'')+(d.message||d.error||d.reason||JSON.stringify(d)));drawState()}
     try{const ev=ChamCore.fromTikEvent(msg);if(ev)handle(ev)}catch{}}
   ws.onerror=()=>{}
@@ -140,13 +141,21 @@ function connect(){
       if(ev.reason||(c&&c!==1000&&c!==1005&&c!==1006))said=hush('番号'+c+(ev.reason?' '+ev.reason:''))+(said&&!ev.reason?' ／ '+said:'')
       else if(c===1006&&!said)said='番号1006（つなぐ前に切られました。キー・ユーザー名・電波のどれかです）'
       why=/not currently live|not live|offline/.test(r)?'（いまは配信していないようです）':/expired|evaluation|trial/.test(r)?'（キーの期限が切れています）':/limit|too many|concurrent|quota|rate/.test(r)||c===4429?'（同時につなげる数の上限です）':/key|unauthor|forbidden|auth|invalid/.test(r)||c===4401||c===4403?'（キーがちがうようです）':/not found|no such|user|unique/.test(r)?'（ユーザー名がちがうようです）':''
-      if(/not currently live|not live/.test(r))T.wait=40000}
-    setLink('off');again()
+      if(/not currently live|not live/.test(r))T.wait=40000
+      // 相手が「あと◯秒待って」と言ってきた時は、その時間だけ待つ（早くつなぎ直すと、待ち時間がのびるおそれがある）
+      const ra=/retry after (\d+)\s*s/.exec(r);if(ra){T.wait=Math.min(900,+ra[1]+4)*1000;why+='（'+Math.ceil(T.wait/1000)+'秒後にもう一度つなぎます）';T.hold=true}}
+    setLink('off');if(T.hold){T.hold=false;T.timer=setTimeout(connect,T.wait);T.wait=40000}else again()
   }
 }
 
+// 見はり：「接続中」のまま3分何も届かない時（回線の切りかえ・PCのスリープなどで、切れたことに気づけない時）は、自分でつなぎ直す。
+// 同じ通知がもう一度来ても重複は受信側で落とすので、つなぎ直しで二重に出ることはない。
+setInterval(()=>{if(mode==='live'&&link==='on'&&T.heard&&Date.now()-T.heard>WD){T.heard=Date.now();connect()}},5000)
+addEventListener('online',()=>{if(mode==='live')connect()})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mode==='live'&&link!=='on')connect()})
+
 // ---------- 外から見える窓口（テスト・点検用） ----------
-window.KLive=window.ALive={mode,inject(ev){if(mode==='mock')handle(ev)},get waiting(){return waiting.length},get line(){return waiting.map(w=>w.species)},get summoned(){return summoned},get link(){return link},get log(){return LOG.slice()}}
+window.KLive=window.ALive={mode,inject(ev){if(mode==='mock')handle(ev)},get waiting(){return waiting.length},get line(){return waiting.map(w=>w.species)},get summoned(){return summoned},get link(){return link},get opens(){return T.opens},get log(){return LOG.slice()}}
 KLive.ready=fetch('gift-menu.json').then(r=>r.json()).catch(()=>({tiers:[]})).then(m=>{
   fileMenu=cleanMenu(m);const rev=Number(m&&m.rev)||0
   if(settings.menu&&(Number(settings.menuRev)||0)!==rev){settings={...settings,menu:null,menuRev:rev};write(settings)}
@@ -191,13 +200,6 @@ const badge=h('div',{id:'kstate'});arena.append(badge)
 const testBar=h('div',{id:'ktest',hidden:true});footer.prepend(testBar)
 const dialog=h('dialog',{id:'kset'});document.body.append(dialog)
 footer.prepend(h('div',{id:'ktools'},h('button',{id:'kgear',textContent:'⚙ ギフト連携',onclick:()=>openSettings()}),h('button',{id:'khide',textContent:'✕ 隠す（配信表示）',title:'ボタンを全部隠す。出す時はスペースキー（スマホは画面を2回タップ）',onclick:()=>hideButtons(true)})))
-// ---------- カメラ：演出（技の時に寄る・追いかける）／全景（寄らずに海ぜんたいを映す。虫の版の「全景」と同じ）。選んだ方を覚える。?wide=1 で最初から全景、?wide=0 で演出 ----------
-{const KEY='abyss:wide',q=Q.get('wide');let w=false
- try{w=localStorage.getItem(KEY)==='1'}catch{}
- if(q==='1'||q==='0')w=q==='1'
- const b=h('button',{id:'kcam',title:'カメラの切りかえ。全景＝寄らずに海ぜんたいを映す'})
- const set=v=>{w=v;window.ABYSS_WIDE=v;b.textContent='🎥 '+(v?'全景':'演出');b.setAttribute('aria-pressed',String(v));try{localStorage.setItem(KEY,v?'1':'0')}catch{}}
- b.onclick=()=>set(!w);set(w);$('ktools').prepend(b)}
 function state(){
   const on=mode==='live'&&link==='on'
   badge.dataset.on=on||mode==='mock'?1:0
@@ -255,7 +257,7 @@ let draft=null,msg=''
 const keyNote=k=>k?'いま入っているキー：'+k.length+'文字 ／ 最後の4文字「'+k.slice(-4)+'」（TikToolsの画面の末尾と同じか見くらべてください）':'キーはまだ入っていません。'
 const linkText=()=>({on:'● つながっています',wait:'○ つないでいます…',off:'○ つないでいます…'+(cloudOn()?why:'（TikFinityを起動してください）')})[link]
 function openSettings(){draft=copy(settings);draft.mode=mode;draft.menu=copy(menu);draft.cloud={on:!!CLOUD.on,user:CLOUD.user||'',key:CLOUD.key||''};msg='';paint();if(!dialog.open)dialog.showModal()}
-function drawState(){const e=dialog.querySelector('.state');if(e)e.textContent=TRIAL?'試用専用の画面です。ギフトはつなぎません（ふつうのアドレスでつながります）。':mode==='live'?srcName()+'　'+linkText()+(cloudOn()&&link!=='on'&&said?'　｜　相手の返事：'+said:''):mode==='mock'?'テスト中：実ギフトは使いません。下のボタンで試せます。':'デモ：ギフトはつなぎません。下の生き物のボタンで出せます。'}
+function drawState(){const e=dialog.querySelector('.state');if(e)e.textContent=TRIAL?'試用専用の画面です。ギフトはつなぎません（ふつうのアドレスでつながります）。':mode==='live'?srcName()+'　'+linkText()+(link==='on'&&T.heard?'　（最後に受信：'+Math.round((Date.now()-T.heard)/1000)+'秒前）':'')+(cloudOn()&&link!=='on'&&said?'　｜　相手の返事：'+said:''):mode==='mock'?'テスト中：実ギフトは使いません。下のボタンで試せます。':'デモ：ギフトはつなぎません。下の生き物のボタンで出せます。'}
 function drawLog(){
   const box=dialog.querySelector('.logs');if(!box||!draft)return
   if(!LOG.length){box.replaceChildren(h('p',{textContent:'まだ届いていません。'}));return}
@@ -325,4 +327,3 @@ function save(){
 }
 state()
 })()
-// メモ：CPU（自動参戦）と最初からいる魚は、app.js の中でマグロまで（50コイン以下の6種）にしてある。それより上はギフトでだけ出る
