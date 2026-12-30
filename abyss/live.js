@@ -191,6 +191,13 @@ const badge=h('div',{id:'kstate'});arena.append(badge)
 const testBar=h('div',{id:'ktest',hidden:true});footer.prepend(testBar)
 const dialog=h('dialog',{id:'kset'});document.body.append(dialog)
 footer.prepend(h('div',{id:'ktools'},h('button',{id:'kgear',textContent:'⚙ ギフト連携',onclick:()=>openSettings()}),h('button',{id:'khide',textContent:'✕ 隠す（配信表示）',title:'ボタンを全部隠す。出す時はスペースキー（スマホは画面を2回タップ）',onclick:()=>hideButtons(true)})))
+// ---------- カメラ：演出（技の時に寄る・追いかける）／全景（寄らずに海ぜんたいを映す。虫の版の「全景」と同じ）。選んだ方を覚える。?wide=1 で最初から全景、?wide=0 で演出 ----------
+{const KEY='abyss:wide',q=Q.get('wide');let w=false
+ try{w=localStorage.getItem(KEY)==='1'}catch{}
+ if(q==='1'||q==='0')w=q==='1'
+ const b=h('button',{id:'kcam',title:'カメラの切りかえ。全景＝寄らずに海ぜんたいを映す'})
+ const set=v=>{w=v;window.ABYSS_WIDE=v;b.textContent='🎥 '+(v?'全景':'演出');b.setAttribute('aria-pressed',String(v));try{localStorage.setItem(KEY,v?'1':'0')}catch{}}
+ b.onclick=()=>set(!w);set(w);$('ktools').prepend(b)}
 function state(){
   const on=mode==='live'&&link==='on'
   badge.dataset.on=on||mode==='mock'?1:0
