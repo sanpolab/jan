@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>深海蠱毒 ギフト表</title>
+<style>html,body{margin:0;height:100%;background:transparent;overflow:hidden}
+#f{position:fixed;inset:0;width:100%;height:100%;border:0;display:block}
+#end{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6em;background:#04070d;color:#e8eef7;font-family:system-ui,"Hiragino Sans","Noto Sans JP",sans-serif;text-align:center;padding:1em}
+#end b{font-size:min(7vw,44px)}#end span{font-size:min(4vw,22px);opacity:.75}[hidden]{display:none!important}</style></head>
+<body>
+<iframe id="f" allow="autoplay; fullscreen" allowfullscreen></iframe>
+<div id="end" hidden><b>利用期間が終わりました</b><span>このページは 2026年12月31日 23時59分まで でした</span></div>
+<script>
+/* さなえさん用の 深海蠱毒 ABYSS（おためし）。中身は ../abyss/ をそのまま映す（容量を増やさないため）。
+   2026年12月31日 23時59分（日本時間）を過ぎたら、ゲームを外して「利用期間が終わりました」だけを出す。
+   時刻は、できるだけ公開先のサーバーの時計で見る（端末の時計を戻しても延びないように）。取れない時は端末の時計。 */
+const VER='1230-152710';
+const END=Date.parse('2026-12-31T23:59:00+09:00'), TARGET='../abyss/gifts.html';
+let off=0, shown=false;
+const now=()=>Date.now()+off;
+function sync(){ return fetch('./ver.txt?t='+Date.now(),{method:'HEAD',cache:'no-store'}).then(r=>{ const d=Date.parse(r.headers.get('date')||''); if(isFinite(d)) off=d-Date.now(); }).catch(()=>{}); }
+function check(){ const f=document.getElementById('f'), e=document.getElementById('end');
+  if(now()>=END){ if(f.getAttribute('src')){ f.removeAttribute('src'); f.src='about:blank'; } f.hidden=true; e.hidden=false; shown=false; return; }
+  if(!shown){ shown=true; e.hidden=true; f.hidden=false; f.src=TARGET+location.search+location.hash; } }
+sync().then(check); setInterval(check,5000); setInterval(()=>sync().then(check),60000);
+</script>
+</body></html>
