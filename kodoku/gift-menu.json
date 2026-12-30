@@ -107,7 +107,7 @@
    "coins": 500,
    "species": "scorpio",
    "mockId": "test-scorpio",
-   "byPrice": false
+   "byPrice": true
   },
   {
    "name": "ギャラクシー",
@@ -222,9 +222,13 @@
    "byPrice": true
   },
   {
-   "name": "500コインのギフト（マネーガン以外）",
-   "names": [],
-   "coins": 500,
+   "name": "サンゴ",
+   "names": [
+    "Coral",
+    "珊瑚",
+    "さんご"
+   ],
+   "coins": 499,
    "mockId": "test-geji",
    "liveId": null,
    "species": "geji",
@@ -245,5 +249,5 @@
   }
  ],
  "follow": "フォローで出す蟲は、ゲームの「⚙ 連携」で選ぶ（最初はカブトムシ。フォローし直しでは出ない）",
- "rev": 9
+ "rev": 10
 }
