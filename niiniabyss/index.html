@@ -5,7 +5,16 @@
 <link rel="preload" href="img/trench.webp" as="image">
 <link rel="icon" href="fin.svg"><link rel="stylesheet" href="style.css">
 </head>
-<body><main><canvas hidden id="lot" width="900" height="1600"></canvas>
+<body><script>
+/* 2026-12-30：決めた時刻（hold.json の from）を過ぎて、まだ解除（release）されていない間は「アップデート対応中」の画面へ移して止める。 */
+(()=>{let off=0,H=null;
+const now=()=>Date.now()+off;
+function sync(){return fetch('./ver.txt?t='+Date.now(),{method:'HEAD',cache:'no-store'}).then(r=>{const d=Date.parse(r.headers.get('date')||'');if(isFinite(d))off=d-Date.now()}).catch(()=>{})}
+function load(){return fetch('./hold.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j)H=j}).catch(()=>{})}
+const held=()=>!!(H&&!H.release&&isFinite(Date.parse(H.from))&&now()>=Date.parse(H.from));
+function check(){if(held())location.replace('hold.html'+location.search)}
+Promise.all([sync(),load()]).then(check);setInterval(check,5000);setInterval(()=>Promise.all([sync(),load()]).then(check),60000)})()
+</script><main><canvas hidden id="lot" width="900" height="1600"></canvas>
 <video id="moving" playsinline muted loop autoplay preload="auto" poster="img/ocean.webp" src="reef.mp4" aria-hidden="true"></video>
 <canvas id="water" width="900" height="1600" aria-label="魚たちが戦う海中アリーナ"></canvas>
 <header>
@@ -47,4 +56,4 @@
 </nav>
 </main>
 <script src="app.js" defer></script>
-<script>const VER='1230-140136';</script><script src="core.js" defer></script><script src="live.js" defer></script></body></html>
+<script>const VER='1230-230750';</script><script src="core.js" defer></script><script src="live.js" defer></script></body></html>

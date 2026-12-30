@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>深海蠱毒 ｜ アップデート対応中</title>
+<style>html,body{margin:0;height:100%;background:#04070d;overflow:hidden}
+#hold{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.7em;background:radial-gradient(ellipse at 50% 38%,#0b2233,#04070d 70%);color:#e8eef7;font-family:system-ui,"Hiragino Sans","Noto Sans JP",sans-serif;text-align:center;padding:1em}
+#hold b{font-size:min(8vw,52px);letter-spacing:.06em}#hold span{font-size:min(4.2vw,24px);opacity:.78}</style></head>
+<body>
+<div id="hold"><b>アップデート対応中</b><span>しばらくお待ちください</span></div>
+<script>
+/* にぃに用の深海蠱毒：アップデート対応中の画面。hold.json の release が true になったら、ゲームのページへ戻る。 */
+let off=0,H=null;
+const now=()=>Date.now()+off;
+function sync(){return fetch('./ver.txt?t='+Date.now(),{method:'HEAD',cache:'no-store'}).then(r=>{const d=Date.parse(r.headers.get('date')||'');if(isFinite(d))off=d-Date.now()}).catch(()=>{})}
+function load(){return fetch('./hold.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j)H=j}).catch(()=>{})}
+const held=()=>!!(H&&!H.release&&isFinite(Date.parse(H.from))&&now()>=Date.parse(H.from));
+function check(){if(H&&!held())location.replace('./'+location.search)}
+Promise.all([sync(),load()]).then(check);setInterval(()=>Promise.all([sync(),load()]).then(check),30000);
+</script>
+</body></html>
