@@ -116,6 +116,7 @@ function pump(){
   state()
 }
 setInterval(pump,120)
+// メモ：CPU（自動参戦）と最初からいる魚は、app.js の中でマグロまで（50コイン以下の6種）にしてある。それより上はギフトでだけ出る
 
 // ---------- 受信元（今までのゲームと同じ2つ） ----------
 const T={ws:null,tries:0,wait:3000,timer:0,heard:0,opens:0}   // heard：最後に何かを受け取った時刻　opens：つながった回数
@@ -179,6 +180,7 @@ document.head.append(h('style',{},`
 #ktest{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
 #ktest button{flex:1 0 22%;font-size:11px;padding:7px 3px;background:#16251fe6;border:1px solid #8fcbb488;border-radius:8px;white-space:nowrap}
 main.liveView .actions{opacity:0;pointer-events:none}
+main.liveView :is(#ktools,#ktest){display:none}
 #kset{width:min(96vw,440px);max-height:94dvh;overflow:auto;padding:16px;text-align:left;background:#10140f;color:#fff0d8;border:1px solid #b99a5e;border-radius:14px;font:13px system-ui,sans-serif;user-select:text;-webkit-user-select:text}
 #kset::backdrop{background:#000a}
 #kset h2{margin:0 0 8px;text-align:center;font:bold 18px serif;color:#ffdf9f}#kset h3{margin:16px 0 6px;font-size:13px;color:#ffd9a6}
@@ -200,6 +202,13 @@ const badge=h('div',{id:'kstate'});arena.append(badge)
 const testBar=h('div',{id:'ktest',hidden:true});footer.prepend(testBar)
 const dialog=h('dialog',{id:'kset'});document.body.append(dialog)
 footer.prepend(h('div',{id:'ktools'},h('button',{id:'kgear',textContent:'⚙ ギフト連携',onclick:()=>openSettings()}),h('button',{id:'khide',textContent:'✕ 隠す（配信表示）',title:'ボタンを全部隠す。出す時はスペースキー（スマホは画面を2回タップ）',onclick:()=>hideButtons(true)})))
+// ---------- カメラ：演出（技の時に寄る・追いかける）／全景（寄らずに海ぜんたいを映す。虫の版の「全景」と同じ）。選んだ方を覚える。?wide=1 で最初から全景、?wide=0 で演出 ----------
+{const KEY='abyss:wide',q=Q.get('wide');let w=false
+ try{w=localStorage.getItem(KEY)==='1'}catch{}
+ if(q==='1'||q==='0')w=q==='1'
+ const b=h('button',{id:'kcam',title:'カメラの切りかえ。全景＝寄らずに海ぜんたいを映す'})
+ const set=v=>{w=v;window.ABYSS_WIDE=v;b.textContent='🎥 '+(v?'全景':'演出');b.setAttribute('aria-pressed',String(v));try{localStorage.setItem(KEY,v?'1':'0')}catch{}}
+ b.onclick=()=>set(!w);set(w);$('ktools').prepend(b)}
 function state(){
   const on=mode==='live'&&link==='on'
   badge.dataset.on=on||mode==='mock'?1:0
