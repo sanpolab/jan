@@ -139,8 +139,10 @@ function connect(){
       if(ev.reason||(c&&c!==1000&&c!==1005&&c!==1006))said=hush('番号'+c+(ev.reason?' '+ev.reason:''))+(said&&!ev.reason?' ／ '+said:'')
       else if(c===1006&&!said)said='番号1006（つなぐ前に切られました。キー・ユーザー名・電波のどれかです）'
       why=/not currently live|not live|offline/.test(r)?'（いまは配信していないようです）':/expired|evaluation|trial/.test(r)?'（キーの期限が切れています）':/limit|too many|concurrent|quota|rate/.test(r)||c===4429?'（同時につなげる数の上限です）':/key|unauthor|forbidden|auth|invalid/.test(r)||c===4401||c===4403?'（キーがちがうようです）':/not found|no such|user|unique/.test(r)?'（ユーザー名がちがうようです）':''
-      if(/not currently live|not live/.test(r))T.wait=40000}
-    setLink('off');again()
+      if(/not currently live|not live/.test(r))T.wait=40000
+      // 相手が「あと◯秒待って」と言ってきた時は、その時間だけ待つ（早くつなぎ直すと、待ち時間がのびるおそれがある）
+      const ra=/retry after (\d+)\s*s/.exec(r);if(ra){T.wait=Math.min(900,+ra[1]+4)*1000;T.until=Date.now()+T.wait;why+='（'+Math.ceil(T.wait/1000)+'秒後にもう一度つなぎます）';T.hold=true}}
+    setLink('off');if(T.hold){T.hold=false;T.timer=setTimeout(connect,T.wait);T.wait=40000}else again()
   }
 }
 
