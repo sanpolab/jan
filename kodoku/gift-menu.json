@@ -101,12 +101,13 @@
    "name": "マネーガン",
    "names": [
     "Money Gun",
+    "マネーガン",
     "銭銃"
    ],
    "coins": 500,
    "species": "scorpio",
    "mockId": "test-scorpio",
-   "byPrice": true
+   "byPrice": false
   },
   {
    "name": "ギャラクシー",
@@ -219,8 +220,39 @@
    "liveId": null,
    "species": "tagame",
    "byPrice": true
+  },
+  {
+   "name": "500コインのギフト（マネーガン以外）",
+   "names": [],
+   "coins": 500,
+   "mockId": "test-geji",
+   "liveId": null,
+   "species": "geji",
+   "byPrice": true
+  },
+  {
+   "name": "399コインのギフト",
+   "names": [],
+   "coins": 399,
+   "mockId": "test-orchid",
+   "liveId": null,
+   "species": "orchid",
+   "byPrice": true
+  },
+  {
+   "name": "未来との遭遇",
+   "names": [
+    "Future Encounter",
+    "Meet the Future",
+    "未来との出会い"
+   ],
+   "coins": 1500,
+   "mockId": "test-queen",
+   "liveId": null,
+   "species": "queen",
+   "byPrice": true
   }
  ],
  "follow": "フォローで出す蟲は、ゲームの「⚙ 連携」で選ぶ（最初はカブトムシ。フォローし直しでは出ない）",
- "rev": 7
+ "rev": 8
 }

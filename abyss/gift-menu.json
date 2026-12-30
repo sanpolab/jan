@@ -1,6 +1,6 @@
 {
- "rev": 1,
- "note": "仮のギフト表（2026-12-30）。タコ・ダイオウイカ・シャチは未設定。",
+ "rev": 2,
+ "note": "2026-12-30 に決めたギフト表。500は マネーガン＝シュモクザメ、それ以外の500＝タカアシガニ。",
  "tiers": [
   {
    "name": "バラ",
@@ -138,7 +138,7 @@
    "mockId": "test-hammer",
    "liveId": null,
    "species": "hammer",
-   "byPrice": true
+   "byPrice": false
   },
   {
    "name": "白鳥",
@@ -196,6 +196,51 @@
    "mockId": "test-meg",
    "liveId": null,
    "species": "meg",
+   "byPrice": true
+  },
+  {
+   "name": "500コインのギフト（マネーガン以外）",
+   "names": [],
+   "coins": 500,
+   "mockId": "test-spider_crab",
+   "liveId": null,
+   "species": "spider_crab",
+   "byPrice": true
+  },
+  {
+   "name": "トラベルウィズユー",
+   "names": [
+    "Travel with You",
+    "travelwithme",
+    "Travel With Me",
+    "トラベルウィズミー"
+   ],
+   "coins": 999,
+   "mockId": "test-squid",
+   "liveId": null,
+   "species": "squid",
+   "byPrice": true
+  },
+  {
+   "name": "399コインのギフト",
+   "names": [],
+   "coins": 399,
+   "mockId": "test-octopus",
+   "liveId": null,
+   "species": "octopus",
+   "byPrice": true
+  },
+  {
+   "name": "未来との遭遇",
+   "names": [
+    "Future Encounter",
+    "Meet the Future",
+    "未来との出会い"
+   ],
+   "coins": 1500,
+   "mockId": "test-orca",
+   "liveId": null,
+   "species": "orca",
    "byPrice": true
   }
  ]
