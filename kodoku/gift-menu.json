@@ -192,9 +192,9 @@
     "Heart Glasses"
    ],
    "coins": 149,
-   "mockId": "test-paraponera",
+   "mockId": "test-orchid",
    "liveId": null,
-   "species": "paraponera",
+   "species": "orchid",
    "byPrice": true
   },
   {
@@ -231,15 +231,6 @@
    "byPrice": true
   },
   {
-   "name": "399コインのギフト",
-   "names": [],
-   "coins": 399,
-   "mockId": "test-orchid",
-   "liveId": null,
-   "species": "orchid",
-   "byPrice": true
-  },
-  {
    "name": "未来との遭遇",
    "names": [
     "Future Encounter",
@@ -254,5 +245,5 @@
   }
  ],
  "follow": "フォローで出す蟲は、ゲームの「⚙ 連携」で選ぶ（最初はカブトムシ。フォローし直しでは出ない）",
- "rev": 8
+ "rev": 9
 }
