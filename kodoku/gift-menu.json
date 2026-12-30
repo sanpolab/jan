@@ -207,8 +207,20 @@
    "liveId": null,
    "species": "oniyanma",
    "byPrice": true
+  },
+  {
+   "name": "列車",
+   "names": [
+    "Train",
+    "電車"
+   ],
+   "coins": 899,
+   "mockId": "test-tagame",
+   "liveId": null,
+   "species": "tagame",
+   "byPrice": true
   }
  ],
  "follow": "フォローで出す蟲は、ゲームの「⚙ 連携」で選ぶ（最初はカブトムシ。フォローし直しでは出ない）",
- "rev": 6
+ "rev": 7
 }
