@@ -236,7 +236,7 @@ try{ const D='{"gem5": {"id": null, "name": "ハートミー", "coins": 1, "ci":
 try{ if(localStorage.getItem('aito_gv')!=='23'){ localStorage.removeItem('aito_gifts'); localStorage.removeItem('aito_gdef'); localStorage.setItem('aito_gv','23'); }   /* 2026-12-29（あいと）：ギフト表を作り直した。ハートミー＝銀5、ローザ＝銀1、ハート199＝金1、コーギー＝銀30、銀河＝銀100、歌うキノコ＝2段目から2、すばらしい！500＝3段目から2、マネーガン＝2倍タイム。赤玉はなし */ }catch(e){}
 /* あいと さんに渡す用（aito）。メダルスター（kuro3）と同じ見た目・確率・段数。ギフトだけちがう：ハートミー＝玉×100、ハートポーズ（100）＝玉×100、ラムネ（200）＝3段目から、マネーガン（500）＝2倍タイム、銀河＝玉×1000。kuro3 を直しても、こちらは自動では変わらない */ 'use strict';
 const cv=document.getElementById('cv'), g=cv.getContext('2d'), stage=document.getElementById('stage');
-const VER='1230-223000';
+const VER='1230-224500';
 let TITLE=true, PAUSE=false; const PENDQ=[];   /* TITLE＝タイトル画面を出しているか、PAUSE＝一時停止中か、PENDQ＝一時停止の間に届いたギフト（再開したら順番に出す） */
 /* ===== クルーン：黒い大理石の皿が5段。玉は皿の上をぐるぐる回って、3つの穴のどれかに落ちる。
    ルビーの穴＝当たり（つぎの段へ）、金の穴＝はずれ。5段ぜんぶ当たりの穴に入ると「大当たり」。視聴者のギフトで玉が増える ===== */
@@ -666,6 +666,8 @@ try{ if(!localStorage.getItem('aito_mg1230')){ localStorage.setItem('aito_mg1230
 try{ if(!localStorage.getItem('aito_mg1230b')){ localStorage.setItem('aito_mg1230b','1'); for(const [o,n] of [['gem10','gem12'],['gem30','gem40'],['gem100','gem150'],['gold5','gold6'],['gold25','gold35']]){ if(TF.map[o] && TF.map[o].name && !(TF.map[n] && TF.map[n].name)){ TF.map[n]=TF.map[o]; } if(TF.map[o] && TF.map[n] && TF.map[n].name) delete TF.map[o]; } localStorage.setItem('aito_gifts',JSON.stringify(TF.map)); } }catch(e){}
 /* 2026-12-30 夜（あいと・新ルール）：ギフト表をまるごと入れかえる（1回だけ）。2027！=銀1、年越しホムパ=銀1600、2027メガネ=金1、年越しスノボ=金25、年越し花火=金60、マネーガン=銀だけ2倍タイム、銀河=金も銀も2倍タイム。前のギフト（ハートミー・ローザ・ハートポーズ・ハート・コーギー・光るクラゲ・ジェット機）は外した */
 try{ if(!localStorage.getItem('aito_ny27g')){ localStorage.setItem('aito_ny27g','1'); for(const k of Object.keys(TF.map)) delete TF.map[k]; Object.assign(TF.map,{gem1:{id:null,name:'2027！',coins:1,alt:['2027!','2027']},gem1600:{id:null,name:'年越しホムパ',coins:1500,alt:['年越しホームパーティー','年越しホームパーティ']},gold1:{id:null,name:'2027メガネ',coins:300,alt:['2027めがね','2027 Glasses','2027Glasses']},gold25:{id:null,name:'年越しスノボ',coins:7000,alt:['年越しスノーボード']},gold60:{id:null,name:'年越し花火',coins:15000,alt:[]},x2:{id:null,name:'マネーガン',coins:500,alt:['Money Gun']},x2g:{id:null,name:'銀河',coins:1000,alt:['Galaxy','ギャラクシー']}}); localStorage.setItem('aito_gifts',JSON.stringify(TF.map)); } }catch(e){}
+/* 2026-12-30 夜（あいと）：ハートミー（1コイン）＝銀の玉5 を足す（1回だけ） */
+try{ if(!localStorage.getItem('aito_ny27h')){ localStorage.setItem('aito_ny27h','1'); if(!(TF.map.gem5 && TF.map.gem5.name)) TF.map.gem5={id:null,name:'ハートミー',coins:1,alt:['Heart Me']}; localStorage.setItem('aito_gifts',JSON.stringify(TF.map)); } }catch(e){}
 /* 2026-12-23（あいと）：ハートポーズとラムネで玉が出ないとのことで、歌うキノコ（99）＝玉×100、サングラス（199）＝3段目から に入れかえた。
    すでに端末に設定が残っていても入れかわるよう、開いた時に1回だけ書きかえる（自分で別のギフトにしていた時は そのまま） */
 /* （2026-12-29：前の入れかえは外した） */
