@@ -1,0 +1,202 @@
+{
+ "rev": 1,
+ "note": "仮のギフト表（2026-12-30）。タコ・ダイオウイカ・シャチは未設定。",
+ "tiers": [
+  {
+   "name": "バラ",
+   "names": [
+    "Rose"
+   ],
+   "coins": 1,
+   "mockId": "test-sardine",
+   "liveId": null,
+   "species": "sardine",
+   "byPrice": true
+  },
+  {
+   "name": "フィンガーハート",
+   "names": [
+    "Finger Heart"
+   ],
+   "coins": 5,
+   "mockId": "test-clown",
+   "liveId": null,
+   "species": "clown",
+   "byPrice": true
+  },
+  {
+   "name": "ローザ",
+   "names": [
+    "Rosa"
+   ],
+   "coins": 10,
+   "mockId": "test-puffer",
+   "liveId": null,
+   "species": "puffer",
+   "byPrice": true
+  },
+  {
+   "name": "香水",
+   "names": [
+    "Perfume"
+   ],
+   "coins": 20,
+   "mockId": "test-lion",
+   "liveId": null,
+   "species": "lion",
+   "byPrice": true
+  },
+  {
+   "name": "ドーナッツ",
+   "names": [
+    "Doughnut",
+    "ドーナツ"
+   ],
+   "coins": 30,
+   "mockId": "test-barracuda",
+   "liveId": null,
+   "species": "barracuda",
+   "byPrice": true
+  },
+  {
+   "name": "天才",
+   "names": [
+    "Genius"
+   ],
+   "coins": 50,
+   "mockId": "test-tuna",
+   "liveId": null,
+   "species": "tuna",
+   "byPrice": true
+  },
+  {
+   "name": "クラッカー",
+   "names": [
+    "Confetti",
+    "Party Popper"
+   ],
+   "coins": 100,
+   "mockId": "test-moray",
+   "liveId": null,
+   "species": "moray",
+   "byPrice": true
+  },
+  {
+   "name": "恋のメガネ",
+   "names": [
+    "Love Glasses",
+    "Heart Glasses"
+   ],
+   "coins": 149,
+   "mockId": "test-shoal",
+   "liveId": null,
+   "species": "shoal",
+   "byPrice": true
+  },
+  {
+   "name": "ハート",
+   "names": [
+    "Hearts",
+    "Heart"
+   ],
+   "coins": 199,
+   "mockId": "test-jelly",
+   "liveId": null,
+   "species": "jelly",
+   "byPrice": true
+  },
+  {
+   "name": "コーギー",
+   "names": [
+    "Corgi"
+   ],
+   "coins": 299,
+   "mockId": "test-pack",
+   "liveId": null,
+   "species": "pack",
+   "byPrice": false
+  },
+  {
+   "name": "グローブ",
+   "names": [
+    "Boxing Gloves",
+    "ボクシンググローブ",
+    "Gloves"
+   ],
+   "coins": 299,
+   "mockId": "test-marlin",
+   "liveId": null,
+   "species": "marlin",
+   "byPrice": false
+  },
+  {
+   "name": "マネーガン",
+   "names": [
+    "Money Gun"
+   ],
+   "coins": 500,
+   "mockId": "test-hammer",
+   "liveId": null,
+   "species": "hammer",
+   "byPrice": true
+  },
+  {
+   "name": "白鳥",
+   "names": [
+    "Swan",
+    "スワン"
+   ],
+   "coins": 699,
+   "mockId": "test-angler",
+   "liveId": null,
+   "species": "angler",
+   "byPrice": true
+  },
+  {
+   "name": "列車",
+   "names": [
+    "Train",
+    "電車"
+   ],
+   "coins": 899,
+   "mockId": "test-diver",
+   "liveId": null,
+   "species": "diver",
+   "byPrice": true
+  },
+  {
+   "name": "ギャラクシー",
+   "names": [
+    "Galaxy",
+    "銀河"
+   ],
+   "coins": 1000,
+   "mockId": "test-white",
+   "liveId": null,
+   "species": "white",
+   "byPrice": true
+  },
+  {
+   "name": "ラブシェルター",
+   "names": [
+    "Love Shelter"
+   ],
+   "coins": 1200,
+   "mockId": "test-oarfish",
+   "liveId": null,
+   "species": "oarfish",
+   "byPrice": true
+  },
+  {
+   "name": "クジラのダイビング",
+   "names": [
+    "Whale Diving"
+   ],
+   "coins": 2150,
+   "mockId": "test-meg",
+   "liveId": null,
+   "species": "meg",
+   "byPrice": true
+  }
+ ]
+}
