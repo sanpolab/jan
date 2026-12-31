@@ -97,7 +97,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}   /* ゲ�
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1231-203000'; document.getElementById('ver').textContent=VER;
+const VER='1231-222000'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 /* 画面の形：ふつうは細い横長（1920×880）。アドレスに full=1 を付けると1画面まるまる（横長の画面なら1920×1080、縦長の画面なら1080×1920。full=yoko / full=tate で決め打ちもできる） */
@@ -125,7 +125,7 @@ const TALL=FULL&&TATE, TALL_Y=(Q('ty')||'0,3.8,7.6').split(',').map(Number), TAL
    玉の色（銀・赤・金）で確率は変えていない */
 /* 2026-12-28 穴の数を変更（メダルスターの指定）：1段目 UP5・リトライ1・ハズレ14、3段目 UP2・宝箱2・ハズレ4。
    確率は「穴1つあたりの当たりやすさ」を前と同じにして、穴の数のぶんだけ変えた：1段目UP 14.25%×5/4、3段目UP 25%×2/3、3段目の宝箱 12.5%×2 */
-const P_T=[{up:.178125,retry:.05,out:.771875},{chest:0,up:.21,out:.79},{up:1/6,chest:.125,out:1-1/6-.125}], ODDS={silver:P_T,red:P_T,gold:P_T,rainbow:P_T}, RL_ODDS={jp:1/5,chest:0};   /* 点検用（銀の玉の時の数字）。本番の抽選は RL_JP を使う */
+const P_T=[{up:.178125,retry:.05,out:.771875},{chest:0,up:.21,out:.79},{up:1/6,chest:.125,out:1-1/6-.125}], ODDS={silver:P_T,red:P_T,gold:P_T,rainbow:P_T}, RL_ODDS={jp:1/3,chest:0};   /* 点検用（銀の玉の時の数字）。本番の抽選は RL_JP を使う */
 const W_TRACK=2.2, BAY=.7, BR=.4, H_DRUM=1.7;
 const KIND={
   out:  {tx:'ハズレ',  c:0x2b2f3a, e:0x11141c, plate:['#f4f4f4','#bfc3cc'], ink:'#14161c'},
@@ -216,7 +216,7 @@ function summitGeo(R,h){ const N=160, pos=[], uv=[], col=[], idx=[], nz=(a,s)=>M
 /* ルーレットの盤：届いた絵を上から貼った、ふちの立ち上がった皿。真ん中が少し高く、仕切りが出っぱっている */
 const SEA_K=Q('sea')?+Q('sea'):9;   /* 雲海は今は使わない（まるまる版は背景が透明なので出さない） */ const RL_R=Q('rr')?+Q('rr'):3.7, RL_SEG=['jp','out','out','out','out'], RL_N=RL_SEG.length;   /* 4段目は5マス（JACKPOT1・ハズレ4。2026-12-31）。絵の真上のマスから時計回り */
 /* 4段目でJACKPOTに止まる確率は、玉の色で決まる：銀10分の1、赤20分の1、金50分の1 */
-const RL_JP={silver:1/5,red:1/5,gold:1/100,rainbow:1/100}; window.__rlJp=t=>RL_JP[t]; window.__rlDrawTest=(t,n)=>{ let j=0; for(let i=0;i<n;i++) if(Math.random()<(RL_JP[t]||RL_JP.silver)) j++; return j; };
+const RL_JP={silver:1/3,red:1/3,gold:1/100,rainbow:1/100}; window.__rlJp=t=>RL_JP[t]; window.__rlDrawTest=(t,n)=>{ let j=0; for(let i=0;i<n;i++) if(Math.random()<(RL_JP[t]||RL_JP.silver)) j++; return j; };
 const rlSegA=i=>Math.PI/2-i*TAU/RL_N;   /* 盤の中での、マスiの真ん中の向き */
 function rouletteBuild(tex){ const G=new THREE.Group(), N=96, prof=[[0,.34],[.1,.34],[.14,.2],[.5,.1],[.78,.04],[.86,.03],[.9,.1],[.93,.2],[1,.22]], pos=[], uv=[], idx=[], P=prof.length;
   for(let i=0;i<=N;i++){ const a=i/N*TAU; for(let j=0;j<P;j++){ const r=prof[j][0]*RL_R, rr=Math.min(prof[j][0],1); pos.push(Math.cos(a)*r,prof[j][1]*RL_R*.5,Math.sin(a)*r); uv.push(.5+Math.cos(a)*rr*.497,.5+Math.sin(a)*rr*.497); } }
