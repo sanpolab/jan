@@ -68,6 +68,7 @@ function findTier(ev){
 }
 // 殿堂入り決勝の回復ギフト（gift-menu.json の heal）。名前がぴったり同じで、単価も合う時だけ
 let HEAL=[]
+const TAP={per:100,n:0,seq:0,id:Date.now().toString(36)}   // タップの数え（gift-menu.json の taps で回数を変えられる。0 で出さない）
 const hallPhase=()=>{try{return window.KodokuHall?window.KodokuHall.state().phase:'normal'}catch{return 'normal'}}
 function healGift(ev){
   const k=ChamCore.norm(ev.giftName||''),t=HEAL.find(t=>mode==='mock'?String(ev.giftId)===t.mockId:k&&[t.gift,...t.names].some(n=>ChamCore.norm(n)===k))
@@ -90,6 +91,18 @@ function handle(raw){
     if(waiting.length>=settings.maxWaiting)return note(row,'見送り','待ちが上限')
     lineUp({eventId:('f:'+ev.userId).slice(0,160),species:sp,name,userId:String(ev.userId).slice(0,80),coins:0,...(pic?{avatar:pic}:{})})
     lastGift=Date.now();note(row,'召喚',LABEL[sp]);pump();state();return
+  }
+  // タップ（いいね）：みんなの合計で数え、100回ごとにアリを1匹。名前は、ちょうど100回目を押した人
+  if(ev.type==='like'){
+    if(!TAP.per)return
+    TAP.n+=Math.min(5000,Math.max(1,Math.floor(ev.count)||1));let made=0
+    while(TAP.n>=TAP.per){
+      TAP.n-=TAP.per
+      if(waiting.filter(w=>w.tap).length>=30)continue      // たまり過ぎると、ギフトの蟲の場所がなくなるため
+      lineUp({eventId:'tap:'+TAP.id+':'+(++TAP.seq),species:'ant',single:true,tap:true,name,userId:String(ev.userId).slice(0,80),coins:0,...(pic?{avatar:pic}:{})});made++
+    }
+    if(made){lastGift=Date.now();note({displayName:ev.displayName,giftId:'',giftName:'タップ'+TAP.per,unitCoins:0,count:made},'召喚','アリ 1匹'+(made>1?' ×'+made:''));pump();state()}
+    return
   }
   if(ev.type!=='gift')return
   // 殿堂入り決勝の戦闘中だけ：指定の1コインギフトは召喚ではなく回復へ。満タン・脱落でも、ほかの蟲や次の試合には回さない
@@ -174,6 +187,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mode==='l
 window.KLive={mode,inject(ev){if(mode==='mock')handle(ev)},get waiting(){return waiting.length},get line(){return waiting.map(w=>w.species)},get summoned(){return summoned},get link(){return link},get opens(){return T.opens},get log(){return LOG.slice()}}
 KLive.ready=fetch('gift-menu.json').then(r=>r.json()).catch(()=>({tiers:[]})).then(m=>{
   HEAL=Array.isArray(m&&m.heal)?m.heal:[]
+  if(Number.isInteger(m&&m.taps)&&m.taps>=0)TAP.per=m.taps
   fileMenu=cleanMenu(m);const rev=Number(m&&m.rev)||0
   if(settings.menu&&(Number(settings.menuRev)||0)!==rev){settings={...settings,menu:null,menuRev:rev};write(settings)}
   fileRev=rev;menu=cleanMenu(settings.menu||fileMenu);if(!menu.tiers.length)menu=fileMenu
@@ -263,8 +277,9 @@ function buildTest(){
     const text=await fetch('mock.jsonl').then(r=>r.text()).catch(()=>'')
     text.trim().split('\n').filter(Boolean).forEach((line,i)=>setTimeout(()=>{try{const m=JSON.parse(line);handle({type:'gift',eventId:String(m.eventId),userId:String(m.userId),displayName:m.name,giftId:String(m.giftId),giftName:'',unitCoins:Number(m.unitCoins),count:Number(m.count)||1})}catch{}},i*200))}})
   const fol=h('button',{textContent:'フォロー',title:'新しい人のフォロー（テスト）。「同じ人」はフォローし直しなので出ないのが正常',onclick:()=>{testSeq++;handle({type:'follow',eventId:'tf-'+Date.now()+'-'+testSeq,userId:'TEST-FOLLOW-'+testSeq,handle:'tf'+testSeq,displayName:TEST_NAMES[testSeq%7]})}})
+  const tapBtn=h('button',{textContent:'タップ100',title:'タップ（いいね）100回（テスト）。アリが1匹出る',onclick:()=>{testSeq++;handle({type:'like',eventId:'tl-'+Date.now()+'-'+testSeq,userId:'TEST-TAP',displayName:'たっぷ',count:100})}})
   const refol=h('button',{textContent:'同じ人がフォロー',onclick:()=>handle({type:'follow',eventId:'tf-'+Date.now()+'-r',userId:'TEST-FOLLOW-SAME',handle:'tfsame',displayName:'おなじ人'})})
-  testBar.replaceChildren(...gifts,combo,fol,refol,demo)
+  testBar.replaceChildren(...gifts,combo,tapBtn,fol,refol,demo)
 }
 
 // ---------- 設定画面 ----------
