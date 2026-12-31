@@ -83,6 +83,7 @@ function handle(raw){
   const ev=rx.accept(raw);if(!ev)return
   const name=Array.from(String(ev.displayName||'').replace(/[\u0000-\u001f\u007f]/g,'').replace(/\s+/g,' ').trim()).slice(0,9).join('').trim()||'ゲスト'
   const pic=(Array.isArray(ev.avatarUrls)?ev.avatarUrls:[]).find(u=>typeof u==='string'&&/^https:\/\/[^\s"'<>]{4,600}$/.test(u))||''   // 贈った人のアイコン
+  if(ev.type==='follow'||ev.type==='gift')met(name,ev.userId,pic)
   if(ev.type==='follow'){
     const sp=SPECIES.includes(settings.follow)?settings.follow:''
     const row={displayName:ev.displayName,giftId:'',giftName:'フォロー',unitCoins:0,count:1}
@@ -125,6 +126,23 @@ function handle(raw){
   }
   lastGift=Date.now()
   note(ev,made?'召喚':'見送り',made?LABEL[tier.species]+(made>1?' ×'+made:'')+(offPrice?'（単価は表'+tier.coins+'）':''):'待ちが上限');pump();state()
+}
+// 補填：ギフトが反応しなかった時に、配信者が手で出す。最近ギフト・フォローが届いた人は名前とアイコンを覚えておき、押すだけで入る
+const PEOPLE=[]
+function met(name,userId,avatar){
+  const i=PEOPLE.findIndex(p=>p.userId===String(userId));if(i>=0)PEOPLE.splice(i,1)
+  PEOPLE.unshift({name,userId:String(userId).slice(0,80),avatar});if(PEOPLE.length>8)PEOPLE.length=8
+}
+let giveSeq=0
+function give(species,raw,count){
+  const name=Array.from(String(raw||'').replace(/[\u0000-\u001f\u007f]/g,'').replace(/\s+/g,' ').trim()).slice(0,9).join('').trim()||'ゲスト'
+  const who=PEOPLE.find(p=>p.name===name),t=menu.tiers.filter(t=>t.species===species).sort((a,b)=>a.coins-b.coins)[0]
+  const n=Math.max(1,Math.min(20,Math.floor(count)||1,settings.maxWaiting-waiting.length))
+  if(waiting.length>=settings.maxWaiting)return '待ちが上限です'
+  for(let k=0;k<n;k++)waiting.unshift({eventId:'fix:'+Date.now().toString(36)+':'+(++giveSeq),species,name,userId:who?who.userId:'FIX-'+name,coins:t?t.coins:0,...(who&&who.avatar?{avatar:who.avatar}:{})})
+  lastGift=Date.now()
+  note({displayName:name,giftId:'',giftName:'補填',unitCoins:t?t.coins:0,count:n},'召喚',LABEL[species]+(n>1?' ×'+n:''));pump();state()
+  return name+' に '+LABEL[species]+(n>1?' を'+n+'回':'')+(waiting.length?'（順番に出ます）':'')
 }
 function lineUp(w){let i=waiting.length;while(i>0&&waiting[i-1].coins<w.coins)i--;waiting.splice(i,0,w)}
 const WHY={loading:'準備中',paused:'停止中',full:'満員',triad:'三つ巴中',trial:'体験中'}
@@ -198,7 +216,7 @@ KLive.ready=fetch('gift-menu.json').then(r=>r.json()).catch(()=>({tiers:[]})).th
 // 視聴者が出した蟲が1匹でも生きている間は、新しい版へ切り替えない（出ている蟲を消さない）
 let RELOAD=false
 setInterval(()=>{if(typeof VER!=='string'||!/^https?:/.test(location.protocol))return;fetch('ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=t.trim();if(/^\d{4}-\d{6}$/.test(t)&&t!==VER)RELOAD=true}).catch(()=>{})},45000)
-setInterval(()=>{if(RELOAD&&hallPhase()==='normal'&&!waiting.length&&!G.state().raid&&!G.state().guests&&!G.state().pending&&Date.now()-lastGift>4000&&!dialog.open)location.reload()},1000)
+setInterval(()=>{if(RELOAD&&hallPhase()==='normal'&&!waiting.length&&!G.state().raid&&!G.state().guests&&!G.state().pending&&Date.now()-lastGift>4000&&!dialog.open&&(givePanel.hidden||main.classList.contains('nobtn')))location.reload()},1000)
 
 // ---------- 画面の部品 ----------
 const h=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const [k,v] of Object.entries(props)){if(k==='class')e.className=v;else if(k.startsWith('on'))e[k]=v;else if(k in e&&k!=='list')e[k]=v;else e.setAttribute(k,v)}e.append(...kids.flat().filter(x=>x!=null&&x!==false));return e}
@@ -210,9 +228,18 @@ document.head.append(h('style',{},`
 #ktools button{padding:.9cqw 1.3cqw;font-size:2.3cqw;opacity:.82}
 #ktest{display:flex;flex-wrap:wrap;gap:.8cqw;margin-bottom:1.4cqw}
 #ktest button{flex:1 0 15%;font-size:2.3cqw;padding:1cqw .4cqw;background:#16251fe6;border-color:#8fcbb488;white-space:nowrap}
-main.nobtn header button:not(#rankOpen),main.nobtn #album,main.nobtn footer>section,main.nobtn #ktools,main.nobtn #ktest{display:none}
+main.nobtn header button:not(#rankOpen),main.nobtn #album,main.nobtn footer>section,main.nobtn #ktools,main.nobtn #ktest,main.nobtn #kgive{display:none}
 main.nobtn footer>section,main.nobtn #offerBar{display:none}
 main.nobtn footer{background:none;padding-top:0}
+#kgive{position:absolute;left:2cqw;right:2cqw;bottom:2cqw;z-index:40;padding:2.4cqw;background:#10140ff2;border:1px solid #b99a5e;border-radius:2.4cqw;font:700 2.9cqw system-ui,sans-serif;color:#fff0d8;text-align:left;max-height:96cqw;overflow:auto}
+#kgive[hidden]{display:none}
+#kgive .r{display:flex;gap:1.4cqw;align-items:center;margin-bottom:1.6cqw;flex-wrap:wrap}
+#kgive input{flex:1;min-width:0;width:auto;background:#0b0e0b;color:#fff3dd;border:1px solid #7c7558;border-radius:1.6cqw;padding:1.8cqw;font:700 3.4cqw system-ui,sans-serif}
+#kgive select{background:#0b0e0b;color:#fff3dd;border:1px solid #7c7558;border-radius:1.6cqw;padding:1.8cqw 1cqw;font:700 3.2cqw system-ui,sans-serif}
+#kgive button{width:auto;padding:1.7cqw 2cqw;font:700 2.7cqw system-ui,sans-serif;border-radius:1.6cqw;background:#1d251df2;color:#fff0d8;border:1px solid #8a7a50}
+#kgive .g{display:grid;grid-template-columns:repeat(4,1fr);gap:1.1cqw}#kgive .g button{padding:1.6cqw .4cqw;line-height:1.25;overflow:hidden}
+#kgive .g small{display:block;font-size:2.3cqw;color:#ffd98f}
+#kgive .m{min-height:3.6cqw;color:#bfe8c6}
 #kset{width:min(96vw,440px);max-height:94dvh;overflow:auto;padding:16px;text-align:left;background:#10140f;color:#fff0d8;border:1px solid #b99a5e;border-radius:14px;font:13px system-ui,sans-serif}
 #kset::backdrop{background:#000a}
 #kset h2{margin:0 0 8px;text-align:center;font:bold 18px serif;color:#ffdf9f}#kset h3{margin:16px 0 6px;font-size:13px;color:#ffd9a6}
@@ -233,7 +260,20 @@ const main=document.querySelector('main'),footer=document.querySelector('footer'
 const badge=h('div',{id:'kstate'});main.append(badge)
 const testBar=h('div',{id:'ktest',hidden:true});footer.prepend(testBar)
 const dialog=h('dialog',{id:'kset'});document.body.append(dialog)
-footer.append(h('div',{id:'ktools'},h('button',{id:'kgear',textContent:'⚙ 連携',onclick:()=>openSettings()}),h('button',{id:'khide',textContent:'✕ 隠す',title:'ボタンを全部隠す。出す時はスペースキー（スマホは画面を2回タップ）',onclick:()=>hideButtons(true)})))
+const givePanel=h('div',{id:'kgive',hidden:true});main.append(givePanel)
+function openGive(){
+  if(!givePanel.hidden){givePanel.hidden=true;return}
+  const who=h('input',{placeholder:'名前（下の人を押すと入ります）',maxLength:20,autocomplete:'off'}),num=h('select',{title:'回数'},[1,2,3,5,10,20].map(n=>h('option',{value:n,textContent:n+'回'}))),msg=h('div',{class:'m'})
+  const list=G.roster.map(r=>{const t=menu.tiers.filter(t=>t.species===r.species).sort((a,b)=>a.coins-b.coins)[0];return {...r,cost:t?t.coins:r.coins||0}}).sort((a,b)=>a.cost-b.cost)
+  givePanel.replaceChildren(
+    h('div',{class:'r'},h('span',{textContent:'補填で虫を出す',style:'flex:1;color:#ffdf9f'}),h('button',{textContent:'✕ 閉じる',onclick:()=>{givePanel.hidden=true}})),
+    h('div',{class:'r'},who,num),
+    PEOPLE.length?h('div',{class:'r'},PEOPLE.map(p=>h('button',{textContent:p.name,onclick:()=>{who.value=p.name}}))):'',
+    h('div',{class:'g'},list.map(r=>h('button',{title:r.label,onclick:e=>{e.currentTarget.blur();msg.textContent='✓ '+give(r.species,who.value,Number(num.value));num.value='1'}},h('span',{textContent:r.label}),h('small',{textContent:r.cost+'コイン'})))),
+    msg)
+  givePanel.hidden=false
+}
+footer.append(h('div',{id:'ktools'},h('button',{id:'kgiveBtn',textContent:'🎁 補填',title:'ギフトが反応しなかった人に、虫を手で出す',onclick:()=>openGive()}),h('button',{id:'kgear',textContent:'⚙ 連携',onclick:()=>openSettings()}),h('button',{id:'khide',textContent:'✕ 隠す',title:'ボタンを全部隠す。出す時はスペースキー（スマホは画面を2回タップ）',onclick:()=>hideButtons(true)})))
 function state(){
   const on=mode==='live'&&link==='on'
   badge.dataset.on=on||mode==='mock'?1:0
