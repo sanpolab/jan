@@ -4391,7 +4391,7 @@ three/build/three.module.js:
    * SPDX-License-Identifier: MIT
    *)
 */
-</script><script>const VER='0101-042152' // 版の番号（ver.txt と同じにする）
+</script><script>const VER='0101-043016' // 版の番号（ver.txt と同じにする）
 
 const $=s=>document.getElementById(s),obs=location.hash=='#obs',tiers=['海賊王','四皇','七武海','ルーキー'],colors=['#ffdb76','#ff987e','#b5e3ff','#e3c596'],tier=i=>i<1?0:i<5?1:i<12?2:3,slots=[],cards=new Map(),labels=['黒髭の嵐','紅の凪','鉄腕','白狼','黒蝶','カイ','銀牙','ルナ','隼','アレン','レイ','琥珀','海斗','アオ','ハル','紅蓮','みか','カナ','ベル','リク','ユウ','蒼','ニコ','ソラ']
 // Inlaid rank bars, with an opaque centre behind each title.
@@ -4525,7 +4525,7 @@ slots.forEach((p,i)=>{
  if(!i){p[0]=38.65;p[2]=22.7}
 })
 const portrait="none";let real=obs||localStorage.btMode==='1',ws,ac,sound=true,db,seen=new Set(),combos=new Map()
-function load(fresh=false){db=(!fresh&&JSON.parse(localStorage['bt4'+real]||'null'))||{list:real?[]:labels.map((name,i)=>({name,id:'d'+i,pic:i,v:[3200,1980,1540,1200,920,790,650,590,485,400,355,310,270,220,198,162,145,122,99,80,60,40,20,10][i],seq:i,l:0})),followers:[],seq:25};refreshBoard();draw()}
+function load(fresh=false){db=(!fresh&&JSON.parse(localStorage['bt4'+real]||'null'))||{list:real?[]:labels.map((name,i)=>({name,id:'d'+i,pic:i,v:1,seq:i,l:0})),followers:[],seq:25};refreshBoard();draw()}
 function draw(){
 sum.textContent=db.list.reduce((a,p)=>a+p.v,0).toLocaleString()
 for(let [id,a] of cards)if(!db.list.some(p=>p.id===id)){cards.delete(id);a.animate([{opacity:1},{transform:'translateY(180%) rotate(36deg)',opacity:0}],400).onfinish=()=>a.remove()}
@@ -4918,7 +4918,9 @@ function previewRank(k){
 if(real)return alert('デモに戻ってください')
 pending=[];retiring=[];recent.clear();show=null;note=null;last=-10;moves.clear();panel.close()
 load(true)
-add('demoGuest',['白夜のレイ','緋の海風','月影','白夜のレイ'][k],[5000,1700,700,10][k])}
+// 最初の海賊は全員1ベリー。見本の演出がその階級に入るよう、上の何人かだけ3ベリーにしてから足す
+db.list.slice(0,[0,1,5,18][k]).forEach(p=>p.v=3);cache.clear();draw()
+add('demoGuest',['白夜のレイ','緋の海風','月影','白夜のレイ'][k],[5000,2,2,2][k])}
 function fxAudio(ctx,start=0,loss=true,k=0){
 function noise(at,len,hz,vol){let b=ctx.createBuffer(1,Math.floor(len*ctx.sampleRate),ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(hz>2000?.3+.7*rnd(i>>9):1)
 let n=ctx.createBufferSource(),f=ctx.createBiquadFilter(),v=ctx.createGain();n.buffer=b;f.frequency.value=hz;n.connect(f).connect(v).connect(ctx.destination);let t=start+at;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(vol,t+.04);v.gain.exponentialRampToValueAtTime(.001,t+len);n.start(t)}
