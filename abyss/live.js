@@ -53,7 +53,9 @@ function findTier(ev){
     const price=mode==='mock'?[]:menu.tiers.filter(t=>t.byPrice&&ev.unitCoins===t.coins)
     return price.length===1?{tier:price[0]}:{reason:'未登録'}
   }
-  const hit=same.filter(t=>ev.unitCoins===t.coins)
+  let hit=same.filter(t=>ev.unitCoins===t.coins)
+  // 「マネーガン」と「…（マネーガン以外）」のように一部だけ重なる段があっても、名前がぴったり同じ段を優先する
+  if(hit.length>1){const k=ChamCore.norm(ev.giftName),just=hit.filter(t=>k&&[t.name,...t.names].some(n=>ChamCore.norm(n)===k));if(just.length===1)hit=just}
   if(!hit.length&&mode!=='mock'){
     // 名前（または登録したID）がぴったり同じ段が1つだけなら、届いた単価が表と違っていても召喚する（値段の変更や表の書きまちがいで無反応にしない）。
     // 「Rose Hand」と「Rose」のような一部だけ同じ名前は、単価が合わない限り出さない
@@ -67,6 +69,13 @@ function findTier(ev){
   }
   if(hit.length>1)return {reason:'表が重複'}
   return {tier:hit[0]}
+}
+// 殿堂入り決勝の回復ギフト（gift-menu.json の heal）。名前がぴったり同じで、単価も合う時だけ
+let HEAL=[]
+const hallPhase=()=>{try{return window.AbyssHall?window.AbyssHall.state().phase:'normal'}catch{return 'normal'}}
+function healGift(ev){
+  const k=ChamCore.norm(ev.giftName||''),t=HEAL.find(t=>mode==='mock'?String(ev.giftId)===t.mockId:k&&[t.gift,...t.names].some(n=>ChamCore.norm(n)===k))
+  return t&&ev.unitCoins===t.coins?t.gift:''
 }
 function note(ev,result,detail){LOG.unshift({name:ev.displayName||'',giftId:ev.giftId,giftName:ev.giftName||'',unitCoins:ev.unitCoins,count:ev.count||1,result,detail});if(LOG.length>40)LOG.length=40;drawLog()}
 
@@ -86,7 +95,24 @@ function handle(raw){
     lineUp({eventId:('f:'+ev.userId).slice(0,160),species:sp,name,coins:0,avatar:pic})
     lastGift=Date.now();note(row,'召喚',LABEL[sp]);pump();state();return
   }
+  // タップ（いいね）：届いた増分だけをゲームへ渡す。100回で割る・余り・待ちはゲームの中（taps.js）で数える
+  if(ev.type==='like'){
+    if(!G.tap)return
+    const r=G.tap({count:Math.max(1,Math.floor(ev.count)||1),eventId:('like-'+ev.eventId).slice(0,160)})
+    if(r.ok&&r.earned){lastGift=Date.now();note({displayName:'みんなのタップ',giftId:'',giftName:'タップ100',unitCoins:0,count:r.earned},'召喚','イワシ 1匹'+(r.earned>1?' ×'+r.earned:''))}
+    return
+  }
   if(ev.type!=='gift')return
+  // 殿堂入り決勝の戦闘中だけ：指定の1コインギフトは召喚ではなく回復へ。満タン・脱落でも、ほかの生き物や次の試合には回さない
+  const cure=hallPhase()==='fight'&&healGift(ev)
+  if(cure){
+    const n=Math.max(1,ev.count||1),from=(ev.total||n)-n
+    const id=(ev.streakId!=null&&!ev.loose&&!ev.noId?'h:'+ev.streakId+'#'+from+'-'+(from+n):ev.noId||ev.loose?'hl:'+(++looseSeq)+':'+Date.now().toString(36):'he:'+ev.eventId).slice(0,160)
+    const r=window.AbyssHall.heal({gift:cure,coins:1,count:n,eventId:id})
+    lastGift=Date.now()
+    note(ev,r.ok?'回復':'見送り',r.ok?r.name+' ＋'+r.healed+(r.healed<n?'（満タン）':''):r.reason==='duplicate'?'同じ通知':'回復の相手は脱落')
+    return state()
+  }
   const {tier,reason,offPrice}=findTier(ev)
   if(!tier)return note(ev,'保留',reason)
   const fresh=Math.max(1,ev.count||1),units=settings.perGift?fresh:1,first=(ev.total||fresh)-fresh
@@ -99,7 +125,7 @@ function handle(raw){
   note(ev,made?'召喚':'見送り',made?LABEL[tier.species]+(made>1?' ×'+made:'')+(offPrice?'（単価は表'+tier.coins+'）':''):'待ちが上限');pump();state()
 }
 function lineUp(w){let i=waiting.length;while(i>0&&waiting[i-1].coins<w.coins)i--;waiting.splice(i,0,w)}
-const WHY={loading:'準備中',paused:'停止中',full:'満員'}
+const WHY={loading:'準備中',paused:'停止中',full:'満員',triad:'三つ巴中'}
 let lastPump=0
 function pump(){
   const now=performance.now()
@@ -158,6 +184,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mode==='l
 // ---------- 外から見える窓口（テスト・点検用） ----------
 window.KLive=window.ALive={mode,inject(ev){if(mode==='mock')handle(ev)},get waiting(){return waiting.length},get line(){return waiting.map(w=>w.species)},get summoned(){return summoned},get link(){return link},get opens(){return T.opens},get log(){return LOG.slice()}}
 KLive.ready=fetch('gift-menu.json').then(r=>r.json()).catch(()=>({tiers:[]})).then(m=>{
+  HEAL=Array.isArray(m&&m.heal)?m.heal:[]
   fileMenu=cleanMenu(m);const rev=Number(m&&m.rev)||0
   if(settings.menu&&(Number(settings.menuRev)||0)!==rev){
     // ギフト表が新しくなった時：設定画面で登録したギフトIDと別名、自分で足した段は引きつぎ、残りは新しい表にする
@@ -175,7 +202,7 @@ KLive.ready=fetch('gift-menu.json').then(r=>r.json()).catch(()=>({tiers:[]})).th
 // ---------- 自動更新（待ちも予約も演出もなく、10分ギフトが来ていない時だけ。出ている生き物をなるべく消さない） ----------
 let RELOAD=false
 setInterval(()=>{if(typeof VER!=='string'||!/^https?:/.test(location.protocol))return;fetch('ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=t.trim();if(/^\d{4}-\d{6}$/.test(t)&&t!==VER)RELOAD=true}).catch(()=>{})},45000)
-setInterval(()=>{const st=G.state();if(RELOAD&&!waiting.length&&!st.pending&&!st.reserved&&!st.movie&&Date.now()-lastGift>600000&&!dialog.open)location.reload()},1000)
+setInterval(()=>{const st=G.state();if(RELOAD&&hallPhase()==='normal'&&!G.state().taps?.pending&&!waiting.length&&!st.pending&&!st.reserved&&!st.movie&&Date.now()-lastGift>600000&&!dialog.open)location.reload()},1000)
 
 // ---------- 画面の部品 ----------
 const h=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const [k,v] of Object.entries(props)){if(k==='class')e.className=v;else if(k.startsWith('on'))e[k]=v;else if(k in e&&k!=='list')e[k]=v;else e.setAttribute(k,v)}e.append(...kids.flat().filter(x=>x!=null&&x!==false));return e}
@@ -265,8 +292,9 @@ function buildTest(){
     const text=await fetch('mock.jsonl').then(r=>r.text()).catch(()=>'')
     text.trim().split('\n').filter(Boolean).forEach((line,i)=>setTimeout(()=>{try{const m=JSON.parse(line);handle({type:'gift',eventId:String(m.eventId),userId:String(m.userId),displayName:m.name,giftId:String(m.giftId),giftName:'',unitCoins:Number(m.unitCoins),count:Number(m.count)||1})}catch{}},i*200))}})
   const fol=h('button',{textContent:'フォロー',title:'新しい人のフォロー（テスト）。「同じ人」はフォローし直しなので出ないのが正常',onclick:()=>{testSeq++;handle({type:'follow',eventId:'tf-'+Date.now()+'-'+testSeq,userId:'TEST-FOLLOW-'+testSeq,handle:'tf'+testSeq,displayName:TEST_NAMES[testSeq%7]})}})
+  const tapBtn=h('button',{textContent:'タップ100',title:'タップ（いいね）100回（テスト）。イワシが1匹出る',onclick:()=>{testSeq++;handle({type:'like',eventId:'tl-'+Date.now()+'-'+testSeq,userId:'TEST-TAP',displayName:'たっぷ',count:100})}})
   const refol=h('button',{textContent:'同じ人がフォロー',onclick:()=>handle({type:'follow',eventId:'tf-'+Date.now()+'-r',userId:'TEST-FOLLOW-SAME',handle:'tfsame',displayName:'おなじ人'})})
-  testBar.replaceChildren(...gifts,combo,fol,refol,demo)
+  testBar.replaceChildren(...gifts,combo,tapBtn,fol,refol,demo)
 }
 
 // ---------- 設定画面 ----------
@@ -279,7 +307,7 @@ function drawLog(){
   const box=dialog.querySelector('.logs');if(!box||!draft)return
   if(!LOG.length){box.replaceChildren(h('p',{textContent:'まだ届いていません。'}));return}
   box.replaceChildren(...LOG.slice(0,12).map(x=>{
-    const row=h('div',{class:'log'},h('span',{class:x.result==='召喚'?'ok':'held',textContent:x.result+(x.detail?'：'+x.detail:'')}),
+    const row=h('div',{class:'log'},h('span',{class:x.result==='召喚'||x.result==='回復'?'ok':'held',textContent:x.result+(x.detail?'：'+x.detail:'')}),
       h('span',{textContent:Array.from(x.name).slice(0,10).join('')+' ／ '+(x.giftName||'名前なし')+' ／ '+x.unitCoins+'コイン ×'+x.count}))
     if(mode==='live'&&x.result==='保留'){
       const pick=h('select',{},h('option',{value:'',textContent:'このギフトを入れる段…'}),...draft.menu.tiers.map((t,i)=>h('option',{value:i,textContent:t.name+'（'+t.coins+'）→'+LABEL[t.species]})))

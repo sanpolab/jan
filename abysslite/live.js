@@ -53,7 +53,9 @@ function findTier(ev){
     const price=mode==='mock'?[]:menu.tiers.filter(t=>t.byPrice&&ev.unitCoins===t.coins)
     return price.length===1?{tier:price[0]}:{reason:'未登録'}
   }
-  const hit=same.filter(t=>ev.unitCoins===t.coins)
+  let hit=same.filter(t=>ev.unitCoins===t.coins)
+  // 「マネーガン」と「…（マネーガン以外）」のように一部だけ重なる段があっても、名前がぴったり同じ段を優先する
+  if(hit.length>1){const k=ChamCore.norm(ev.giftName),just=hit.filter(t=>k&&[t.name,...t.names].some(n=>ChamCore.norm(n)===k));if(just.length===1)hit=just}
   if(!hit.length&&mode!=='mock'){
     // 名前（または登録したID）がぴったり同じ段が1つだけなら、届いた単価が表と違っていても召喚する（値段の変更や表の書きまちがいで無反応にしない）。
     // 「Rose Hand」と「Rose」のような一部だけ同じ名前は、単価が合わない限り出さない

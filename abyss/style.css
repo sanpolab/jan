@@ -301,3 +301,6 @@ main.demo #movieControls:not([hidden]){left:1%;width:98%;gap:1.7cqw}
 #album{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 #zones button{font-size:2.15cqw!important;letter-spacing:0;line-height:1.3;padding:0;min-width:0}#zones #gacha:before{display:none}#zones #bloop{color:#72f9ff}#zones #mantis_shrimp{color:#ffbe66}
 #zones #mantis_shrimp{font-size:1.86cqw!important;white-space:nowrap}
+
+#hall21{position:absolute;top:14.95%;left:4%;width:92%;height:3%;color:#ffe5a2;background:linear-gradient(90deg,transparent,#001327eb 15%,#001327eb 85%,transparent);font:bold 2.88cqw serif;white-space:nowrap;overflow:hidden;pointer-events:auto;border:0}
+main.entering #hall21,main.demo #hall21{display:none}

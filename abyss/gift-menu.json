@@ -265,5 +265,34 @@
    "species": "bloop",
    "byPrice": true
   }
+ ],
+ "heal": [
+  {
+   "gift": "バラ",
+   "coins": 1,
+   "names": [
+    "Rose",
+    "ローズ",
+    "薔薇"
+   ],
+   "mockId": "test-sardine"
+  },
+  {
+   "gift": "TikTok",
+   "coins": 1,
+   "names": [
+    "TikTok",
+    "ティックトック"
+   ],
+   "mockId": "test-heal-tiktok"
+  },
+  {
+   "gift": "GG",
+   "coins": 1,
+   "names": [
+    "GG"
+   ],
+   "mockId": "test-heal-gg"
+  }
  ]
 }
