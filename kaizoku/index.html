@@ -4391,7 +4391,7 @@ three/build/three.module.js:
    * SPDX-License-Identifier: MIT
    *)
 */
-</script><script>const VER='0101-040913' // 版の番号（ver.txt と同じにする）
+</script><script>const VER='0101-042152' // 版の番号（ver.txt と同じにする）
 
 const $=s=>document.getElementById(s),obs=location.hash=='#obs',tiers=['海賊王','四皇','七武海','ルーキー'],colors=['#ffdb76','#ff987e','#b5e3ff','#e3c596'],tier=i=>i<1?0:i<5?1:i<12?2:3,slots=[],cards=new Map(),labels=['黒髭の嵐','紅の凪','鉄腕','白狼','黒蝶','カイ','銀牙','ルナ','隼','アレン','レイ','琥珀','海斗','アオ','ハル','紅蓮','みか','カナ','ベル','リク','ユウ','蒼','ニコ','ソラ']
 // Inlaid rank bars, with an opaque centre behind each title.
@@ -5027,7 +5027,7 @@ function start(){
  try{s=ws=new WebSocket(url)}catch{ws=null;return}
  s.onopen=()=>{why='';draw()}
  s.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{stat.bad++;return}try{if(m&&(m.event==='error'||m.error)){let x=m.data||m;why='（'+hush((x.code!=null?x.code+' ':'')+(x.message||x.error||''))+'）'}receive(m)}catch(err){stat.bad++}}
- s.onclose=e=>{if(ws===s){ws=null;if(src==='tiktool'){let r=String(e.reason||'').toLowerCase();why=/not currently live|not live|offline/.test(r)?'（いまは配信していないようです）':/expired|trial/.test(r)?'（キーの期限が切れています）':/limit|too many|concurrent/.test(r)?'（同時につなげる数の上限です）':/key|auth|forbidden|invalid/.test(r)?'（キーがちがうようです）':e.reason?'（'+hush(e.reason)+'）':why}else why='（TikFinityを起動してください）';draw();setTimeout(()=>{if(real&&localStorage.btLink==='1')start()},3000)}}
+ s.onclose=e=>{if(ws===s){ws=null;if(src==='tiktool'){let r=String(e.reason||'').toLowerCase();why=/not currently live|not live|offline/.test(r)?'（いまは配信していないようです）':/expired|trial/.test(r)?'（キーの期限が切れています）':/limit|too many|concurrent/.test(r)?'（同時につなげる数の上限です）':/key|auth|forbidden|invalid/.test(r)?'（キーがちがうようです）':e.reason?'（'+hush(e.reason)+'）':why}else why='（TikFinityを起動してください）';draw();let m=/retry after (\d+)\s*s/i.exec(String(e.reason||'')+' '+why),wait=src==='tiktool'?(m?Math.min(900,+m[1]+3)*1000:/配信していない/.test(why)?60000:15000):3000;setTimeout(()=>{if(real&&localStorage.btLink==='1')start()},wait)}}
  draw()
 }
 function stop(){let s=ws;ws=null;s?.close();localStorage.btLink='0';draw()}
