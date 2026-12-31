@@ -66,6 +66,13 @@ function findTier(ev){
   if(hit.length>1)return {reason:'表が重複'}
   return {tier:hit[0]}
 }
+// 殿堂入り決勝の回復ギフト（gift-menu.json の heal）。名前がぴったり同じで、単価も合う時だけ
+let HEAL=[]
+const hallPhase=()=>{try{return window.KodokuHall?window.KodokuHall.state().phase:'normal'}catch{return 'normal'}}
+function healGift(ev){
+  const k=ChamCore.norm(ev.giftName||''),t=HEAL.find(t=>mode==='mock'?String(ev.giftId)===t.mockId:k&&[t.gift,...t.names].some(n=>ChamCore.norm(n)===k))
+  return t&&ev.unitCoins===t.coins?t.gift:''
+}
 function note(ev,result,detail){LOG.unshift({name:ev.displayName||'',giftId:ev.giftId,giftName:ev.giftName||'',unitCoins:ev.unitCoins,count:ev.count||1,result,detail});if(LOG.length>40)LOG.length=40;drawLog()}
 
 // ---------- 待機列 → ゲーム ----------
@@ -85,6 +92,16 @@ function handle(raw){
     lastGift=Date.now();note(row,'召喚',LABEL[sp]);pump();state();return
   }
   if(ev.type!=='gift')return
+  // 殿堂入り決勝の戦闘中だけ：指定の1コインギフトは召喚ではなく回復へ。満タン・脱落でも、ほかの蟲や次の試合には回さない
+  const cure=hallPhase()==='fight'&&healGift(ev)
+  if(cure){
+    const n=Math.max(1,ev.count||1),from=(ev.total||n)-n
+    const id=(ev.streakId!=null&&!ev.loose&&!ev.noId?'h:'+ev.streakId+'#'+from+'-'+(from+n):ev.noId||ev.loose?'hl:'+(++looseSeq)+':'+Date.now().toString(36):'he:'+ev.eventId).slice(0,160)
+    const r=window.KodokuHall.heal({gift:cure,coins:1,count:n,eventId:id})
+    lastGift=Date.now()
+    note(ev,r.ok?'回復':'見送り',r.ok?r.name+' ＋'+r.healed+(r.healed<n?'（満タン）':''):r.reason==='duplicate'?'同じ通知':'回復の相手は脱落')
+    return state()
+  }
   const {tier,reason,offPrice}=findTier(ev)
   if(!tier)return note(ev,'保留',reason)
   const fresh=Math.max(1,ev.count||1),units=settings.perGift?fresh:1,first=(ev.total||fresh)-fresh
@@ -156,6 +173,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mode==='l
 // ---------- 外から見える窓口（テスト・点検用） ----------
 window.KLive={mode,inject(ev){if(mode==='mock')handle(ev)},get waiting(){return waiting.length},get line(){return waiting.map(w=>w.species)},get summoned(){return summoned},get link(){return link},get opens(){return T.opens},get log(){return LOG.slice()}}
 KLive.ready=fetch('gift-menu.json').then(r=>r.json()).catch(()=>({tiers:[]})).then(m=>{
+  HEAL=Array.isArray(m&&m.heal)?m.heal:[]
   fileMenu=cleanMenu(m);const rev=Number(m&&m.rev)||0
   if(settings.menu&&(Number(settings.menuRev)||0)!==rev){settings={...settings,menu:null,menuRev:rev};write(settings)}
   fileRev=rev;menu=cleanMenu(settings.menu||fileMenu);if(!menu.tiers.length)menu=fileMenu
@@ -166,7 +184,7 @@ KLive.ready=fetch('gift-menu.json').then(r=>r.json()).catch(()=>({tiers:[]})).th
 // 視聴者が出した蟲が1匹でも生きている間は、新しい版へ切り替えない（出ている蟲を消さない）
 let RELOAD=false
 setInterval(()=>{if(typeof VER!=='string'||!/^https?:/.test(location.protocol))return;fetch('ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=t.trim();if(/^\d{4}-\d{6}$/.test(t)&&t!==VER)RELOAD=true}).catch(()=>{})},45000)
-setInterval(()=>{if(RELOAD&&!waiting.length&&!G.state().raid&&!G.state().guests&&!G.state().pending&&Date.now()-lastGift>4000&&!dialog.open)location.reload()},1000)
+setInterval(()=>{if(RELOAD&&hallPhase()==='normal'&&!waiting.length&&!G.state().raid&&!G.state().guests&&!G.state().pending&&Date.now()-lastGift>4000&&!dialog.open)location.reload()},1000)
 
 // ---------- 画面の部品 ----------
 const h=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const [k,v] of Object.entries(props)){if(k==='class')e.className=v;else if(k.startsWith('on'))e[k]=v;else if(k in e&&k!=='list')e[k]=v;else e.setAttribute(k,v)}e.append(...kids.flat().filter(x=>x!=null&&x!==false));return e}
@@ -259,7 +277,7 @@ function drawLog(){
   const box=dialog.querySelector('.logs');if(!box||!draft)return
   if(!LOG.length){box.replaceChildren(h('p',{textContent:'まだ届いていません。'}));return}
   box.replaceChildren(...LOG.slice(0,12).map(x=>{
-    const row=h('div',{class:'log'},h('span',{class:x.result==='召喚'?'ok':'held',textContent:x.result+(x.detail?'：'+x.detail:'')}),
+    const row=h('div',{class:'log'},h('span',{class:x.result==='召喚'||x.result==='回復'?'ok':'held',textContent:x.result+(x.detail?'：'+x.detail:'')}),
       h('span',{textContent:Array.from(x.name).slice(0,10).join('')+' ／ '+(x.giftName||'名前なし')+' ／ '+x.unitCoins+'コイン ×'+x.count}))
     if(mode==='live'&&x.result==='保留'){
       const pick=h('select',{},h('option',{value:'',textContent:'このギフトを入れる段…'}),...draft.menu.tiers.map((t,i)=>h('option',{value:i,textContent:t.name+'（'+t.coins+'）→'+LABEL[t.species]})))

@@ -249,5 +249,35 @@
   }
  ],
  "follow": "フォローで出す蟲は、ゲームの「⚙ 連携」で選ぶ（最初はカブトムシ。フォローし直しでは出ない）",
- "rev": 10
+ "rev": 10,
+ "heal": [
+  {
+   "gift": "バラ",
+   "coins": 1,
+   "names": [
+    "Rose",
+    "ローズ",
+    "薔薇"
+   ],
+   "mockId": "test-ant"
+  },
+  {
+   "gift": "スノーハート",
+   "coins": 1,
+   "names": [
+    "Snow Heart",
+    "Snowheart",
+    "雪のハート"
+   ],
+   "mockId": "test-heal-snow"
+  },
+  {
+   "gift": "GG",
+   "coins": 1,
+   "names": [
+    "GG"
+   ],
+   "mockId": "test-heal-gg"
+  }
+ ]
 }
