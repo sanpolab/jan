@@ -329,7 +329,7 @@ requestAnimationFrame(tick)
 // ============================================================================
 ;(function(){
 'use strict'
-const VER='0101-003603'
+const VER='0101-004246'
 const Q=new URLSearchParams(location.search),CLEAN=Q.get('clean')==='1'
 const KEY='mikuji.live.v13b',CKEY='mikuji.cloud.v13'
 const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v&&typeof v==='object'?v:d}catch(e){return d}}
@@ -449,7 +449,7 @@ const tapNum=v=>{const n=Math.floor(Number(v));return Number.isFinite(n)&&n>=0?M
 let tapPer=saved.tapPer==null?DEFAULT_TAP:tapNum(saved.tapPer),tapN=0
 let source=['tikfinity','tiktool'].includes(saved.source)?saved.source:'none'   // 一度に1系統だけ
 let tapLock=!!saved.tapLock
-// 軽量モード（ノートパソコン用）：背景のぼかしと影を外し、描く回数を1秒24回におさえる。抽選・音・動画・進行は同じ
+// 軽量モード（ノートパソコン用）：背景のぼかしを外し、描く回数を1秒24回におさえる。抽選・音・動画・進行は同じ
 let lite=Q.get('lite')==='1'||(Q.get('lite')!=='0'&&!!saved.lite)
 const applyLite=()=>document.documentElement.classList.toggle('mklite',lite)
 {const raf=window.requestAnimationFrame.bind(window);let last=0
@@ -569,7 +569,7 @@ document.head.append(h('style',{},`
 #mkaudio p{margin-top:14px;line-height:1.7}
 #mkops{position:fixed;left:8px;bottom:8px;z-index:60;max-width:min(46vw,300px);padding:8px 10px;border-radius:10px;background:#000c;color:#fff4d4;font:600 12px/1.6 system-ui,sans-serif;letter-spacing:0;text-align:left;pointer-events:none;white-space:pre-line}
 #mkops[hidden]{display:none}
-.mklite #scene,.mklite #paper,.mklite #paper.gold,.mklite .gold .flap,.mklite .gold #right{filter:none!important}
+.mklite #scene{filter:none!important}
 `))
 const isUI=t=>!!(t&&t.closest&&t.closest('#mkset,#mkaudio,#mkops'))
 applyLite()
@@ -692,7 +692,7 @@ function paint(){
     h('div',{class:'row'},tb('🔊 音声を有効化（参拝は始まりません）',()=>{audioPrepare(true);setTimeout(checkAudio,150)})),
     h('label',{class:'row'},h('input',{type:'checkbox',checked:!!draft.tapLock,onchange:e=>draft.tapLock=e.target.checked}),h('span',{style:'flex:1;white-space:normal',textContent:'画面のタップ・数字キーでは参拝を始めない（ギフトだけで動かす）'})),
 
-    h('label',{class:'row'},h('input',{type:'checkbox',checked:!!draft.lite,onchange:e=>draft.lite=e.target.checked}),h('span',{style:'flex:1;white-space:normal',textContent:'軽量モード（ノートパソコン用。背景のぼかしと影を外し、動きを少し軽くする）'})),
+    h('label',{class:'row'},h('input',{type:'checkbox',checked:!!draft.lite,onchange:e=>draft.lite=e.target.checked}),h('span',{style:'flex:1;white-space:normal',textContent:'軽量モード（ノートパソコン用。背景のぼかしを外し、動きを少し軽くする）'})),
     h('h3',{textContent:'届いたギフト（新しい順）'}),h('p',{class:'sum'}),h('div',{class:'logs'}),
 
     h('h3',{textContent:'模擬テスト（実ギフトは使いません。本番と同じ道を通します）'}),
