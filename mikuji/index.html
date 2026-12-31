@@ -329,7 +329,7 @@ requestAnimationFrame(tick)
 // ============================================================================
 ;(function(){
 'use strict'
-const VER='0101-010841'
+const VER='0101-011705'
 const Q=new URLSearchParams(location.search),CLEAN=Q.get('clean')==='1'
 const KEY='mikuji.live.v13b',CKEY='mikuji.cloud.v13'
 const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v&&typeof v==='object'?v:d}catch(e){return d}}
@@ -573,11 +573,17 @@ document.head.append(h('style',{},`
 #mkaudio[hidden]{display:none}
 #mkaudio button{cursor:pointer;font:bold 22px system-ui,sans-serif;padding:20px 34px;border-radius:16px;border:2px solid #e8bd65;background:#7d1706;color:#fff4d4;box-shadow:0 6px 24px #000a}
 #mkaudio p{margin-top:14px;line-height:1.7}
-#mkops{position:fixed;left:8px;bottom:8px;z-index:60;max-width:min(46vw,300px);padding:8px 10px;border-radius:10px;background:#000c;color:#fff4d4;font:600 12px/1.6 system-ui,sans-serif;letter-spacing:0;text-align:left;pointer-events:none;white-space:pre-line}
+#mkops{position:fixed;left:8px;bottom:60px;z-index:60;max-width:min(46vw,300px);padding:8px 10px;border-radius:10px;background:#000c;color:#fff4d4;font:600 12px/1.6 system-ui,sans-serif;letter-spacing:0;text-align:left;pointer-events:none;white-space:pre-line}
 #mkops[hidden]{display:none}
+#mkbar{position:fixed;left:8px;bottom:8px;z-index:45;max-width:calc(100vw - 16px);flex-wrap:wrap-reverse;display:flex;gap:6px;align-items:center;font:700 13px system-ui,sans-serif;letter-spacing:0;cursor:auto}
+#mkbar[hidden]{display:none}
+#mkbar span,#mkbar button{height:40px;display:flex;align-items:center;padding:0 12px;border-radius:10px;background:#120a0eee;color:#fff4d4;border:1px solid #e8bd6599;white-space:nowrap}
+#mkbar button{cursor:pointer;font:inherit}
+#mkbar button:active{transform:scale(.95)}
+#mkbar .on{color:#9df0b0;border-color:#5fd08a}#mkbar .wait{color:#ffd98a}#mkbar .off{color:#ff9d8a;border-color:#e0705c}
 .mklite #scene{filter:none!important}
 `))
-const isUI=t=>!!(t&&t.closest&&t.closest('#mkset,#mkaudio,#mkops'))
+const isUI=t=>!!(t&&t.closest&&t.closest('#mkset,#mkaudio,#mkops,#mkbar'))
 applyLite()
 // 追加した部品の上でのクリック・キー入力は、ゲームの onpointerdown / onkeydown（＝参拝の開始）へ伝えない
 function fence(el){for(const n of ['pointerdown','pointerup','mousedown','touchstart','keydown','keyup','click'])el.addEventListener(n,e=>e.stopPropagation())}
@@ -629,12 +635,28 @@ function drawOps(){
 }
 setInterval(drawOps,500)
 
+// ---------- 画面の左下：つながっているかの表示・設定ボタン・隠すボタン ----------
+// 「隠す」を押すと全部消える。もう一度出す時はスペースキー（設定は F2 でいつでも開く）。?clean=1 の時は最初から出さない
+let barHidden=CLEAN||Q.get('bar')==='0'
+const barState=h('span',{}),bar=h('div',{id:'mkbar',hidden:barHidden},barState,
+  h('button',{type:'button',textContent:'⚙ 設定',onclick:()=>openSettings()}),
+  h('button',{type:'button',textContent:'✕ 隠す',title:'ボタンを全部隠す。出す時はスペースキー',onclick:()=>{barHidden=true;bar.hidden=true}}))
+fence(bar);document.body.append(bar)
+function drawBar(){
+  const st=source==='none'?'off':source==='tiktool'&&!cloudReady()?'off':link==='on'?'on':link==='wait'?'wait':'off'
+  const name=source==='none'?'':source==='tiktool'?'TikTool ':'TikFinity '
+  const t=source==='none'?'✕ つなぎ先が未設定':source==='tiktool'&&!cloudReady()?'✕ キーが未入力':st==='on'?'● '+name+'つながっています':st==='wait'?'○ '+name+'つないでいます…':'✕ '+name+'つながっていません'+(source==='tiktool'?why:'')
+  if(barState.textContent!==t)barState.textContent=t
+  barState.className=st
+}
+
 // ---------- 設定画面 ----------
 dialog=h('dialog',{id:'mkset'});fence(dialog);document.body.append(dialog)
 let draft=null,msg=''
 const keyNote=k=>k?'いま入っているキー：'+k.length+'文字 ／ 最後の4文字「'+k.slice(-4)+'」':'キーはまだ入っていません。'
 function openSettings(){draft={gifts:copy(gifts),tapPer,source,tapLock,lite,cloud:{user:CLOUD.user||'',key:CLOUD.key||''}};msg='';paint();if(!dialog.open)dialog.showModal()}
 function drawState(){
+  drawBar()
   const e=dialog&&dialog.querySelector('.state');if(!e)return
   e.textContent='つなぎ先：'+(source==='none'?'':srcName()+'　')+linkText()+(source==='tiktool'&&link!=='on'&&said?'　｜　相手の返事：'+said:'')+'　／　音：'+(audioOK()?'ON':'まだ')
 }
@@ -673,7 +695,7 @@ function paint(){
   const radio=(v,text)=>h('label',{class:'row'},h('input',{type:'radio',name:'mksrc',checked:draft.source===v,onchange:()=>{draft.source=v;paint()}}),h('span',{textContent:text}))
   dialog.replaceChildren(...[
     h('h2',{textContent:'神使みくじ　ギフト連携の設定'}),
-    h('p',{},h('small',{textContent:'この画面は F2 キー、またはアドレスの最後に ?set=1 を付けると出ます。配信の画面には出ません。（'+VER+'）'})),
+    h('p',{},h('small',{textContent:'この画面は、左下の「⚙ 設定」か F2 キーで出ます。左下のボタンは「✕ 隠す」で消え、スペースキーでまた出ます。（'+VER+'）'})),
     h('p',{class:'state'}),h('p',{class:'wait'}),
     msg?h('p',{class:'warn',textContent:msg}):null,
 
@@ -732,6 +754,7 @@ function save(){
 
 // ---------- キーとタップの見張り（ゲームの onpointerdown / onkeydown より先に見る） ----------
 window.addEventListener('keydown',e=>{
+  if(e.key===' '&&!isUI(e.target)&&barHidden&&!CLEAN&&!dialog.open&&cover.hidden){e.preventDefault();e.stopImmediatePropagation();barHidden=false;bar.hidden=false;return}
   if(e.key==='F2'){e.preventDefault();e.stopImmediatePropagation();if(dialog.open)dialog.close();else openSettings();return}
   // 設定画面や「音声を有効化」が出ている間は、どのキーでも参拝を始めない。ふだんは、スペースキーだけ止める（数字キー1〜8のテストは使える）
   if(!isUI(e.target)&&(dialog.open||!cover.hidden||(tapLock&&(!e.key||e.key===' '))))e.stopImmediatePropagation()
@@ -741,7 +764,7 @@ window.addEventListener('pointerdown',e=>{if(!isUI(e.target)&&(tapLock||dialog.o
 // ---------- 外から見える窓口（点検用。キーは出さない） ----------
 window.MikujiLive={ver:VER,inject:m=>handleMessage(m),mock:m=>handleMessage(m,{mock:true}),mockGift,open:openSettings,reconnect:connect,enableAudio:()=>audioPrepare(true),
   get link(){return link},get source(){return source},get gifts(){return copy(gifts)},get tap(){return {per:tapPer,n:tapN}},get log(){return LOG.slice()},get stats(){return copy(stats)},get waiting(){return q.length},get audio(){return audioOK()},get lite(){return lite}}
-connect();drawOps()
+connect();drawOps();drawBar()
 const PHONE=(()=>{try{return matchMedia('(pointer:coarse)').matches}catch(e){return false}})()
 if(Q.get('set')==='1'||(!CLEAN&&Q.get('set')!=='0'&&((PHONE&&source==='none')||(source==='tiktool'&&!cloudReady())))){openSettings();if(source==='tiktool'&&!cloudReady()){msg='TikTool のユーザー名とキーを入れて「保存」を押すと、つながります（最初の1回だけ）。';paint()}}
 })()
