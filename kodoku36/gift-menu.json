@@ -1,0 +1,283 @@
+{
+ "note": "ギフトと蟲の対応表。ギフトの名前（別名）と1個のコイン数の両方が合った時だけ召喚する。ゲームの「⚙ 連携」で変えた内容は、その端末に保存される（このファイルは最初の表）。",
+ "tiers": [
+  {
+   "name": "バラ",
+   "names": [
+    "Rose",
+    "ローズ"
+   ],
+   "coins": 1,
+   "species": "ant",
+   "mockId": "test-ant",
+   "byPrice": true
+  },
+  {
+   "name": "ハートミー",
+   "names": [
+    "Heart Me"
+   ],
+   "coins": 1,
+   "species": "hornet",
+   "mockId": "test-heartme",
+   "byPrice": false
+  },
+  {
+   "name": "フィンガーハート",
+   "names": [
+    "Finger Heart",
+    "指ハート"
+   ],
+   "coins": 5,
+   "species": "earwig",
+   "mockId": "test-earwig",
+   "byPrice": true
+  },
+  {
+   "name": "ローザ",
+   "names": [
+    "Rosa"
+   ],
+   "coins": 10,
+   "species": "mantis",
+   "mockId": "test-mantis",
+   "byPrice": true
+  },
+  {
+   "name": "香水",
+   "names": [
+    "Perfume"
+   ],
+   "coins": 20,
+   "species": "kabuto",
+   "mockId": "test-kabuto",
+   "byPrice": true
+  },
+  {
+   "name": "ドーナッツ",
+   "names": [
+    "Doughnut",
+    "Donut",
+    "ドーナツ"
+   ],
+   "coins": 30,
+   "species": "stag",
+   "mockId": "test-stag",
+   "byPrice": true
+  },
+  {
+   "name": "天才",
+   "names": [
+    "Genius"
+   ],
+   "coins": 50,
+   "species": "hornet",
+   "mockId": "test-hornet",
+   "byPrice": true
+  },
+  {
+   "name": "クラッカー",
+   "names": [
+    "Confetti",
+    "Party Popper",
+    "パーティーポッパー"
+   ],
+   "coins": 100,
+   "species": "tarantula",
+   "mockId": "test-tarantula",
+   "byPrice": true
+  },
+  {
+   "name": "コーギー",
+   "names": [
+    "Corgi"
+   ],
+   "coins": 299,
+   "species": "scolopendra",
+   "mockId": "test-scolopendra",
+   "byPrice": true
+  },
+  {
+   "name": "マネーガン",
+   "names": [
+    "Money Gun",
+    "マネーガン",
+    "銭銃"
+   ],
+   "coins": 500,
+   "species": "scorpio",
+   "mockId": "test-scorpio",
+   "byPrice": true
+  },
+  {
+   "name": "ギャラクシー",
+   "names": [
+    "Galaxy",
+    "銀河"
+   ],
+   "coins": 1000,
+   "species": "hercules",
+   "mockId": "test-hercules",
+   "byPrice": true
+  },
+  {
+   "name": "15コインのギフト",
+   "names": [],
+   "coins": 15,
+   "species": "frog",
+   "mockId": "test-frog",
+   "byPrice": true
+  },
+  {
+   "name": "帽子と口ひげ",
+   "names": [
+    "Hat and Mustache",
+    "帽子とひげ",
+    "帽子と口髭"
+   ],
+   "coins": 99,
+   "species": "gila",
+   "mockId": "test-gila",
+   "byPrice": true
+  },
+  {
+   "name": "トラベルウィズユー",
+   "names": [
+    "Travel with You",
+    "Travel With You",
+    "travelwithyou",
+    "travelwithme",
+    "Travel with Me",
+    "トラベルウィズミー"
+   ],
+   "coins": 999,
+   "species": "giraffa",
+   "mockId": "test-giraffa",
+   "byPrice": true
+  },
+  {
+   "name": "ラブシェルター",
+   "names": [
+    "Love Shelter"
+   ],
+   "coins": 1200,
+   "species": "ricky",
+   "mockId": "test-ricky",
+   "byPrice": true
+  },
+  {
+   "name": "クジラのダイビング",
+   "names": [
+    "Whale Diving",
+    "Whale diving",
+    "クジラダイビング"
+   ],
+   "coins": 2150,
+   "species": "viper",
+   "mockId": "test-viper",
+   "byPrice": true
+  },
+  {
+   "name": "199コインのギフト",
+   "names": [],
+   "coins": 199,
+   "species": "gacha199",
+   "mockId": "test-gacha",
+   "byPrice": true
+  },
+  {
+   "name": "恋のメガネ",
+   "names": [
+    "Love Glasses",
+    "Heart Glasses"
+   ],
+   "coins": 149,
+   "mockId": "test-orchid",
+   "liveId": null,
+   "species": "orchid",
+   "byPrice": true
+  },
+  {
+   "name": "白鳥",
+   "names": [
+    "Swan",
+    "スワン"
+   ],
+   "coins": 699,
+   "mockId": "test-oniyanma",
+   "liveId": null,
+   "species": "oniyanma",
+   "byPrice": true
+  },
+  {
+   "name": "列車",
+   "names": [
+    "Train",
+    "電車"
+   ],
+   "coins": 899,
+   "mockId": "test-tagame",
+   "liveId": null,
+   "species": "tagame",
+   "byPrice": true
+  },
+  {
+   "name": "サンゴ",
+   "names": [
+    "Coral",
+    "珊瑚",
+    "さんご"
+   ],
+   "coins": 499,
+   "mockId": "test-geji",
+   "liveId": null,
+   "species": "geji",
+   "byPrice": true
+  },
+  {
+   "name": "未来との遭遇",
+   "names": [
+    "Future Encounter",
+    "Meet the Future",
+    "未来との出会い"
+   ],
+   "coins": 1500,
+   "mockId": "test-queen",
+   "liveId": null,
+   "species": "queen",
+   "byPrice": true
+  }
+ ],
+ "follow": "フォローで出す蟲は、ゲームの「⚙ 連携」で選ぶ（最初はカブトムシ。フォローし直しでは出ない）",
+ "rev": 10,
+ "heal": [
+  {
+   "gift": "バラ",
+   "coins": 1,
+   "names": [
+    "Rose",
+    "ローズ",
+    "薔薇"
+   ],
+   "mockId": "test-ant"
+  },
+  {
+   "gift": "スノーハート",
+   "coins": 1,
+   "names": [
+    "Snow Heart",
+    "Snowheart",
+    "雪のハート"
+   ],
+   "mockId": "test-heal-snow"
+  },
+  {
+   "gift": "GG",
+   "coins": 1,
+   "names": [
+    "GG"
+   ],
+   "mockId": "test-heal-gg"
+  }
+ ]
+}
