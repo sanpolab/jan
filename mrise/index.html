@@ -97,7 +97,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}   /* ゲ�
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1231-200000'; document.getElementById('ver').textContent=VER;
+const VER='1231-203000'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 /* 画面の形：ふつうは細い横長（1920×880）。アドレスに full=1 を付けると1画面まるまる（横長の画面なら1920×1080、縦長の画面なら1080×1920。full=yoko / full=tate で決め打ちもできる） */
@@ -422,7 +422,7 @@ function stepBall(c,dt){ const ball=c.m, beam=c.bm, T=TIER[c.k]; c.t+=dt;
     c.a=c.loc+S.wa[c.k]; const RL=build.rl, u=clamp(c.t/1.6,0,1), e=u*u*(3-2*u); c.rho=lerp(T.r-PIN(c.k),0,e); c.y=lerp(T.y+BR,RL.position.y+3.2,e); RL.visible=false;   /* ルーレットは映像のあとで初めて見せる */
     if(c.t>=1.5){ GATES[c.k][c.hi].hot=false; RL.visible=false; ball.visible=false; c.ph='rlvid'; c.t=0; S.vidDone=false; S.vidMark=(S.vidMark||0)+1;
       /* ルーレット登場の映像を全画面で流す。流せない時（読みこみ失敗など）は飛ばして先へ進む */
-      const v=$('vid'); if(window.__frozen||Q('novid')||c.nov){ S.vidDone=true; } else { v.style.display='block'; try{ v.pause(); }catch(e){} v.currentTime=0; v.muted=true; window.__vidMuted=true; sfx('rlin',1,2);   /* 映像は音なしなら止められずに流れる。音は効果音と同じ所から鳴らす */ v.onended=()=>{ S.vidDone=true; }; v.onerror=()=>{ S.vidDone=true; }; const pr=v.play(); if(pr&&pr.catch) pr.catch(()=>{ v.muted=true; window.__vidMuted=true; const p2=v.play(); if(p2&&p2.catch) p2.catch(()=>{ S.vidDone=true; }); }); } } }
+      const v=$('vid'); if(window.__frozen||Q('novid')){ S.vidDone=true; } else { v.style.display='block'; try{ v.pause(); }catch(e){} v.currentTime=0; v.muted=true; window.__vidMuted=true; sfx('rlin',1,2);   /* 映像は音なしなら止められずに流れる。音は効果音と同じ所から鳴らす */ v.onended=()=>{ S.vidDone=true; }; v.onerror=()=>{ S.vidDone=true; }; const pr=v.play(); if(pr&&pr.catch) pr.catch(()=>{ v.muted=true; window.__vidMuted=true; const p2=v.play(); if(p2&&p2.catch) p2.catch(()=>{ S.vidDone=true; }); }); } } }
   else if(c.ph==='rlvid'){ if(S.vidDone || c.t>18){ const v=$('vid'); v.pause(); v.style.display='none'; const RL=build.rl; RL.visible=true; RL.scale.setScalar(1); ball.visible=true; S.flash=1;
       const rr0=Math.random(), rk=rr0<(RL_JP[c.type]||RL_JP.silver)?'jp':'out', seg=(c.force&&c.force[3]!==undefined)?c.force[3]:pick(RL_SEG.map((x,i)=>x===rk?i:-1).filter(i=>i>=0)), R=S.rl={seg,t:0,w0:rand(6.5,8),Tb:RL_T*.68};
       /* 盤の回り方（だんだんおそくなる）を先に決めて、止まった時にねらいのマスが手前に来るようにする */
@@ -546,8 +546,8 @@ window.remoteCmdSeen=()=>remoteCmd.seen||{}; window.__gift=(gname,coins,user,n,t
 /* リモコンからの合図（2倍タイムの開始・停止）。アドレスに room= がある時だけ */
 function remoteCmd(m){ if(!m || m.a!=='cmd') return; const id=String(m.t||''); remoteCmd.seen=remoteCmd.seen||{}; if(id){ if(remoteCmd.seen[id]) return; remoteCmd.seen[id]=1; } if(m.t && Date.now()-m.t>20000) return; const c=String(m.c||''); if(c==='x2') startX2(60); else if(c==='x2off') stopX2(); else if(/^spd:[0-9.]{1,4}$/.test(c)) setSpd(+c.slice(4));
   else if(/^lite:[0-3a]$/.test(c)) setLite(c.slice(5));
-  else if(c.startsWith('ball:')){ const t=c.slice(5); if(BALL[t]) addBalls(t==='gold'?2:1,t,'テスト',t==='gold'?2:0,t==='rainbow'?TIER.length:0); }
-  else if(c.startsWith('rain10|')){ const old=new Set(S.q); addBalls(10,'rainbow',c.slice(7).trim().slice(0,20)||'だれか',0,TIER.length); S.q.filter(o=>!old.has(o)).slice(1).forEach(o=>{ o.nov=1; }); }   /* 映像は1個目だけ */   /* 虹の玉10個（名前つき）。4段目のルーレットから1個ずつ。割り込んでいちばん前に並ぶ */
+  else if(c.startsWith('ball:')){ const t=c.slice(5); if(BALL[t]) addBalls(t==='gold'?2:1,t,'テスト',t==='gold'?2:0); }
+  else if(c.startsWith('rain10|')) addBalls(10,'rainbow',c.slice(7).trim().slice(0,20)||'だれか');   /* 虹の玉10個（名前つき）。1段目からいっぺんに。割り込んでいちばん前に並ぶ */
   else if(/^f[1-4]$/.test(c)){ addBalls(1,'silver','テスト'); S.q[S.q.length-1].force=c==='f4'?['retry']:c==='f3'?['up','up','up',0]:c==='f2'?['up','up','up']:['up','up','chest']; }
   else if(c.startsWith('gift:')){ const a=c.slice(5).split('|'); window.__gift(a[0],+a[1]||0,'テスト',1); } }
 if(ROOM){ try{ new BroadcastChannel('mrisec_'+ROOM).onmessage=e=>remoteCmd(e.data); }catch(e){} const conn=h=>{ let es; try{ es=new EventSource('https://'+h+'/mrc'+ROOM+'/sse'); }catch(e){ return; } es.onmessage=e=>{ try{ const d=JSON.parse(e.data); if(d && d.message) remoteCmd(JSON.parse(d.message)); }catch(_){} }; es.onerror=()=>{ if(es.readyState===2) setTimeout(()=>conn(h),5000); }; }; ['ntfy.sh','ntfy.envs.net','ntfy.adminforge.de'].forEach(conn); }
