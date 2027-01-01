@@ -70,6 +70,10 @@ function note(ev,result,detail){LOG.unshift({name:ev.displayName||'',giftId:ev.g
 
 // ---------- 待機列 → ゲーム ----------
 // 1口ごとに、届け直されても変わらない番号を付ける（連投は「連投の番号＋何個目」）。ゲーム側でも同じ番号は2度出ない。
+// 大当たり：バラ1個ごと・タップ100回ごとに 0.01%（1万回に1回）で、アリの代わりにパラポネラが1匹出る
+const LUCKY={rate:.0001,species:'paraponera'}
+const lucky=sp=>sp==='ant'&&SPECIES.includes(LUCKY.species)&&Math.random()<LUCKY.rate
+const luckyNote=(ev,giftName)=>note({displayName:ev.displayName,giftId:ev.giftId||'',giftName,unitCoins:ev.unitCoins||0,count:1},'召喚','★大当たり★ パラポネラ（0.01%）')
 function handle(raw){
   if(mode==='demo')return
   const ev=rx.accept(raw);if(!ev)return
@@ -89,13 +93,15 @@ function handle(raw){
   const {tier,reason,offPrice}=findTier(ev)
   if(!tier)return note(ev,'保留',reason)
   const fresh=Math.max(1,ev.count||1),units=settings.perGift?fresh:1,first=(ev.total||fresh)-fresh
-  let made=0
+  let made=0,wins=0
   for(let n=1;n<=units&&waiting.length<settings.maxWaiting;n++){
     const id=ev.streakId!=null&&!ev.loose&&!ev.noId?'s:'+ev.streakId+'#'+(first+n):ev.noId||ev.loose?'l:'+(++looseSeq)+':'+Date.now().toString(36):'e:'+ev.eventId+'#'+n
-    lineUp({eventId:id.slice(0,160),species:tier.species,name,userId:String(ev.userId).slice(0,80),coins:tier.coins,...(pic?{avatar:pic}:{})});made++
+    const win=tier.coins===1&&lucky(tier.species)
+    lineUp({eventId:id.slice(0,160),species:win?LUCKY.species:tier.species,name,userId:String(ev.userId).slice(0,80),coins:win?149:tier.coins,...(pic?{avatar:pic}:{})});if(win)wins++;else made++
   }
   lastGift=Date.now()
-  note(ev,made?'召喚':'見送り',made?LABEL[tier.species]+(made>1?' ×'+made:'')+(offPrice?'（単価は表'+tier.coins+'）':''):'待ちが上限');pump();state()
+  for(let k=0;k<wins;k++)luckyNote(ev,ev.giftName||'')
+  if(made||!wins)note(ev,made?'召喚':'見送り',made?LABEL[tier.species]+(made>1?' ×'+made:'')+(offPrice?'（単価は表'+tier.coins+'）':''):'待ちが上限');pump();state()
 }
 // 補填：ギフトが反応しなかった時に、配信者が手で出す。最近ギフト・フォローが届いた人は名前とアイコンを覚えておき、押すだけで入る
 const PEOPLE=[]
