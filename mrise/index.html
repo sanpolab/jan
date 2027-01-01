@@ -97,7 +97,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}   /* ゲ�
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='0101-210000'; document.getElementById('ver').textContent=VER;
+const VER='0102-024000'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 /* 画面の形：ふつうは細い横長（1920×880）。アドレスに full=1 を付けると1画面まるまる（横長の画面なら1920×1080、縦長の画面なら1080×1920。full=yoko / full=tate で決め打ちもできる） */
@@ -508,8 +508,8 @@ setInterval(x2UI,250);
 const nrm=x=>{ let t=String(x||''); try{ t=t.normalize('NFKC'); }catch(e){} return t.toLowerCase().replace(/[\s　_\-・.!！'’]/g,''); };
 const GIFTS=[
   {k:'red',coin:99,  names:['折り鶴','おりづる','折鶴','papercrane','origamicrane'], has:['折り鶴','折鶴','鶴','crane'], mul:10},   /* 折り鶴（99コイン）：赤玉10発 */
-  {k:'gold',coin:4888, names:['子猫のレオン','こねこのレオン','仔猫のレオン','leonthekitten'], has:['レオン','leon'], mul:30},   /* 子猫のレオン（4888コイン）：金の玉30発 */
-  {k:'gold',coin:899,  names:['列車','train'], has:['列車','train'], mul:5},   /* 列車（899コイン）：金の玉5発、1段目から */
+  {k:'rainbow',coin:4888, names:['子猫のレオン','こねこのレオン','仔猫のレオン','leonthekitten'], has:['レオン','leon'], mul:50},   /* 子猫のレオン（4888コイン）：虹の玉50発（2027-01-02） */
+  {k:'rainbow',coin:899,  names:['列車','train'], has:['列車','train'], mul:5},   /* 列車（899コイン）：虹の玉5発（2027-01-02）、1段目から */
   {k:'red',coin:299, names:['コーギー','コーギ','corgi'], has:['コーギ','corgi'], mul:50},   /* コーギー（299コイン）：赤玉50発 */
   {k:'silver',coin:1,   names:['ハートミー','ハトミ','heartme'], has:[], mul:10},   /* ハートミー（1コイン）：銀の玉10発（2027-01-01。1人分の10発がいっぺんに出て、人ごとに順番） */
   {k:'red',   coin:500, names:['マネーガン','moneygun'], has:['マネー','money'], mul:100},   /* マネーガン（500コイン）：赤玉100発（2026-12-30） */
