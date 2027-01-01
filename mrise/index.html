@@ -97,7 +97,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}   /* ゲ�
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='0101-204500'; document.getElementById('ver').textContent=VER;
+const VER='0101-210000'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 /* 画面の形：ふつうは細い横長（1920×880）。アドレスに full=1 を付けると1画面まるまる（横長の画面なら1920×1080、縦長の画面なら1080×1920。full=yoko / full=tate で決め打ちもできる） */
@@ -381,7 +381,8 @@ const DC=Q('dc')?+Q('dc'):.45, SINK=Q('sink')?+Q('sink'):.25;   /* DC＝山の�
 const WSPD=Q('ws')?+Q('ws'):.34;   /* 穴の輪が回る速さ（1段目） */
 /* 新しい版が出ていたら、玉と玉の間で読みこみ直す。待ちの玉と2倍タイムの残りは、この画面の中におぼえておいて、読みこみ直したあとに戻す（待ちがたまっていても更新できる） */
 function saveReload(){ try{ sessionStorage.setItem('mrise_q',JSON.stringify({t:Date.now(),x2:S.x2||0,q:S.q.slice(0,4000).map(o=>[o.type,o.by,o.pair||0,o.startK||0])})); }catch(e){} location.reload(); }
-function next(){ if((S.balls&&S.balls.length) || S.winT>0) return; if(RELOAD && !window.__frozen){ RELOAD=false; saveReload(); return; } if(!S.q.length) return; const c=S.q.shift(), cs=[c]; while(c.type!=='silver' && cs.length<GMAX && S.q[0] && S.q[0].type!=='silver' && (c.startK||0)<TIER.length && (S.q[0].startK||0)===(c.startK||0)) cs.push(S.q.shift());   /* 2026-12-30：銀の玉だけは1個ずつ出す（前の玉が終わってから次）。赤と金は最大50発までいっぺん */   /* 待っている玉は、色や人がちがっても、いっぺんに最大30発までレーンに出す */   /* 同じ組の玉（金の2発、コーギーの5発・10発）は、まとめて同じレーンに出す */ cs.forEach((b,i)=>{ b.m=BALLS[i]; b.bm=BEAMS[i]; b.m.material=ballMat[b.type]; b.m.visible=!i; b.m.scale.setScalar(1); }); S.balls=cs; S.cur=c; if((c.startK||0)>=TIER.length){ const k=TIER.length-1, ups=TIER[k].holes.map((h,i)=>h==='up'?i:-1).filter(i=>i>=0), hi=pick(ups); S.balls=[c]; cs.slice(1).reverse().forEach(b=>S.q.unshift(b)); Object.assign(c,{k,kind:'up',hi,loc:GATES[k][hi].a,ph:'rlup',t:0,sq:-1,off:0,idx:0,seenK:k,a:GATES[k][hi].a+S.wa[k],rho:TIER[k].r-PIN(k),y:TIER[k].y+BR}); GATES[k][hi].hot=true; pop('UP!','#ff3050'); hud(); return; }   /* 4段目スタート（虹の玉）：レーンは通らず、3段目のUPの穴から光の柱で山頂のルーレットへ */ startGroup(cs,c.startK||0); }
+function next(){ if((S.balls&&S.balls.length) || S.winT>0) return; if(RELOAD && !window.__frozen){ RELOAD=false; saveReload(); return; } if(!S.q.length) return; const c=S.q.shift(), cs=[c]; while(c.type==='silver' && cs.length<10 && S.q[0] && S.q[0].type==='silver' && S.q[0].by===c.by && (c.startK||0)<TIER.length && (S.q[0].startK||0)===(c.startK||0)) cs.push(S.q.shift());   /* 2027-01-01：銀の玉は、同じ人の10発までをいっぺんに出す。ちがう人の玉はまぜず、1人ずつ順番 */
+    while(c.type!=='silver' && cs.length<GMAX && S.q[0] && S.q[0].type!=='silver' && (c.startK||0)<TIER.length && (S.q[0].startK||0)===(c.startK||0)) cs.push(S.q.shift());   /* 2026-12-30：赤と金は最大50発までいっぺん */   /* 待っている玉は、色や人がちがっても、いっぺんに最大30発までレーンに出す */   /* 同じ組の玉（金の2発、コーギーの5発・10発）は、まとめて同じレーンに出す */ cs.forEach((b,i)=>{ b.m=BALLS[i]; b.bm=BEAMS[i]; b.m.material=ballMat[b.type]; b.m.visible=!i; b.m.scale.setScalar(1); }); S.balls=cs; S.cur=c; if((c.startK||0)>=TIER.length){ const k=TIER.length-1, ups=TIER[k].holes.map((h,i)=>h==='up'?i:-1).filter(i=>i>=0), hi=pick(ups); S.balls=[c]; cs.slice(1).reverse().forEach(b=>S.q.unshift(b)); Object.assign(c,{k,kind:'up',hi,loc:GATES[k][hi].a,ph:'rlup',t:0,sq:-1,off:0,idx:0,seenK:k,a:GATES[k][hi].a+S.wa[k],rho:TIER[k].r-PIN(k),y:TIER[k].y+BR}); GATES[k][hi].hot=true; pop('UP!','#ff3050'); hud(); return; }   /* 4段目スタート（虹の玉）：レーンは通らず、3段目のUPの穴から光の柱で山頂のルーレットへ */ startGroup(cs,c.startK||0); }
 function pop(tx,col){ const p=$('pop'); p.innerHTML=tx==='UP!'?'<img src="./img/up.webp" style="height:300px">':tx==='RETRY'?'<img src="./img/retry.webp" style="height:300px">':'<img src="./img/p_out.webp" style="height:200px">'; p.style.color=col; p.classList.remove('show'); void p.offsetWidth; p.classList.add('show'); }
 function lamp(k,hi,v){ const g=GATES[k][hi]; if(g.kind!=='out') g.gl.opacity=Math.min(1,v*.3); }
 function update(dt){ S.t+=dt; const HOLD=S.winT>0 && !S.winMini && (S.balls||[]).some(b=>b.ph==='run'||b.ph==='in');   /* おめでとうが出ている間は、まだレーンにいる玉と輪を止めて待つ */ { const c0=S.cur, on=(c0&&c0.k>=SEA_K&&!/^rl(vid|win|end)?$/.test(c0.ph))?1:0; if(S.seaOn!==on){ S.seaOn=on; $('sea').style.opacity=on; } } if(S.flash>0){ S.flash=Math.max(0,S.flash-dt*2.2); $('flash').style.opacity=S.flash*S.flash; } for(let i=0;i<TGRP.length;i++){ S.wa[i]+=S.ww[i]*(HOLD?0:dt); TGRP[i].rotation.y=-S.wa[i]; } 
@@ -510,7 +511,7 @@ const GIFTS=[
   {k:'gold',coin:4888, names:['子猫のレオン','こねこのレオン','仔猫のレオン','leonthekitten'], has:['レオン','leon'], mul:30},   /* 子猫のレオン（4888コイン）：金の玉30発 */
   {k:'gold',coin:899,  names:['列車','train'], has:['列車','train'], mul:5},   /* 列車（899コイン）：金の玉5発、1段目から */
   {k:'red',coin:299, names:['コーギー','コーギ','corgi'], has:['コーギ','corgi'], mul:50},   /* コーギー（299コイン）：赤玉50発 */
-  {k:'silver',coin:1,   names:['ハートミー','ハトミ','heartme'], has:[], mul:10},   /* ハートミー（1コイン）：銀の玉10発（2027-01-01。1個ずつ出る） */
+  {k:'silver',coin:1,   names:['ハートミー','ハトミ','heartme'], has:[], mul:10},   /* ハートミー（1コイン）：銀の玉10発（2027-01-01。1人分の10発がいっぺんに出て、人ごとに順番） */
   {k:'red',   coin:500, names:['マネーガン','moneygun'], has:['マネー','money'], mul:100},   /* マネーガン（500コイン）：赤玉100発（2026-12-30） */
 ];
 for(const g of GIFTS){ g.names=g.names.map(nrm); g.has=g.has.map(nrm); }
