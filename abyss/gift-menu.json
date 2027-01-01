@@ -275,16 +275,24 @@
     "ローズ",
     "薔薇"
    ],
-   "mockId": "test-sardine"
+   "mockId": "test-sardine",
+   "ids": [
+    "5655"
+   ]
   },
   {
-   "gift": "TikTok",
+   "gift": "びっくりした魚",
    "coins": 1,
    "names": [
-    "TikTok",
-    "ティックトック"
+    "Suprised Fish",
+    "Surprised Fish",
+    "Surprise Fish",
+    "Suprise Fish",
+    "びっくり魚",
+    "ビックリした魚"
    ],
-   "mockId": "test-heal-tiktok"
+   "ids": [],
+   "mockId": "test-heal-fish"
   },
   {
    "gift": "GG",
@@ -292,7 +300,10 @@
    "names": [
     "GG"
    ],
-   "mockId": "test-heal-gg"
+   "mockId": "test-heal-gg",
+   "ids": [
+    "6064"
+   ]
   }
  ]
 }

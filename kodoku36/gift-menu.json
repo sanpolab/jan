@@ -259,17 +259,24 @@
     "ローズ",
     "薔薇"
    ],
-   "mockId": "test-ant"
+   "mockId": "test-ant",
+   "ids": [
+    "5655"
+   ]
   },
   {
-   "gift": "スノーハート",
+   "gift": "びっくりした魚",
    "coins": 1,
    "names": [
-    "Snow Heart",
-    "Snowheart",
-    "雪のハート"
+    "Suprised Fish",
+    "Surprised Fish",
+    "Surprise Fish",
+    "Suprise Fish",
+    "びっくり魚",
+    "ビックリした魚"
    ],
-   "mockId": "test-heal-snow"
+   "ids": [],
+   "mockId": "test-heal-fish"
   },
   {
    "gift": "GG",
@@ -277,7 +284,10 @@
    "names": [
     "GG"
    ],
-   "mockId": "test-heal-gg"
+   "mockId": "test-heal-gg",
+   "ids": [
+    "6064"
+   ]
   }
  ],
  "taps": 100

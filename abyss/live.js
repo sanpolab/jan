@@ -74,7 +74,7 @@ function findTier(ev){
 let HEAL=[]
 const hallPhase=()=>{try{return window.AbyssHall?window.AbyssHall.state().phase:'normal'}catch{return 'normal'}}
 function healGift(ev){
-  const k=ChamCore.norm(ev.giftName||''),t=HEAL.find(t=>mode==='mock'?String(ev.giftId)===t.mockId:k&&[t.gift,...t.names].some(n=>ChamCore.norm(n)===k))
+  const k=ChamCore.norm(ev.giftName||''),t=HEAL.find(t=>mode==='mock'?String(ev.giftId)===t.mockId:(t.ids||[]).includes(String(ev.giftId))||k&&[t.gift,...t.names].some(n=>ChamCore.norm(n)===k))
   return t&&ev.unitCoins===t.coins?t.gift:''
 }
 function note(ev,result,detail){LOG.unshift({name:ev.displayName||'',giftId:ev.giftId,giftName:ev.giftName||'',unitCoins:ev.unitCoins,count:ev.count||1,result,detail});if(LOG.length>40)LOG.length=40;drawLog()}
