@@ -1,0 +1,60 @@
+#hall37{display:none}main.final37 footer{display:none}
+main.final37 #hall37{display:block;position:absolute;bottom:0;left:0;width:100%;background:linear-gradient(0deg,#080906 70%,#131106e6 91%,transparent);padding:6cqw 2.5cqw 3cqw;text-align:center}
+#hall37 h3{margin:0 0 1.4cqw;font:900 4.3cqw serif;color:#ffe0a1}
+#hall37 h3 span{font:600 3.1cqw system-ui;color:#fcebd1}
+#hall37 .seats37{display:grid;grid-template-columns:repeat(3,1fr);gap:1.3cqw}
+#hall37 section{display:flex;min-width:0;flex-direction:column;gap:.88cqw;border:1px solid color-mix(in srgb,var(--seat) 42%,transparent);border-top:2px solid var(--seat);border-radius:1cqw;padding:1.7cqw 1cqw;background:linear-gradient(#241c168c,#060806)}
+#hall37 section.lost{opacity:.43}
+#hall37 b,#hall37 section span{font:700 3.05cqw system-ui;color:var(--seat)}
+#hall37 strong,#hall37 em{display:block;width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:900 3.75cqw serif;color:white;letter-spacing:0}
+#hall37 em{font:700 2.67cqw serif;color:#efd8a2}
+#hall37 meter{width:96%;height:2cqw;accent-color:var(--seat)}
+#hall37 meter::-webkit-meter-optimum-value{background:var(--seat)}
+#hall37 section div{width:100%;display:flex;gap:.6cqw;justify-content:center}
+#hall37 button{padding:1.55cqw .65cqw;font-size:2.7cqw;flex:1;white-space:nowrap}
+#hall37 button:last-child{color:#ffdd97;background:#462413;border-color:#ab7341}
+#hall37 p{margin:1.5cqw 0 0;font-size:3cqw;color:#ffdfa9}
+.summon-reel.upgraded37 .reel-title{bottom:5.2cqw}
+.summon-reel.upgraded37 video{object-fit:cover}
+.summon-reel.upgraded37 .reel-title b{font-size:5.1cqw}
+.summon-reel.upgraded37 .reel-grade{background:linear-gradient(#090603 13%,transparent 23%,transparent 64%,#090603 77%)}
+.summon-reel.upgraded37 .reel-price{top:4.45cqw;left:0;width:100%;text-align:center;padding:0;background:transparent}
+.summon-reel.upgraded37 .reel-title div{font-size:3.24cqw}
+.summon-reel.upgraded37 .reel-title b{letter-spacing:.02em}
+main.final37 header #actionsBtn,main.final37 header #camera,main.final37 header #soundSettings,main.closeup38 #rankOpen,main.closeup38 #king,main.closeup38 #tip{display:none}
+main.closeup38 header{background:linear-gradient(180deg,#141d16,#080d0b);padding-bottom:2cqw}
+main.closeup38 #hall37{background:linear-gradient(transparent,#080d0b 19%)}
+main.final37 #hall37 h3{font-size:4cqw;letter-spacing:.08em;color:#edd7af}
+main.final37 #hall37 h3 span{letter-spacing:0;color:#d8cdb6}
+#hall37 section{background:#101612;border:0;border-top:1px solid var(--seat);border-radius:0;padding:2cqw 1.4cqw}
+#hall37 section.lost{opacity:.42}
+#hall37 section.firing38{background:#22251a}
+#hall37 section button{background:#19201a;border-color:#635d48}
+#hall37 section button:last-child{background:#3d3520;color:#fff0c0}
+.summon-reel.upgraded37{background:#0b110e}
+.summon-reel.upgraded37::before,.summon-reel.upgraded37::after{display:none}
+.summon-reel.upgraded37 .reel-grade{background:linear-gradient(#080f0caa,transparent 21%,transparent 66%,#080f0cf9)}
+.summon-reel.upgraded37 .reel-title{bottom:3.4cqw}
+.summon-reel.upgraded37 .reel-price{top:2.5cqw}
+
+#hall37 section{position:relative}
+#hall37 .received40{
+ position:absolute;top:-1cqw;left:0;width:100%;pointer-events:none;opacity:0;
+ color:#fff6cd;font:900 3.75cqw/1.8 "Yu Mincho",serif;letter-spacing:.06em;
+ background:linear-gradient(90deg,#2e1909,#83320c,#2e1909);border-top:.3cqw solid #ffcf61;
+ text-shadow:0 1px 3px #210800
+}
+main.closeup38 header{background:linear-gradient(#080505dc,transparent)}
+main.closeup38 #total,main.closeup38 #banner{visibility:hidden}
+main.closeup38 #pause{margin-left:0}
+main.closeup38 header strong{font-size:6.1cqw;color:#fce1a1}
+main.closeup38 #hall37{background:linear-gradient(transparent,#0a0807 18%,#090807)}
+main.closeup38 #hall37 section.firing38{background:linear-gradient(#463216,#191006);box-shadow:inset 0 2px #ffe39f}
+
+/* 応援ギフトの絵と名前（上＝HP＋1、下＝奥義） */
+#hall37 .give42{display:flex;align-items:center;gap:.8cqw;width:100%;min-width:0;text-decoration:none;text-align:left}
+#hall37 .give42 img{flex:none;width:6.2cqw;height:6.2cqw;object-fit:contain}
+#hall37 .give42 img[hidden]{display:none}
+#hall37 .give42 i{min-width:0;font:700 2.75cqw/1.15 system-ui;color:#f4ecd8;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+#hall37 .give42.ult i{color:#ffd873}
+main.final37 #hall37{z-index:3}
