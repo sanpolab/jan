@@ -303,13 +303,17 @@ function openGive(){
     msg)
   givePanel.hidden=false
 }
-footer.append(h('div',{id:'ktools'},h('button',{id:'kgiveBtn',textContent:'🎁 補填',title:'ギフトが反応しなかった人に、虫を手で出す',onclick:()=>openGive()}),h('button',{id:'kgear',textContent:'⚙ 連携',onclick:()=>openSettings()}),h('button',{id:'khide',textContent:'✕ 隠す',title:'ボタンを全部隠す。出す時はスペースキー（スマホは画面を2回タップ）',onclick:()=>hideButtons(true)})))
+footer.append(h('div',{id:'ktools'},h('button',{id:'kgiveBtn',textContent:'🎁 補填',title:'ギフトが反応しなかった人に、虫を手で出す',onclick:()=>openGive()}),h('button',{id:'kwords',title:'「ふんばり！」などの個性の文字を出す・消す（Tキーでも切り替え）',onclick:()=>toggleWords()}),h('button',{id:'kgear',textContent:'⚙ 連携',onclick:()=>openSettings()}),h('button',{id:'khide',textContent:'✕ 隠す',title:'ボタンを全部隠す。出す時はスペースキー（スマホは画面を2回タップ）',onclick:()=>hideButtons(true)})))
 function state(){
   const on=mode==='live'&&link==='on'
   badge.dataset.on=on||mode==='mock'?1:0
   const t=(mode==='demo'?'DEMO':mode==='mock'?'TEST':on?'LIVE 接続中':'LIVE 未接続')+(mode==='demo'?'':'　待ち '+waiting.length+(blocked&&waiting.length?'（'+blocked+'）':''))
   if(badge.lastChild?.nodeValue!==t)badge.replaceChildren(h('i'),t)
 }
+function paintWords(){const b=$('kwords');if(b&&window.KPerk){b.textContent='💬 個性の文字 '+(window.KPerk.on?'ON':'OFF');b.setAttribute('aria-pressed',window.KPerk.on)}}
+function toggleWords(){if(!window.KPerk)return;window.KPerk.set(!window.KPerk.on);paintWords()}
+paintWords()
+document.addEventListener('keydown',e=>{if((e.key==='t'||e.key==='T')&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!document.querySelector('dialog[open]')&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))toggleWords()})
 function hideButtons(on){if(on&&document.activeElement&&document.activeElement.blur)document.activeElement.blur();main.classList.toggle('nobtn',on);try{localStorage.setItem('kodoku_hide',on?'1':'0')}catch{}}
 {const v=Q.get('btn');main.classList.toggle('nobtn',v!=='1')}   // 最初からボタンは隠す（アドレスに btn=1 を付けた時だけ最初から出す）
 let lastTap=0
