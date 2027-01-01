@@ -9,7 +9,7 @@ const defaults={mode:'live',perGift:true,maxWaiting:1000,menu:null,follow:''}   
 const read=()=>{try{return {...defaults,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{return {...defaults}}}
 const write=v=>{try{localStorage.setItem(KEY,JSON.stringify(v));return true}catch{return false}}
 let settings=read(),CLOUD={};try{CLOUD=JSON.parse(localStorage.getItem(CKEY)||'{}')||{}}catch{}
-const Q=new URLSearchParams(location.search),asked=Q.get('mode'),TRIAL=['new','intros','show','skills','reel','guide','rank','rig','fx'].some(k=>Q.has(k))   // 試用専用の画面ではギフトをつながない
+const Q=new URLSearchParams(location.search),asked=Q.get('mode'),TRIAL=['new','intros','show','skills','reel','guide','rank','rig','fx','arts','traits','entry','practice'].some(k=>Q.has(k))||Q.has('legend')&&!asked   // 試用専用の画面ではギフトをつながない
 const MODES=['demo','mock','live'],mode=TRIAL?'demo':MODES.includes(asked)?asked:MODES.includes(settings.mode)?settings.mode:'live'
 const copy=x=>JSON.parse(JSON.stringify(x))
 const cloudOn=()=>!!(CLOUD.on&&CLOUD.user&&CLOUD.key),srcName=()=>cloudOn()?'スマホ用のつなぎ先':'TikFinity'
@@ -73,10 +73,32 @@ function findTier(ev){
 // 殿堂入り決勝の回復ギフト（gift-menu.json の heal）。名前がぴったり同じで、単価も合う時だけ
 let HEAL=[]
 const hallPhase=()=>{try{return window.AbyssHall?window.AbyssHall.state().phase:'normal'}catch{return 'normal'}}
-function healGift(ev){
-  const k=ChamCore.norm(ev.giftName||''),t=HEAL.find(t=>mode==='mock'?String(ev.giftId)===t.mockId:(t.ids||[]).includes(String(ev.giftId))||k&&[t.gift,...t.names].some(n=>ChamCore.norm(n)===k))
-  return t&&ev.unitCoins===t.coins?t.gift:''
+// 三つ巴の応援ギフト：回復3種（1コイン）と、席ごとの奥義3種（99コイン）。設定画面で足した名前・番号（settings.arena）も合わせて見る
+let ULT=[]
+const extraNames=i=>(Array.isArray(settings.arena)&&Array.isArray(settings.arena[i])?settings.arena[i]:[]).map(String)
+function arenaHit(t,slot,ev){
+  if(!t||ev.unitCoins!==t.coins)return false
+  if(mode==='mock')return String(ev.giftId)===t.mockId
+  const k=ChamCore.norm(ev.giftName||''),more=extraNames(slot)
+  return (t.ids||[]).concat(more).some(x=>/^\d+$/.test(x)&&x===String(ev.giftId))||!!k&&[t.gift,...(t.names||[]),...more].some(n=>ChamCore.norm(n)===k)
 }
+const healSeat=ev=>HEAL.findIndex((t,i)=>arenaHit(t,i,ev))+1
+const ultSeat=ev=>ULT.findIndex((t,i)=>t&&arenaHit(t,3+i,ev))+1
+// 分かっているギフト番号をゲームへ登録する（席の下に出る名前もここから）。番号が分からない枠は空のまま（推測しない）。名前での判定は上の arenaHit
+let arenaMissing=[]
+function setupArena(){
+  const rows=[]
+  for(let i=0;i<3;i++)for(const [list,slot,unitCoins] of [[HEAL,i,1],[ULT,3+i,99]]){
+    const t=list[i];if(!t)continue
+    rows.push({seat:i+1,unitCoins,giftId:extraNames(slot).concat(t.ids||[]).find(x=>/^\d+$/.test(x))||null,label:t.gift})
+  }
+  const r=window.AbyssHall&&window.AbyssHall.configureGifts?window.AbyssHall.configureGifts(rows):{ok:false,missing:[]}
+  arenaMissing=r.ok?r.missing:rows.map(x=>({seat:x.seat,unitCoins:x.unitCoins}))
+  return r
+}
+// 奥義の受付がいっぱいの時だけ、同じ試合・同じ番号のまま少し後でもう一度わたす
+const BUSY=[]
+setInterval(()=>{const q=BUSY.splice(0);for(const d of q){const st=window.AbyssHall?.state();if(!st||st.phase!=='fight'||st.matchId!==d.matchId)continue;const r=window.AbyssHall.receive(d);if(!r.ok&&r.reason==='busy')BUSY.push(d)}},1500)
 function note(ev,result,detail){LOG.unshift({name:ev.displayName||'',giftId:ev.giftId,giftName:ev.giftName||'',unitCoins:ev.unitCoins,count:ev.count||1,result,detail});if(LOG.length>40)LOG.length=40;drawLog()}
 
 // ---------- 待機列 → ゲーム ----------
@@ -103,14 +125,16 @@ function handle(raw){
     return
   }
   if(ev.type!=='gift')return
-  // 殿堂入り決勝の戦闘中だけ：指定の1コインギフトは召喚ではなく回復へ。満タン・脱落でも、ほかの生き物や次の試合には回さない
-  const cure=hallPhase()==='fight'&&healGift(ev)
-  if(cure){
-    const n=Math.max(1,ev.count||1),from=(ev.total||n)-n
-    const id=(ev.streakId!=null&&!ev.loose&&!ev.noId?'h:'+ev.streakId+'#'+from+'-'+(from+n):ev.noId||ev.loose?'hl:'+(++looseSeq)+':'+Date.now().toString(36):'he:'+ev.eventId).slice(0,160)
-    const r=window.AbyssHall.heal({gift:cure,coins:1,count:n,eventId:id})
-    lastGift=Date.now()
-    note(ev,r.ok?'回復':'見送り',r.ok?r.name+' ＋'+r.healed+(r.healed<n?'（満タン）':''):r.reason==='duplicate'?'同じ通知':'回復の相手は脱落')
+  // 殿堂入り決勝の戦闘中だけ：指定の1コインは回復、席ごとの99コインは奥義へ。満タン・脱落でも、ほかの生き物・召喚・次の試合には回さない
+  const fighting=hallPhase()==='fight',cure=fighting?healSeat(ev):0,art=fighting&&!cure?ultSeat(ev):0,seat=cure||art
+  if(seat){
+    const n=Math.max(1,ev.count||1),from=(ev.total||n)-n,H=window.AbyssHall
+    const tail=ev.streakId!=null&&!ev.loose&&!ev.noId?'s:'+ev.streakId+'#'+from+'-'+(from+n):ev.noId||ev.loose?'l:'+(++looseSeq)+':'+Date.now().toString(36):'e:'+ev.eventId
+    const d={matchId:H.state().matchId,seat,unitCoins:cure?1:99,count:n,giftId:String(ev.giftId??''),userId:String(ev.userId??'').slice(0,80),eventId:((cure?'h':'u')+tail).slice(0,200)}
+    const r=H.receive(d);lastGift=Date.now()
+    if(!r.ok&&r.reason==='busy')BUSY.push(d)
+    note(ev,r.ok?(cure?'回復':'奥義'):r.reason==='busy'?'奥義待ち':'見送り',
+      r.ok?(cure?r.name+' ＋'+r.healed+(r.healed<n?'（満タン）':''):'第'+seat+'席 '+r.name+'「'+r.move+'」'+(n>1?' ×'+n:'')):r.reason==='duplicate'?'同じ通知':r.reason==='eliminated'?'第'+seat+'席は脱落':r.reason==='busy'?'順番待ち':'受付できず（'+r.reason+'）')
     return state()
   }
   const {tier,reason,offPrice}=findTier(ev)
@@ -182,9 +206,10 @@ addEventListener('online',()=>{if(mode==='live')connect()})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mode==='live'&&link!=='on')connect()})
 
 // ---------- 外から見える窓口（テスト・点検用） ----------
-window.KLive=window.ALive={mode,inject(ev){if(mode==='mock')handle(ev)},get waiting(){return waiting.length},get line(){return waiting.map(w=>w.species)},get summoned(){return summoned},get link(){return link},get opens(){return T.opens},get log(){return LOG.slice()}}
+window.KLive=window.ALive={mode,inject(ev){if(mode==='mock')handle(ev)},get waiting(){return waiting.length},get line(){return waiting.map(w=>w.species)},get summoned(){return summoned},get link(){return link},get opens(){return T.opens},get log(){return LOG.slice()},get arenaMissing(){return arenaMissing.slice()}}
 KLive.ready=fetch('gift-menu.json').then(r=>r.json()).catch(()=>({tiers:[]})).then(m=>{
   HEAL=Array.isArray(m&&m.heal)?m.heal:[]
+  ULT=[0,1,2].map(i=>Array.isArray(m&&m.ultimate)&&m.ultimate[i]&&m.ultimate[i].gift?m.ultimate[i]:null);setupArena()
   fileMenu=cleanMenu(m);const rev=Number(m&&m.rev)||0
   if(settings.menu&&(Number(settings.menuRev)||0)!==rev){
     // ギフト表が新しくなった時：設定画面で登録したギフトIDと別名、自分で足した段は引きつぎ、残りは新しい表にする
@@ -215,6 +240,7 @@ document.head.append(h('style',{},`
 #ktest{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
 #ktest button{flex:1 0 22%;font-size:11px;padding:7px 3px;background:#16251fe6;border:1px solid #8fcbb488;border-radius:8px;white-space:nowrap}
 main.liveView .actions{opacity:0;pointer-events:none}
+#seats24 article>small:first-child{font-size:2.6cqw;letter-spacing:-.02em}
 main.liveView :is(#ktools,#ktest){display:none}
 #kset{width:min(96vw,440px);max-height:94dvh;overflow:auto;padding:16px;text-align:left;background:#10140f;color:#fff0d8;border:1px solid #b99a5e;border-radius:14px;font:13px system-ui,sans-serif;user-select:text;-webkit-user-select:text}
 #kset::backdrop{background:#000a}
@@ -294,20 +320,21 @@ function buildTest(){
   const fol=h('button',{textContent:'フォロー',title:'新しい人のフォロー（テスト）。「同じ人」はフォローし直しなので出ないのが正常',onclick:()=>{testSeq++;handle({type:'follow',eventId:'tf-'+Date.now()+'-'+testSeq,userId:'TEST-FOLLOW-'+testSeq,handle:'tf'+testSeq,displayName:TEST_NAMES[testSeq%7]})}})
   const tapBtn=h('button',{textContent:'タップ100',title:'タップ（いいね）100回（テスト）。イワシが1匹出る',onclick:()=>{testSeq++;handle({type:'like',eventId:'tl-'+Date.now()+'-'+testSeq,userId:'TEST-TAP',displayName:'たっぷ',count:100})}})
   const refol=h('button',{textContent:'同じ人がフォロー',onclick:()=>handle({type:'follow',eventId:'tf-'+Date.now()+'-r',userId:'TEST-FOLLOW-SAME',handle:'tfsame',displayName:'おなじ人'})})
-  testBar.replaceChildren(...gifts,combo,tapBtn,fol,refol,demo)
+  const arena=[...HEAL,...ULT].filter(Boolean).map(t=>h('button',{textContent:(t.coins===99?'奥義 ':'回復 ')+Array.from(t.gift).slice(0,5).join(''),title:t.gift+'（三つ巴の戦闘中だけ効くテスト）',onclick:()=>fire({...t,name:t.gift})}))
+  testBar.replaceChildren(...gifts,...arena,combo,tapBtn,fol,refol,demo)
 }
 
 // ---------- 設定画面 ----------
 let draft=null,msg=''
 const keyNote=k=>k?'いま入っているキー：'+k.length+'文字 ／ 最後の4文字「'+k.slice(-4)+'」（TikToolsの画面の末尾と同じか見くらべてください）':'キーはまだ入っていません。'
 const linkText=()=>({on:'● つながっています',wait:'○ つないでいます…',off:'○ つないでいます…'+(cloudOn()?why:'（TikFinityを起動してください）')})[link]
-function openSettings(){draft=copy(settings);draft.mode=mode;draft.menu=copy(menu);draft.cloud={on:!!CLOUD.on,user:CLOUD.user||'',key:CLOUD.key||''};msg='';paint();if(!dialog.open)dialog.showModal()}
+function openSettings(){draft=copy(settings);draft.mode=mode;draft.menu=copy(menu);draft.arena=[0,1,2,3,4,5].map(extraNames);draft.cloud={on:!!CLOUD.on,user:CLOUD.user||'',key:CLOUD.key||''};msg='';paint();if(!dialog.open)dialog.showModal()}
 function drawState(){const e=dialog.querySelector('.state');if(e)e.textContent=TRIAL?'試用専用の画面です。ギフトはつなぎません（ふつうのアドレスでつながります）。':mode==='live'?srcName()+'　'+linkText()+(link==='on'&&T.heard?'　（最後に受信：'+Math.round((Date.now()-T.heard)/1000)+'秒前）':'')+(cloudOn()&&link!=='on'&&said?'　｜　相手の返事：'+said:''):mode==='mock'?'テスト中：実ギフトは使いません。下のボタンで試せます。':'デモ：ギフトはつなぎません。下の生き物のボタンで出せます。'}
 function drawLog(){
   const box=dialog.querySelector('.logs');if(!box||!draft)return
   if(!LOG.length){box.replaceChildren(h('p',{textContent:'まだ届いていません。'}));return}
   box.replaceChildren(...LOG.slice(0,12).map(x=>{
-    const row=h('div',{class:'log'},h('span',{class:x.result==='召喚'||x.result==='回復'?'ok':'held',textContent:x.result+(x.detail?'：'+x.detail:'')}),
+    const row=h('div',{class:'log'},h('span',{class:x.result==='召喚'||x.result==='回復'||x.result==='奥義'?'ok':'held',textContent:x.result+(x.detail?'：'+x.detail:'')}),
       h('span',{textContent:Array.from(x.name).slice(0,10).join('')+' ／ '+(x.giftName||'名前なし')+' ／ '+x.unitCoins+'コイン ×'+x.count}))
     if(mode==='live'&&x.result==='保留'){
       const pick=h('select',{},h('option',{value:'',textContent:'このギフトを入れる段…'}),...draft.menu.tiers.map((t,i)=>h('option',{value:i,textContent:t.name+'（'+t.coins+'）→'+LABEL[t.species]})))
@@ -344,6 +371,8 @@ function paint(){
     h('p',{textContent:'フォローは1人1回だけ。フォローし直しでは出ません（この端末に記録）。'}),
     h('p',{textContent:'待機列は、コインの多いギフトが先（同じ値段は届いた順）。'}),
     h('p',{textContent:'定員は'+G.state().capacity+'枠（イワシは1口で5枠）。満員・停止中は待機列に並び、空いたら順に出ます。パックは1個ごとに1回抽選（当たりはゲームが決めます）。'}),
+    h('h3',{textContent:'三つ巴の応援ギフト（戦闘中だけ。回復は1コイン、奥義は99コイン）'}),
+    ...[...HEAL.map((t,i)=>[t,i,'第'+(i+1)+'席の回復',i+1,1]),...ULT.map((t,i)=>[t,3+i,'第'+(i+1)+'席の奥義',i+1,99])].map(([t,i,what,seat,unit])=>h('div',{class:'row'},h('span',{textContent:what+'：'+(t?t.gift:'未設定')+(arenaMissing.some(x=>x.seat===seat&&x.unitCoins===unit)?'（番号は未設定・名前で判定）':'')}),h('input',{value:draft.arena[i].join('、'),style:'flex:1',placeholder:'足す名前・番号（、で区切る）',oninput:e=>draft.arena[i]=e.target.value.split(/[、,，]/).map(x=>x.trim()).filter(Boolean).slice(0,8)}))),
     h('h3',{textContent:'スマホだけで配信する時（PCのTikFinityを使う時は空のまま）'}),
     h('div',{class:'row'},h('input',{type:'checkbox',checked:!!draft.cloud.on,onchange:e=>draft.cloud.on=e.target.checked}),h('span',{textContent:'スマホ用のつなぎ先を使う'})),
     h('div',{class:'row'},h('span',{textContent:'ユーザー名'}),h('input',{value:draft.cloud.user,style:'flex:1',placeholder:'配信するTikTokのID（@なし）',autocapitalize:'off',oninput:e=>draft.cloud.user=e.target.value.trim()})),
@@ -362,13 +391,13 @@ function save(){
   if(!m.tiers.length){msg='ギフトが1つもありません。';return paint()}
   const keys=m.tiers.map(t=>ChamCore.norm(t.name)+':'+t.coins)
   if(new Set(keys).size!==keys.length){msg='同じ名前・同じ単価の段が2つあります。どちらかを直してください。';return paint()}
-  settings={...settings,mode:draft.mode,perGift:!!draft.perGift,follow:SPECIES.includes(draft.follow)?draft.follow:'',menu:m,menuRev:fileRev};write(settings);menu=m
+  settings={...settings,arena:draft.arena.some(x=>x.length)?draft.arena:undefined,mode:draft.mode,perGift:!!draft.perGift,follow:SPECIES.includes(draft.follow)?draft.follow:'',menu:m,menuRev:fileRev};write(settings);menu=m
   const c={on:!!draft.cloud.on,user:String(draft.cloud.user||'').replace(/^@/,'').slice(0,40),key:String(draft.cloud.key||'').replace(/\s+/g,'').slice(0,200)}
   const moved=c.on!==!!CLOUD.on||c.user!==(CLOUD.user||'')||c.key!==(CLOUD.key||'')
   if(moved){CLOUD=c;try{localStorage.setItem(CKEY,JSON.stringify(c))}catch{}}
   if(draft.mode!==mode&&!TRIAL){const u=new URL(location.href);u.searchParams.delete('mode');location.href=u.href;return}
   if(moved){T.tries=0;T.wait=3000;why='';connect()}
-  buildTest();prices();dialog.close()
+  setupArena();buildTest();prices();dialog.close()
 }
 state()
 })()

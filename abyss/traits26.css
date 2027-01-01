@@ -1,0 +1,10 @@
+#contents .trait26{margin:2.2cqw 0;padding:2.5cqw 2.9cqw;background:linear-gradient(125deg,#0a333e,#071d31);border:1px solid #80f5f12e;border-radius:2.4cqw;box-shadow:inset .65cqw 0 #74e9cf}
+#contents .trait26 div{display:flex;align-items:center;gap:1.8cqw}
+#contents .trait26 b{color:#7bf4d7;font-size:2.9cqw;letter-spacing:.2cqw;flex:none}
+#contents .trait26 strong{font-size:4.25cqw;letter-spacing:.1cqw;color:#fff1c6;flex:none}
+#contents .trait26 .choose26{position:relative;white-space:nowrap;cursor:pointer;border:1px solid #9cd5e04a;color:#dcf6ff;font:inherit;font-size:3.1cqw;background:#09243a;max-width:33cqw;min-width:0;padding:1.3cqw 1cqw;margin-left:auto;border-radius:1.4cqw;text-overflow:ellipsis}
+#contents .trait26 p,#contents .trait26 small{display:block;color:#eefcff;font-size:3.35cqw;line-height:1.55;margin:1.8cqw 0 0}
+#contents .trait26 small{margin-top:.9cqw;font-size:3.05cqw;color:#a3cdd9}
+
+#contents .trait26 .choose26:focus-within{outline:2px solid #afffee}
+#contents .trait26 select{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:16px}

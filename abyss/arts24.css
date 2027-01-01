@@ -1,0 +1,31 @@
+main.final24 :is(#console,#leader,#skills,#settings,#hall21){display:none}
+main.final24:not(.cast24) header{background:linear-gradient(#00142fb5,#00162800)}
+main.cast24 header{background:none;border:none;box-shadow:none;justify-content:flex-end}
+main.cast24 :is(.brand,#alive,#expand){display:none}
+main.final24 #resume{z-index:10}
+#seats24{position:absolute;left:0;right:0;bottom:0;padding:6cqw 3cqw 4cqw;background:linear-gradient(#010b1800,#010c1ce6 22%,#010c1c)}
+#seats24 p{font:bold 3.05cqw/1.4 "Yu Mincho",serif;text-align:center;letter-spacing:.07em;color:#fff0cf;margin:0 0 2.3cqw}
+#seats24>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2.5cqw}
+#seats24 article{text-align:center;display:flex;flex-direction:column;gap:.75cqw;border-top:1px solid var(--seat24);padding-top:1.5cqw}
+#seats24 article.ready24{background:linear-gradient(#b8ecff21,transparent);border-top:2px solid #fff0b3}
+#seats24 .lost24{opacity:.45}
+#seats24 small,#seats24 em,#seats24 strong{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#seats24 small{font:bold 2.97cqw/1.3 system-ui;color:var(--seat24)}
+#seats24 strong{font:bold 3.65cqw/1.35 system-ui;color:white}
+#seats24 i{display:block;height:.85cqw;background:#27384a;margin:.4cqw 1cqw}
+#seats24 b{display:block;height:100%;transform-origin:0 0;background:var(--seat24)}
+#seats24 span{font:600 2.85cqw/1.15 Arial;font-variant-numeric:tabular-nums}
+#seats24 em{font:600 2.63cqw/1.5 "Yu Mincho",serif;color:#ffdea7;min-height:4cqw}
+#seats24 footer{display:grid;grid-template-columns:1fr 1.08fr 1.31fr;gap:.45cqw;margin-top:1.2cqw}
+#seats24 button{color:#cef0ff;background:#07233d;border:1px solid #a4cbed40;font:700 2.9cqw/1.3 system-ui;min-height:8.9cqw;border-radius:1.1cqw}
+#seats24 button:last-child{color:#ffe6aa;background:#442e17;border-color:#fed78b75}
+#seats24 button:active{background:#96652b}
+#artJump24{position:absolute;bottom:14%;text-align:center;left:10%;width:80%;font:bold 3.2cqw/1.4 system-ui}
+main.demo.artReel24 #artJump24{display:block}
+#artJump24 select{display:block;margin:0 auto;padding:2.1cqw 5cqw;font:inherit;border-radius:1.2cqw;border:1px solid #edc48269;background:#051b2f;color:#ffe2ab;width:100%;max-width:74cqw;text-align:center}
+#artJump24 p{font-size:3.1cqw;font-weight:500;color:#c6e0eb;line-height:1.65;margin:2.2cqw auto .8cqw;max-width:74cqw}
+#art24go{color:#ffe2a3;background:linear-gradient(90deg,#282238,#15314f);border-color:#eac18875}
+main.artReel24 #skills{display:none}
+
+#seats24 small.artGift24{font-size:2.94cqw;line-height:1.25;color:#ffde9c}
+#seats24 small[hidden]{display:none}
