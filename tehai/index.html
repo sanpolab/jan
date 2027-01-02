@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <title>海賊手配書 - PIRATE BOUNTY BOARD</title>
+  <link rel="stylesheet" href="./style.css?v=0102-182658">
+</head>
+<body>
+  <div id="app-root">
+    <!-- 左側（本番モード時は全画面中央）：1080x1920 固定比率ステージ -->
+    <main id="stage-viewport" aria-label="ゲーム画面プレビュー">
+      <div id="stage-scale-holder">
+        <div id="stage-container">
+          <!-- 背景ループ動画レイヤー（2系統映像＆音量クロスフェード再生） -->
+          <div id="bg-video-stack" class="stage-layer" style="z-index: 1; overflow: hidden;" hidden>
+            <video id="bg-video" muted playsinline preload="auto"></video>
+            <video id="bg-video-sub" muted playsinline preload="auto"></video>
+          </div>
+
+          <!-- メイン2D描画レイヤー -->
+          <canvas id="board-canvas" class="stage-layer" width="1080" height="1920"></canvas>
+
+          <!-- カットイン動画 WebGL lumaキー透過合成レイヤー（下部コメント領域保護マスク付き） -->
+          <canvas id="cutin-gl-canvas" class="stage-layer cutin-safe-mask" width="1080" height="1920" hidden></canvas>
+          <video id="cutin-video" class="stage-layer cutin-safe-mask cutin-video-fallback" muted playsinline preload="auto" hidden></video>
+
+          <!-- HTML+SVG リッチカットイン演出オーバーレイ -->
+          <div id="cutin-overlay" class="cutin-overlay-layer" hidden>
+            <div id="cutin-card" class="cutin-card">
+              <svg class="cutin-burst-svg" viewBox="0 0 800 800" aria-hidden="true">
+                <g class="cutin-burst-rays">
+                  <polygon points="400,400 355,0 445,0" fill="currentColor" opacity="0.18"></polygon>
+                  <polygon points="400,400 580,0 665,40" fill="currentColor" opacity="0.14"></polygon>
+                  <polygon points="400,400 760,140 800,225" fill="currentColor" opacity="0.18"></polygon>
+                  <polygon points="400,400 800,355 800,445" fill="currentColor" opacity="0.14"></polygon>
+                  <polygon points="400,400 800,575 760,660" fill="currentColor" opacity="0.18"></polygon>
+                  <polygon points="400,400 665,760 580,800" fill="currentColor" opacity="0.14"></polygon>
+                  <polygon points="400,400 445,800 355,800" fill="currentColor" opacity="0.18"></polygon>
+                  <polygon points="400,400 220,800 135,760" fill="currentColor" opacity="0.14"></polygon>
+                  <polygon points="400,400 40,660 0,575" fill="currentColor" opacity="0.18"></polygon>
+                  <polygon points="400,400 0,445 0,355" fill="currentColor" opacity="0.14"></polygon>
+                  <polygon points="400,400 0,225 40,140" fill="currentColor" opacity="0.18"></polygon>
+                  <polygon points="400,400 135,40 220,0" fill="currentColor" opacity="0.14"></polygon>
+                </g>
+              </svg>
+
+              <div class="cutin-card-inner">
+                <div class="cutin-ornament-box">
+                  <img id="cutin-emblem-img" class="cutin-emblem-img" alt="" hidden>
+
+                  <svg id="cutin-svg-up" class="cutin-ornament-svg cutin-svg-up" viewBox="0 0 220 96" aria-hidden="true">
+                    <path d="M26,78 L194,18 M194,78 L26,18" stroke="#e8b948" stroke-width="6" stroke-linecap="round"></path>
+                    <polygon points="52,74 42,26 82,48 110,12 138,48 178,26 168,74" fill="#ffd659" stroke="#4a2804" stroke-width="4" stroke-linejoin="round"></polygon>
+                    <rect x="50" y="72" width="120" height="12" rx="4" fill="#f0a824" stroke="#4a2804" stroke-width="3"></rect>
+                    <circle cx="110" cy="48" r="7" fill="#d92b2b"></circle>
+                    <circle cx="78" cy="56" r="5" fill="#2b8cd9"></circle>
+                    <circle cx="142" cy="56" r="5" fill="#2b8cd9"></circle>
+                  </svg>
+
+                  <svg id="cutin-svg-down" class="cutin-ornament-svg cutin-svg-down" viewBox="0 0 220 96" aria-hidden="true">
+                    <line x1="18" y1="22" x2="202" y2="76" stroke="#64748b" stroke-width="8" stroke-dasharray="14 8" stroke-linecap="round"></line>
+                    <line x1="202" y1="22" x2="18" y2="76" stroke="#64748b" stroke-width="8" stroke-dasharray="14 8" stroke-linecap="round"></line>
+                    <circle cx="110" cy="24" r="10" fill="none" stroke="#cbd5e1" stroke-width="5"></circle>
+                    <line x1="110" y1="34" x2="110" y2="80" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"></line>
+                    <line x1="86" y1="46" x2="134" y2="46" stroke="#cbd5e1" stroke-width="6" stroke-linecap="round"></line>
+                    <path d="M76,64 Q110,94 144,64" fill="none" stroke="#94a3b8" stroke-width="7" stroke-linecap="round"></path>
+                  </svg>
+                </div>
+
+                <div id="cutin-badge" class="cutin-badge">RANK UP!</div>
+                <div id="cutin-rank-route" class="cutin-rank-route">ルーキー → 七武海</div>
+
+                <div id="cutin-poster-wrap" class="cutin-poster-wrap" hidden>
+                  <canvas id="cutin-poster-canvas" width="280" height="340"></canvas>
+                  <div id="cutin-transform-caption" class="cutin-transform-caption">手配書が豪華に生まれ変わる！</div>
+                </div>
+
+                <div id="cutin-user-name" class="cutin-user-name">麦わらのタロウ</div>
+                <div id="cutin-bounty-text" class="cutin-bounty-text">B 1,000</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- 右側：管理・テストパネル（本番モード /obs / ?obs=1 / ?debug=0 では完全非表示） -->
+    <aside id="admin-panel" aria-label="管理・テストパネル">
+      <header class="panel-header">
+        <div>
+          <h1 class="panel-title">海賊手配書 管理・テストパネル</h1>
+          <p class="panel-subtitle">3大海賊王永続・復元 / 七武海1列 / 10000B虹文字 / 左上タイマー対応 v17</p>
+        </div>
+        <a id="link-open-obs" class="btn btn-accent btn-small" href="./?obs=1" target="_blank" rel="noopener">本番画面を開く</a>
+      </header>
+
+      <!-- 1. 同期ステータス・操作モード・警告表示 -->
+      <section class="panel-section status-section">
+        <div class="status-grid">
+          <div class="status-item">
+            <span class="status-label">保存（この端末）</span>
+            <span id="badge-sync-server" class="status-badge badge-warn">確認中...</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">本番画面</span>
+            <span id="badge-obs-status" class="status-badge badge-off">未接続</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">ギフト受信</span>
+            <span id="badge-ws-status" class="status-badge badge-off">待機中</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">イベントキュー</span>
+            <span id="badge-queue-count" class="status-badge badge-neutral">0 件</span>
+          </div>
+        </div>
+
+        <div class="control-row top-gap">
+          <label for="select-sync-mode" class="field-label">操作モード</label>
+          <select id="select-sync-mode" class="field-select">
+            <option value="remote">remote（同じブラウザで開いた本番画面を操作）</option>
+            <option value="mirror">mirror（管理＋本番の両方で実行）</option>
+            <option value="off">off（この画面だけで動かす・おすすめ）</option>
+          </select>
+        </div>
+
+        <div class="button-row top-gap">
+          <button type="button" id="btn-open-cloud" class="btn btn-accent">つなぎ先の設定（TikTool / TikFinity）</button>
+        </div>
+
+        <div id="sync-warning-box" class="warning-box" hidden></div>
+      </section>
+
+      <!-- 2. ラウンドタイマー（1時間制）＆「歴代大海賊王」「本日の大海賊王」保存・復元管理 -->
+      <section class="panel-section">
+        <h2 class="section-heading">ラウンドタイマー（左上常設）＆ 大海賊王の保存・復元管理</h2>
+        <div id="round-status-bar" class="rank-summary-bar">
+          ROUND 1 | 残り時間: 60:00
+        </div>
+        <div class="button-row">
+          <button type="button" id="btn-round-toggle-pause" class="btn btn-primary">タイマー一時停止</button>
+          <button type="button" id="btn-round-finish-now" class="btn btn-accent">ラウンド終了＆リザルト実行</button>
+          <button type="button" id="btn-round-test-10s" class="btn">残り10秒テスト</button>
+          <button type="button" id="btn-round-reset-timer" class="btn">時間を60:00に戻す</button>
+        </div>
+
+        <div id="kings-records-status" class="records-status-box top-gap">
+          <div>歴代大海賊王: 未達成</div>
+          <div>本日の大海賊王: 未達成（復元待機データ: なし）</div>
+        </div>
+
+        <div class="sub-label top-gap">ワンクリック復元・リセット操作（この端末に保存）</div>
+        <div class="button-row">
+          <button type="button" id="btn-restore-daily-king" class="btn btn-accent">本日の大海賊王を再起動前データから復元</button>
+          <button type="button" id="btn-clear-daily-king" class="btn btn-warn">本日の表示クリア(復元残す)</button>
+          <button type="button" id="btn-purge-daily-king" class="btn btn-danger">本日の大海賊王 完全リセット</button>
+        </div>
+        <div class="button-row top-gap">
+          <button type="button" id="btn-restore-alltime-king" class="btn btn-primary">歴代大海賊王 バックアップ復元</button>
+          <button type="button" id="btn-reset-great-king" class="btn btn-danger">歴代大海賊王 リセット</button>
+        </div>
+
+        <div class="sub-label top-gap">手動設定・復元入力（消えた記録の手入力復元・任意書き換え）</div>
+        <div class="control-row">
+          <select id="select-manual-king-target" class="field-select field-select-compact">
+            <option value="all_time">歴代大海賊王</option>
+            <option value="daily">本日の大海賊王</option>
+          </select>
+          <input type="text" id="input-manual-king-name" class="field-input" placeholder="リスナー名">
+          <input type="number" id="input-manual-king-bounty" class="field-input field-input-narrow" min="1" max="99999999" step="1" value="3000" placeholder="ベリー">
+          <button type="button" id="btn-manual-king-save" class="btn btn-accent">設定保存</button>
+        </div>
+      </section>
+
+      <!-- 3. 掲載中リスナー ベリー補填（手動加算） -->
+      <section class="panel-section">
+        <h2 class="section-heading">掲載中リスナー ベリー補填（手動加算）</h2>
+        <div class="sub-label">現在手配書に掲載されているリスナーから選択してベリーを増やせます</div>
+        <div class="control-row">
+          <label for="select-compensate-user" class="field-label">補填対象</label>
+          <select id="select-compensate-user" class="field-select">
+            <option value="">（現在掲載中のリスナーはいません）</option>
+          </select>
+        </div>
+
+        <div class="control-row top-gap">
+          <label for="input-compensate-bounty" class="field-label">加算ベリー</label>
+          <input type="number" id="input-compensate-bounty" class="field-input" min="1" max="99999999" step="1" value="30">
+          <button type="button" id="btn-compensate-apply" class="btn btn-accent">指定ベリーを補填加算</button>
+        </div>
+
+        <div class="sub-label top-gap">ワンクリック即時補填（+10000Bでレインボー文字を即テスト可能）</div>
+        <div class="button-grid-6">
+          <button type="button" class="btn btn-small btn-action" data-compensate-quick="10">+10B</button>
+          <button type="button" class="btn btn-small btn-action" data-compensate-quick="30">+30B</button>
+          <button type="button" class="btn btn-small btn-action" data-compensate-quick="100">+100B</button>
+          <button type="button" class="btn btn-small btn-action" data-compensate-quick="500">+500B</button>
+          <button type="button" class="btn btn-small btn-action" data-compensate-quick="1000">+1000B</button>
+          <button type="button" class="btn btn-small btn-gift-rainbow" data-compensate-quick="10000">+10000B</button>
+        </div>
+      </section>
+
+      <!-- 4. 音声・WebSocket・データ管理 -->
+      <section class="panel-section">
+        <h2 class="section-heading">音声・接続・システム操作</h2>
+        <div class="button-row">
+          <button type="button" id="btn-unlock-audio" class="btn btn-primary">音声アンロック</button>
+          <button type="button" id="btn-toggle-mute" class="btn">ミュート: OFF</button>
+          <button type="button" id="btn-ws-reconnect" class="btn">WS手動再接続</button>
+          <button type="button" id="btn-reload-obs" class="btn btn-accent">本番画面を再読込</button>
+        </div>
+
+        <div class="checkbox-row top-gap">
+          <label class="checkbox-label">
+            <input type="checkbox" id="chk-bg-video-audio" checked>
+            <span>背景ループ動画 (bg_pirate_ship.mp4) の音声を流す</span>
+          </label>
+        </div>
+
+        <div class="slider-grid top-gap">
+          <label class="slider-label" for="slider-master-vol">
+            <span>全体音量</span>
+            <span id="val-master-vol">80%</span>
+          </label>
+          <input type="range" id="slider-master-vol" min="0" max="100" value="80">
+
+          <label class="slider-label" for="slider-se-vol">
+            <span>効果音(SE)</span>
+            <span id="val-se-vol">85%</span>
+          </label>
+          <input type="range" id="slider-se-vol" min="0" max="100" value="85">
+
+          <label class="slider-label" for="slider-bg-vol">
+            <span>背景動画音</span>
+            <span id="val-bg-vol">35%</span>
+          </label>
+          <input type="range" id="slider-bg-vol" min="0" max="100" value="35">
+        </div>
+
+        <div class="button-row top-gap">
+          <button type="button" id="btn-clear-queue" class="btn">演出キュー消去</button>
+          <button type="button" id="btn-reset-refollow" class="btn btn-warn">フォロー履歴リセット</button>
+          <button type="button" id="btn-reset-all" class="btn btn-danger">現ROUND盤面リセット(大海賊王2種は保持)</button>
+        </div>
+      </section>
+
+      <!-- 5. モックリスナー選択＆受信ルール設定 -->
+      <section class="panel-section">
+        <h2 class="section-heading">テスト送信対象（mock_ 接頭辞）＆受信制御</h2>
+        <div class="control-row">
+          <label for="select-mock-user" class="field-label">送信リスナー</label>
+          <select id="select-mock-user" class="field-select"></select>
+        </div>
+
+        <div class="control-row top-gap">
+          <label for="select-gift-trigger-mode" class="field-label">コンボ処理</label>
+          <select id="select-gift-trigger-mode" class="field-select">
+            <option value="every_count">every_count（既定：増分ごと即時反映）</option>
+            <option value="on_repeat_end">on_repeat_end（コンボ終了時に1回反映）</option>
+            <option value="on_repeat_end_count">on_repeat_end_count（終了時に合計個数反映）</option>
+            <option value="every_event">every_event（受信パケットごと反映）</option>
+          </select>
+        </div>
+
+        <div class="checkbox-row top-gap">
+          <label class="checkbox-label">
+            <input type="checkbox" id="chk-block-refollow" checked>
+            <span>リフォロー対策を有効にする（同一リスナー2回目以降のフォロー無視）</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- 6. 全アクション＆全ギフト疑似送信（1コイン＝1ベリー対応） -->
+      <section class="panel-section">
+        <h2 class="section-heading">アクション・全ギフト疑似送信</h2>
+        <div class="sub-label">フォロー＆いいね（※いいねは手配書掲載中リスナーのみ 100いいねごとに +1B）</div>
+        <div class="button-grid-4">
+          <button type="button" class="btn btn-action" data-sim-action="follow">フォロー (+10B)</button>
+          <button type="button" class="btn" data-sim-action="like" data-like-count="50">+50 いいね</button>
+          <button type="button" class="btn btn-action" data-sim-action="like" data-like-count="100">+100 いいね (+1B)</button>
+          <button type="button" class="btn btn-action" data-sim-action="like" data-like-count="500">+500 いいね (+5B)</button>
+        </div>
+
+        <div class="sub-label top-gap">全ギフト対応（1コイン＝1B ／ ハートミーのみ特例 +30B ／ 10000以上で虹文字化）</div>
+        <div class="button-grid-3">
+          <button type="button" class="btn btn-gift-low" data-sim-gift="ハートミー" data-sim-coins="1">ハートミー (特例+30B)</button>
+          <button type="button" class="btn btn-gift-low" data-sim-gift="バラ" data-sim-coins="1">バラ (1c/+1B)</button>
+          <button type="button" class="btn btn-gift-low" data-sim-gift="ローザ" data-sim-coins="10">ローザ (10c/+10B)</button>
+          <button type="button" class="btn btn-gift-low" data-sim-gift="ドーナツ" data-sim-coins="30">ドーナツ (30c/+30B)</button>
+          <button type="button" class="btn btn-gift-mid" data-sim-gift="クラッカー" data-sim-coins="100">クラッカー (100c/+100B)</button>
+          <button type="button" class="btn btn-gift-high" data-sim-gift="コーギー" data-sim-coins="299">コーギー (299c/+299B)</button>
+          <button type="button" class="btn btn-gift-ultra" data-sim-gift="マネーガン" data-sim-coins="500">マネーガン (500c/+500B)</button>
+          <button type="button" class="btn btn-gift-ultra" data-sim-gift="銀河" data-sim-coins="1000">銀河 (1000c/+1000B)</button>
+          <button type="button" class="btn btn-gift-rainbow" data-sim-gift="ファルコン" data-sim-coins="10999">ファルコン (+10999B虹)</button>
+        </div>
+
+        <div class="sub-label top-gap">未登録ギフト（任意コイン数＝1コイン1B）＆ コンボ検証</div>
+        <div class="control-row">
+          <input type="text" id="input-sim-custom-gift-name" class="field-input" value="未知の限定ギフト" placeholder="ギフト名">
+          <input type="number" id="input-sim-custom-gift-coins" class="field-input field-input-narrow" min="1" max="100000" value="77">
+          <button type="button" id="btn-sim-custom-gift" class="btn btn-primary">任意コイン送信</button>
+        </div>
+
+        <div class="button-row top-gap">
+          <button type="button" id="btn-test-combo5" class="btn">バラ5連コンボ送信 (giftType=1)</button>
+          <button type="button" id="btn-test-misfire" class="btn">類似名テスト ("スーパーハートミー"→1c=1B確認)</button>
+        </div>
+      </section>
+
+      <!-- 7. 24枠満席・ルーキーランダム剥がし検証 -->
+      <section class="panel-section">
+        <h2 class="section-heading">満席入れ替え＆ルーキー抽選テスト</h2>
+        <div class="button-row">
+          <button type="button" id="btn-fill-24" class="btn btn-primary">24枠を一括で埋める</button>
+          <button type="button" id="btn-test-newcomer-evict" class="btn btn-accent">未掲載リスナー参入（ルーキー剥がし）</button>
+        </div>
+
+        <div class="control-row top-gap">
+          <label for="select-forced-evict-slot" class="field-label">剥がし枠指定</label>
+          <select id="select-forced-evict-slot" class="field-select">
+            <option value="random">自動ランダム（ルーキー13位〜24位から均等抽選）</option>
+            <option value="12">強制指定：13位（ルーキー上段1）</option>
+            <option value="13">強制指定：14位（ルーキー上段2）</option>
+            <option value="14">強制指定：15位（ルーキー上段3）</option>
+            <option value="15">強制指定：16位（ルーキー上段4）</option>
+            <option value="16">強制指定：17位（ルーキー上段5）</option>
+            <option value="17">強制指定：18位（ルーキー上段6）</option>
+            <option value="18">強制指定：19位（ルーキー下段1）</option>
+            <option value="19">強制指定：20位（ルーキー下段2）</option>
+            <option value="20">強制指定：21位（ルーキー下段3）</option>
+            <option value="21">強制指定：22位（ルーキー下段4）</option>
+            <option value="22">強制指定：23位（ルーキー下段5）</option>
+            <option value="23">強制指定：24位（ルーキー下段6）</option>
+          </select>
+        </div>
+
+        <div class="button-row top-gap">
+          <button type="button" id="btn-sim-evict-100" class="btn">ルーキー抽選 100回検証</button>
+          <button type="button" id="btn-sim-evict-1000" class="btn">ルーキー抽選 1000回検証</button>
+        </div>
+        <pre id="sim-result-box" class="sim-result-box" hidden></pre>
+      </section>
+
+      <!-- 8. カットイン演出・背景クロスフェード・WebGL動画lumaキー透過設定・素材読込診断 -->
+      <section class="panel-section">
+        <h2 class="section-heading">演出試聴・背景ループ調整・素材診断</h2>
+        <div class="button-row">
+          <button type="button" id="btn-preview-rankup" class="btn btn-accent">称号アップ演出試聴</button>
+          <button type="button" id="btn-preview-rankdown" class="btn">称号ダウン演出試聴</button>
+          <button type="button" id="btn-preview-round-result" class="btn btn-primary">ラウンド終了リザルト試聴</button>
+        </div>
+
+        <div class="button-grid-3 top-gap">
+          <button type="button" class="btn btn-small" data-preview-se="paste">SE: 貼り付け風音</button>
+          <button type="button" class="btn btn-small" data-preview-se="rewrite">SE: 懸賞金書き換え</button>
+          <button type="button" class="btn btn-small" data-preview-se="tear">SE: 手配書剥がし</button>
+          <button type="button" class="btn btn-small" data-preview-se="rankUp">SE: 称号アップ</button>
+          <button type="button" class="btn btn-small" data-preview-se="rankDown">SE: 称号ダウン</button>
+        </div>
+
+        <div class="sub-label top-gap">背景ループ動画 (bg_pirate_ship.mp4) つなぎ目クロスフェード調整</div>
+        <div class="slider-grid">
+          <label class="slider-label" for="slider-bg-crossfade">
+            <span>ループなじみ幅</span>
+            <span id="val-bg-crossfade">1.40s</span>
+          </label>
+          <input type="range" id="slider-bg-crossfade" min="0" max="250" value="140">
+
+          <label class="slider-label" for="slider-bg-trim">
+            <span>末尾カット幅</span>
+            <span id="val-bg-trim">0.00s</span>
+          </label>
+          <input type="range" id="slider-bg-trim" min="0" max="300" value="0">
+        </div>
+
+        <div class="sub-label top-gap">黒背景MP4 カットイン動画 Lumaキー透過調整</div>
+        <div class="slider-grid">
+          <label class="slider-label" for="slider-luma-threshold">
+            <span>黒透過しきい値</span>
+            <span id="val-luma-threshold">0.11</span>
+          </label>
+          <input type="range" id="slider-luma-threshold" min="0" max="45" value="11">
+
+          <label class="slider-label" for="slider-luma-softness">
+            <span>境界なじみ幅</span>
+            <span id="val-luma-softness">0.16</span>
+          </label>
+          <input type="range" id="slider-luma-softness" min="1" max="45" value="16">
+        </div>
+        <div id="fx-asset-status" class="fx-status-note top-gap">
+          演出モード: 初期化中...
+        </div>
+        <div id="image-asset-status" class="fx-status-note top-gap">
+          素材読込: 確認中...
+        </div>
+      </section>
+
+      <!-- 9. 盤面サマリー＆リアルタイムログ -->
+      <section class="panel-section">
+        <div class="summary-header">
+          <h2 class="section-heading no-margin">盤面ステータス＆受信ログ</h2>
+          <span id="summary-counts" class="summary-counts">掲載: 0 / 24枚 | フォロー記録: 0人</span>
+        </div>
+        <div id="rank-summary-bar" class="rank-summary-bar">
+          現ROUND海賊王: - | 四皇: 0/4 | 七武海: 0/7 | ルーキー: 0/12
+        </div>
+        <ul id="event-log-list" class="event-log-list"></ul>
+      </section>
+    </aside>
+  </div>
+
+  <script>const VER='0102-182658'</script>
+  <script src="./config.js?v=0102-182658"></script>
+  <script src="./cloud.js?v=0102-182658"></script>
+  <script src="./fx-pirate.js?v=0102-182658"></script>
+  <script src="./game.js?v=0102-182658"></script>
+</body>
+</html>

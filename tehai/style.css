@@ -1,0 +1,872 @@
+/* ==========================================================================
+   海賊手配書 - スタイル・演出アニメーション定義 (style.css ?v=17)
+   - LIVE Studio 文字にじみ防止のため backdrop-filter / ぼかし drop-shadow 不使用
+   - 数字フォントを高低差のない極太ライニング数字（tabular-nums lining-nums）へ改善・拡大
+   - 10,000ベリー以上のカットイン虹色文字（黒縁＋アニメーションレインボー）対応
+   ========================================================================== */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  background-color: #120e0b;
+  color: #f5ead6;
+  font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* 全体レイアウト（通常管理モード：左ステージ＋右テストパネル） */
+#app-root {
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+#stage-viewport {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at center, #231b14 0%, #0d0a08 100%);
+  overflow: hidden;
+  position: relative;
+}
+
+#stage-scale-holder {
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 0 0 2px #5c4328;
+}
+
+#stage-container {
+  position: relative;
+  width: 1080px;
+  height: 1920px;
+  transform-origin: top left;
+  background-color: #0e1f2f;
+  overflow: hidden;
+  user-select: none;
+}
+
+.stage-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1080px;
+  height: 1920px;
+}
+
+#bg-video {
+  object-fit: cover;
+  z-index: 1;
+}
+
+#board-canvas {
+  z-index: 2;
+}
+
+/* WebGL Lumaキー透過動画レイヤー */
+#cutin-gl-canvas {
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 6, 3, 0.76) 0%,
+    rgba(10, 6, 3, 0.82) 64%,
+    rgba(10, 6, 3, 0) 70%
+  );
+}
+
+/* WebGL非対応・file:///時の screen 合成フォールバック用 */
+.cutin-video-fallback {
+  z-index: 3;
+  object-fit: cover;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+/* 下部コメント領域（Y=1332〜1920 の 588px）に動画エフェクトがかぶらない保護マスク */
+.cutin-safe-mask {
+  -webkit-mask-image: linear-gradient(180deg, #000000 0%, #000000 65%, rgba(0, 0, 0, 0) 70%);
+  mask-image: linear-gradient(180deg, #000000 0%, #000000 65%, rgba(0, 0, 0, 0) 70%);
+}
+
+/* ==========================================================================
+   HTML+SVG リッチカットイン演出（左上タイマー領域と下部コメント欄を開放）
+   ========================================================================== */
+.cutin-overlay-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1080px;
+  height: 1332px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 136px 40px 36px;
+  background: linear-gradient(
+    180deg,
+    rgba(12, 8, 4, 0.74) 0%,
+    rgba(12, 8, 4, 0.82) 86%,
+    rgba(12, 8, 4, 0) 100%
+  );
+  pointer-events: none;
+}
+
+.cutin-card {
+  position: relative;
+  width: 920px;
+  padding: 36px 44px 40px;
+  border-radius: 18px;
+  text-align: center;
+  overflow: hidden;
+  color: #ffd35c;
+  border: 6px solid #f7c948;
+  box-shadow: inset 0 0 0 3px #6b430b, 0 14px 0 rgba(15, 9, 3, 0.75);
+  background: radial-gradient(circle at 50% 24%, #4f2f12 0%, #241407 72%, #170c04 100%);
+  animation: cutinRankUpEnter 0.34s cubic-bezier(0.18, 0.89, 0.32, 1.24);
+}
+
+.cutin-card.is-round-result {
+  border: 7px solid #ffe478;
+  box-shadow: inset 0 0 0 4px #9e650e, 0 16px 0 rgba(12, 6, 2, 0.82);
+  background: radial-gradient(circle at 50% 22%, #63380e 0%, #2b1505 70%, #170a02 100%);
+}
+
+.cutin-card.is-rank-down {
+  color: #64748b;
+  border-color: #7c8b99;
+  box-shadow: inset 0 0 0 3px #29323d, 0 14px 0 rgba(6, 8, 12, 0.82);
+  background: radial-gradient(circle at 50% 20%, #2a333d 0%, #151a21 72%, #0c0f14 100%);
+  animation: cutinRankDownEnter 0.38s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/* カットイン動画再生時のみ自動でカードを半透明化し、背後のLumaキー透過エフェクトを鮮明に透過 */
+#cutin-gl-canvas:not([hidden]) ~ #cutin-overlay {
+  background: transparent;
+}
+
+#cutin-video:not([hidden]) ~ #cutin-overlay {
+  background: linear-gradient(
+    180deg,
+    rgba(10, 6, 3, 0.42) 0%,
+    rgba(10, 6, 3, 0.48) 86%,
+    rgba(10, 6, 3, 0) 100%
+  );
+}
+
+#cutin-gl-canvas:not([hidden]) ~ #cutin-overlay .cutin-card,
+#cutin-video:not([hidden]) ~ #cutin-overlay .cutin-card {
+  background: radial-gradient(
+    circle at 50% 24%,
+    rgba(58, 34, 12, 0.44) 0%,
+    rgba(20, 11, 4, 0.58) 82%
+  );
+}
+
+#cutin-gl-canvas:not([hidden]) ~ #cutin-overlay .cutin-card.is-rank-down,
+#cutin-video:not([hidden]) ~ #cutin-overlay .cutin-card.is-rank-down {
+  background: radial-gradient(
+    circle at 50% 20%,
+    rgba(38, 47, 58, 0.48) 0%,
+    rgba(12, 15, 20, 0.64) 82%
+  );
+}
+
+#cutin-gl-canvas:not([hidden]) ~ #cutin-overlay .cutin-burst-svg,
+#cutin-video:not([hidden]) ~ #cutin-overlay .cutin-burst-svg {
+  opacity: 0;
+}
+
+/* 背面放射SVGエフェクト（動画未配置フォールバック時に稼働） */
+.cutin-burst-svg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1120px;
+  height: 1120px;
+  margin-top: -560px;
+  margin-left: -560px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.cutin-burst-rays {
+  transform-origin: 400px 400px;
+  animation: burstSpin 16s linear infinite;
+}
+
+.cutin-card.is-rank-down .cutin-burst-rays {
+  opacity: 0.35;
+  animation: none;
+}
+
+.cutin-card-inner {
+  position: relative;
+  z-index: 1;
+}
+
+/* 紋章・SVG王冠／鉄鎖切り替え */
+.cutin-ornament-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 88px;
+  margin-bottom: 8px;
+}
+
+.cutin-emblem-img {
+  width: 132px;
+  height: 132px;
+  object-fit: contain;
+  mix-blend-mode: screen;
+}
+
+.cutin-ornament-svg {
+  width: 206px;
+  height: 88px;
+}
+
+.cutin-card.is-rank-down .cutin-svg-up {
+  display: none;
+}
+
+.cutin-card:not(.is-rank-down) .cutin-svg-down {
+  display: none;
+}
+
+.cutin-badge {
+  display: inline-block;
+  padding: 7px 32px;
+  font-size: 33px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: #1f1204;
+  background: linear-gradient(90deg, #ffe285 0%, #f2a922 50%, #ffe285 100%);
+  border: 2px solid #fff2bd;
+  border-radius: 999px;
+  margin-bottom: 12px;
+}
+
+.cutin-card.is-round-result .cutin-badge {
+  color: #240d02;
+  background: linear-gradient(90deg, #fff6b8 0%, #ffd23f 48%, #fff6b8 100%);
+  border: 3px solid #ffffff;
+}
+
+.cutin-card.is-rank-down .cutin-badge {
+  color: #f1f5f9;
+  background: linear-gradient(90deg, #475569 0%, #27323f 100%);
+  border-color: #94a3b8;
+}
+
+.cutin-rank-route {
+  font-size: 54px;
+  font-weight: 900;
+  color: #ffe58f;
+  text-shadow: 0 4px 0 #1a0e04;
+  margin-bottom: 12px;
+  letter-spacing: 0.02em;
+}
+
+.cutin-card.is-rank-down .cutin-rank-route {
+  color: #cbd5e1;
+  text-shadow: 0 4px 0 #090c10;
+}
+
+/* 手配書変身プレビュー枠 */
+.cutin-poster-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 6px auto 14px;
+}
+
+#cutin-poster-canvas {
+  border-radius: 6px;
+  box-shadow: 0 6px 0 rgba(12, 7, 3, 0.7);
+}
+
+.cutin-transform-caption {
+  margin-top: 9px;
+  font-size: 25px;
+  font-weight: 900;
+  color: #ffd86b;
+  text-shadow: 0 3px 0 #170c03;
+}
+
+.cutin-card.is-rank-down .cutin-transform-caption {
+  color: #94a3b8;
+  text-shadow: 0 3px 0 #080b0f;
+}
+
+.cutin-user-name {
+  font-size: 52px;
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow:
+    -3px -3px 0 #120702,
+    3px -3px 0 #120702,
+    -3px 3px 0 #120702,
+    3px 3px 0 #120702,
+    0 5px 0 #090301;
+  margin-bottom: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* カットイン手配金額：極太ライニング数字へ変更・拡大し視認性を大幅強化 */
+.cutin-bounty-text {
+  font-size: 64px;
+  font-weight: 900;
+  font-family: "Arial Black", "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: #ffd95e;
+  text-shadow:
+    -3px -3px 0 #120702,
+    3px -3px 0 #120702,
+    -3px 3px 0 #120702,
+    3px 3px 0 #120702,
+    0 6px 0 #090301;
+  letter-spacing: 0.04em;
+}
+
+.cutin-card.is-rank-down .cutin-bounty-text {
+  color: #cbd5e1;
+}
+
+/* 10,000ベリー以上のカットイン虹色文字（極太黒ぶち＋高輝度7色レインボー） */
+.is-rainbow-text {
+  background: linear-gradient(
+    90deg,
+    #ff4d5e 0%,
+    #ffa93a 17%,
+    #fff44f 34%,
+    #4dff88 51%,
+    #4dd9ff 68%,
+    #c07aff 85%,
+    #ff4dc4 100%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  -webkit-text-stroke: 7px #120702;
+  paint-order: stroke fill;
+  text-shadow: none !important;
+  animation: rainbowShift 2.2s linear infinite;
+}
+
+@keyframes rainbowShift {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 220% 50%;
+  }
+}
+
+@keyframes cutinRankUpEnter {
+  0% {
+    transform: scale(0.72) translateY(28px);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.03) translateY(-4px);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes cutinRankDownEnter {
+  0% {
+    transform: translateY(-48px) scale(1.04);
+    opacity: 0;
+  }
+  65% {
+    transform: translateY(8px) scale(0.99);
+    opacity: 1;
+  }
+  82% {
+    transform: translateY(-4px) scale(1);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes burstSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+/* ==========================================================================
+   本番モード (/obs, /obs.html, ?obs=1, ?debug=0) 完全非表示ルール
+   ========================================================================== */
+body.obs-mode {
+  background-color: #000000;
+}
+
+body.obs-mode #admin-panel {
+  display: none !important;
+}
+
+body.obs-mode #stage-viewport {
+  width: 100vw;
+  height: 100vh;
+  background: #000000;
+}
+
+body.obs-mode #stage-scale-holder {
+  box-shadow: none;
+}
+
+/* ==========================================================================
+   管理・テストパネル（デスクトップ操作用）
+   ========================================================================== */
+#admin-panel {
+  width: 520px;
+  min-width: 460px;
+  max-width: 560px;
+  height: 100vh;
+  overflow-y: auto;
+  background-color: #1b1510;
+  border-left: 2px solid #4d3924;
+  padding: 14px 16px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #3f2f1e;
+}
+
+.panel-title {
+  font-size: 17px;
+  font-weight: 800;
+  color: #ffd87a;
+}
+
+.panel-subtitle {
+  font-size: 11px;
+  color: #bda88a;
+  margin-top: 2px;
+}
+
+.panel-section {
+  background-color: #251d16;
+  border: 1px solid #453320;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.section-heading {
+  font-size: 13px;
+  font-weight: 800;
+  color: #f3ca74;
+  margin-bottom: 8px;
+  letter-spacing: 0.03em;
+}
+
+.section-heading.no-margin {
+  margin-bottom: 0;
+}
+
+.sub-label {
+  font-size: 11px;
+  color: #c7b293;
+  margin-bottom: 6px;
+}
+
+.top-gap {
+  margin-top: 8px;
+}
+
+.fx-status-note {
+  font-size: 11px;
+  color: #d6c3a7;
+  background-color: #18120d;
+  border: 1px solid #3a2b1c;
+  border-radius: 5px;
+  padding: 6px 8px;
+}
+
+.records-status-box {
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: #ffe8b3;
+  background-color: #16100b;
+  border: 1px solid #4f3a22;
+  border-radius: 6px;
+  padding: 7px 9px;
+}
+
+/* ステータスバッジ */
+.status-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+
+.status-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: #18120d;
+  border: 1px solid #3a2b1c;
+  border-radius: 6px;
+  padding: 6px 8px;
+}
+
+.status-label {
+  font-size: 11px;
+  color: #cbb89d;
+}
+
+.status-badge {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.badge-ok {
+  background-color: #17492b;
+  color: #7ef2a8;
+  border: 1px solid #2c8850;
+}
+
+.badge-warn {
+  background-color: #543b10;
+  color: #ffd875;
+  border: 1px solid #9c6e1e;
+}
+
+.badge-off {
+  background-color: #4a1c1c;
+  color: #ff9e9e;
+  border: 1px solid #853333;
+}
+
+.badge-neutral {
+  background-color: #2d261f;
+  color: #e6d7c3;
+  border: 1px solid #524538;
+}
+
+.warning-box {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background-color: #422b0d;
+  border: 1px solid #b57c24;
+  color: #ffe39e;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+/* フォーム部品 */
+.control-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.field-label {
+  font-size: 12px;
+  color: #decbb0;
+  min-width: 78px;
+  flex-shrink: 0;
+}
+
+.field-select,
+.field-input {
+  flex: 1;
+  min-width: 0;
+  background-color: #15100c;
+  color: #f7ebd9;
+  border: 1px solid #574129;
+  border-radius: 5px;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+
+.field-select-compact {
+  flex: 0 0 132px;
+}
+
+.field-input-narrow {
+  flex: 0 0 92px;
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: #e7d6be;
+  cursor: pointer;
+}
+
+.slider-grid {
+  display: grid;
+  grid-template-columns: 115px 1fr;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.slider-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: #d8c3a5;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: #e0a83b;
+}
+
+/* ボタン群 */
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.button-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.button-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.button-grid-6 {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 9px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #f6ead7;
+  background-color: #36291e;
+  border: 1px solid #5e4730;
+  border-radius: 5px;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.12s ease, transform 0.06s ease;
+}
+
+.btn:hover {
+  background-color: #473627;
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn-small {
+  padding: 5px 7px;
+  font-size: 11px;
+}
+
+.btn-primary {
+  background-color: #214663;
+  border-color: #3b76a3;
+  color: #e8f5ff;
+}
+
+.btn-primary:hover {
+  background-color: #2a597d;
+}
+
+.btn-accent {
+  background-color: #7d5313;
+  border-color: #cf922d;
+  color: #fff3d1;
+}
+
+.btn-accent:hover {
+  background-color: #966417;
+}
+
+.btn-action {
+  background-color: #25472f;
+  border-color: #407d52;
+}
+
+.btn-action:hover {
+  background-color: #2f5c3c;
+}
+
+.btn-gift-low {
+  background-color: #3a2d1f;
+  border-color: #755938;
+}
+
+.btn-gift-mid {
+  background-color: #263f5c;
+  border-color: #4978ad;
+}
+
+.btn-gift-high {
+  background-color: #4d2659;
+  border-color: #8f48a6;
+}
+
+.btn-gift-ultra {
+  background-color: #6b2319;
+  border-color: #cc4b37;
+  color: #ffe89e;
+}
+
+.btn-gift-rainbow {
+  background: linear-gradient(135deg, #6e1a33 0%, #5c3b0e 36%, #164942 70%, #3f1f69 100%);
+  border-color: #ffe07d;
+  color: #ffffff;
+}
+
+.btn-gift-rainbow:hover {
+  filter: brightness(1.15);
+}
+
+.btn-warn {
+  background-color: #593b14;
+  border-color: #9e6b27;
+}
+
+.btn-danger {
+  background-color: #5e1d1d;
+  border-color: #a83838;
+  color: #ffdada;
+}
+
+/* 確率検証結果・ログ表示 */
+.sim-result-box {
+  margin-top: 8px;
+  padding: 8px;
+  background-color: #140f0b;
+  border: 1px solid #3f2f1f;
+  border-radius: 5px;
+  font-family: Consolas, monospace;
+  font-size: 11px;
+  color: #d9f2be;
+  white-space: pre-wrap;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+.summary-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.summary-counts {
+  font-size: 11px;
+  color: #d7c3a5;
+}
+
+.rank-summary-bar {
+  font-size: 11px;
+  color: #ffe09c;
+  background-color: #18120d;
+  border: 1px solid #382a1c;
+  border-radius: 5px;
+  padding: 5px 8px;
+  margin-bottom: 8px;
+}
+
+.event-log-list {
+  list-style: none;
+  background-color: #130f0b;
+  border: 1px solid #382a1d;
+  border-radius: 5px;
+  height: 190px;
+  overflow-y: auto;
+  padding: 6px 8px;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.event-log-list li {
+  padding: 2px 0;
+  border-bottom: 1px dashed #291f16;
+  color: #dfd0ba;
+}
+
+.event-log-list li.log-warn {
+  color: #ffd175;
+}
+
+.event-log-list li.log-rankup {
+  color: #82f5a9;
+  font-weight: 700;
+}
+
+.event-log-list li.log-rankdown {
+  color: #ff9c9c;
+}
+
+/* ===== つなぎ先の設定の窓（配信の画面には出ない） ===== */
+#cloud-dialog { border: 1px solid #b8893a; border-radius: 14px; padding: 0; background: #1a120b; color: #f6e6c4; width: min(92vw, 460px); box-shadow: 0 18px 60px rgba(0,0,0,.7); font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif; }
+#cloud-dialog::backdrop { background: rgba(0,0,0,.55); }
+#cloud-dialog .cloud-box { display: grid; gap: 14px; padding: 22px 24px; }
+#cloud-dialog h2 { margin: 0; font-size: 20px; color: #ffd978; letter-spacing: .06em; }
+#cloud-dialog label { display: grid; gap: 6px; font-size: 14px; color: #e2caa3; }
+#cloud-dialog #cloud-tt { display: grid; gap: 14px; }
+#cloud-dialog #cloud-tt[hidden] { display: none; }
+#cloud-dialog input, #cloud-dialog select { font: inherit; font-size: 17px; padding: 10px 12px; border-radius: 8px; border: 1px solid #8a6840; background: #2a1d12; color: #fff3d6; width: 100%; box-sizing: border-box; }
+#cloud-dialog .cloud-state { margin: 0; padding: 10px 12px; border-radius: 8px; background: #0f0a06; font-size: 14px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+#cloud-dialog .cloud-row { display: flex; gap: 10px; }
+#cloud-dialog button { flex: 1; font: inherit; font-size: 16px; font-weight: 700; padding: 11px; border-radius: 8px; border: 1px solid #8a6840; background: #33261a; color: #fff3d6; cursor: pointer; }
+#cloud-dialog #cloud-go { background: linear-gradient(#e2b04a, #b47d1e); color: #231503; border-color: #ffd978; }
+#cloud-dialog .cloud-note { margin: 0; font-size: 12px; line-height: 1.6; color: #a88f68; }
