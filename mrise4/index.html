@@ -87,7 +87,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}   /* ゲ�
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='1230-013000'; document.getElementById('ver').textContent=VER;
+const VER='0102-173000'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pick=a=>a[Math.floor(Math.random()*a.length)];
 /* 画面の形：ふつうは細い横長（1920×880）。アドレスに full=1 を付けると1画面まるまる（横長の画面なら1920×1080、縦長の画面なら1080×1920。full=yoko / full=tate で決め打ちもできる） */
@@ -199,6 +199,8 @@ const SEA_K=Q('sea')?+Q('sea'):9;   /* 雲海は今は使わない（まるま�
 /* おもちさん用：4段目（ルーレット）は玉の色で中身がちがう。盤は8マスのままで、札だけ変える。JACKPOTはどの色も1万分の1、のこりをマスの数で分ける。
    赤＝JP1・小当たり2・ハズレ5（小当たり 約28.6%）、銀＝JP1・小当たり1・ハズレ6（小当たり 約14.3%）、金と虹＝JP1・小当たり3・ハズレ4（小当たり30%、今までどおり） */
 const RL_BY={ red:{seg:['jp','out','chest','out','out','out','chest','out'],chest:(1-1/10000)*2/7}, silver:{seg:['jp','out','out','out','chest','out','out','out'],chest:(1-1/10000)*1/7} };
+/* 2027-01-02（おもち）：色つきの玉（赤・金・虹）は ハズレ10%。JACKPOT は1万分の1のまま、残り（約90%）が小当たり。盤は JACKPOT1・小当たり6・ハズレ1。銀の玉は今までどおり */
+{ const o={seg:['jp','chest','chest','chest','out','chest','chest','chest'],chest:1-RL_ODDS.jp-.10}; RL_BY.red=o; RL_BY.gold=o; RL_BY.rainbow=o; }
 const rlOf=c=>RL_BY[c&&c.type]||{seg:RL_SEG,chest:RL_ODDS.chest};
 window.__rlOf=t=>{ const o=rlOf({type:t}); return {seg:o.seg.join(','),chest:o.chest}; }; window.__rlDrawTest=(t,N)=>{ const o=rlOf({type:t}), r={jp:0,chest:0,out:0}; for(let i=0;i<N;i++){ const x=Math.random(); r[x<RL_ODDS.jp?'jp':x<RL_ODDS.jp+o.chest?'chest':'out']++; } return r; };
 const rlSegA=i=>Math.PI/2-i*TAU/8;   /* 盤の中での、マスiの真ん中の向き */
