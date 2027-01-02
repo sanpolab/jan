@@ -87,7 +87,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}   /* ゲ�
 </div>
 <script type="module">
 import * as THREE from '../three.module.min.js';
-const VER='0102-210951'; document.getElementById('ver').textContent=VER;
+const VER='0102-211933'; document.getElementById('ver').textContent=VER;
 const Q=k=>{ const m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):null; };
 /* 見た目の切りかえ（2026-12-29・かりねこ）：リモコンの「ぴらみっどーん／ふじさーん」で切りかえる。えらんだ方は この端末が覚える。変わるのは見た目だけで、玉の動き・確率・ギフトは同じ */
 const PYRA=(()=>{ const q=Q('skin'); if(q) return q==='pyra'; try{ return localStorage.getItem('mrise2_skin')==='pyra'; }catch(e){ return false; } })(), PYS={mt:1,lane:1,lane_plain:1};
@@ -113,9 +113,9 @@ const TALL=FULL&&TATE, TALL_Y=(Q('ty')||'0,3.8,7.6').split(',').map(Number), TAL
    ・3段目：UP 25% → 4段目（山頂のルーレット）に行けるのは およそ190玉に1回
    ・4段目（ルーレット）：JACKPOT 52.5分の1、宝箱 30%、のこりハズレ → 1玉でJACKPOTは 1万分の1
    玉の色（銀・赤・金）で確率は変えていない */
-/* 2027-01-02 夜（かりねこ）：2段目の虫は 3分の1 → 9分の1（入りすぎるので、それまでの3分の1くらいに）。UPは14%のまま、のこりはハズレ。
+/* 2027-01-02 夜（かりねこ）：2段目の虫は 3分の1 → 6分の1（入りすぎるので半分に。いったん9分の1にしたが、同じ夜に「半分でいい」と言われて6分の1）。UPは14%のまま、のこりはハズレ。
    4段目（ルーレット）：デスソース 青＝150分の1／赤＝確定、虫 20%、タガメ 10%、チュール 10%（タガメと同じ）、のこりハズレ */
-const P_T=[{up:.1425,retry:.05,out:.8075},{chest:1/9,up:.14,out:1-1/9-.14},{up:.25,chest:.125,out:.625}], ODDS={silver:P_T,red:P_T,gold:P_T,rainbow:P_T}, RL_ODDS={jp:1/10000,chest:.30,churu:.10};
+const P_T=[{up:.1425,retry:.05,out:.8075},{chest:1/6,up:.14,out:1-1/6-.14},{up:.25,chest:.125,out:.625}], ODDS={silver:P_T,red:P_T,gold:P_T,rainbow:P_T}, RL_ODDS={jp:1/10000,chest:.30,churu:.10};
 /* リモコンの色ボタンで、4段目（ルーレット）のJACKPOTの確率を切りかえる：青＝1万分の1（ふつう）、赤＝8分の1。読みこみ直しても残るよう、この端末におぼえておく */
 /* 2027-01-02（かりねこ）：JACKPOT は「デスソース」という名前に。青＝30分の1（以前は1万分の1）。この変更の時に一度だけ、青にもどす */
 const JP_MODES={b:1/150,r:1}; let JP_MODE='b'; try{ if(!localStorage.getItem('mrise2_jp150')){ localStorage.setItem('mrise2_jp150','1'); localStorage.removeItem('mrise2_jp'); } const v=localStorage.getItem('mrise2_jp'); if(JP_MODES[v]) JP_MODE=v; }catch(e){} RL_ODDS.jp=JP_MODES[JP_MODE];
