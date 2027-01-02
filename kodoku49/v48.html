@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>蠱毒 ｜ 第四十八版　試技の間</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f6ebd7;background:#12100f;font:15px/1.65 system-ui,"Yu Gothic",sans-serif}main{max-width:1100px;margin:auto;padding:24px clamp(14px,4vw,42px) 80px}header{padding:10px 0 22px;border-bottom:1px solid #725d40}
+h1,h2,h3{font-family:"Yu Mincho","Hiragino Mincho ProN",serif;margin:0;line-height:1.35}h1{font-size:clamp(32px,6vw,62px);letter-spacing:.1em;color:#ffdfa0}h1 small{font:500 13px system-ui;color:#d3b083}h2{font-size:20px;margin-bottom:9px}p{margin:6px 0 14px;color:#d5c6b4}a,button,select,input{font:inherit;color:inherit;text-decoration:none;border:1px solid #756145;border-radius:6px;padding:9px 12px;background:#241e18}a,select,button{cursor:pointer}a:hover,button:hover,button[aria-pressed=true],.gold{background:#e9c487;color:#21150a;border-color:#e9c487}a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid white;outline-offset:3px}header div,nav,footer,.bar,form{display:flex;gap:8px;flex-wrap:wrap;align-items:center}label{flex:1 1 180px;color:#dec298}select{width:100%;display:block;margin-top:4px;font-size:14px}form{align-items:end}section{padding:20px 0;border-bottom:1px solid #534533}nav{margin:18px 0 12px}nav input{flex:1;min-width:140px;width:100%}aside{color:#c2aa88;font-size:13px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:14px;margin-top:14px}article{display:flex;flex-direction:column;border:1px solid #504333;background:#211c18;border-radius:10px;overflow:hidden}article .detail{margin:0;padding:16px;width:100%;flex:1;display:flex;flex-direction:column}img{background:radial-gradient(#483e2e,#161412);width:100%;height:166px;object-fit:contain}h3{font-size:21px}b{color:#f6ca81;font-weight:600}strong{margin-top:10px;font-size:17px;font-family:serif}article p{font-size:14px}article aside{margin-top:4px}footer{margin-top:auto;padding-top:6px;font-size:14px}footer a{flex:1 1 auto;text-align:center;padding:7px}abbr{color:#e8bd83}#note{display:block;min-height:25px}button:disabled{opacity:.45}small{font-size:13px} @media(max-width:530px){body{font-size:14px}main{padding-top:14px}header div a{flex:1;text-align:center}nav>*{flex-grow:1}nav input{flex-basis:100%}label{flex-basis:100%}form button{width:100%}}
+</style>
+<main>
+<header>
+<h1>蠱毒 <small>第 48 版　／　試技の間</small></h1>
+<p>199コインガチャは全36種。蚊柱とフンコロガシは当選後、それぞれ20分の1で強化個体に変わります。ペルビアンの当選率は200分の1です。</p>
+<div><a class="gold" href="./">本編へ</a><a href="./?films=wild48">新10種を連続再生</a><a href="./?films=v48">刷新した34種</a></div>
+</header>
+<section>
+<h2>三つ巴で99コイン奥義を試す</h2>
+<p>席ごとに選んで模擬戦へ。開戦後、キーボードの Q・W・E で順に各席の奥義を出せます。1・2・3 で各席を回復します。</p>
+<form><label>一席 ・ Q<select required></select></label><label>二席 ・ W<select required></select></label><label>三席 ・ E<select required></select></label><button class="gold" disabled>模擬戦へ</button></form>
+</section>
+<nav aria-label="奥義を絞り込む"><button aria-pressed="true">追加10種</button><button>刷新29種</button><button>全71種</button><input type="search" aria-label="名前か技名で検索" placeholder="名前か技名で検索"></nav>
+<aside id="note" aria-live="polite">読み込み中…</aside>
+<div id="list"></div>
+</main>
+<script type="module">
+const $=q=>document.querySelector(q), list=$('#list'), slots=[...document.querySelectorAll('select')], tabs=[...document.querySelectorAll('nav button')], search=$('input')
+let index=0
+async function setup(){
+ const data=await (await fetch('./guide48.json?v=48')).json()
+ slots.forEach((s,j)=>data.forEach((r,i)=>s.add(new Option(r.label,r.id,i===j,i===j))))
+ $('form button').disabled=false
+ $('form').onsubmit=e=>{e.preventDefault();location.href='./?legend=v48&cast='+slots.map(s=>s.value).join(',')}
+ const node=(p,tag,t)=>{let e=document.createElement(tag);e.textContent=t;p.append(e);return e}
+ const link=(p,t,to)=>{const a=node(p,'a',t);a.href='./'+to;return a}
+ function update(){
+  let q=search.value.trim().toLowerCase()
+  const rows=data.filter(r=>(index===2||(index===1?r.replaced:r.added))&&(r.label+' '+r.move+' '+r.id).toLowerCase().includes(q))
+  tabs.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===index)))
+  $('#note').textContent=rows.length?rows.length+' 種　／　奥義映像は4秒。実戦では映像後にステージで命中します。':'該当なし。名前や技名を変えてください。'
+  list.replaceChildren()
+  for(const r of rows){
+   const a=node(list,'article','')
+   if(r.added){const pic=node(a,'img','');pic.loading='lazy';pic.alt='';pic.src='finish/'+r.id+'.webp?v=48'}
+   const m=node(a,'div','');m.className='detail'
+   node(m,'h3',r.label)
+   if(r.added){
+    node(m,'aside',r.route+'　／　'+r.power+'級　／　HP '+r.hp)
+    node(m,'p',r.ability)
+   }
+   if(r.id==='baboon')node(m,'p','基礎HP194。攻撃3回に1回、強敵を優先します。')
+   node(m,'b',r.move+'　'+r.hits+'撃')
+   if(r.arena)node(m,'p',r.arena)
+   const f=node(m,'footer','')
+   if(r.added)link(f,'登場','?preview='+r.id)
+   link(f,'奥義','?gallery='+r.id)
+   if(r.added||r.id==='baboon')link(f,'実戦','?practice='+r.id)
+   link(f,'4秒動画','finish/'+r.id+'.mp4?v=48')
+  }
+ }
+ tabs.forEach((b,j)=>b.onclick=()=>{index=j;search.value='';update()})
+ search.oninput=()=>{if(search.value)index=2;update()}
+ update()
+}
+setup().catch(()=>$('#note').textContent='Start-Windows.cmd で起動し、ブラウザで http://127.0.0.1:8788/v48.html を開いてください。')
+</script>
+</html>

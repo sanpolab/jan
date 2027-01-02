@@ -1,0 +1,116 @@
+/* A single thin row, with minimal change to the visible arena. */
+main:has(#offerBar) footer{
+ padding-top:2.5cqw;
+ padding-bottom:max(1.8cqw,calc(env(safe-area-inset-bottom,0px) - (100dvh - 177.778cqw)/2));
+ background:linear-gradient(transparent,#0b100ff0 11%,#080c0b 82%)
+}
+main.summoning:has(#offerBar) footer{background:linear-gradient(transparent 10%,#080d0cdf 37%,#080c0b)}
+#offerBar{display:grid;grid-template-columns:minmax(0,1fr) 17.15cqw 19.9cqw;gap:1.05cqw;height:9.43cqw;margin-top:1.45cqw}
+#offerBar button,#offerBook button{display:flex;align-items:center;justify-content:center;white-space:nowrap;line-height:1.15;outline-offset:1px}
+#offerBar button{position:relative;min-width:0;padding:0;border-radius:1.35cqw}
+#lotDraw,#offerBook #lotTry{
+ color:#2a1604;background:linear-gradient(115deg,#965521,#edaf4e 18%,#ffdc8a 50%,#fff3b3 74%,#daa24e 98%);
+ font-size:3.25cqw;font-weight:850;text-shadow:0 .25cqw .28cqw #ffedbc9e;border-color:#ffd98e;
+ box-shadow:inset 0 .42cqw .85cqw #fffcd384,inset 0 -.76cqw .75cqw #90430345,0 .3cqw #682c0f,0 .4cqw 2.2cqw #c5741725
+}
+#offerBar #lotDraw{overflow:hidden;justify-content:flex-end;padding-right:1.6cqw;gap:1.21cqw;letter-spacing:-.076em}
+#lotDraw .lotPair{position:absolute;inset:0 auto 0 0;width:9.55cqw;mask-image:linear-gradient(90deg,#000 75%,transparent);isolation:isolate;pointer-events:none}
+.lotPair img{height:112%;position:absolute;filter:drop-shadow(.35cqw .21cqw .45cqw #542b0191)}
+#lotDraw .lotValue{position:relative;font:900 4.85cqw/.98 Georgia,serif;letter-spacing:-.04em;padding-right:1.32cqw;border-right:1px solid #7134006b;font-variant-numeric:lining-nums}
+#lotDraw:after{position:absolute;content:"";inset:0 auto 0 -35%;width:26%;background:linear-gradient(90deg,transparent,#fff9da6b,transparent);transform:skewX(-30deg);animation:lotFlare 6.2s ease-in-out 2s infinite;pointer-events:none}
+@keyframes lotFlare{0%{left:-35%}18%,100%{left:126%}}
+@media(prefers-reduced-motion:reduce){#lotDraw:after{display:none}}
+#lotList{background:linear-gradient(#392d1b,#18130f);color:#f7d899;border-color:#dcae6887;font-size:3.07cqw}
+#skinChoice{gap:.3cqw;font-size:2.9cqw;overflow:hidden;background:linear-gradient(110deg,#42352c,#171a14 70%);color:#fff2dc;border-color:color-mix(in srgb,var(--snake-tint) 54%,#191e18)}
+#skinChoice img{width:6.66cqw;object-fit:contain;margin-left:-.58cqw}
+#skinChoice svg{width:2.45cqw;color:#ffd287}
+.summoning #lotList,.summoning #skinChoice{opacity:.57;cursor:default}
+#offerBar+#deck{margin-top:1.28cqw;gap:.66cqw .8cqw}
+#offerBar+#deck button{padding-bottom:.51cqw}
+#offerBar+#deck img{height:7.15cqw;margin-top:1.45cqw}
+#offerBar+#deck button.morphed{border-color:var(--snake-tint);background:linear-gradient(145deg,color-mix(in srgb,var(--snake-tint) 34%,#181911),#0b100e 86%)}
+#offerBar+#deck .morphed img{transform:scale(1.28);transform-origin:75% 47%}
+#offerBook{
+ --hair:#efcb8a55;--ink:#f9efda;--gold:#ffdb90;
+ width:94cqw;max-width:94cqw;max-height:min(94dvh,166cqw);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ margin:auto;padding:0;color:var(--ink);border:1px solid #d9ae63bc;border-radius:2.8cqw;
+ background:radial-gradient(ellipse 115% 38% at 5% -15%,#9461386f,transparent),linear-gradient(115deg,#201e16,#111510 54%,#110f0c);
+ box-shadow:inset 0 0 0 .5cqw #171712,inset 0 0 0 .68cqw #e8c5785c,0 4cqw 13cqw #0009
+}
+#offerBook::backdrop{background:#050605c7;backdrop-filter:blur(5px)}
+.offerSheet{padding:3.7cqw 3.65cqw 4cqw}
+.offerHeading,.offerFoot{display:flex;align-items:center;justify-content:space-between;gap:1cqw}
+#offerBook h2{margin:0;font:800 5.05cqw/1.1 "Hiragino Mincho ProN","Yu Mincho",serif;letter-spacing:.015em;color:#ffebbb}
+#offerBook .offerClose{width:8cqw;height:8cqw;padding:1.65cqw;background:#ffecbf0b;border-radius:50%;border-color:var(--hair);color:#efcd8e}
+.offerClose svg{width:4.4cqw}
+#offerBook p{margin:1cqw 0 2.22cqw;font-size:3.3cqw;color:#d1cebe}
+.offerCaption b{color:var(--gold);font-weight:700}
+.prizeRows{list-style:none;padding:0;margin:0;border-top:1px solid var(--hair)}
+.prizeRows li{display:grid;grid-template-columns:12.2cqw minmax(0,1fr) 8.2cqw 14.9cqw;gap:1.15cqw;align-items:center;min-height:11.85cqw;border-bottom:1px solid #ffe3a21f}
+.prizePortrait{display:grid;place-items:center;position:relative;height:11.3cqw;background:radial-gradient(ellipse closest-side,color-mix(in srgb,var(--tone) 25%,transparent),transparent)}
+.prizePortrait img{height:11.1cqw;width:11.45cqw;object-fit:contain;transform:rotate(29deg);filter:drop-shadow(.25cqw .45cqw .56cqw #000b)}
+.prizeName{display:grid;align-content:center;gap:.34cqw;min-width:0}
+.prizeName>b{font:700 3.42cqw/1.25 system-ui;line-break:strict;overflow-wrap:anywhere;color:var(--ink);letter-spacing:-.04em}
+.prizeName>span{font-size:2.78cqw;color:#d2cebc}
+.prizeName>span b{font:700 3.06cqw/1.15 system-ui;color:var(--tone)}
+.prizeRate{font:700 3.07cqw Georgia,serif;font-variant-numeric:lining-nums;color:#f4d798;text-align:center}
+.prizeRows button{height:8cqw;border-color:#ceb37e61;background:#ddbb6811;color:#ffdf9f;gap:.73cqw;padding-inline:0;font-size:3cqw}
+.prizeRows button svg{width:2.76cqw;fill:currentColor}
+.offerFoot{margin-top:2.9cqw;font:500 2.96cqw/1.52 system-ui;color:#d5d0bd}
+#offerBook #lotTry{height:10.35cqw;min-width:30cqw;letter-spacing:.06em;font-size:3.85cqw}
+.morphGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.95cqw}
+#offerBook .morphGrid button{display:block;padding:0 0 2.15cqw;overflow:hidden;position:relative;border-color:#e6d1a035;border-radius:2cqw;background:radial-gradient(ellipse at 35% 36%,color-mix(in srgb,var(--tone) 28%,#191f1b),#0f100f 85%)}
+#offerBook .morphGrid button[aria-pressed=true]{border-color:var(--tone);box-shadow:inset 0 0 0 .24cqw var(--tone);color:var(--tone)}
+.morphGrid img,.chooseRandom{display:block;width:100%;height:25cqw;object-fit:cover}
+.chooseRandom{display:grid;place-items:center}
+.chooseRandom svg{width:11cqw;color:var(--tone)}
+.morphGrid b{font:700 3.6cqw/1.15 system-ui}
+.morphGrid i{display:grid;place-items:center;position:absolute;right:.85cqw;top:.85cqw;width:5.8cqw;height:5.8cqw;border-radius:50%;background:var(--tone);color:#181911}
+.morphGrid i svg{stroke-width:3;width:3.8cqw}
+#offerBook .offerHelp{margin:3.55cqw 0 0;color:#dbccb1;font-size:3.22cqw}
+.lotMovie{position:absolute;top:20%;left:0;width:100%;height:44%;z-index:5;isolation:isolate;pointer-events:none;color:#fff7de}
+.lotMovie>canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.lotMovie .lotSkip{position:absolute;right:3.1cqw;top:calc(100% - 5.5cqw);border-radius:5cqw;background:#0d0b08da;color:#fff1cb;padding:1.25cqw 2.46cqw;font:600 2.93cqw system-ui;border:1px solid #fbe7be73;pointer-events:auto}
+.lotProgress{position:absolute;bottom:1.3cqw;left:28%;width:44%;height:.44cqw;border-radius:.5cqw;transform-origin:left;background:#f5d285;box-shadow:0 1px 2px #190f07}
+.lotStatus{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+main:has(.lotMovie) :is(#tip,#banner,#feed){visibility:hidden}
+main:has(.lotMovie) #entranceStatus{top:60.5%;font-size:2.7cqw;padding-inline:2cqw}
+/* Keep the level-up line above the live feed and the extra pack row. */
+main:has(#offerBar) #banner{top:51%}
+main:has(#offerBar) #tip{top:55.1%}
+main:has(#offerBar) #banner:not([hidden])~#tip{visibility:hidden}
+#lotDraw .lotPair img:first-child{left:2.35cqw;top:-.7cqw;height:115%;transform:rotate(-13deg);border:1px solid #f6d279}
+/* Combat atlas */
+#offerBook[data-mode=list] .offerCaption{display:flex;align-items:center;gap:1.6cqw;font-size:3.1cqw;margin:1.6cqw 0}
+#offerBook #lotMoves,.prizeRows .lotTechnique{background:#ebc8771a;color:#ffe8af;border-color:#ffd79086}
+#offerBook #lotMoves{margin-left:auto;height:8.2cqw;letter-spacing:-.05em;font-size:3.08cqw;padding:0 1.6cqw}
+.prizeRows li{grid-template-columns:10cqw minmax(0,1fr) 7cqw 12.65cqw 12.8cqw;gap:1cqw}
+.prizePortrait img{width:10cqw}
+.prizeRows .lotEntry{gap:.3cqw}
+#moveBook{width:100cqw;height:177.7778cqw;max-width:100cqw;max-height:100dvh;position:fixed;overflow:hidden;border:0;padding:0;margin:auto;background:#161510;color:#fdf6e1}
+#moveBook::backdrop{background:#050706e8}
+#moveBook canvas{cursor:default}
+.moveTop,.moveSpecies,#moveBook button,.moveControls{display:flex;align-items:center}
+#moveBook button{justify-content:center;min-width:0;line-height:1.2;white-space:nowrap;border-radius:1.8cqw;font-size:3.1cqw;outline-offset:-.6cqw}
+#moveBook svg{height:4.2cqw;width:4.2cqw}
+.moveHead,.moveBottom{position:absolute;left:0;right:0;padding:4.5cqw}
+.moveHead{background:linear-gradient(#080a08f9,#0c0a07ba 62%,transparent);top:0;padding-bottom:8cqw}
+.moveTop{gap:2cqw;letter-spacing:.1em;font:700 3.15cqw/1.1 system-ui;color:#f7dda4}
+#mvSound{margin-left:auto;min-height:8.2cqw;padding-inline:2.6cqw}
+#moveBook #mvClose{border-radius:50%;height:8.6cqw;width:8.6cqw}
+#mvClose svg{width:5.7cqw;height:5.7cqw}
+.moveSpecies{gap:2.8cqw;margin-top:3.2cqw;font:700 4cqw/1.3 system-ui;letter-spacing:.01em;text-shadow:0 .6cqw 1cqw #000}
+#mvIndex{color:var(--stone);font:600 3.6cqw/1.3 Georgia,serif;letter-spacing:.07em}
+#moveTitle{margin:1.7cqw 0 0;color:#ffdfa2;font:900 7.35cqw/1.1 "Yu Mincho","Hiragino Mincho ProN",serif;letter-spacing:.055em;text-shadow:0 .5cqw 1cqw #030402}
+.moveBottom{bottom:0;background:linear-gradient(transparent,#090b09e6 23%,#0c100e 55%,#070807);padding-top:6cqw}
+#mvCaption{display:grid;align-items:center;margin:0;text-wrap:pretty;min-height:10.4cqw;text-shadow:0 .45cqw .7cqw #070504;font-size:3.8cqw;font-weight:600;line-height:1.45;letter-spacing:.01em}
+.mvTrack{height:.58cqw;margin:2cqw 0 2.7cqw;background:#ffefd838;overflow:hidden}
+.mvTrack i{display:block;width:100%;height:100%;transform-origin:left;background:var(--stone)}
+.moveControls{gap:1.4cqw;display:grid;grid-template-columns:1.15fr .9fr 1fr 1.05fr}
+#moveBook .moveControls button{height:9.2cqw;gap:.8cqw;padding:0}
+#moveBook .moveControls svg{width:3.9cqw}
+#moveBook #mvAll[aria-pressed=true]{color:#2b1e0b;background:linear-gradient(#ffeab7,#dcb46a);border-color:#ffda8d;font-weight:800}
+.movePick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1.25cqw;margin-top:3.5cqw}
+#moveBook .movePick button{flex-direction:column;padding:0 0 1.08cqw;font-size:2.3cqw;letter-spacing:-.07em;background:linear-gradient(#292c23,#161a16);border-color:#fcd99c38}
+#moveBook .movePick img{height:11.6cqw;width:100%;object-fit:contain;transform:rotate(34deg);filter:drop-shadow(.3cqw .5cqw .5cqw #000c)}
+#moveBook .movePick button[aria-pressed=true]{border-color:var(--stone);color:var(--stone);background:radial-gradient(ellipse at 40% 10%,color-mix(in srgb,var(--stone) 32%,transparent),#121412);box-shadow:inset 0 0 0 .19cqw var(--stone)}

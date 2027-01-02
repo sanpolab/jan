@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>蠱毒 ｜ 立体図鑑</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#060908;color:#fff4da;display:grid;place-items:center;min-height:100dvh;font:15px system-ui}
+main{position:relative;width:min(100vw,56.25dvh);aspect-ratio:9/16;overflow:hidden;background:#221b12 url(floor.webp) center/cover;container-type:inline-size;user-select:none}
+canvas{display:block;width:100%;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
+header,footer{position:absolute;width:100%;left:0;padding:3.5cqw;pointer-events:none}
+header{top:0;padding-top:max(3.5cqw,env(safe-area-inset-top));background:linear-gradient(#070c09fc,#070c09e0 57%,transparent);padding-bottom:10cqw}
+footer{bottom:0;padding-top:8cqw;padding-bottom:max(env(safe-area-inset-bottom),3cqw);background:linear-gradient(transparent,#080e0be8 11%,#080c0b 63%)}
+section{display:flex;align-items:center;gap:2cqw;justify-content:space-between}
+h1{font:700 7.6cqw/1.1 'Yu Mincho',serif;letter-spacing:.08em;color:#ffe2a9;margin:0}
+small{font:2.7cqw Georgia;letter-spacing:.19em;color:#e6bf77}
+p{font:3.1cqw/1.45 system-ui;color:#e5dece;margin:1.4cqw 0 0;text-shadow:0 1px 4px #000}
+nav{display:flex;gap:1.5cqw}
+button,a{background:#14211cda;color:#fff0d1;border:1px solid #d2b57864;border-radius:1.4cqw;font:600 3.2cqw system-ui;text-decoration:none;cursor:pointer;flex:1;padding:2cqw 0;text-align:center;pointer-events:auto;touch-action:manipulation}
+header a{flex:none;padding:1.5cqw 2.4cqw;font-size:3cqw}
+button:active,a:active{transform:scale(.97)}
+#picks button[aria-pressed=true],#hit{background:linear-gradient(125deg,#6b4727,#362713);border-color:#edcd8d;color:#ffe6ac}
+#picks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1.1cqw;margin:2.1cqw 0 1.7cqw;min-height:32cqw}
+#picks button{background:radial-gradient(ellipse at 50% 32%,#34392994,transparent 76%),#111714;padding:.55cqw 0 1.1cqw;font-size:2.75cqw;line-height:1.25;letter-spacing:-.045em}
+#picks button img{display:block;width:89%;height:10.2cqw;object-fit:contain;margin:0 auto .45cqw;filter:drop-shadow(0 .7cqw .45cqw #000b)}
+#task{user-select:text;pointer-events:auto;font:2.69cqw monospace;color:#afa68f;overflow-wrap:anywhere;margin-top:.8cqw}
+#load{position:absolute;top:38%;width:100%;text-align:center;text-shadow:0 1px 2px #000;font:600 3.7cqw serif}
+#load:empty{display:none}
+#latin{letter-spacing:.055em;font-size:3.2cqw;font-style:italic}
+#info{justify-content:start;gap:3cqw;margin-top:1.45cqw}
+footer p{font-size:2.9cqw;color:#c8bfae}button:disabled,a:not([href]){opacity:.45;pointer-events:none}
+#picks{grid-template-columns:repeat(20,minmax(0,1fr));gap:.84cqw}
+#picks button{grid-column:span 4;padding:.6cqw 0}
+#picks button img{height:8.5cqw}
+#picks button:nth-child(15){color:#ffda99}
+#picks button:nth-child(14){color:#aaddff;font-size:2.41cqw;white-space:nowrap;letter-spacing:-.067em}
+#task{font:600 3.18cqw/1.5 system-ui;color:#efd092;margin-top:1.2cqw}
+#info #title{font-size:5.05cqw}
+#info.wide-title{display:block}
+#info.wide-title #latin{display:block;margin-top:.9cqw}
+#info.wide-title #title{font-size:5.2cqw}
+#slither[aria-pressed=true]{color:#ffde96;border-color:#ffd28a;background:#4b331c}
+#slither,#macro{flex:none;margin-left:auto;padding:1.5cqw 2.2cqw;font-size:3cqw;letter-spacing:.05em}
+#slither:not([hidden]) + #macro{margin-left:0}
+#macro[aria-pressed=true]{background:#392b19;border-color:#e4ba71;color:#ffe4ae}
+#forms{gap:1.1cqw;margin-top:2.15cqw}
+#forms button{font:600 2.91cqw/1.22 system-ui;white-space:nowrap;position:relative;color:#eee0c5;background:linear-gradient(#242a22f7,#121710f7);border-color:#ac98627d;padding:2.12cqw 0 2.45cqw;border-radius:.9cqw;overflow:hidden}
+#forms button.long{font-size:2.54cqw}
+#forms button[aria-pressed=true]{color:#ffdfa1;border-color:#edc274;background:linear-gradient(#604125,#342311);box-shadow:0 .6cqw 2.5cqw #120a03aa}
+#forms button[aria-pressed=true]::after{content:"";position:absolute;bottom:0;height:.53cqw;left:0;right:0;background:#ffda93;transform:scaleX(var(--progress,0));transform-origin:left}
+#task{font-size:2.92cqw;display:flex;justify-content:space-between;align-items:center;gap:1.5cqw}
+#task span{color:#dac9aa;font-weight:500}
+#hit[aria-pressed=true]{background:#553026;border-color:#faac77}
+#signature{display:flex;align-items:center;gap:2.55cqw;padding:1.25cqw 2.6cqw;border:1px solid #b58540a8;border-radius:.95cqw;width:100%;margin-top:1.7cqw;background:linear-gradient(112deg,#362616,#261e14f0 65%,#171813ed);line-height:1.4}
+#signature strong{color:#ffdf9e;font:700 3.55cqw serif;letter-spacing:.06em}
+#signature span{font-size:2.56cqw;letter-spacing:.13em;padding-right:2.65cqw;border-right:1px solid #d9b37483;color:#ebbf7b}
+#signature small{font:500 2.86cqw system-ui;letter-spacing:.04em;color:#fcf2d7;margin-left:auto}
+#signature small::before{content:"▶";padding-right:1.1cqw;font-size:2.36cqw}
+#signature[aria-pressed=true]{background:linear-gradient(105deg,#733a1d,#4f2b13 61%,#382419);border-color:#edbd77}
+#forms{margin-top:1.18cqw}
+#forms button{padding:1.8cqw 0}
+</style>
+<link rel="stylesheet" href="intro.css?v=14">
+</head>
+<body><main>
+<canvas id="arena" width="900" height="1600" aria-label="立体モデル。ドラッグで回転と角度調整"></canvas>
+<header>
+<section><small>立体図鑑</small><a id="allActions" href="./?actions=viper">技図鑑</a><button id="audioBtn" style="flex:none;padding:1.4cqw 2cqw;margin-left:auto">音を出す</button><a id="fight" href="./">蠱毒で対戦</a></section>
+<section id="info"><h1 id="title" aria-live="polite">毒蛇</h1><small id="latin">Viperidae</small><button id="slither" hidden aria-pressed="false">蛇行</button><button id="macro" hidden aria-pressed="false">顔を拡大</button></section>
+<p id="msg">ドラッグで回転・角度調整</p>
+<button id="signature" aria-pressed="false" disabled><span>固有技</span><strong id="sigName">巻き締め</strong><small id="sigAction">相手と再生</small></button>
+<nav id="forms" aria-label="攻撃技を選んで再生"></nav></header>
+<div id="load" role="status">立体モデルを準備中…</div>
+<footer>
+<nav aria-label="モデル操作"><button id="turn" disabled>回転停止</button><button id="hit" disabled aria-pressed="false">連続再生</button><button id="preview" hidden>召喚ムービー</button><a id="save" title="形状・質感のみを保存" download>GLB 保存</a></nav>
+<nav id="picks" aria-label="蟲の選択"></nav>
+<p>上の技をタップして再生。ドラッグで視点を調整。</p>
+<div id="task"></div>
+</footer>
+<div hidden><div id="feed"></div><div id="tip"></div><button id="camera"></button><button id="pause"></button><button id="autoBtn"></button><button id="storm"></button><button id="reset"></button><button id="duel"></button><div id="deck"></div></div>
+</main><script src="app.js?v=37"></script></body></html>
